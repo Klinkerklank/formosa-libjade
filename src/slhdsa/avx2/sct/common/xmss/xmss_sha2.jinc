@@ -71,7 +71,7 @@ fn xmss_node(
     // stack buffer with enough place to fit the entire (flattened) XMSS tree
     // note that for efficiency only those nodes are computed that are needed
     // to find the target node, so not necessarily the entire buffer is filled
-    stack u8[XMSS_TREE_SIZE * SPX_N] flat_tree;
+    stack u8[XMSS_TREE_SIZE * SPX_N] flat_tree; // the nodes of the subtree, flattened
 
     // register variables (authentication path)
     reg u32 auth_t;   // (idx >> j): horizontal index of the path's node at height j
@@ -79,7 +79,7 @@ fn xmss_node(
     reg u32 auth_j;   // height
     reg u64 auth_off; // byte offset in nodes
     reg u64 auth_x;   // temporary variable for copying
-    inline int auth_w;
+    inline int auth_w; // iterator over the 64-bit words of a node
 
     // stack variables
     stack u8[SPX_N] buf_l; // buffer holding the node value of the left child
@@ -362,7 +362,7 @@ fn xmss_sign(
     reg u32 height;                // height of the root
     reg u64 x;                     // temporary variable for copying
 
-    inline int w;
+    inline int w; // iterator over the 64-bit words of the authentication path
 
     // compute the entire XMSS tree once (its leaves in parallel batches), and
     // take the authentication path and the root from it, instead of computing

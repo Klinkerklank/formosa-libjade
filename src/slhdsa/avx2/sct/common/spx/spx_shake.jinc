@@ -27,7 +27,7 @@ fn __indices_to_regs(
     reg u32 byte;     // temporary variable to convert between u8 and u32
     reg u32 high;     // temporary variable for bitshifting
 
-    inline int i;
+    inline int i; // iterator over the index bytes
 
     // initialise idx_tree to 0
     idx_tree[0] = 0;
@@ -154,7 +154,7 @@ fn __slh_keygen_internal(
     // split live-range of the input parameters into two segments
     sk = sk; pk = pk; keyrnd = keyrnd;
 
-    reg u64 res;
+    reg u64 res; // result: 0 on success
     sk, pk, res = slh_keygen_internal_(sk, pk, keyrnd);
 
     // split live-range of the output parameters into two segments
@@ -286,7 +286,7 @@ fn __slh_sign_internal(
     // split live-range of the input parameters into two segments
     sig_slh = sig_slh; ctx_ptr = ctx_ptr; ctx_len = ctx_len; msg_ptr = msg_ptr; msg_len = msg_len; sk = sk; addrnd = addrnd;
 
-    reg u64 res;
+    reg u64 res; // result: 0 on success
     sig_slh, res = slh_sign_internal_(sig_slh, ctx_ptr, ctx_len, msg_ptr, msg_len, sk, addrnd);
 
     // split live-range of the output parameters into two segments
@@ -382,7 +382,7 @@ fn __slh_verify_internal(
     // split live-range of the input parameters into two segments
     ctx_ptr = ctx_ptr; ctx_len = ctx_len; msg_ptr = msg_ptr; msg_len = msg_len; sig_slh = sig_slh; pk = pk;
 
-    reg u64 res;
+    reg u64 res; // result: 0 on success
     res = slh_verify_internal_(ctx_ptr, ctx_len, msg_ptr, msg_len, sig_slh, pk);
 
     // split live-range of the output parameters into two segments

@@ -65,7 +65,7 @@ fn xmss_node(
     // stack buffer with enough place to fit the entire (flattened) XMSS tree
     // note that for efficiency only those nodes are computed that are needed
     // to find the target node, so not necessarily the entire buffer is filled
-    stack u8[XMSS_TREE_SIZE * SPX_N] flat_tree;
+    stack u8[XMSS_TREE_SIZE * SPX_N] flat_tree; // the nodes of the subtree, flattened
 
     // register variables
     reg u32 layer;     // iterator over the layers
@@ -88,7 +88,7 @@ fn xmss_node(
     reg ptr u8[4*SPX_N] leaves;   // pointer to subarray with four WOTS+ public keys
     reg u32 idx;                  // tree index of a lane
 
-    inline int j;
+    inline int j; // iterator over the lanes
 
     node_addr = 0; // assigned in the loops below; initialised for the SCT checker
     layer = 0;     // iterate over the layers
@@ -189,13 +189,13 @@ fn xmss_node(
                     }
 
                     () = #spill(adrs, node_addr);
-                    children = flat_tree[lnode : 8*SPX_N];
-                    parents = thash_x4_2n::thash_x4(parents, children, pkseed, adrs, w67);
+                    children = flat_tree[lnode : 8*SPX_N];                                 // the eight children
+                    parents = thash_x4_2n::thash_x4(parents, children, pkseed, adrs, w67); // their four parents: H(PK.seed, ADRS, left || right)
                     flat_tree[lnode : 8*SPX_N] = children;
                     () = #unspill(adrs, node_addr);
-                    _ = #init_msf(); // the unspilled values are public after the fence
+                    _ = #init_msf();                                                       // the unspilled values are public after the fence
 
-                    for j=0 to 4 {
+                    for j=0 to 4 { // copy the parents into flat_tree
                         flat_tree[node_addr + j*SPX_N : SPX_N] = __copy_nbytes(flat_tree[node_addr + j*SPX_N : SPX_N], parents[j*SPX_N : SPX_N]);
                     }
 

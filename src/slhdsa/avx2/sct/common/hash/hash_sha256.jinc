@@ -28,8 +28,8 @@ fn H_msg(
     stack u8[2*SPX_N + SHA256_OUT + 4] seed;                               // buffer for the seed concatenated with a 4-byte counter
     stack u8[((SPX_M + SHA256_OUT - 1) / SHA256_OUT) * SHA256_OUT] concat; // concatenated hash outputs
 
-    inline int i;
-    inline int hash_nr;
+    inline int i; // iterator over the bytes
+    inline int hash_nr; // iterator over the MGF1 hash outputs
 
     // copy R into both buffers
     buf[0 : SPX_N]  = __copy_nbytes(buf[0 : SPX_N],  r);
@@ -108,9 +108,9 @@ fn PRF_msg(
     stack u8[SHA256_IN] key;               // buffer for the key
     stack u8[SHA256_IN + SPX_N] ibuf;      // buffer for inner hash call
     stack u8[SHA256_IN + SHA256_OUT] obuf; // buffer for outer hash call
-    stack u8[SHA256_OUT] hmac;
+    stack u8[SHA256_OUT] hmac;             // the HMAC output
 
-    inline int i;
+    inline int i; // iterator over the key bytes and words
 
     // set key = SK.prf || 00..0
     key[0 : SPX_N] = __copy_nbytes(key[0 : SPX_N], skprf); // first part of the key is SK.prf
@@ -183,10 +183,10 @@ fn PRF(
     () = #spill(out); // not needed until the end of the function
 
     // stack buffer that will contain the concatenated inputs
-    stack u8[22 + SPX_N] buf;
+    stack u8[22 + SPX_N] buf; // ADRS^c || M
 
     // buffer for the output
-    stack u8[SHA256_OUT] digest;
+    stack u8[SHA256_OUT] digest; // the full SHA-256 digest
 
     // buf = ADRS^c
     buf[0 : 22] = __adrs_compress(buf[0 : 22], adrs);
@@ -232,10 +232,10 @@ fn F(
 ) -> reg ptr u8[SPX_N] // -> out
 {
     // stack buffer that will contain the concatenated inputs
-    stack u8[22 + SPX_N] buf;
+    stack u8[22 + SPX_N] buf; // ADRS^c || M
 
     // buffer for the output
-    stack u8[SHA256_OUT] digest;
+    stack u8[SHA256_OUT] digest; // the full SHA-256 digest
 
     // buf = ADRS^c
     buf[0 : 22] = __adrs_compress(buf[0 : 22], adrs);
@@ -285,10 +285,10 @@ fn H(
     () = #spill(out); // not needed until the end of the function
 
     // stack buffer that will contain the concatenated inputs
-    stack u8[22 + 2*SPX_N] buf;
+    stack u8[22 + 2*SPX_N] buf; // ADRS^c || M1 || M2
 
     // buffer for the output
-    stack u8[SHA256_OUT] digest;
+    stack u8[SHA256_OUT] digest; // the full SHA-256 digest
 
     // buf = ADRS^c
     buf[0 : 22] = __adrs_compress(buf[0 : 22], adrs);
@@ -339,12 +339,12 @@ fn T_len(
     () = #spill(out); // not needed until the end of the function
 
     // stack buffer that will contain the concatenated inputs
-    stack u8[22 + SPX_LEN*SPX_N] buf;
+    stack u8[22 + SPX_LEN*SPX_N] buf; // ADRS^c || the LEN chain values
 
     // buffer for the output
-    stack u8[SHA256_OUT] digest;
+    stack u8[SHA256_OUT] digest; // the full SHA-256 digest
 
-    inline int i;
+    inline int i; // iterator over the chains
 
     // buf = ADRS^c
     buf[0 : 22] = __adrs_compress(buf[0 : 22], adrs);
@@ -395,12 +395,12 @@ fn T_k(
     () = #spill(out); // not needed until the end of the function
 
     // stack buffer that will contain the concatenated inputs
-    stack u8[22 + SPX_K*SPX_N] buf;
+    stack u8[22 + SPX_K*SPX_N] buf; // ADRS^c || the k FORS roots
 
     // buffer for the output
-    stack u8[SHA256_OUT] digest;
+    stack u8[SHA256_OUT] digest; // the full SHA-256 digest
 
-    inline int i;
+    inline int i; // iterator over the FORS roots
 
     // buf = ADRS^c
     buf[0 : 22] = __adrs_compress(buf[0 : 22], adrs);
@@ -456,7 +456,7 @@ fn __H_state_cache(
     // stack variables
     stack u32 state_word; // VPBROADCAST takes a memory operand
 
-    inline int i;
+    inline int i; // iterator over the state words
 
     for i=0 to SHA2_STATE_WORD_SIZE {
         state_word = sha2_state_caches[:u32 i];       // get one word from the state
@@ -486,7 +486,7 @@ fn H_adrs(
     // stack variables
     stack u8[8*22] adrscs; // ADRS^c of every hash
 
-    inline int j;
+    inline int j; // iterator over the lanes
 
     // initialise the SHA256 vectorised state
     bits = SHA256_IN*8; // exactly one block  of input was consumed to get the cached state
@@ -609,7 +609,7 @@ fn H_digests(
 ) -> reg ptr u8[SHA2_H_PARA_DEG * SPX_N], reg ptr u256[SHA2_ROUNDS_NUM] // -> nodes, schedule // schedule is only returned because it needs to be writable
 {
     // stack variables
-    stack u8[SHA256_OUT] node0 node1 node2 node3 node4 node5 node6 node7;
+    stack u8[SHA256_OUT] node0 node1 node2 node3 node4 node5 node6 node7; // the full digest of every lane
 
     // finalise all digests and write to the output nodes
     () = #spill(nodes); // free up space in the registers
@@ -669,7 +669,7 @@ fn H_lanes(
     reg u64 sch_idx;       // byte index of the current position in message schedule
     reg u64 bits;          // number of bits processed
 
-    inline int i;
+    inline int i; // iterator over the state words
 
     () = #spill(nodes);
 
@@ -680,9 +680,9 @@ fn H_lanes(
         state_cache[i] = state_vector;
     }
 
-    sch_idx = 0;
-    bits = SHA256_IN*8; // exactly one block of input was consumed to get the cached state
-    state, schedule, sch_idx, bits = sha256_parallel::init_cache(state, schedule, sch_idx, bits, state_cache);
+    sch_idx = 0;                                                                                               // start from the cached state:
+    bits = SHA256_IN*8;                                                                                        // exactly one block of input was consumed to get the cached state
+    state, schedule, sch_idx, bits = sha256_parallel::init_cache(state, schedule, sch_idx, bits, state_cache); // one block (PK.seed || padding) consumed
 
     // ADRS^c of every lane
     () = #spill(children);
@@ -695,18 +695,18 @@ fn H_lanes(
     state, schedule, sch_idx, bits = __H_children(state, schedule, sch_idx, bits, children);
 
     () = #unspill(nodes);
-    _ = #init_msf(); // the unspilled pointer is public after the fence
-    nodes, schedule = __H_digests(state, schedule, sch_idx, bits, nodes);
+    _ = #init_msf();                                                      // the unspilled pointer is public after the fence
+    nodes, schedule = __H_digests(state, schedule, sch_idx, bits, nodes); // pad, compress and write the truncated digests
 
     return nodes;
 }
 
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __H_lanes(
-    reg ptr u8[SHA2_H_PARA_DEG * SPX_N] nodes,
-    reg ptr u8[2 * SHA2_H_PARA_DEG * SPX_N] children,
-    reg ptr u8[SHA2_H_PARA_DEG * 22] adrscs,
-    reg ptr u8[96] sha2_state_caches
+    reg ptr u8[SHA2_H_PARA_DEG * SPX_N] nodes,        // output: the parent node of every lane
+    reg ptr u8[2 * SHA2_H_PARA_DEG * SPX_N] children, // the two child nodes of every lane
+    reg ptr u8[SHA2_H_PARA_DEG * 22] adrscs,          // ADRS^c of every lane
+    reg ptr u8[96] sha2_state_caches                  // combined SHA256 and SHA512 state caches
 ) -> reg ptr u8[SHA2_H_PARA_DEG * SPX_N] // -> nodes
 {
     nodes = nodes; children = children; adrscs = adrscs; sha2_state_caches = sha2_state_caches;
@@ -740,7 +740,7 @@ fn T_len_x8(
     reg u64 sch_idx;       // byte index of the current position in message schedule
     reg u64 bits;          // number of bits processed
 
-    inline int i;
+    inline int i; // iterator over the state words
 
     () = #spill(out);
 
@@ -751,9 +751,9 @@ fn T_len_x8(
         state_cache[i] = state_vector;
     }
 
-    sch_idx = 0;
-    bits = SHA256_IN*8; // exactly one block of input was consumed to get the cached state
-    state, schedule, sch_idx, bits = sha256_parallel::init_cache(state, schedule, sch_idx, bits, state_cache);
+    sch_idx = 0;                                                                                               // start from the cached state:
+    bits = SHA256_IN*8;                                                                                        // exactly one block of input was consumed to get the cached state
+    state, schedule, sch_idx, bits = sha256_parallel::init_cache(state, schedule, sch_idx, bits, state_cache); // one block (PK.seed || padding) consumed
 
     // ADRS^c of every lane
     () = #spill(in);
@@ -770,7 +770,7 @@ fn T_len_x8(
         in[4*SPX_LEN*SPX_N : SPX_LEN*SPX_N], in[5*SPX_LEN*SPX_N : SPX_LEN*SPX_N],
         in[6*SPX_LEN*SPX_N : SPX_LEN*SPX_N], in[7*SPX_LEN*SPX_N : SPX_LEN*SPX_N]);
 
-    schedule, d0, d1, d2, d3, d4, d5, d6, d7 = sha256_parallel::finalise(state, schedule, sch_idx, bits, d0, d1, d2, d3, d4, d5, d6, d7);
+    schedule, d0, d1, d2, d3, d4, d5, d6, d7 = sha256_parallel::finalise(state, schedule, sch_idx, bits, d0, d1, d2, d3, d4, d5, d6, d7); // pad and compress: the full digests
 
     () = #unspill(out);
     _ = #init_msf(); // the unspilled pointer is public after the fence
@@ -790,10 +790,10 @@ fn T_len_x8(
 
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __T_len_x8(
-    reg ptr u8[8*SPX_N] out,
-    reg ptr u8[8*SPX_LEN*SPX_N] in,
-    reg ptr u8[8*22] adrscs,
-    reg ptr u8[96] sha2_state_caches
+    reg ptr u8[8*SPX_N] out,         // output: the WOTS+ public key of every lane
+    reg ptr u8[8*SPX_LEN*SPX_N] in,  // the LEN chain ends of every lane, lane after lane
+    reg ptr u8[8*22] adrscs,         // ADRS^c of every lane
+    reg ptr u8[96] sha2_state_caches // combined SHA256 and SHA512 state caches
 ) -> reg ptr u8[8*SPX_N] // -> out
 {
     out = out; in = in; adrscs = adrscs; sha2_state_caches = sha2_state_caches;

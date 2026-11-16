@@ -3,8 +3,8 @@ require "../adrs/adrs.jinc" // ADRS data structure
 // SHAKE256 from src/fips202 (namespace Keccak), configured as for ML-DSA
 from Keccak require "common/keccakf1600_generic.jinc"
 
-param int KECCAK_FEATURES
- = KECCAK_FEATURE_BMI+KECCAK_FEATURE_BMI2+KECCAK_FEATURE_AVX2;
+param int KECCAK_FEATURES                                      // the instructions the Keccak code may use:
+ = KECCAK_FEATURE_BMI+KECCAK_FEATURE_BMI2+KECCAK_FEATURE_AVX2; // BMI, BMI2 and AVX2
 
 param int KECCAK_PERMUTATION = KECCAK_F1600_OPT+KECCAK_F1600x4_NAT; // as ML-DSA
 
@@ -21,22 +21,22 @@ from Keccak require "avx2/common/keccakf1600x4.jinc"
 
 // four F or PRF at once (M is n bytes)
 namespace thash_x4_n {
-    param int MLEN = SPX_N;
-    param int KP = 0;
+    param int MLEN = SPX_N; // byte length of M
+    param int KP = 0;       // the key pair address is shared by the lanes
     require "shake256_x4/thash_x4.jinc"
 }
 
 // four F or PRF at once, each lane with its own key pair address (four WOTS+ keys)
 namespace thash_x4_n_kp {
-    param int MLEN = SPX_N;
-    param int KP = 1;
+    param int MLEN = SPX_N; // byte length of M
+    param int KP = 1;       // the key pair address is per lane
     require "shake256_x4/thash_x4.jinc"
 }
 
 // four H at once (M is 2n bytes)
 namespace thash_x4_2n {
-    param int MLEN = 2*SPX_N;
-    param int KP = 0;
+    param int MLEN = 2*SPX_N; // byte length of M
+    param int KP = 0;         // the key pair address is shared by the lanes
     require "shake256_x4/thash_x4.jinc"
 }
 
@@ -45,51 +45,56 @@ require "shake256_x4/tlen_x4.jinc"
 
 // for single bytes
 namespace A_1 {
-    param int _ASIZE = 1;
+    param int _ASIZE = 1; // array size in bytes
     from Keccak require "avx2/common/keccak1600_fixedsizes_ASIZE.jinc"
 }
 
 // for separation byte and context length
 namespace A_2 {
-    param int _ASIZE = 2;
+    param int _ASIZE = 2; // array size in bytes
     from Keccak require "avx2/common/keccak1600_fixedsizes_ASIZE.jinc"
 }
 
 // for ADRS
 namespace A_32 {
-    param int _ASIZE = 32;
+    param int _ASIZE = 32; // array size in bytes
     from Keccak require "avx2/common/keccak1600_fixedsizes_ASIZE.jinc"
 }
 
 // for PK and SK elements, M_1, and output size of PRF, PRF_msg, F, H, T_len, and T_k
 namespace A_N {
-    param int _ASIZE = SPX_N;
+    param int _ASIZE = SPX_N; // array size in bytes
     from Keccak require "avx2/common/keccak1600_fixedsizes_ASIZE.jinc"
 }
 
 // for output size of H_msg
 namespace A_M {
-    param int _ASIZE = SPX_M;
+    param int _ASIZE = SPX_M; // array size in bytes
     from Keccak require "avx2/common/keccak1600_fixedsizes_ASIZE.jinc"
 }
 
 // for M_len
 namespace A_LENN {
-    param int _ASIZE = SPX_LEN*SPX_N;
+    param int _ASIZE = SPX_LEN*SPX_N; // array size in bytes
     from Keccak require "avx2/common/keccak1600_fixedsizes_ASIZE.jinc"
 }
 
 // for M_k
 namespace A_KN {
-    param int _ASIZE = SPX_K*SPX_N;
+    param int _ASIZE = SPX_K*SPX_N; // array size in bytes
     from Keccak require "avx2/common/keccak1600_fixedsizes_ASIZE.jinc"
 }
 
+// permute the SHAKE256 state when its rate is full, and restart at byte 0
 inline
-fn __shake256_consider_permute(reg ptr u64[25] state, reg u64 offset) -> reg ptr u64[25], reg u64 {
-    if (offset >= SHAKE256_RATE) {
-        state = _keccakf1600(state);
-        offset = 0;
+fn __shake256_consider_permute(
+    reg ptr u64[25] state, // in/out: SHAKE256 state
+    reg u64 offset         // in/out: byte offset in the rate
+) -> reg ptr u64[25], reg u64 // -> state, offset
+{
+    if (offset >= SHAKE256_RATE) { // the rate is full:
+        state = _keccakf1600(state); // permute
+        offset = 0;                  // and restart at its first byte
     }
     return state, offset;
 }
@@ -111,22 +116,22 @@ fn H_msg(
     () = #spill(ctx_ptr, ctx_len, msg_ptr, msg_len);
 
     // register variables
-    reg u256 copied_32_bytes;
-    reg u128 copied_16_bytes;
-    reg u64 state_offset;
-    reg u64 ctx_offset;
-    reg u64 msg_offset;
-    reg u8 byte;
+    reg u256 copied_32_bytes; // 32 bytes being copied into the state
+    reg u128 copied_16_bytes; // 16 bytes being copied into the state
+    reg u64 state_offset;     // byte offset in the rate of the state
+    reg u64 ctx_offset;       // byte offset in the context
+    reg u64 msg_offset;       // byte offset in the message
+    reg u8 byte;              // the current context or message byte
 
     // stack variables
     stack u64[25] state; // internal state of SHAKE256
 
-    inline int i;
+    inline int i; // iterator over the bytes
 
     // initialise the SHAKE256 state
     state = __state_init(state);
 
-    if (SPX_N == 16) {
+    if (SPX_N == 16) { // n = 16: copy the n-byte elements as 128-bit words
         // absorb R, PK.seed, and PK.root
         copied_16_bytes = r[:u128 0];
         state.[:u128 0]  = copied_16_bytes;
@@ -175,13 +180,13 @@ fn H_msg(
             () = #unspill(ctx_ptr, ctx_offset, ctx_len);
             _ = #init_msf(); // makes the unspilled pointer, offset and length public
 
-            state_offset = 0;
+            state_offset = 0; // restart at the first byte of the rate
         }
 
-        byte = [:u8 ctx_ptr + ctx_offset];
+        byte = [:u8 ctx_ptr + ctx_offset]; // the next context byte
         ctx_offset += 1;
 
-        state[:u8 state_offset] ^= byte;
+        state[:u8 state_offset] ^= byte; // xor it into the state
         state_offset += 1;
     }
 
@@ -196,13 +201,13 @@ fn H_msg(
             () = #unspill(msg_ptr, msg_offset, msg_len);
             _ = #init_msf(); // makes the unspilled pointer, offset and length public
 
-            state_offset = 0;
+            state_offset = 0; // restart at the first byte of the rate
         }
 
-        byte = [:u8 msg_ptr + msg_offset];
+        byte = [:u8 msg_ptr + msg_offset]; // the next message byte
         msg_offset += 1;
 
-        state[:u8 state_offset] ^= byte;
+        state[:u8 state_offset] ^= byte; // xor it into the state
         state_offset += 1;
     }
 
@@ -214,10 +219,10 @@ fn H_msg(
     state, _ = __shake256_consider_permute(state, state_offset);
     state[:u8 SHAKE256_RATE-1] ^= 0x80;
 
-    state = _keccakf1600(state);
+    state = _keccakf1600(state); // the last permutation
 
     () = #unspill(out);
-    for i=0 to SPX_M {
+    for i=0 to SPX_M { // squeeze the first SPX_M bytes
         byte = state[:u8 i];
         out[i] = byte;
     }
@@ -264,22 +269,22 @@ fn PRF_msg(
     () = #spill(ctx_ptr, ctx_len, msg_ptr, msg_len);
 
     // register variables
-    reg u256 copied_32_bytes;
-    reg u128 copied_16_bytes;
-    reg u64 state_offset;
-    reg u64 ctx_offset;
-    reg u64 msg_offset;
-    reg u8 byte;
+    reg u256 copied_32_bytes; // 32 bytes being copied into the state
+    reg u128 copied_16_bytes; // 16 bytes being copied into the state
+    reg u64 state_offset;     // byte offset in the rate of the state
+    reg u64 ctx_offset;       // byte offset in the context
+    reg u64 msg_offset;       // byte offset in the message
+    reg u8 byte;              // the current context or message byte
 
     // stack variables
     stack u64[25] state; // internal state of SHAKE256
 
-    inline int i;
+    inline int i; // iterator over the bytes
 
     // initialise the SHAKE256 state
     state = __state_init(state);
 
-    if (SPX_N == 16) {
+    if (SPX_N == 16) { // n = 16: copy the n-byte elements as 128-bit words
         // absorb SK.prf and opt_rand
         copied_16_bytes = skprf[:u128 0];
         state.[:u128 0] = copied_16_bytes;
@@ -323,13 +328,13 @@ fn PRF_msg(
             () = #unspill(ctx_ptr, ctx_offset, ctx_len);
             _ = #init_msf(); // makes the unspilled pointer, offset and length public
 
-            state_offset = 0;
+            state_offset = 0; // restart at the first byte of the rate
         }
 
-        byte = [:u8 ctx_ptr + ctx_offset];
+        byte = [:u8 ctx_ptr + ctx_offset]; // the next context byte
         ctx_offset += 1;
 
-        state[:u8 state_offset] ^= byte;
+        state[:u8 state_offset] ^= byte; // xor it into the state
         state_offset += 1;
     }
 
@@ -344,13 +349,13 @@ fn PRF_msg(
             () = #unspill(msg_ptr, msg_offset, msg_len);
             _ = #init_msf(); // makes the unspilled pointer, offset and length public
 
-            state_offset = 0;
+            state_offset = 0; // restart at the first byte of the rate
         }
 
-        byte = [:u8 msg_ptr + msg_offset];
+        byte = [:u8 msg_ptr + msg_offset]; // the next message byte
         msg_offset += 1;
 
-        state[:u8 state_offset] ^= byte;
+        state[:u8 state_offset] ^= byte; // xor it into the state
         state_offset += 1;
     }
 
@@ -362,16 +367,16 @@ fn PRF_msg(
     state, _ = __shake256_consider_permute(state, state_offset);
     state[:u8 SHAKE256_RATE-1] ^= 0x80;
 
-    state = _keccakf1600(state);
+    state = _keccakf1600(state); // the last permutation
 
     () = #unspill(out);
-    if (SPX_N == 16) {
+    if (SPX_N == 16) { // squeeze the first n bytes: one 128-bit word (n = 16),
         copied_16_bytes = state.[:u128 0];
         out.[:u128 0] = copied_16_bytes;
     } else if (SPX_N == 24) {
-        for i=0 to 24 { out[i] = state[:u8 i]; }
+        for i=0 to 24 { out[i] = state[:u8 i]; } // 24 bytes (n = 24),
     } else if (SPX_N == 32) {
-        copied_32_bytes = state.[:u256 0];
+        copied_32_bytes = state.[:u256 0]; // or one 256-bit word (n = 32)
         out.[:u256 0] = copied_32_bytes;
     }
 

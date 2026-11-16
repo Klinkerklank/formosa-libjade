@@ -49,8 +49,8 @@ fn __slh_dsa_sign(
     reg ptr u8[SPX_N] randomness         // opt_rand
 ) -> reg ptr u8[SPX_SIG], reg u64 // -> signature, result
 {
-    reg u64 result;
-    reg u64 ctx_ptr ctx_len msg_ptr msg_len;
+    reg u64 result;                          // 0, or -1 when the context is too long
+    reg u64 ctx_ptr ctx_len msg_ptr msg_len; // context and message pointers and lengths
 
     // the fence makes the pointers and the lengths, which are loaded from
     // memory or come from the caller, public (cf. ML-DSA)
@@ -87,8 +87,8 @@ fn __slh_dsa_verify(
     reg ptr u8[SPX_SIG] signature             // SLH-DSA signature
 ) -> reg u64 // -> result
 {
-    reg u64 result;
-    reg u64 ctx_ptr ctx_len msg_ptr msg_len;
+    reg u64 result;                          // 0 when the signature is accepted
+    reg u64 ctx_ptr ctx_len msg_ptr msg_len; // context and message pointers and lengths
 
     // the fence makes the pointers and the lengths, which are loaded from
     // memory or come from the caller, public (cf. ML-DSA)

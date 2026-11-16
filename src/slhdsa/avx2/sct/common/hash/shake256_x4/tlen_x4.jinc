@@ -16,6 +16,12 @@ param int TL_FIRST = SHAKE256_RATE - SPX_N - 32;        // bytes of M in the fir
 param int TL_FULL = (TL_IN - TL_FIRST) / SHAKE256_RATE; // full blocks after the first
 param int TL_LAST = (TL_IN - TL_FIRST) % SHAKE256_RATE; // bytes of M in the last block
 
+/*-------------------------------------------------------------+
+| T_LEN OF FOUR WOTS+ PUBLIC KEYS AT ONCE                      |
+| Compresses the LEN chain ends of four WOTS+ public keys      |
+| (key pair addresses kp[0..3]) on the four-way Keccak,        |
+| absorbing the n + 32 + LEN*n bytes block by block.           |
++-------------------------------------------------------------*/
 fn T_len_x4(
     #[spill_to_mmx] reg ptr u8[4*SPX_N] out,        // output: four n-byte hashes
     #[spill_to_mmx] reg ptr u8[4*SPX_LEN*SPX_N] in, // the LEN chain ends of every lane, lane after lane
@@ -35,12 +41,12 @@ fn T_len_x4(
     reg u64 blk;   // full blocks absorbed
     reg u32 a b;   // temporary variables for byte-swapping ADRS words
 
-    inline int k l;
+    inline int k l; // iterators over the state words and the lanes
 
     () = #spill(out);
 
-    zero = #set0_256();
-    for k=0 to 25 { st[k] = zero; }
+    zero = #set0_256();             // the zero vector
+    for k=0 to 25 { st[k] = zero; } // the state starts at zero
 
     // first block: PK.seed, ADRS (key pair address per lane), the first bytes of M
     for k=0 to SPX_N/8 {
@@ -67,7 +73,7 @@ fn T_len_x4(
     }
 
     () = #spill(in);
-    st = _keccakf1600_avx2x4(st);
+    st = _keccakf1600_avx2x4(st); // the last permutation
 
     // the full blocks of M
     off = TL_FIRST;

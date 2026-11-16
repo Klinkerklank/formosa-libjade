@@ -73,7 +73,7 @@ fn ht_sign(
     reg u32 idx_leaf;              // leaf index selecting a leaf within an XMSS tree to sign with
     reg u32 j;                     // layer iterator
 
-    inline int i;
+    inline int i; // iterator over the words of the tree index
 
     // copy the given tree and leaf indices
     idx_leaf = leaf;
@@ -187,7 +187,7 @@ fn ht_verify(
     reg u32 idx_leaf;              // leaf index selecting a leaf within an XMSS tree to sign with
     reg u32 j;                     // layer iterator
 
-    inline int i;
+    inline int i; // iterator over the words of the tree index
 
     // copy the given tree and leaf indices
     idx_leaf = leaf;
@@ -263,7 +263,7 @@ fn __ht_verify(
     // split live-range of the input parameters into two segments
     pk_fors = pk_fors; sig_ht = sig_ht; tree = tree; leaf = leaf; pkroot = pkroot; sha2_state_caches = sha2_state_caches;
 
-    reg u64 res;
+    reg u64 res; // result: 0 when the root matches
     res = ht_verify(pk_fors, sig_ht, tree, leaf, pkroot, sha2_state_caches);
 
     // split live-range of the output parameters into two segments

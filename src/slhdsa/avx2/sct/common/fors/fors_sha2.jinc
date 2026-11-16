@@ -7,11 +7,11 @@
 
 // namespace for the base_t computation of the FORS indices
 namespace baseb_fors {
-  param int B      = SPX_T;
-  param int LG_B   = SPX_A;
-  param int OUTLEN = SPX_K;
-  param int INLEN  = SPX_MD_LEN;
-  require "../misc/baseb.jinc" // algorithm 4 of SLH-DSS: base_2^b
+  param int B      = SPX_T;      // base 2^b of the digits: t
+  param int LG_B   = SPX_A;      // b, the bit length of a digit: a
+  param int OUTLEN = SPX_K;      // number of output digits: k
+  param int INLEN  = SPX_MD_LEN; // number of input bytes: ceil(k * a / 8)
+  require "../misc/baseb.jinc"   // algorithm 4 of SLH-DSS: base_2^b
 }
 
 /////////////////////// HELPER FUNCTIONS ///////////////////////
@@ -73,7 +73,7 @@ fn fors_skgen(
 ) -> reg ptr u8[SPX_N] // -> sk
 {
     // stack variables
-    stack u32[8] skadrs;
+    stack u32[8] skadrs; // skADRS (type FORS_PRF)
 
     // register variables
     reg u32 kpa; // ADRS key pair address
@@ -149,29 +149,29 @@ fn fors_leaves_x8(
     height = 0;
     leafadrs = __adrs_set_tree_height(leafadrs, height);
 
-    adrscs = __adrsc_x8(adrscs, skadrs);
-    adrscs = __adrsc_x8_set_tree_index(adrscs, idx);
+    adrscs = __adrsc_x8(adrscs, skadrs);             // skADRS^c in every lane
+    adrscs = __adrsc_x8_set_tree_index(adrscs, idx); // tree index idx + j in lane j
     () = #spill(idx, state_cache);
-    sks = F_x8(sks, seeds, adrscs, state_cache);
+    sks = F_x8(sks, seeds, adrscs, state_cache);     // the secret key values: PRF(PK.seed, SK.seed, skADRS)
     () = #unspill(idx, state_cache);
-    _ = #init_msf(); // the unspilled values are public after the fence
+    _ = #init_msf();                                 // the unspilled values are public after the fence
 
-    adrscs = __adrsc_x8(adrscs, leafadrs);
-    adrscs = __adrsc_x8_set_tree_index(adrscs, idx);
+    adrscs = __adrsc_x8(adrscs, leafadrs);           // the leaf ADRS^c in every lane
+    adrscs = __adrsc_x8_set_tree_index(adrscs, idx); // tree index idx + j in lane j
     () = #unspill(leaves);
-    _ = #init_msf(); // the unspilled values are public after the fence
-    leaves = F_x8(leaves, sks, adrscs, state_cache);
+    _ = #init_msf();                                 // the unspilled values are public after the fence
+    leaves = F_x8(leaves, sks, adrscs, state_cache); // the leaves: F(PK.seed, ADRS, sk)
 
     return leaves;
 }
 
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __fors_leaves_x8(
-    reg ptr u8[8*SPX_N] leaves,
-    reg ptr u8[8*SPX_N] seeds,
-    reg ptr u32[8] adrs,
-    reg u32 idx,
-    reg ptr u256[sha256_parallel::STATE_WORD_SIZE] state_cache
+    reg ptr u8[8*SPX_N] leaves,                                // output: eight leaf values
+    reg ptr u8[8*SPX_N] seeds,                                 // SK.seed in every lane
+    reg ptr u32[8] adrs,                                       // ADRS (type FORS_TREE, key pair address set)
+    reg u32 idx,                                               // horizontal index of the first leaf
+    reg ptr u256[sha256_parallel::STATE_WORD_SIZE] state_cache // vectorised cached SHA-256 state
 ) -> reg ptr u8[8*SPX_N] // -> leaves
 {
     leaves = leaves; seeds = seeds; adrs = adrs; idx = idx; state_cache = state_cache;
@@ -206,7 +206,7 @@ fn fors_node(
     // stack buffer with enough place to fit one entire (flattened) FORS tree
     // note that for efficiency only those nodes are computed that are needed
     // to find the target node, so not necessarily the entire buffer is filled
-    stack u8[FORS_TREE_SIZE * SPX_N] flat_tree;
+    stack u8[FORS_TREE_SIZE * SPX_N] flat_tree; // the nodes of the subtree, flattened
 
     // register variables
     reg u32 layer;               // iterator over the layers
@@ -235,7 +235,7 @@ fn fors_node(
     reg u64 bits;                                         // number of bits consumed
     reg u32 avail_nodes;                                  // temporary variable for computing whether there are enough nodes on the current layer to parallel hash
 
-    inline int j;
+    inline int j; // iterator over the lanes
 
     // the cached states of F and H, and SK.seed, in every lane: once for all
     // the parallel calls (only subtrees of at least eight leaves make them)
@@ -567,6 +567,10 @@ fn __fors_sign(
     return sig_fors, adrs;
 }
 
+// fors_pkfromsig computes the k trees in batches of FORS_LANES
+param int FORS_LANES = SHA2_H_PARA_DEG;                                     // trees per batch
+param int FORS_KPAD = ((SPX_K + FORS_LANES - 1) / FORS_LANES) * FORS_LANES; // k rounded up to whole batches
+
 /*-------------------------------------------------------------+
 | ALGORITHM 17 FROM SLH-DSS (FIPS 205)                         |
 | Computes a FORS public key from a FORS signature.            |
@@ -577,9 +581,6 @@ fn __fors_sign(
 | its authentication node follows the (public) leaf index,     |
 | selected without branches.                                   |
 +-------------------------------------------------------------*/
-param int FORS_LANES = SHA2_H_PARA_DEG;                                     // trees per batch
-param int FORS_KPAD = ((SPX_K + FORS_LANES - 1) / FORS_LANES) * FORS_LANES; // k rounded up to whole batches
-
 fn fors_pkfromsig(
     reg ptr u8[SPX_N] pk_fors,       // output: compressed FORS public key
     reg ptr u8[FORS_SIG] sig_fors,   // FORS signature
@@ -615,18 +616,18 @@ fn fors_pkfromsig(
     reg u32 kpa;   // ADRS key pair address
     reg u64 x y;   // temporary variables for copying
 
-    inline int l w;
+    inline int l w; // iterators over the lanes and the 64-bit words of a node
 
     // compute the base-t leaf indices
     indices = baseb_fors::__base_b(indices, md);
 
-    state_cache = __sha256_x8_state_cache(state_cache, sha2_state_caches);
-    adrscs = __adrsc_x8(adrscs, adrs); // type FORS_TREE and the key pair address of ADRS
+    state_cache = __sha256_x8_state_cache(state_cache, sha2_state_caches); // the cached state of PK.seed in every lane
+    adrscs = __adrsc_x8(adrscs, adrs);                                     // type FORS_TREE and the key pair address of ADRS
 
     () = #spill(sig_fors, adrs, sha2_state_caches);
 
-    batch = 0;
-    while (batch < FORS_KPAD/FORS_LANES) {
+    batch = 0; // first batch
+    while (batch < FORS_KPAD/FORS_LANES) { // for every batch of FORS_LANES trees:
         () = #unspill(sig_fors);
         _ = #init_msf(); // the unspilled values are public after the fence
 
@@ -643,24 +644,24 @@ fn fors_pkfromsig(
             g += indices[t];
             gidx[l] = g;
 
-            off = t;
-            off *= (SPX_A + 1) * SPX_N;
-            for w=0 to SPX_N/8 {
+            off = t;                    // byte offset of the secret key value of tree t
+            off *= (SPX_A + 1) * SPX_N; // in the FORS signature
+            for w=0 to SPX_N/8 { // copy it into lane l
                 x = sig_fors.[:u64 off + 8*w];
                 leaves_in.[:u64 l*SPX_N + 8*w] = x;
             }
 
             adrscs.[:u32 22*l + 14] = 0; // ADRS^c bytes 14..17: tree height 0
-            g = #BSWAP_32(g);
+            g = #BSWAP_32(g);            // big-endian
             adrscs.[:u32 22*l + 18] = g; // ADRS^c bytes 18..21: tree index
         }
 
         () = #spill(batch);
-        leaves = F_x8(leaves, leaves_in, adrscs, state_cache);
+        leaves = F_x8(leaves, leaves_in, adrscs, state_cache); // the leaves: F(PK.seed, ADRS, sk)
         () = #unspill(batch);
-        _ = #init_msf(); // the unspilled values are public after the fence
+        _ = #init_msf();                                       // the unspilled values are public after the fence
 
-        for l=0 to FORS_LANES {
+        for l=0 to FORS_LANES { // the leaves are the first nodes
             for w=0 to SPX_N/8 {
                 x = leaves.[:u64 l*SPX_N + 8*w];
                 nodes.[:u64 l*SPX_N + 8*w] = x;
@@ -673,16 +674,16 @@ fn fors_pkfromsig(
             () = #unspill(sig_fors);
             _ = #init_msf(); // the unspilled values are public after the fence
 
-            h = j;
+            h = j;            // tree height j+1
             h += 1;
-            h = #BSWAP_32(h);
+            h = #BSWAP_32(h); // big-endian
 
-            for l=0 to FORS_LANES {
-                t = batch;
+            for l=0 to FORS_LANES { // for every lane l:
+                t = batch;              // its tree t = FORS_LANES*batch + l,
                 t *= FORS_LANES;
                 t += l;
-                kmax = SPX_K - 1;
-                t = kmax if (t > kmax);
+                kmax = SPX_K - 1;       // clamped to the last tree
+                t = kmax if (t > kmax); // (for the padding lanes)
 
                 // the authentication node at height j of tree t
                 off = t;
@@ -727,11 +728,11 @@ fn fors_pkfromsig(
 
             () = #spill(batch, j);
             () = #unspill(sha2_state_caches);
-            nodes = __H_lanes(nodes, children, adrscs[0 : FORS_LANES*22], sha2_state_caches);
+            nodes = __H_lanes(nodes, children, adrscs[0 : FORS_LANES*22], sha2_state_caches); // the parents of every lane
             () = #unspill(batch, j);
-            _ = #init_msf(); // the unspilled values are public after the fence
+            _ = #init_msf();                                                                  // the unspilled values are public after the fence
 
-            j += 1;
+            j += 1; // next height
         }
 
         // the roots of the batch (those of the padding lanes are never used)
@@ -744,7 +745,7 @@ fn fors_pkfromsig(
             }
         }
 
-        batch += 1;
+        batch += 1; // next batch
     }
 
     () = #unspill(adrs, sha2_state_caches);
@@ -761,7 +762,7 @@ fn fors_pkfromsig(
     () = #unspill(pk_fors);
     _ = #init_msf(); // the unspilled values are public after the fence
 
-    pk_fors = __T_k(pk_fors, forspkadrs, roots[0 : SPX_K*SPX_N], sha2_state_caches);
+    pk_fors = __T_k(pk_fors, forspkadrs, roots[0 : SPX_K*SPX_N], sha2_state_caches); // compress the k roots into the FORS public key
 
     return pk_fors, adrs;
 }

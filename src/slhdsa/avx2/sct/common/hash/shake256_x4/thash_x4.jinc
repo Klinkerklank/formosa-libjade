@@ -54,7 +54,7 @@ fn __thash_x4(
     reg u128 lo hi; // lanes 0, 1 and lanes 2, 3 of an input word
     reg u64 t;      // temporary variable for copying
 
-    inline int k l;
+    inline int k l; // iterators over the state words and the lanes
 
     () = #spill(out);
 
@@ -129,6 +129,7 @@ fn __thash_x4(
     return out;
 }
 
+// four tweakable hashes at once: out_l = thash(in_l), l = 0..3
 fn thash_x4(
     reg ptr u8[4*SPX_N] out,  // output: four n-byte hashes
     reg ptr u8[4*MLEN] in,    // four MLEN-byte messages, concatenated
