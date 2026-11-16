@@ -121,7 +121,7 @@ namespace sha256_avx {
   fn load_data(
     reg ptr u8[BLOCK_SIZE] data,
     reg ptr u32[SCHEDULE_u32_SIZE] sch
-  ) -> reg u128[BLOCK_VEC_SIZE], reg ptr u32[SCHEDULE_u32_SIZE] {
+  ) -> reg u128[BLOCK_VEC_SIZE], reg ptr u32[SCHEDULE_u32_SIZE] { // -> state
     reg u128[BLOCK_VEC_SIZE] x;
     reg u128 k;
 
@@ -208,7 +208,7 @@ namespace sha256_avx {
   inline
   fn rotate_state(
     reg ptr u32[STATE_u32_SIZE] state
-  ) -> reg ptr u32[STATE_u32_SIZE] {
+  ) -> reg ptr u32[STATE_u32_SIZE] { // -> state
     reg u32 tmp, w7;
     inline int i;
 
@@ -227,7 +227,7 @@ namespace sha256_avx {
     reg ptr u32[STATE_u32_SIZE] state,
     reg u32 x,
     inline int k
-  ) -> reg ptr u32[STATE_u32_SIZE] {
+  ) -> reg ptr u32[STATE_u32_SIZE] { // -> state
     reg u32 t, tmp, w0, w1, w2;
 
     t  = state[4];
@@ -263,7 +263,7 @@ namespace sha256_avx {
   fn accumulate_state(
     reg ptr u32[STATE_u32_SIZE] out,
     reg ptr u32[STATE_u32_SIZE] in
-  ) -> reg ptr u32[STATE_u32_SIZE] {
+  ) -> reg ptr u32[STATE_u32_SIZE] { // -> state
     inline int i;
     reg u128 tmp;
 
@@ -281,7 +281,7 @@ namespace sha256_avx {
     reg ptr u32[STATE_u32_SIZE] state,
     reg u128[BLOCK_VEC_SIZE] x,
     reg ptr u32[SCHEDULE_u32_SIZE] sch
-  ) ->
+  ) -> // -> state
     reg ptr u32[STATE_u32_SIZE],
     reg ptr u32[SCHEDULE_u32_SIZE]
   {
@@ -319,7 +319,7 @@ namespace sha256_avx {
   fn round_48_63(
     reg ptr u32[STATE_u32_SIZE] state,
     reg ptr u32[SCHEDULE_u32_SIZE] sch
-  ) -> reg ptr u32[STATE_u32_SIZE] {
+  ) -> reg ptr u32[STATE_u32_SIZE] { // -> state
     inline int i;
     reg u32 x;
 
@@ -334,7 +334,7 @@ namespace sha256_avx {
   fn copy_state(
     reg ptr u32[STATE_u32_SIZE] out,
     reg ptr u32[STATE_u32_SIZE] in
-  ) -> reg ptr u32[STATE_u32_SIZE] {
+  ) -> reg ptr u32[STATE_u32_SIZE] { // -> state
     inline int i;
     reg u128 tmp;
 

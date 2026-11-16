@@ -90,14 +90,14 @@ fn __chain_lengths(
 //////////////////// PARALLELISED CHAINING /////////////////////
 //
 // F and PRF of the chains of one WOTS+ instance are computed four at a time
-// on the four-way AVX2 Keccak (thash_x4, ../hash/shake256_x4/thash_x4.jinc).
+// on the four-way AVX2 Keccak (thash_x4, ../hash/shake256_x4/thash_x4.jinc)
 // wots_chains_x4 (pkgen: all chains take the same steps) and wots_sk_x4 run
 // the LEN chains as WOTS_X4_LANES lanes, the last batch padded with dummy
 // lanes; wots_chains_refill_x4 (sign, pkFromSig: chains of different
-// lengths) keeps every lane busy with the next chain.
+// lengths) keeps every lane busy with the next chain
 
 param int WOTS_X4_LANES = ((SPX_LEN + 3) / 4) * 4; // LEN rounded up to a multiple of 4
-param int WOTS_X4_BATCHES = WOTS_X4_LANES / 4;      // number of four-lane batches
+param int WOTS_X4_BATCHES = WOTS_X4_LANES / 4;     // number of four-lane batches
 
 /*-------------------------------------------------------------+
 | ALGORITHM 5 FROM SLH-DSS (FIPS 205), ALL CHAINS AT ONCE      |
@@ -226,39 +226,39 @@ fn wots_chains_refill_x4(
 ) -> reg ptr u8[WOTS_SIG] // -> chains
 {
     // stack variables
-    stack u8[(SPX_LEN+1)*SPX_N] work;                         // chain values, and the dummy chain SPX_LEN
-    stack u8[4*SPX_N] cur;                                    // the value of every lane (hashed in place)
-    stack u32[8] w67;                                         // chain and hash address of every lane
-    stack u8[SPX_N] seed;                                     // PK.seed, on the stack (its address public in the loop)
-    stack u32[8] adrs_s;                                      // ADRS, on the stack (its address public in the loop)
-    stack u32[SPX_LEN+1] st;                                  // start position of every chain (dummy: 0)
-    stack u32[SPX_LEN+1] en;                                  // stop position of every chain (dummy: 0)
-    stack u32[SPX_LEN+1] queue;                               // the chains with steps to take, in order
-    stack u32[4] lpos;                                        // position of every lane
-    stack u32[4] lstop;                                       // stop position of every lane
-    stack u32[4] lchain;                                      // chain of every lane
-    stack u32 q_s;                                            // queue index of the next chain to take
-    stack u32 nq_s;                                           // number of chains in the queue
+    stack u8[(SPX_LEN+1)*SPX_N] work; // chain values, and the dummy chain SPX_LEN
+    stack u8[4*SPX_N] cur;            // the value of every lane (hashed in place)
+    stack u32[8] w67;                 // chain and hash address of every lane
+    stack u8[SPX_N] seed;             // PK.seed, on the stack (its address public in the loop)
+    stack u32[8] adrs_s;              // ADRS, on the stack (its address public in the loop)
+    stack u32[SPX_LEN+1] st;          // start position of every chain (dummy: 0)
+    stack u32[SPX_LEN+1] en;          // stop position of every chain (dummy: 0)
+    stack u32[SPX_LEN+1] queue;       // the chains with steps to take, in order
+    stack u32[4] lpos;                // position of every lane
+    stack u32[4] lstop;               // stop position of every lane
+    stack u32[4] lchain;              // chain of every lane
+    stack u32 q_s;                    // queue index of the next chain to take
+    stack u32 nq_s;                   // number of chains in the queue
 
     // register variables
-    #[msf] reg u64 ms;     // misspeculation flag
-    reg u32 p;             // position of a lane
-    reg u32 e;             // stop position of a lane
-    reg u32 c;             // chain of a lane
-    reg u32 nc;            // next chain of the queue
-    reg u32 s;             // start position of a chain
-    reg u32 q;             // queue index of the next chain to take
-    reg u32 nq;            // number of chains in the queue
+    #[msf] reg u64 ms; // misspeculation flag
+    reg u32 p;         // position of a lane
+    reg u32 e;         // stop position of a lane
+    reg u32 c;         // chain of a lane
+    reg u32 nc;        // next chain of the queue
+    reg u32 s;         // start position of a chain
+    reg u32 q;         // queue index of the next chain to take
+    reg u32 nq;        // number of chains in the queue
     reg u32 one;
-    reg u32 go;            // 1 when a lane takes the next chain
-    reg u32 fin;           // 1 when a lane is at the stop of its chain
-    reg u32 avail;         // 1 when the queue has a chain left
-    reg u32 busy;          // 1 when a lane has a step to take
-    reg u32 act;           // number of lanes with a step to take
-    reg u32 lw;            // a word of the lane state
-    reg u64 off;           // byte offset of a chain in work
-    reg u64 idx;           // array index
-    reg u64 x y;           // temporary variables for copying
+    reg u32 go;        // 1 when a lane takes the next chain
+    reg u32 fin;       // 1 when a lane is at the stop of its chain
+    reg u32 avail;     // 1 when the queue has a chain left
+    reg u32 busy;      // 1 when a lane has a step to take
+    reg u32 act;       // number of lanes with a step to take
+    reg u32 lw;        // a word of the lane state
+    reg u64 off;       // byte offset of a chain in work
+    reg u64 idx;       // array index
+    reg u64 x y;       // temporary variables for copying
 
     inline int i j w;
 
@@ -536,11 +536,11 @@ fn wots_leaves_x4(
     stack u32[8] adrs_pk;          // ADRS of the public keys (WOTS_PK)
 
     // register variables
-    reg u32 chain;  // chain address
-    reg u32 pos;    // hash address
-    reg u32 lw;     // a word of the lane state
-    reg u64 off;    // byte offset of the chain in a leaf
-    reg u64 x;      // temporary variable for copying
+    reg u32 chain; // chain address
+    reg u32 pos;   // hash address
+    reg u32 lw;    // a word of the lane state
+    reg u64 off;   // byte offset of the chain in a leaf
+    reg u64 x;     // temporary variable for copying
 
     inline int l w;
 

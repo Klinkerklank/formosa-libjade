@@ -11,17 +11,17 @@
  * 8, so every block is whole 64-bit words of every lane.
  */
 
-param int TL_IN = SPX_LEN*SPX_N;                    // byte length of M
-param int TL_FIRST = SHAKE256_RATE - SPX_N - 32;     // bytes of M in the first block
+param int TL_IN = SPX_LEN*SPX_N;                        // byte length of M
+param int TL_FIRST = SHAKE256_RATE - SPX_N - 32;        // bytes of M in the first block
 param int TL_FULL = (TL_IN - TL_FIRST) / SHAKE256_RATE; // full blocks after the first
 param int TL_LAST = (TL_IN - TL_FIRST) % SHAKE256_RATE; // bytes of M in the last block
 
 fn T_len_x4(
-    #[spill_to_mmx] reg ptr u8[4*SPX_N] out,       // output: four n-byte hashes
+    #[spill_to_mmx] reg ptr u8[4*SPX_N] out,        // output: four n-byte hashes
     #[spill_to_mmx] reg ptr u8[4*SPX_LEN*SPX_N] in, // the LEN chain ends of every lane, lane after lane
-    reg ptr u8[SPX_N] pkseed,                      // PK.seed
-    reg ptr u32[8] adrs,                           // ADRS (type WOTS_PK, layer and tree address)
-    reg ptr u32[4] kp                              // key pair address of every lane
+    reg ptr u8[SPX_N] pkseed,                       // PK.seed
+    reg ptr u32[8] adrs,                            // ADRS (type WOTS_PK, layer and tree address)
+    reg ptr u32[4] kp                               // key pair address of every lane
 ) -> reg ptr u8[4*SPX_N] // -> out
 {
     // stack variables

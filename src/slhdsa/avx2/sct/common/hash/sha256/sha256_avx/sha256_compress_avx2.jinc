@@ -99,7 +99,7 @@ namespace sha256_avx2 {
     reg u256 k,
     reg u256 lomask,
     reg u256 himask
-  ) -> reg u256[BLOCK_VEC_SIZE], reg u256 {
+  ) -> reg u256[BLOCK_VEC_SIZE], reg u256 { // -> state
     reg u256[4] t;
     reg u256 tmp;
 
@@ -112,11 +112,11 @@ namespace sha256_avx2 {
     t[3] = #VPSRL_8u32(t[0], sigma0_2);      // t[3] = w >> 3   (SHR^3)
     t[1] = #VPSLL_8u32(t[0], 32 - sigma0_1); // t[1] = w << 14  (partial ROTR^18)
 
-    t[0] = t[3] ^ t[2]; // (w>>3)^(w>>7)
-    t[3] = #VPSHUFD_256(x[3], 0xfa); // broadcast W[t-2],W[t-1] for sigma1
+    t[0] = t[3] ^ t[2];                            // (w>>3)^(w>>7)
+    t[3] = #VPSHUFD_256(x[3], 0xfa);               // broadcast W[t-2],W[t-1] for sigma1
     t[2] = #VPSRL_8u32(t[2], sigma0_1 - sigma0_0); // t[2] = w >> 18
     t[0] = t[0] ^ t[1];
-    t[0] = t[0] ^ t[2]; // sigma0 partial
+    t[0] = t[0] ^ t[2];                            // sigma0 partial
 
     t[1] = #VPSLL_8u32(t[1], sigma0_1 - sigma0_0); // t[1] = w << 25 (partial ROTR^7)
 
@@ -132,8 +132,8 @@ namespace sha256_avx2 {
     t[2] = t[2] ^ t[3];
     t[3] = #VPSRL_4u64(t[3], sigma1_1 - sigma1_0); // t[3] = w >> 19 as 64-bit
     t[2] = t[2] ^ t[3];
-    t[2] = #VPSHUFB_256(t[2], lomask); // zero out high pair (dependency not ready)
-    x[0] = #VPADD_8u32(x[0], t[2]);    // x[0] += sigma1(W[t-2],W[t-1]) for low pair
+    t[2] = #VPSHUFB_256(t[2], lomask);             // zero out high pair (dependency not ready)
+    x[0] = #VPADD_8u32(x[0], t[2]);                // x[0] += sigma1(W[t-2],W[t-1]) for low pair
 
     // now compute sigma1 for the two newly computed words W[t], W[t+1],
     // which are needed for W[t+2] and W[t+3] in the same register
@@ -160,7 +160,7 @@ namespace sha256_avx2 {
     reg ptr u8[2*BLOCK_SIZE] data,
     reg ptr u32[SCHEDULE_u32_SIZE] sch1,
     reg ptr u32[ROUNDS_NUM] sch2
-  ) ->
+  ) -> // -> state
     reg u256[BLOCK_VEC_SIZE],
     reg ptr u32[SCHEDULE_u32_SIZE],
     reg ptr u32[ROUNDS_NUM]
@@ -268,7 +268,7 @@ namespace sha256_avx2 {
   inline
   fn rotate_state(
     reg ptr u32[STATE_u32_SIZE] state
-  ) -> reg ptr u32[STATE_u32_SIZE] {
+  ) -> reg ptr u32[STATE_u32_SIZE] { // -> state
     reg u32 tmp, w7;
     inline int i;
 
@@ -287,7 +287,7 @@ namespace sha256_avx2 {
     reg ptr u32[STATE_u32_SIZE] state,
     reg u32 x,
     inline int k
-  ) -> reg ptr u32[STATE_u32_SIZE] {
+  ) -> reg ptr u32[STATE_u32_SIZE] { // -> state
     reg u32 t, tmp, w0, w1, w2;
 
     t  = state[4];
@@ -323,7 +323,7 @@ namespace sha256_avx2 {
   fn accumulate_state(
     reg ptr u32[STATE_u32_SIZE] out,
     reg ptr u32[STATE_u32_SIZE] in
-  ) -> reg ptr u32[STATE_u32_SIZE] {
+  ) -> reg ptr u32[STATE_u32_SIZE] { // -> state
     inline int i;
     reg u128 tmp;
 
@@ -340,7 +340,7 @@ namespace sha256_avx2 {
   fn copy_state(
     reg ptr u32[STATE_u32_SIZE] out,
     reg ptr u32[STATE_u32_SIZE] in
-  ) -> reg ptr u32[STATE_u32_SIZE] {
+  ) -> reg ptr u32[STATE_u32_SIZE] { // -> state
     inline int i;
     reg u128 tmp;
 
@@ -358,7 +358,7 @@ namespace sha256_avx2 {
     reg u256[BLOCK_VEC_SIZE] x,
     reg ptr u32[SCHEDULE_u32_SIZE] sch1,
     reg ptr u32[ROUNDS_NUM] sch2
-  ) ->
+  ) -> // -> state
     reg ptr u32[STATE_u32_SIZE],
     reg ptr u32[SCHEDULE_u32_SIZE],
     reg ptr u32[ROUNDS_NUM]
@@ -428,7 +428,7 @@ namespace sha256_avx2 {
   fn round_48_63_b1(
     reg ptr u32[STATE_u32_SIZE] state,
     reg ptr u32[SCHEDULE_u32_SIZE] sch
-  ) -> reg ptr u32[STATE_u32_SIZE] {
+  ) -> reg ptr u32[STATE_u32_SIZE] { // -> state
     inline int i;
     reg u32 x;
 
@@ -443,7 +443,7 @@ namespace sha256_avx2 {
   fn round_0_63_b2(
     reg ptr u32[STATE_u32_SIZE] state,
     reg ptr u32[ROUNDS_NUM] sch2
-  ) -> reg ptr u32[STATE_u32_SIZE] {
+  ) -> reg ptr u32[STATE_u32_SIZE] { // -> state
     inline int i;
     reg u32 x;
 

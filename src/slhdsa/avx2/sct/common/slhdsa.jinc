@@ -1,12 +1,12 @@
-// The SLH-DSA implementation, for the parameter set of the including
+// the SLH-DSA implementation, for the parameter set of the including
 // slhdsa.jazz (its parameters.jinc, hash functions and SPX variant
-// (spx/spx_sha2.jinc or spx/spx_shake.jinc) must be required first).
+// (spx/spx_sha2.jinc or spx/spx_shake.jinc) must be required first)
 //
-// The bodies of the exported functions of every parameter set: each
+// the bodies of the exported functions of every parameter set: each
 // <set>/slhdsa.jazz declares slh_dsa_<set>_{keygen,sign,verify} and calls
 // these. They follow the API of Libjade (cf. ML-DSA): the randomness is an
 // argument, the context is passed as {pointer, length} and the message as a
-// pointer and a length.
+// pointer and a length
 
 from Common require "stdlib/memcpy/memcpy.jinc" // for copying SPX_N-byte strings
 from Common require "stdlib/memcmp/memcmp.jinc" // for comparing SPX_N-byte strings

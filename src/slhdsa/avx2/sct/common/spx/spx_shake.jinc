@@ -47,7 +47,7 @@ fn __indices_to_regs(
         high >>= 24;         // take the leftmost byte of that word
         idx_tree[1] |= high; // insert that leftmost byte into the reference word
 
-        idx_tree[2] <<= 8;  // shift the reference word left by eight bits to make place for one byte
+        idx_tree[2] <<= 8; // shift the reference word left by eight bits to make place for one byte
 
         // set the last eight bits to the next byte from the input
         byte = (32u) tmp_idx_tree[i];
@@ -102,10 +102,10 @@ fn slh_keygen_internal_(
 
     // register variables
     reg ptr u8[SPX_N] skseed pkseed pkroot; // pointers to the individual parts of sk
-    reg u32 layer; // layer value to set in ADRS
-    reg u32 i;     // horizontal index of the XMSS tree root
-    reg u32 z;     // height of the XMSS tree root
-    reg u64 res;   // indicates whether running this function was successful
+    reg u32 layer;                          // layer value to set in ADRS
+    reg u32 i;                              // horizontal index of the XMSS tree root
+    reg u32 z;                              // height of the XMSS tree root
+    reg u64 res;                            // indicates whether running this function was successful
 
     sk[0*SPX_N : SPX_N] = __copy_nbytes(sk[0*SPX_N : SPX_N], keyrnd[0*SPX_N : SPX_N]); // copy SK.seed to SK
     sk[1*SPX_N : SPX_N] = __copy_nbytes(sk[1*SPX_N : SPX_N], keyrnd[1*SPX_N : SPX_N]); // copy SK.prf  to SK
@@ -132,7 +132,7 @@ fn slh_keygen_internal_(
     () = #spill(sk, pk);
     pkroot, adrs = __xmss_node(pkroot, skseed, i, z, pkseed, adrs);
     () = #unspill(sk, pk);
-    _ = #init_msf(); // the unspilled values are public after the fence
+    _ = #init_msf();              // the unspilled values are public after the fence
     sk[3*SPX_N : SPX_N] = pkroot; // redesignate the pointer so the region of the full array is not partial
 
     pk[SPX_N : SPX_N] = __copy_nbytes(pk[SPX_N : SPX_N], pkroot[0 : SPX_N]); // copy PK.root to PK
@@ -187,13 +187,13 @@ fn slh_sign_internal_(
     reg ptr u8[SPX_MD_LEN] md;                 // digest bytes allocated to determine FORS leaf indices
     reg ptr u8[SPX_IDX_TREE_LEN] tmp_idx_tree; // digest bytes allocated to determine idx_tree
     reg ptr u8[SPX_IDX_LEAF_LEN] tmp_idx_leaf; // digest bytes allocated to determine idx_leaf
-    reg ptr u8[SPX_N] skseed skprf;  // pointers to the individual parts of sk
-    reg ptr u8[SPX_N] pkseed pkroot; // pointers to the individual parts of pk
-    reg ptr u8[SPX_N] r;             // message randomiser
-    reg ptr u8[HT_SIG] sig_ht;       // hypertree part of the signature
-    reg ptr u8[FORS_SIG] sig_fors;   // FORS part of the signature
-    reg u64 res;                     // indicates whether running this function was successful
-    reg u32 idx_leaf;                // leaf index selecting a leaf within a lowest-layer XMSS tree to sign with
+    reg ptr u8[SPX_N] skseed skprf;            // pointers to the individual parts of sk
+    reg ptr u8[SPX_N] pkseed pkroot;           // pointers to the individual parts of pk
+    reg ptr u8[SPX_N] r;                       // message randomiser
+    reg ptr u8[HT_SIG] sig_ht;                 // hypertree part of the signature
+    reg ptr u8[FORS_SIG] sig_fors;             // FORS part of the signature
+    reg u64 res;                               // indicates whether running this function was successful
+    reg u32 idx_leaf;                          // leaf index selecting a leaf within a lowest-layer XMSS tree to sign with
 
     // initialise ADRS to the all-zero string
     adrs = __adrs_init(adrs);
@@ -205,12 +205,12 @@ fn slh_sign_internal_(
     skprf = sk[1*SPX_N : SPX_N];
 
     // compute the message randomiser r
-    r = sig_slh[0 : SPX_N];  // get the pointer to the subarray so the full array can be spilled
+    r = sig_slh[0 : SPX_N]; // get the pointer to the subarray so the full array can be spilled
     () = #spill(sig_slh, sk);
     r = __PRF_msg(r, skprf, addrnd, ctx_ptr, ctx_len, msg_ptr, msg_len);
     () = #unspill(sig_slh, sk);
-    _ = #init_msf(); // the unspilled values are public after the fence
-    sig_slh[0 : SPX_N] = r;  // redesignate the pointer so the region of the full array is not partial
+    _ = #init_msf();        // the unspilled values are public after the fence
+    sig_slh[0 : SPX_N] = r; // redesignate the pointer so the region of the full array is not partial
 
     () = #unspill(ctx_ptr, ctx_len, msg_ptr, msg_len);
     _ = #init_msf(); // the unspilled values are public after the fence
@@ -225,7 +225,7 @@ fn slh_sign_internal_(
     digest = __H_msg(digest, r, pkseed, pkroot, ctx_ptr, ctx_len, msg_ptr, msg_len);
     () = #declassify(digest); // a function of public values: R, PK.seed, PK.root, M'
     () = #unspill(pkseed, sig_slh, sk);
-    _ = #init_msf(); // the unspilled values are public after the fence
+    _ = #init_msf();          // the unspilled values are public after the fence
 
     // separate the message digest into disjoint bytestrings needed for individual processing
     md           = digest[0                             : SPX_MD_LEN      ];
@@ -238,7 +238,7 @@ fn slh_sign_internal_(
     // set the ADRS values for the FORS signature generation
     adrs = __adrs_set_tree_addr(adrs, idx_tree);     // lowest-layer tree index of the XMSS tree that will sign the FORS public key
     adrs = __adrs_set_type_and_clear(adrs, SPX_ADRS_TYPE_FORS_TREE);
-    adrs = __adrs_set_key_pair_addr(adrs, idx_leaf); // Leaf index of the XMSS tree that will sign the FORS public key
+    adrs = __adrs_set_key_pair_addr(adrs, idx_leaf); // leaf index of the XMSS tree that will sign the FORS public key
 
     // separate SK.seed from the overall secret key
     skseed = sk[0*SPX_N : SPX_N];
@@ -247,9 +247,9 @@ fn slh_sign_internal_(
     sig_fors = sig_slh[SPX_N : FORS_SIG]; // get the pointer to the subarray so the full array can be spilled
     () = #spill(skseed, pkseed, sig_slh, md, idx_leaf);
     sig_fors, adrs = __fors_sign(sig_fors, md, skseed, pkseed, adrs);
-    () = #declassify(sig_fors); // part of the signature, public
+    () = #declassify(sig_fors);           // part of the signature, public
     () = #unspill(skseed, pkseed, sig_slh, md, idx_leaf);
-    _ = #init_msf(); // the unspilled values are public after the fence
+    _ = #init_msf();                      // the unspilled values are public after the fence
     sig_slh[SPX_N : FORS_SIG] = sig_fors; // redesignate the pointer so the region of the full array is not partial
 
     // compute the FORS public key based on the FORS signature
@@ -263,7 +263,7 @@ fn slh_sign_internal_(
     () = #spill(skseed, pkseed, sig_slh);
     sig_ht = __ht_sign(sig_ht, pk_fors, skseed, pkseed, idx_tree, idx_leaf);
     () = #unspill(skseed, pkseed, sig_slh);
-    _ = #init_msf(); // the unspilled values are public after the fence
+    _ = #init_msf();                             // the unspilled values are public after the fence
     sig_slh[SPX_N + FORS_SIG : HT_SIG] = sig_ht; // redesignate the pointer so the region of the full array is not partial
 
     () = #declassify(sig_slh); // the signature is public
@@ -318,11 +318,11 @@ fn slh_verify_internal_(
     reg ptr u8[SPX_MD_LEN] md;                 // digest bytes allocated to determine FORS leaf indices
     reg ptr u8[SPX_IDX_TREE_LEN] tmp_idx_tree; // digest bytes allocated to determine idx_tree
     reg ptr u8[SPX_IDX_LEAF_LEN] tmp_idx_leaf; // digest bytes allocated to determine idx_leaf
-    reg ptr u8[SPX_N] pkseed pkroot; // pointers to the individual parts of pk
-    reg ptr u8[SPX_N] r;             // message randomiser
-    reg ptr u8[FORS_SIG] sig_fors;   // FORS part of the signature
-    reg u64 res;                     // indicates whether running this function was successful
-    reg u32 idx_leaf;                // tree index selecting a lowest-layer XMSS tree to sign with
+    reg ptr u8[SPX_N] pkseed pkroot;           // pointers to the individual parts of pk
+    reg ptr u8[SPX_N] r;                       // message randomiser
+    reg ptr u8[FORS_SIG] sig_fors;             // FORS part of the signature
+    reg u64 res;                               // indicates whether running this function was successful
+    reg u32 idx_leaf;                          // tree index selecting a lowest-layer XMSS tree to sign with
 
     // initialise ADRS to the all-zero string
     adrs = __adrs_init(adrs);
@@ -339,7 +339,7 @@ fn slh_verify_internal_(
     digest = __H_msg(digest, r, pkseed, pkroot, ctx_ptr, ctx_len, msg_ptr, msg_len);
     () = #declassify(digest); // a function of public values: R, PK.seed, PK.root, M'
     () = #unspill(pkseed, pkroot, sig_slh);
-    _ = #init_msf(); // the unspilled values are public after the fence
+    _ = #init_msf();          // the unspilled values are public after the fence
 
     // separate the message digest into disjoint bytestrings needed for individual processing
     md           = digest[0                             : SPX_MD_LEN      ];
@@ -352,7 +352,7 @@ fn slh_verify_internal_(
     // set the ADRS values for the FORS signature generation
     adrs = __adrs_set_tree_addr(adrs, idx_tree);     // lowest-layer tree index of the XMSS tree that will sign the FORS public key
     adrs = __adrs_set_type_and_clear(adrs, SPX_ADRS_TYPE_FORS_TREE);
-    adrs = __adrs_set_key_pair_addr(adrs, idx_leaf); // Leaf index of the XMSS tree that will sign the FORS public key
+    adrs = __adrs_set_key_pair_addr(adrs, idx_leaf); // leaf index of the XMSS tree that will sign the FORS public key
 
     // extract the FORS signature from the overall signature
     sig_fors = sig_slh[SPX_N : FORS_SIG];

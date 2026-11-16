@@ -1,32 +1,43 @@
-// SLH-DSA-SHA2-192f (FIPS 205).
+// SLH-DSA-SHA2-192f (FIPS 205)
 
-require "parameters.jinc"
-from Common require "hash/hash_sha512.jinc"                   // SHA-256 and SHA-512 hash functions
+require "parameters.jinc"                                        // SLH-DSA parameter constants
+from Common require "hash/hash_sha512.jinc"                      // SHA-256 and SHA-512 hash functions
 from Common require "hash/sha512/sha512_cache/sha512_cache.jinc" // cached SHA-256 and SHA-512 states of PK.seed
 from Common require "spx/spx_sha2.jinc"                          // SLH-DSA algorithms 18-20, SHA-2 variant
-from Common require "slhdsa.jinc"
+from Common require "slhdsa.jinc"                                // SLH-DSA algorithms 21, 22 and 24 (Libjade API)
 
-// See src/include/slhdsasha2192f.h for the sizes of the buffers expected by these functions.
+// see src/include/slhdsasha2192f.h for the sizes of the buffers expected by these functions
 
-// Algorithm 21 of FIPS 205 (slh_keygen), with randomness = SK.seed || SK.prf || PK.seed.
+/*-------------------------------------------------------------+
+| ALGORITHM 21 FROM SLH-DSS (FIPS 205, slh_keygen())           |
+| Generates an SLH-DSA key pair from 3*SPX_N bytes of          |
+| randomness: SK.seed || SK.prf || PK.seed.                    |
++-------------------------------------------------------------*/
 #[sct="{ptr: transient, val: transient} *
        {ptr: transient, val: secret} *
        {ptr: transient, val: secret} ->
        {ptr: transient, val: transient} *
        {ptr: transient, val: secret}"]
 export fn slh_dsa_sha2192f_keygen(
-    reg ptr u8[SPX_PKBYTES] verification_key,
-    reg ptr u8[SPX_SKBYTES] signing_key,
-    reg ptr u8[3*SPX_N] randomness
-) -> reg ptr u8[SPX_PKBYTES],
-     reg ptr u8[SPX_SKBYTES]
+    reg ptr u8[SPX_PKBYTES] verification_key, // output: public key (PK.seed, PK.root)
+    reg ptr u8[SPX_SKBYTES] signing_key,      // output: secret key (SK.seed, SK.prf, PK.seed, PK.root)
+    reg ptr u8[3*SPX_N] randomness            // SK.seed || SK.prf || PK.seed
+) -> reg ptr u8[SPX_PKBYTES], reg ptr u8[SPX_SKBYTES] // -> verification_key, signing_key
 {
+    // run SLH-DSA keygen
     verification_key, signing_key = __slh_dsa_keygen(verification_key, signing_key, randomness);
 
     return verification_key, signing_key;
 }
 
-// Algorithm 22 of FIPS 205 (slh_sign), with randomness = opt_rand (PK.seed for the deterministic variant).
+/*-------------------------------------------------------------+
+| ALGORITHM 22 FROM SLH-DSS (FIPS 205, slh_sign())             |
+| Generates a pure SLH-DSA signature, with SPX_N bytes of      |
+| randomness as opt_rand (pass PK.seed for the deterministic   |
+| variant).                                                    |
+| Returns 0, or -1 without writing the signature when the      |
+| context is longer than 255 bytes.                            |
++-------------------------------------------------------------*/
 #[sct="{ptr: transient, val: transient} *
        {ptr: transient, val: secret} *
        {ptr: transient, val: transient} *
@@ -35,22 +46,29 @@ export fn slh_dsa_sha2192f_keygen(
        {ptr: transient, val: secret} ->
        {ptr: transient, val: transient} * public"]
 export fn slh_dsa_sha2192f_sign(
-    reg ptr u8[SPX_SIG] signature,
-    reg ptr u8[SPX_SKBYTES] signing_key,
-    reg ptr u64[2] context,
-    reg ui64 message_pointer,
-    reg ui64 message_size,
-    reg ptr u8[SPX_N] randomness
-) -> reg ptr u8[SPX_SIG], reg u64
+    reg ptr u8[SPX_SIG] signature,       // output: SLH-DSA signature
+    reg ptr u8[SPX_SKBYTES] signing_key, // secret key (SK.seed, SK.prf, PK.seed, PK.root)
+    reg ptr u64[2] context,              // context pointer and context length
+    reg ui64 message_pointer,            // message pointer
+    reg ui64 message_size,               // message length in bytes
+    reg ptr u8[SPX_N] randomness         // opt_rand (PK.seed for the deterministic variant)
+) -> reg ptr u8[SPX_SIG], reg u64 // -> signature, result
 {
-    reg u64 result;
+    reg u64 result; // 0, or -1 when the context is too long
 
+    // generate an SLH-DSA signature on the message
     signature, result = __slh_dsa_sign(signature, signing_key, context, message_pointer, message_size, randomness);
 
     return signature, result;
 }
 
-// Algorithm 24 of FIPS 205 (slh_verify).
+/*-------------------------------------------------------------+
+| ALGORITHM 24 FROM SLH-DSS (FIPS 205, slh_verify())           |
+| Verifies a pure SLH-DSA signature.                           |
+| Returns 0 when the signature is accepted, -1 when the        |
+| context is longer than 255 bytes, and a nonzero value        |
+| otherwise.                                                   |
++-------------------------------------------------------------*/
 #[sct="{ptr: transient, val: transient} *
        {ptr: transient, val: transient} *
        transient *
@@ -58,15 +76,16 @@ export fn slh_dsa_sha2192f_sign(
        {ptr: transient, val: transient} ->
        public"]
 export fn slh_dsa_sha2192f_verify(
-    reg ptr u8[SPX_PKBYTES] verification_key,
-    reg ptr u64[2] context,
-    reg ui64 message_pointer,
-    reg ui64 message_size,
-    reg ptr u8[SPX_SIG] signature
-) -> reg u64
+    reg ptr u8[SPX_PKBYTES] verification_key, // public key (PK.seed, PK.root)
+    reg ptr u64[2] context,                   // context pointer and context length
+    reg ui64 message_pointer,                 // message pointer
+    reg ui64 message_size,                    // message length in bytes
+    reg ptr u8[SPX_SIG] signature             // SLH-DSA signature to verify
+) -> reg u64 // -> result
 {
-    reg u64 result;
+    reg u64 result; // 0 when the signature is accepted
 
+    // verify the SLH-DSA signature
     result = __slh_dsa_verify(verification_key, context, message_pointer, message_size, signature);
 
     return result;

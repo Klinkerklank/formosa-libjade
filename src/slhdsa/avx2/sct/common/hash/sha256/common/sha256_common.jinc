@@ -81,7 +81,7 @@ inline fn __ROTR_ref(reg u32 x, inline int c) -> reg u32
   return r;
 }
 
-//(x & y) ^ (!x & z)
+// (x & y) ^ (!x & z)
 inline fn __CH_ref(reg u32 x y z) -> reg u32
 {
   reg u32 r s;
@@ -96,7 +96,7 @@ inline fn __CH_ref(reg u32 x y z) -> reg u32
   return r;
 }
 
-//(x & y) ^ (x & z) ^ (y & z)
+// (x & y) ^ (x & z) ^ (y & z)
 inline fn __MAJ_ref(reg u32 x y z) -> reg u32
 {
   reg u32 r s;
@@ -169,7 +169,7 @@ inline fn __SSIG1_ref(reg u32 x) -> reg u32
   return r;
 }
 
-// Wt = SSIG1(W(t-2)) + W(t-7) + SSIG0(t-15) + W(t-16)
+// wt = SSIG1(W(t-2)) + W(t-7) + SSIG0(t-15) + W(t-16)
 inline fn __Wt_ref(stack u32[64] W, inline int t) -> stack u32[64]
 {
   reg u32 wt wt2 wt15;
@@ -187,7 +187,7 @@ inline fn __Wt_ref(stack u32[64] W, inline int t) -> stack u32[64]
   return W;
 }
 
-// Wt = SSIG1(W(t-2)) + W(t-7) + SSIG0(t-15) + W(t-16)
+// wt = SSIG1(W(t-2)) + W(t-7) + SSIG0(t-15) + W(t-16)
 inline fn __Wt_ptr_ref(reg ptr u32[64] W, inline int t) -> reg ptr u32[64]
 {
   reg u32 wt wt2 wt15;
@@ -245,7 +245,7 @@ fn _blocks_1_ref(reg ptr u32[8] _H, reg ptr u32[32] sblocks, reg u64 nblocks) ->
 inline fn __store_ref_array(
   reg ptr u8[32] out,
   stack u32[8] H
-) -> reg ptr u8[32]
+) -> reg ptr u8[32] // -> out
 {
   inline int i;
   reg u32 v;

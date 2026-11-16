@@ -38,16 +38,16 @@ fn __forest_label(
     // so the label we are looking for is 2^(h'+1) - 2^(h'+1-z) + (i mod 2^(a-z))
 
     // compute label = 2^(a+1)
-    exp = SPX_A+1; // exp = a + 1
-    pow = 1;       // pow = 2^0
+    exp = SPX_A+1;                       // exp = a + 1
+    pow = 1;                             // pow = 2^0
     _, _, _, _, _, pow = #SHL(pow, exp); // pow = 2^(a+1)
-    label = pow;   // label = 2^(a+1)
+    label = pow;                         // label = 2^(a+1)
 
     // compute label = 2^(a+1) - 2^(a+1-z)
-    exp -= z;     // exp = a + 1 - z
-    pow = 1;      // pow = 2^0
+    exp -= z;                            // exp = a + 1 - z
+    pow = 1;                             // pow = 2^0
     _, _, _, _, _, pow = #SHL(pow, exp); // pow = 2^(a+1-z)
-    label -= pow; // label = 2^(a+1) - 2^(a+1-z)
+    label -= pow;                        // label = 2^(a+1) - 2^(a+1-z)
 
     // compute label = 2^(a+1) - 2^(a+1-z) + (i mod 2^(a-z))
     pow >>= 1;      // pow = 2^(a-z)
@@ -127,10 +127,10 @@ fn fors_leaves_x8(
 ) -> reg ptr u8[8*SPX_N] // -> leaves
 {
     // stack variables
-    stack u8[8*SPX_N] sks;                                    // the eight secret key values
-    stack u8[8*22] adrscs;                                    // ADRS^c of every lane
-    stack u32[8] skadrs;                                      // skADRS
-    stack u32[8] leafadrs;                                    // ADRS of the leaves (height 0)
+    stack u8[8*SPX_N] sks; // the eight secret key values
+    stack u8[8*22] adrscs; // ADRS^c of every lane
+    stack u32[8] skadrs;   // skADRS
+    stack u32[8] leafadrs; // ADRS of the leaves (height 0)
 
     // register variables
     reg u32 kpa;    // ADRS key pair address
@@ -209,31 +209,31 @@ fn fors_node(
     stack u8[FORS_TREE_SIZE * SPX_N] flat_tree;
 
     // register variables
-    reg u32 layer;     // iterator over the layers
-    reg u32 node;      // node      = horizontal index   of the leftmost  node in the current layer
-    reg u32 rightmost; // rightmost = horizontal index+1 of the rightmost node in the current layer
-    reg u64 label;     // label of the current node
-    reg u64 lnode;     // label of the left child
-    reg u64 rnode;     // label of the right child
-    reg u32 lnode_i;   // horizontal index of the left child
-    reg u32 lnode_z;   // height of the left child
-    reg u64 node_addr; // byte address of 'node' in the buffer
-    reg u64 pow;       // temporary variable for computing powers
-    reg u32 exp;       // temporary variable for computing exponents
+    reg u32 layer;               // iterator over the layers
+    reg u32 node;                // node      = horizontal index   of the leftmost  node in the current layer
+    reg u32 rightmost;           // rightmost = horizontal index+1 of the rightmost node in the current layer
+    reg u64 label;               // label of the current node
+    reg u64 lnode;               // label of the left child
+    reg u64 rnode;               // label of the right child
+    reg u32 lnode_i;             // horizontal index of the left child
+    reg u32 lnode_z;             // height of the left child
+    reg u64 node_addr;           // byte address of 'node' in the buffer
+    reg u64 pow;                 // temporary variable for computing powers
+    reg u32 exp;                 // temporary variable for computing exponents
     reg ptr u8[SPX_N] tree_node; // pointer to subarray with a FORS tree node
     reg ptr u8[8*SPX_N] leaves;  // pointer to subarray with eight FORS leaves
 
     // parallelised SHA-2 register and stack variables
-    stack u256[SHA2_STATE_WORD_SIZE] state;       // state
-    stack u256[SHA2_ROUNDS_NUM] schedule;         // message schedule
-    stack u256[SHA2_STATE_WORD_SIZE] h_cache;     // vectorised cached state of H
+    stack u256[SHA2_STATE_WORD_SIZE] state;               // state
+    stack u256[SHA2_ROUNDS_NUM] schedule;                 // message schedule
+    stack u256[SHA2_STATE_WORD_SIZE] h_cache;             // vectorised cached state of H
     stack u256[sha256_parallel::STATE_WORD_SIZE] f_cache; // vectorised cached state of F (SHA-256)
-    stack u8[8*SPX_N] seeds;                      // SK.seed in every lane
-    reg ptr u8[2*SHA2_H_PARA_DEG*SPX_N] children; // pointer to subarray with the child nodes
-    reg ptr u8[SHA2_H_PARA_DEG*SPX_N] nodes;      // pointer to subarray with the computed nodes
-    reg u64 sch_idx;     // schedule index
-    reg u64 bits;        // number of bits consumed
-    reg u32 avail_nodes; // temporary variable for computing whether there are enough nodes on the current layer to parallel hash
+    stack u8[8*SPX_N] seeds;                              // SK.seed in every lane
+    reg ptr u8[2*SHA2_H_PARA_DEG*SPX_N] children;         // pointer to subarray with the child nodes
+    reg ptr u8[SHA2_H_PARA_DEG*SPX_N] nodes;              // pointer to subarray with the computed nodes
+    reg u64 sch_idx;                                      // schedule index
+    reg u64 bits;                                         // number of bits consumed
+    reg u32 avail_nodes;                                  // temporary variable for computing whether there are enough nodes on the current layer to parallel hash
 
     inline int j;
 
@@ -248,7 +248,7 @@ fn fors_node(
     }
 
     node_addr = 0; // assigned in the loops below; initialised for the SCT checker
-    layer = 0; // iterate over the layers
+    layer = 0;     // iterate over the layers
     while (layer <= z) {
 
         () = #spill(z); // free up space in the registers
@@ -401,7 +401,7 @@ fn fors_node(
                     tree_node = __H(tree_node, adrs, buf_l, buf_r, sha2_state_caches);
                     flat_tree[node_addr : SPX_N] = tree_node; // redesignate the pointer so the region of the full array is not partial
                     () = #unspill(adrs, i, node, sha2_state_caches, node_addr);
-                    _ = #init_msf(); // the unspilled values are public after the fence
+                    _ = #init_msf();                          // the unspilled values are public after the fence
 
                     // advance to the next node in the layer
                     node += 1;
@@ -470,20 +470,20 @@ fn fors_sign(
 
     // reg variables
     reg ptr u8[SPX_N] node; // pointer to one n-byte secret key value or AUTH node in the FORS signature
-    reg u64 i;        // iterator over the forest's trees
-    reg u32 j;        // iterator over the authentication path nodes
-    reg u32 idx_leaf; // horizontal index of a leaf
-    reg u32 idx_sib;  // horizontal index of an authentication node's sibling
-    reg u64 pow;      // temporary variable for power computations
-    reg u32 exp;      // temporary variable for exponent computations
-    reg u32 s;        // the sibling node's horizontal index
-    reg u64 offset;   // byte offset of the tree nodes in the FORS signature
+    reg u64 i;              // iterator over the forest's trees
+    reg u32 j;              // iterator over the authentication path nodes
+    reg u32 idx_leaf;       // horizontal index of a leaf
+    reg u32 idx_sib;        // horizontal index of an authentication node's sibling
+    reg u64 pow;            // temporary variable for power computations
+    reg u32 exp;            // temporary variable for exponent computations
+    reg u32 s;              // the sibling node's horizontal index
+    reg u64 offset;         // byte offset of the tree nodes in the FORS signature
 
     // compute the base-t leaf indices
     indices = baseb_fors::__base_b(indices, md);
 
     offset = 0; // first node will get placed at the start of the FORS signature
-    i = 0; // iterator over the forest's trees
+    i = 0;      // iterator over the forest's trees
     while (i < SPX_K) {
         // the leftmost leaf in the i-th FORS tree is i*2^a,
         // and the offset within the tree is indices[i], so the index
@@ -491,22 +491,22 @@ fn fors_sign(
         idx_leaf = i;           // idx_leaf = 2^a
         idx_leaf <<= SPX_A;     // idx_leaf = i*(2^a)
         idx_leaf += indices[i]; // idx_leaf = i*(2^a) + indices[i]
-        _ = #init_msf(); // the FORS index, loaded from memory, is public after the fence
+        _ = #init_msf();        // the FORS index, loaded from memory, is public after the fence
 
         // compute the i-th FORS tree's secret key value
         node = sig_fors[offset : SPX_N]; // get the pointer to the subarray so the full array can be spilled
         () = #spill(skseed, adrs, sig_fors, i, offset, sha2_state_caches);
         node = __fors_skgen(node, skseed, adrs, idx_leaf, sha2_state_caches);
         () = #unspill(skseed, adrs, sig_fors, i, offset, sha2_state_caches);
-        _ = #init_msf(); // the unspilled values are public after the fence
+        _ = #init_msf();                 // the unspilled values are public after the fence
         sig_fors[offset : SPX_N] = node; // redesignate the pointer so the region of the full array is not partial
 
         offset += SPX_N; // one n-byte secret key value has been written
 
         // compute the sibling node's horizontal index
-        s = indices[i]; // s = indices[i]
+        s = indices[i];  // s = indices[i]
         _ = #init_msf(); // the FORS index, loaded from memory, is public after the fence
-        s ^= 1;         // s = indices[i] XOR 1
+        s ^= 1;          // s = indices[i] XOR 1
 
         // compute and store the authentication path AUTH for the i-th tree in the forest
         j = 0; // iterator over the authentication path nodes
@@ -514,19 +514,19 @@ fn fors_sign(
             () = #spill(skseed, i, j, offset, s);
 
             // the leftmost leaf in the i-th FORS tree then is i*2^(a-j)
-            exp = SPX_A; // exp = a
-            exp -= j;    // exp = a-j
-            pow = i;     // pow = i
+            exp = SPX_A;                         // exp = a
+            exp -= j;                            // exp = a-j
+            pow = i;                             // pow = i
             _, _, _, _, _, pow = #SHL(pow, exp); // pow = i*2^(a-j)
-            idx_sib = (32u) pow; // idx_sib = i*2^(a-j)
-            idx_sib += s;        // idx_sib = i*2^(a-j) + (floor(indices[i] / 2^j) XOR 1)
+            idx_sib = (32u) pow;                 // idx_sib = i*2^(a-j)
+            idx_sib += s;                        // idx_sib = i*2^(a-j) + (floor(indices[i] / 2^j) XOR 1)
 
             // compute the sibling node
             node = sig_fors[offset : SPX_N]; // get the pointer to the subarray so the full array can be spilled
             () = #spill(sig_fors, sha2_state_caches);
             node, adrs = __fors_node(node, skseed, idx_sib, j, adrs, sha2_state_caches);
             () = #unspill(sig_fors, sha2_state_caches);
-            _ = #init_msf(); // the unspilled values are public after the fence
+            _ = #init_msf();                 // the unspilled values are public after the fence
             sig_fors[offset : SPX_N] = node; // redesignate the pointer so the region of the full array is not partial
 
             () = #unspill(skseed, i, j, offset, s);
@@ -537,7 +537,7 @@ fn fors_sign(
             s ^= 1;  // s = floor(indices[i] / 2^j) XOR 1
 
             offset += SPX_N; // one n-byte node has been written
-            j += 1; // advance to the next AUTH node
+            j += 1;          // advance to the next AUTH node
         }
 
         // advance to the next tree
@@ -577,7 +577,7 @@ fn __fors_sign(
 | its authentication node follows the (public) leaf index,     |
 | selected without branches.                                   |
 +-------------------------------------------------------------*/
-param int FORS_LANES = SHA2_H_PARA_DEG;                                  // trees per batch
+param int FORS_LANES = SHA2_H_PARA_DEG;                                     // trees per batch
 param int FORS_KPAD = ((SPX_K + FORS_LANES - 1) / FORS_LANES) * FORS_LANES; // k rounded up to whole batches
 
 fn fors_pkfromsig(
@@ -603,17 +603,17 @@ fn fors_pkfromsig(
     stack u32[8] forspkadrs;                                  // ADRS for compressing the roots
 
     // register variables
-    reg u64 batch;  // batch index
-    reg u64 t;      // tree of a lane
-    reg u64 kmax;   // the last tree
-    reg u64 off;    // byte offset in the signature
-    reg u32 j;      // height of the current nodes
-    reg u32 g;      // leaf index of a lane
-    reg u32 bit;    // whether the node of a lane is a right child
-    reg u8 js;      // j, as a shift count
-    reg u32 h;      // tree height, byte-swapped
-    reg u32 kpa;    // ADRS key pair address
-    reg u64 x y;    // temporary variables for copying
+    reg u64 batch; // batch index
+    reg u64 t;     // tree of a lane
+    reg u64 kmax;  // the last tree
+    reg u64 off;   // byte offset in the signature
+    reg u32 j;     // height of the current nodes
+    reg u32 g;     // leaf index of a lane
+    reg u32 bit;   // whether the node of a lane is a right child
+    reg u8 js;     // j, as a shift count
+    reg u32 h;     // tree height, byte-swapped
+    reg u32 kpa;   // ADRS key pair address
+    reg u64 x y;   // temporary variables for copying
 
     inline int l w;
 
@@ -650,9 +650,9 @@ fn fors_pkfromsig(
                 leaves_in.[:u64 l*SPX_N + 8*w] = x;
             }
 
-            adrscs.[:u32 22*l + 14] = 0;     // ADRS^c bytes 14..17: tree height 0
+            adrscs.[:u32 22*l + 14] = 0; // ADRS^c bytes 14..17: tree height 0
             g = #BSWAP_32(g);
-            adrscs.[:u32 22*l + 18] = g;     // ADRS^c bytes 18..21: tree index
+            adrscs.[:u32 22*l + 18] = g; // ADRS^c bytes 18..21: tree index
         }
 
         () = #spill(batch);

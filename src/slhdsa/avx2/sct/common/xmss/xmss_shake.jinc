@@ -22,16 +22,16 @@ fn __tree_label(
     // so the label we are looking for is 2^(h'+1) - 2^(h'+1-z) + i
 
     // compute label = 2^(h'+1)
-    exp = SPX_H_PRIME+1; // exp = h' + 1
-    pow = 1;             // pow = 2^0
+    exp = SPX_H_PRIME+1;                 // exp = h' + 1
+    pow = 1;                             // pow = 2^0
     _, _, _, _, _, pow = #SHL(pow, exp); // pow = 2^(h'+1)
-    label = pow;         // label = 2^(h'+1)
+    label = pow;                         // label = 2^(h'+1)
 
     // compute label = 2^(h'+1) - 2^(h'+1-z)
-    exp -= z;     // exp = h' + 1 - z
-    pow = 1;      // pow = 2^0
+    exp -= z;                            // exp = h' + 1 - z
+    pow = 1;                             // pow = 2^0
     _, _, _, _, _, pow = #SHL(pow, exp); // pow = 2^(h'+1-z)
-    label -= pow; // label = 2^(h'+1) - 2^(h'+1-z)
+    label -= pow;                        // label = 2^(h'+1) - 2^(h'+1-z)
 
     // compute label = 2^(h'+1) - 2^(h'+1-z) + i
     i_64 = (64u) i;
@@ -81,17 +81,17 @@ fn xmss_node(
     reg u32 exp;       // temporary variable for computing exponents
 
     // four-way H variables
-    stack u32[8] w67;                    // tree height and tree index of every lane
-    stack u8[4*SPX_N] parents;           // the four parent nodes
-    reg ptr u8[8*SPX_N] children;        // pointer to subarray with the eight child nodes
-    reg u32 avail_nodes;                 // number of nodes left to compute on the current layer
-    reg ptr u8[4*SPX_N] leaves;          // pointer to subarray with four WOTS+ public keys
-    reg u32 idx;                         // tree index of a lane
+    stack u32[8] w67;             // tree height and tree index of every lane
+    stack u8[4*SPX_N] parents;    // the four parent nodes
+    reg ptr u8[8*SPX_N] children; // pointer to subarray with the eight child nodes
+    reg u32 avail_nodes;          // number of nodes left to compute on the current layer
+    reg ptr u8[4*SPX_N] leaves;   // pointer to subarray with four WOTS+ public keys
+    reg u32 idx;                  // tree index of a lane
 
     inline int j;
 
     node_addr = 0; // assigned in the loops below; initialised for the SCT checker
-    layer = 0; // iterate over the layers
+    layer = 0;     // iterate over the layers
     while (layer <= z) {
         () = #spill(z); // free up space in the registers
 
@@ -285,9 +285,9 @@ fn xmss_sign(
     // register variables
     reg ptr u8[SPX_N] auth_node;   // pointer to the sibling node along the authentication path
     reg ptr u8[WOTS_SIG] sig_wots; // pointer to the WOTS+ part of the XMSS signature
-    reg u32 j;      // iterator over the authentication path nodes
-    reg u32 k;      // horizontal index of the sibling node along the authentication path
-    reg u64 offset; // byte offset of the authentication path nodes in the XMSS signature
+    reg u32 j;                     // iterator over the authentication path nodes
+    reg u32 k;                     // horizontal index of the sibling node along the authentication path
+    reg u64 offset;                // byte offset of the authentication path nodes in the XMSS signature
 
     // we compute the authentication path AUTH first,
     // but in the XMSS signature AUTH gets placed after the WOTS+ signature,
@@ -308,7 +308,7 @@ fn xmss_sign(
         () = #spill(sig_xmss);
         auth_node, adrs = __xmss_node(auth_node, skseed, k, j, pkseed, adrs);
         () = #unspill(sig_xmss);
-        _ = #init_msf(); // the unspilled values are public after the fence
+        _ = #init_msf();                      // the unspilled values are public after the fence
         sig_xmss[offset : SPX_N] = auth_node; // redesignate the pointer so the region of the full array is not partial
 
         () = #unspill(skseed, pkseed, idx, j, k, offset);
@@ -319,7 +319,7 @@ fn xmss_sign(
         k ^= 1;  // k = floor(idx / 2^j) xor 1
 
         offset += SPX_N; // one n-byte node has been written
-        j += 1; // advance to the next AUTH node
+        j += 1;          // advance to the next AUTH node
     }
 
     () = #unspill(m);
@@ -334,7 +334,7 @@ fn xmss_sign(
     () = #spill(sig_xmss);
     sig_wots, adrs = __wots_sign(sig_wots, m, skseed, pkseed, adrs);
     () = #unspill(sig_xmss);
-    _ = #init_msf(); // the unspilled values are public after the fence
+    _ = #init_msf();                   // the unspilled values are public after the fence
     sig_xmss[0 : WOTS_SIG] = sig_wots; // redesignate the pointer so the region of the full array is not partial
 
     return sig_xmss, adrs;
@@ -384,12 +384,12 @@ fn xmss_pkfromsig(
 
     // register variables
     reg ptr u8[WOTS_SIG] sig_wots; // pointer to the WOTS+ part of the XMSS signature
-    reg u32 k;        // iterator over the authentication path nodes
-    reg u32 check;    // temporary Boolean value to check whether the authentication node is a left or right child
-    reg u32 idx_tree; // temporary variable to compute the node's horizontal index
-    reg u32 height;   // temporary variable to compute the node's height
-    reg u64 offset;   // byte offset of the authentication path nodes in the XMSS signature
-    reg u32 idx_auth; // floor(idx / 2^k)
+    reg u32 k;                     // iterator over the authentication path nodes
+    reg u32 check;                 // temporary Boolean value to check whether the authentication node is a left or right child
+    reg u32 idx_tree;              // temporary variable to compute the node's horizontal index
+    reg u32 height;                // temporary variable to compute the node's height
+    reg u64 offset;                // byte offset of the authentication path nodes in the XMSS signature
+    reg u32 idx_auth;              // floor(idx / 2^k)
 
     // set the correct values in ADRS for WOTS+ hashing
     adrs = __adrs_set_type_and_clear(adrs, SPX_ADRS_TYPE_WOTS_HASH);
@@ -470,7 +470,7 @@ fn xmss_pkfromsig(
         idx_auth >>= 1; // idx_auth = floor(idx / 2^k)
 
         offset += SPX_N; // one n-byte node has been processed
-        k += 1; // advance to the next node
+        k += 1;          // advance to the next node
     }
 
     () = #unspill(pk_xmss);

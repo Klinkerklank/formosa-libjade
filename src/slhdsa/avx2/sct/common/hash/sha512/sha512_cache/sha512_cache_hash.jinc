@@ -1,5 +1,5 @@
 // OBS: This function does not have the INLEN parameter defined
-// It needs to be instantiated w/ namespaces
+// it needs to be instantiated w/ namespaces
 fn sha512_cached(#[spill_to_mmx] reg ptr u8[64] out, #[spill_to_mmx] reg ptr u8[INLEN] in, reg ptr u8[96] Hc) -> reg ptr u8[64]
 {
     reg u64 bits nblocks inlen offset;
@@ -23,7 +23,7 @@ fn sha512_cached(#[spill_to_mmx] reg ptr u8[64] out, #[spill_to_mmx] reg ptr u8[
     Hp, offset = _SHA512_blocks_0_ref_array(Hp, in);
 
     () = #unspill(in);
-    bits = INLEN; // a compile-time constant, computed here rather than spilled
+    bits = INLEN;      // a compile-time constant, computed here rather than spilled
     bits += SHA512_IN; // add the number of bytes that were processed to get the cached state Hc
     bits <<= 3;
     inlen = INLEN % 128;

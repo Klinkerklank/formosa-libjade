@@ -85,7 +85,7 @@ inline fn __SHA512_ROTR_ref(reg u64 x, inline int c) -> reg u64
   return r;
 }
 
-//(x & y) ^ (!x & z)
+// (x & y) ^ (!x & z)
 inline fn __SHA512_CH_ref(reg u64 x y z) -> reg u64
 {
   reg u64 r s;
@@ -100,7 +100,7 @@ inline fn __SHA512_CH_ref(reg u64 x y z) -> reg u64
   return r;
 }
 
-//(x & y) ^ (x & z) ^ (y & z)
+// (x & y) ^ (x & z) ^ (y & z)
 inline fn __SHA512_MAJ_ref(reg u64 x y z) -> reg u64
 {
   reg u64 r s;
@@ -173,7 +173,7 @@ inline fn __SHA512_SSIG1_ref(reg u64 x) -> reg u64
   return r;
 }
 
-// Wt = SSIG1(W(t-2)) + W(t-7) + SSIG0(t-15) + W(t-16)
+// wt = SSIG1(W(t-2)) + W(t-7) + SSIG0(t-15) + W(t-16)
 inline fn __SHA512_Wt_ref(stack u64[80] W, inline int t) -> stack u64[80]
 {
   reg u64 wt wt2 wt15;
@@ -191,7 +191,7 @@ inline fn __SHA512_Wt_ref(stack u64[80] W, inline int t) -> stack u64[80]
   return W;
 }
 
-// Wt = SSIG1(W(t-2)) + W(t-7) + SSIG0(t-15) + W(t-16)
+// wt = SSIG1(W(t-2)) + W(t-7) + SSIG0(t-15) + W(t-16)
 inline fn __SHA512_Wt_ptr_ref(reg ptr u64[80] W, inline int t) -> reg ptr u64[80]
 {
   reg u64 wt wt2 wt15;
@@ -249,7 +249,7 @@ fn _SHA512_blocks_1_ref(reg ptr u64[8] _H, reg ptr u64[32] sblocks, reg u64 nblo
 inline fn __SHA512_store_ref_array(
   reg ptr u8[64] out,
   stack u64[8] H
-) -> reg ptr u8[64]
+) -> reg ptr u8[64] // -> out
 {
   inline int i;
   reg u64 v;

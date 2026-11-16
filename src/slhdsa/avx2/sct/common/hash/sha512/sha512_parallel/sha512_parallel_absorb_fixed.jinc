@@ -10,8 +10,8 @@
 // pack one word from four independent inputs into one large vector
 inline
 fn pack_word(
-    reg u256 vector,     // out: packed vector
-    reg u64 in_byte_idx, // byte index within the inputs
+    reg u256 vector,                         // out: packed vector
+    reg u64 in_byte_idx,                     // byte index within the inputs
     reg ptr u8[INPUT_LENGTH] in0 in1 in2 in3 // inputs
 ) -> reg u256 // -> vector
 {
@@ -40,9 +40,9 @@ fn pack_word(
 // pack one byte from four independent inputs into one large vector
 inline
 fn pack_byte(
-    reg u256 vector,     // out: packed vector
-    reg u64 in_byte_idx, // byte index within the inputs
-    reg u64 vec_idx,     // byte index of the input within the packed words (from the most-significant side)
+    reg u256 vector,                         // out: packed vector
+    reg u64 in_byte_idx,                     // byte index within the inputs
+    reg u64 vec_idx,                         // byte index of the input within the packed words (from the most-significant side)
     reg ptr u8[INPUT_LENGTH] in0 in1 in2 in3 // inputs
 ) -> reg u256 // -> vector
 {
@@ -98,21 +98,21 @@ fn absorb_fixed(
     reg ptr u256[sha512_parallel::ROUNDS_NUM] schedule,   // message schedule
     reg u64 sch_idx,                                      // byte index of current position in message schedule
     reg u64 bits,                                         // number of bits processed
-    reg ptr u8[INPUT_LENGTH] in0 in1 in2 in3 // inputs
+    reg ptr u8[INPUT_LENGTH] in0 in1 in2 in3              // inputs
 ) -> reg ptr u256[sha512_parallel::STATE_WORD_SIZE], reg ptr u256[sha512_parallel::ROUNDS_NUM], reg u64, reg u64 // -> state, schedule, sch_idx, bits
 {
     // register variables
     reg u256[sha512_parallel::STATE_WORD_SIZE] ihvs; // Intermediate Hash Values (IHVs)
-    reg u256 vector;       // placeholder for assembling a 256-bit vector
-    reg u256 mask;         // bitmask for constructing vectors from bytes
-    reg u64 in_bit_nr;     // the number of bits of input
-    reg u64 in_byte_nr;    // the number of bytes of input left to consume
-    reg u64 in_byte_idx;   // byte index in the input pointers
-    reg u64 avail_byte_nr; // the number of bits of input
-    reg u64 idx_word;      // temporary variable for computing a word index in the schedule
-    reg u64 idx_byte;      // temporary variable for computing a byte index within a word
-    reg u64 idx_offset;    // temporary variable for computing address within a u256 array
-    reg u64 target;        // temporary variable for computing a target byte index to compare against
+    reg u256 vector;                                 // placeholder for assembling a 256-bit vector
+    reg u256 mask;                                   // bitmask for constructing vectors from bytes
+    reg u64 in_bit_nr;                               // the number of bits of input
+    reg u64 in_byte_nr;                              // the number of bytes of input left to consume
+    reg u64 in_byte_idx;                             // byte index in the input pointers
+    reg u64 avail_byte_nr;                           // the number of bits of input
+    reg u64 idx_word;                                // temporary variable for computing a word index in the schedule
+    reg u64 idx_byte;                                // temporary variable for computing a byte index within a word
+    reg u64 idx_offset;                              // temporary variable for computing address within a u256 array
+    reg u64 target;                                  // temporary variable for computing a target byte index to compare against
 
     inline int i;
 
@@ -130,7 +130,7 @@ fn absorb_fixed(
     avail_byte_nr  = sha512_parallel::MSG_BLOCK_BYTE_SIZE;
     avail_byte_nr -= sch_idx;
 
-    idx_word = sch_idx; idx_word >>= 3; // get the word index of the next byte to be placed in the schedule (divide by eight)
+    idx_word = sch_idx; idx_word >>= 3;                                // get the word index of the next byte to be placed in the schedule (divide by eight)
     idx_byte = sch_idx; idx_byte &= sha512_parallel::BYTES_PER_WORD-1; // get the byte index within the word (mod eight)
 
     // if enough input is available, first top off the current schedule and compress
@@ -162,7 +162,7 @@ fn absorb_fixed(
             _ = #init_msf(); // the unspilled values are public after the fence
 
             schedule.[:u256 idx_offset] = vector; // overwrite the vector in the schedule
-            idx_word += 1; // one word has been filled and stored
+            idx_word += 1;                        // one word has been filled and stored
         }
 
         // fill the rest of the schedule with entire words of input
@@ -300,7 +300,7 @@ fn absorb_fixed(
 
     // update how many bits of input have been processed after consuming the entire input
     () = #unspill(bits);
-    _ = #init_msf(); // the unspilled values are public after the fence
+    _ = #init_msf();               // the unspilled values are public after the fence
     in_bit_nr = INPUT_LENGTH << 3; // INPUT_LENGTH is in number of bytes, so multiply by eight to get number of bits
     bits += in_bit_nr;
 

@@ -96,14 +96,14 @@ fn __shake256_consider_permute(reg ptr u64[25] state, reg u64 offset) -> reg ptr
 
 // H_msg(R, PK.seed, PK.root, M) = SHAKE256(R || PK.seed || PK.root || M, 8*SPX_M)
 fn H_msg(
-    #[spill_to_mmx] reg ptr u8[SPX_M] out,    // output: buffer the result gets written to
-    reg ptr u8[SPX_N] r,      // message randomiser
-    reg ptr u8[SPX_N] pkseed, // PK.seed
-    reg ptr u8[SPX_N] pkroot, // PK.root
-    reg u64 ctx_ptr,          // context pointer
-    reg u64 ctx_len,          // context length
-    reg u64 msg_ptr,          // message pointer
-    reg u64 msg_len           // message length
+    #[spill_to_mmx] reg ptr u8[SPX_M] out, // output: buffer the result gets written to
+    reg ptr u8[SPX_N] r,                   // message randomiser
+    reg ptr u8[SPX_N] pkseed,              // PK.seed
+    reg ptr u8[SPX_N] pkroot,              // PK.root
+    reg u64 ctx_ptr,                       // context pointer
+    reg u64 ctx_len,                       // context length
+    reg u64 msg_ptr,                       // message pointer
+    reg u64 msg_len                        // message length
 ) -> reg ptr u8[SPX_M] // -> out
 {
     () = #spill(out); // only needed at the end of the function
@@ -250,13 +250,13 @@ fn __H_msg(
 
 // PRF_msg(SK.prf, optrand, M) = SHAKE256(SK.prf || optrand || M, 8*SPX_N)
 fn PRF_msg(
-    #[spill_to_mmx] reg ptr u8[SPX_N] out,     // output: buffer the result gets written to
-    reg ptr u8[SPX_N] skprf,   // SK.prf
-    reg ptr u8[SPX_N] optrand, // (optional) additional randomness
-    reg u64 ctx_ptr,           // context pointer
-    reg u64 ctx_len,           // context length
-    reg u64 msg_ptr,           // message pointer
-    reg u64 msg_len            // message length
+    #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
+    reg ptr u8[SPX_N] skprf,               // SK.prf
+    reg ptr u8[SPX_N] optrand,             // (optional) additional randomness
+    reg u64 ctx_ptr,                       // context pointer
+    reg u64 ctx_len,                       // context length
+    reg u64 msg_ptr,                       // message pointer
+    reg u64 msg_len                        // message length
 ) -> reg ptr u8[SPX_N] // -> out
 {
     () = #spill(out); // only needed at the end of the function
@@ -402,10 +402,10 @@ fn __PRF_msg(
 
 // PRF(PK.seed, SK.seed, ADRS) = SHAKE256(PK.seed || ADRS || SK.seed, 8*SPX_N)
 fn PRF(
-    #[spill_to_mmx] reg ptr u8[SPX_N] out,    // output: buffer the result gets written to
-    reg ptr u8[SPX_N] pkseed, // PK.seed
-    reg ptr u8[SPX_N] skseed, // SK.seed
-    reg ptr u32[8] adrs       // ADRS
+    #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
+    reg ptr u8[SPX_N] pkseed,              // PK.seed
+    reg ptr u8[SPX_N] skseed,              // SK.seed
+    reg ptr u32[8] adrs                    // ADRS
 ) -> reg ptr u8[SPX_N] // -> out
 {
     () = #spill(out); // only needed at the end of the function
@@ -453,9 +453,9 @@ fn __PRF(
 
 // F(PK.seed, ADRS, M_1) = SHAKE256(PK.seed || ADRS || M_1, 8*SPX_N)
 fn F(
-    #[spill_to_mmx] reg ptr u8[SPX_N] out,    // both input and output (F is in-place)
-    reg ptr u8[SPX_N] pkseed, // PK.seed
-    reg ptr u32[8] adrs       // ADRS
+    #[spill_to_mmx] reg ptr u8[SPX_N] out, // both input and output (F is in-place)
+    reg ptr u8[SPX_N] pkseed,              // PK.seed
+    reg ptr u32[8] adrs                    // ADRS
 ) -> reg ptr u8[SPX_N] // -> out
 {
     () = #spill(out); // only needed at the end of the function
@@ -502,11 +502,11 @@ fn __F(
 
 // H(PK.seed, ADRS, M_2) = SHAKE256(PK.seed || ADRS || M_2, 8*SPX_N)
 fn H(
-    #[spill_to_mmx] reg ptr u8[SPX_N] out,    // output: buffer the result gets written to
-    reg ptr u8[SPX_N] pkseed, // PK.seed
-    reg ptr u32[8] adrs,      // ADRS
-    reg ptr u8[SPX_N] in1,    // first part of the concatenation
-    reg ptr u8[SPX_N] in2     // second part of the concatenation
+    #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
+    reg ptr u8[SPX_N] pkseed,              // PK.seed
+    reg ptr u32[8] adrs,                   // ADRS
+    reg ptr u8[SPX_N] in1,                 // first part of the concatenation
+    reg ptr u8[SPX_N] in2                  // second part of the concatenation
 ) -> reg ptr u8[SPX_N] // -> out
 {
     () = #spill(out); // only needed at the end of the function
@@ -556,10 +556,10 @@ fn __H(
 
 // T_len(PK.seed, ADRS, M_len) = SHAKE256(PK.seed || ADRS || M_len, 8*SPX_N)
 fn T_len(
-    #[spill_to_mmx] reg ptr u8[SPX_N] out,           // output: buffer the result gets written to
-    reg ptr u8[SPX_N] pkseed,        // PK.seed
-    reg ptr u32[8] adrs,             // ADRS
-    reg ptr u8[SPX_LEN*SPX_N] chains // concatenation of all chain end values in a WOTS instance
+    #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
+    reg ptr u8[SPX_N] pkseed,              // PK.seed
+    reg ptr u32[8] adrs,                   // ADRS
+    reg ptr u8[SPX_LEN*SPX_N] chains       // concatenation of all chain end values in a WOTS instance
 ) -> reg ptr u8[SPX_N] // -> out
 {
     () = #spill(out); // only needed at the end of the function
@@ -607,10 +607,10 @@ fn __T_len(
 
 // T_k(PK.seed, ADRS, M_k) = SHAKE256(PK.seed || ADRS || M_k, 8*SPX_N)
 fn T_k(
-    #[spill_to_mmx] reg ptr u8[SPX_N] out,        // output: buffer the result gets written to
-    reg ptr u8[SPX_N] pkseed,     // PK.seed
-    reg ptr u32[8] adrs,          // ADRS
-    reg ptr u8[SPX_K*SPX_N] roots // concatenation of all roots in a FORS forest
+    #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
+    reg ptr u8[SPX_N] pkseed,              // PK.seed
+    reg ptr u32[8] adrs,                   // ADRS
+    reg ptr u8[SPX_K*SPX_N] roots          // concatenation of all roots in a FORS forest
 ) -> reg ptr u8[SPX_N] // -> out
 {
     () = #spill(out); // only needed at the end of the function

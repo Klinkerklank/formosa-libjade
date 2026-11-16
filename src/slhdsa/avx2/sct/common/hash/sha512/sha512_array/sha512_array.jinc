@@ -1,7 +1,7 @@
 fn _SHA512_blocks_0_ref_array(
   reg ptr u64[8] _H,
   reg ptr u8[INLEN] in
-) -> reg ptr u64[8], reg u64
+) -> reg ptr u64[8], reg u64 // -> _H, offset
 {
   inline int t;
   reg u64 offset;
@@ -60,7 +60,7 @@ fn _SHA512_blocks_0_ref_array(
 }
 
 // OBS: This function does not have the INLEN parameter defined
-// It needs to be instantiated w/ namespaces
+// it needs to be instantiated w/ namespaces
 inline
 fn __SHA512_lastblocks_ref_array(reg ptr u8[INLEN] in, reg u64 inlen offset bits) -> stack u64[32], reg u64
 {
@@ -73,7 +73,7 @@ fn __SHA512_lastblocks_ref_array(reg ptr u8[INLEN] in, reg u64 inlen offset bits
 
   i = 0;
 
-  // Zero-fill the sblocks array
+  // zero-fill the sblocks array
   for k = 0 to 32 { sblocks[k] = i; }
 
   // copy in to sblocks
@@ -104,7 +104,7 @@ fn __SHA512_lastblocks_ref_array(reg ptr u8[INLEN] in, reg u64 inlen offset bits
 }
 
 // OBS: This function does not have the INLEN parameter defined
-// It needs to be instantiated w/ namespaces
+// it needs to be instantiated w/ namespaces
 fn sha512(reg ptr u8[64] out, reg ptr u8[INLEN] in) -> reg ptr u8[64]
 {
   reg u64 bits nblocks inlen offset;

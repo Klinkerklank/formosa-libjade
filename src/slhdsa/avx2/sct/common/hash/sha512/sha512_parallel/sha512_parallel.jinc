@@ -12,8 +12,8 @@ namespace sha512_parallel {
     param int MSG_BLOCK_BYTE_SIZE = 128;
     param int MSG_BLOCK_WORD_SIZE = MSG_BLOCK_BYTE_SIZE/8; // word = u64
     param int STATE_BYTE_SIZE     = 64;
-    param int STATE_WORD_SIZE     = STATE_BYTE_SIZE/8; // word = u64
-    param int BYTES_PER_WORD      = 64/8; // word = u64
+    param int STATE_WORD_SIZE     = STATE_BYTE_SIZE/8;     // word = u64
+    param int BYTES_PER_WORD      = 64/8;                  // word = u64
 
     // σ function constants
     param int sigma0_0 =  1;
@@ -23,7 +23,7 @@ namespace sha512_parallel {
     param int sigma1_1 = 61;
     param int sigma1_2 =  6;
 
-    // Σ function constants
+    // σ function constants
     param int Sigma0_0 = 28;
     param int Sigma0_1 = 34;
     param int Sigma0_2 = 39;
@@ -155,11 +155,11 @@ namespace sha512_parallel {
     fn rotate(
         reg u256 w,
         inline int i
-    ) -> reg u256
+    ) -> reg u256 // -> schedule, out0, out1, out2, out3
     {
         reg u256 a;
 
-        a  = w; // a = w
+        a  = w;                   // a = w
         a  = #VPSLL_4u64(a,64-i); // a = w << 64-i
 
         w  = #VPSRL_4u64(w,i); // w = w >> i
@@ -175,7 +175,7 @@ namespace sha512_parallel {
         reg u256 x,
         reg u256 y,
         reg u256 z
-    ) -> reg u256
+    ) -> reg u256 // -> schedule, out0, out1, out2, out3
     {
         reg u256 a b;
 
@@ -183,8 +183,8 @@ namespace sha512_parallel {
         a &= y; // a = x /\ y
 
         b  = maxval_vector; // b = XOR mask to perform NOT
-        b ^= x; // b = ¬x
-        b &= z; // b = ¬x /\ z
+        b ^= x;             // b = ¬x
+        b &= z;             // b = ¬x /\ z
 
         a ^= b; // a = (x /\ y) ^ (¬x /\ z)
 
@@ -197,7 +197,7 @@ namespace sha512_parallel {
         reg u256 x,
         reg u256 y,
         reg u256 z
-    ) -> reg u256
+    ) -> reg u256 // -> schedule, out0, out1, out2, out3
     {
         reg u256 a b;
 
@@ -221,18 +221,18 @@ namespace sha512_parallel {
     inline
     fn sigma0(
         reg u256 w
-    ) -> reg u256
+    ) -> reg u256 // -> schedule, out0, out1, out2, out3
     {
         reg u256 u;
 
-        u   = w; // u = w
+        u   = w;                        // u = w
         w   = #VPSRL_4u64(w, sigma0_2); // w = w >> 7
 
         u   = rotate(u, sigma0_0); // u = w rotate 1
-        w  ^= u; // w = (w rotate 1) ^ (w >> 7)
+        w  ^= u;                   // w = (w rotate 1) ^ (w >> 7)
 
         u   = rotate(u, sigma0_1-sigma0_0); // u = w rotate 8
-        w  ^= u; // w = (w rotate 1) ^ (w rotate 8) ^ (w >> 7)
+        w  ^= u;                            // w = (w rotate 1) ^ (w rotate 8) ^ (w >> 7)
 
         return w;
     }
@@ -241,7 +241,7 @@ namespace sha512_parallel {
     inline
     fn sigma1(
         reg u256 w
-    ) -> reg u256
+    ) -> reg u256 // -> schedule, out0, out1, out2, out3
     {
         reg u256 u;
 
@@ -250,52 +250,52 @@ namespace sha512_parallel {
         w   = #VPSRL_4u64(w, sigma1_2); // w = w >> 6
 
         u   = rotate(u, sigma1_0); // u = w rotate 19
-        w  ^= u; // w = (w rotate 19) ^ (w >> 6)
+        w  ^= u;                   // w = (w rotate 19) ^ (w >> 6)
 
         u   = rotate(u, sigma1_1-sigma1_0); // u = w rotate 61
-        w  ^= u; // w = (w rotate 19) ^ (w rotate 61) ^ (w >> 6)
+        w  ^= u;                            // w = (w rotate 19) ^ (w rotate 61) ^ (w >> 6)
 
         return w;
     }
 
-    // Σ0
+    // σ0
     inline
     fn Sigma0(
         reg u256 w
-    ) -> reg u256
+    ) -> reg u256 // -> schedule, out0, out1, out2, out3
     {
         reg u256 u v;
 
-        u  = w; // u = w
+        u  = w;                   // u = w
         u  = rotate(u, Sigma0_0); // u = w rotate 28
 
-        v  = w; // v = w
+        v  = w;                   // v = w
         v  = rotate(v, Sigma0_1); // v = w rotate 34
-        u ^= v; // u = (w rotate 28) ^ (w rotate 34)
+        u ^= v;                   // u = (w rotate 28) ^ (w rotate 34)
 
         v  = rotate(v, Sigma0_2-Sigma0_1); // v = w rotate 39
-        u ^= v; // w = (w rotate 28) ^ (w rotate 34) ^ (w rotate 39)
+        u ^= v;                            // w = (w rotate 28) ^ (w rotate 34) ^ (w rotate 39)
 
         return u;
     }
 
-    // Σ1
+    // σ1
     inline
     fn Sigma1(
         reg u256 w
-    ) -> reg u256
+    ) -> reg u256 // -> schedule, out0, out1, out2, out3
     {
         reg u256 u v;
 
-        u  = w; // u = w
+        u  = w;                   // u = w
         u  = rotate(u, Sigma1_0); // u = w rotate 14
 
-        v  = w; // v = w
+        v  = w;                   // v = w
         v  = rotate(v, Sigma1_1); // v = w rotate 18
-        u ^= v; // u = (w rotate 14) ^ (w rotate 18)
+        u ^= v;                   // u = (w rotate 14) ^ (w rotate 18)
 
         v  = rotate(v, Sigma1_2-Sigma1_1); // v = w rotate 41
-        u ^= v; // w = (w rotate 14) ^ (w rotate 18) ^ (w rotate 41)
+        u ^= v;                            // w = (w rotate 14) ^ (w rotate 18) ^ (w rotate 41)
 
         return u;
     }
@@ -304,7 +304,7 @@ namespace sha512_parallel {
     inline
     fn compute_word(
         reg ptr u256[ROUNDS_NUM] schedule, // message schedule
-        inline int word_idx                // word index in the message schedule
+        inline int word_idx // word index in the message schedule
     ) -> reg ptr u256[ROUNDS_NUM] // -> schedule
     {
         reg u256 v w;
@@ -312,13 +312,13 @@ namespace sha512_parallel {
         w  = schedule[word_idx-15]; // w = sch[i-15]
         w  = sigma0(w);             // w = σ0(sch[i-15])
 
-        v  = schedule[word_idx-2];  // v = sch[i-2]
-        v  = sigma1(v);             // v = σ1(sch[i-2])
+        v  = schedule[word_idx-2]; // v = sch[i-2]
+        v  = sigma1(v);            // v = σ1(sch[i-2])
 
-        w = #VPADD_4u64(w, v);      // w = σ1(sch[i-2]) + σ0(sch[i-15])
+        w = #VPADD_4u64(w, v); // w = σ1(sch[i-2]) + σ0(sch[i-15])
 
-        v  = schedule[word_idx-7];  // v = sch[i-7]
-        w = #VPADD_4u64(w, v);      // w = σ1(sch[i-2]) + sch[i-7] + σ0(sch[i-15])
+        v  = schedule[word_idx-7]; // v = sch[i-7]
+        w = #VPADD_4u64(w, v);     // w = σ1(sch[i-2]) + sch[i-7] + σ0(sch[i-15])
 
         v  = schedule[word_idx-16]; // v = sch[i-16]
         w = #VPADD_4u64(w, v);      // w = σ1(sch[i-2]) + sch[i-7] + σ0(sch[i-15]) + sch[i-16]
@@ -350,7 +350,7 @@ namespace sha512_parallel {
     fn round(
         reg u256[STATE_WORD_SIZE] state,   // Intermediate Hash Values (IHVs)
         reg ptr u256[ROUNDS_NUM] schedule, // (filled) message schedule
-        inline int round_nr                // round index
+        inline int round_nr // round index
     ) -> reg u256[STATE_WORD_SIZE], reg ptr u256[ROUNDS_NUM] // -> state, schedule
     {
         reg u256 t1; // intermediate value t1
@@ -377,9 +377,9 @@ namespace sha512_parallel {
         t1 = #VPADD_4u64(t1, t); // t1 = th + sch[i] + k[i] + choice(te, tf, tg) + Σ1(te)
 
         // update te, tf, tg, and th
-        state[7] = state[6]; // th = tg
-        state[6] = state[5]; // tg = tf
-        state[5] = state[4]; // tf = te
+        state[7] = state[6];                                       // th = tg
+        state[6] = state[5];                                       // tg = tf
+        state[5] = state[4];                                       // tf = te
         state[4] = state[3]; state[4] = #VPADD_4u64(state[4], t1); // te = td + t1
 
         // set initial value of t2
@@ -451,7 +451,7 @@ namespace sha512_parallel {
     // unpack the vectorised four-lane state into separate output vectors
     inline
     fn unpack_state(
-        reg u256[STATE_WORD_SIZE] state, // vectorised IHVs
+        reg u256[STATE_WORD_SIZE] state,                // vectorised IHVs
         reg ptr u8[STATE_BYTE_SIZE] out0 out1 out2 out3 // outputs
     ) -> reg ptr u8[STATE_BYTE_SIZE], reg ptr u8[STATE_BYTE_SIZE], reg ptr u8[STATE_BYTE_SIZE], reg ptr u8[STATE_BYTE_SIZE] // -> out0, out1, out2, out3
     {
@@ -546,20 +546,20 @@ namespace sha512_parallel {
     // finalise the SHA256 computation,
     // i.e. add zero padding, add the length encoding, and run the final compression(s)
     fn finalise(
-        reg ptr u256[STATE_WORD_SIZE] state, // pointer to the state
-        reg ptr u256[ROUNDS_NUM] schedule,   // message schedule
-        reg u64 sch_idx,                     // byte index of the current position in message schedule
-        reg u64 bits,                        // number of bits processed
+        reg ptr u256[STATE_WORD_SIZE] state,            // pointer to the state
+        reg ptr u256[ROUNDS_NUM] schedule,              // message schedule
+        reg u64 sch_idx,                                // byte index of the current position in message schedule
+        reg u64 bits,                                   // number of bits processed
         reg ptr u8[STATE_BYTE_SIZE] out0 out1 out2 out3 // outputs
     ) -> reg ptr u256[ROUNDS_NUM], reg ptr u8[STATE_BYTE_SIZE], reg ptr u8[STATE_BYTE_SIZE], reg ptr u8[STATE_BYTE_SIZE], reg ptr u8[STATE_BYTE_SIZE] // -> schedule, out0, out1, out2, out3 // schedule is only returned because it needs to be writable
     {
         // register variables
         reg u256[STATE_WORD_SIZE] ihvs; // Intermediate Hash Values (IHVs)
-        reg u256 vector;    // four-lane vector
-        reg u256 mask;      // bitmask for constructing vectors from bytes
-        reg u64 idx_word;   // temporary variable for computing a word index in the schedule
-        reg u64 idx_byte;   // temporary variable for computing a byte index within a word
-        reg u64 idx_offset; // temporary variable for computing address within a u256 array
+        reg u256 vector;                // four-lane vector
+        reg u256 mask;                  // bitmask for constructing vectors from bytes
+        reg u64 idx_word;               // temporary variable for computing a word index in the schedule
+        reg u64 idx_byte;               // temporary variable for computing a byte index within a word
+        reg u64 idx_offset;             // temporary variable for computing address within a u256 array
 
         // stack variables
         stack u64 length; // one word of the length encoding (needs to be stack type for VPBROADCAST_4u64)
@@ -571,7 +571,7 @@ namespace sha512_parallel {
             ihvs[i] = state[i];
         }
 
-        idx_word = sch_idx; idx_word >>= 3; // get the word index of the next byte to be placed in the schedule (divide by eight)
+        idx_word = sch_idx; idx_word >>= 3;               // get the word index of the next byte to be placed in the schedule (divide by eight)
         idx_byte = sch_idx; idx_byte &= BYTES_PER_WORD-1; // get the byte index within the word (mod eight)
 
         // determine which pre-computed separator byte mask is needed

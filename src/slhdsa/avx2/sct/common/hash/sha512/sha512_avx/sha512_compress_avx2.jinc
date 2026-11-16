@@ -111,10 +111,10 @@ namespace sha512_avx2 {
     t[3] = #VPSRL_4u64(t[0], sigma0_s);       // t[3] = w >> 7  (SHR^7)
     t[1] = #VPSLL_4u64(t[0], 64 - sigma0_r1); // t[1] = w << 56 (partial ROTR^8)
 
-    t[0] = t[3] ^ t[2]; // (w>>7) ^ (w>>1)
+    t[0] = t[3] ^ t[2];                              // (w>>7) ^ (w>>1)
     t[2] = #VPSRL_4u64(t[2], sigma0_r1 - sigma0_r0); // t[2] = w >> 8
     t[0] = t[0] ^ t[1];
-    t[0] = t[0] ^ t[2]; // ^ partial ROTR^8
+    t[0] = t[0] ^ t[2];                              // ^ partial ROTR^8
 
     t[1] = #VPSLL_4u64(t[1], sigma0_r1 - sigma0_r0); // t[1] = w << 63 (partial ROTR^1)
 
@@ -151,7 +151,7 @@ namespace sha512_avx2 {
     reg ptr u8[2*BLOCK_SIZE] data,
     reg ptr u64[SCHEDULE_u64_SIZE] sch1,
     reg ptr u64[ROUNDS_NUM] sch2
-  ) ->
+  ) -> // -> state
     reg u256[BLOCK_VEC_SIZE],
     reg ptr u64[SCHEDULE_u64_SIZE],
     reg ptr u64[ROUNDS_NUM]
@@ -259,7 +259,7 @@ namespace sha512_avx2 {
   inline
   fn rotate_state(
     reg ptr u64[STATE_u64_SIZE] state
-  ) -> reg ptr u64[STATE_u64_SIZE] {
+  ) -> reg ptr u64[STATE_u64_SIZE] { // -> state
     reg u64 tmp, w7;
     inline int i;
 
@@ -278,7 +278,7 @@ namespace sha512_avx2 {
     reg ptr u64[STATE_u64_SIZE] state,
     reg u64 x,
     inline int k
-  ) -> reg ptr u64[STATE_u64_SIZE] {
+  ) -> reg ptr u64[STATE_u64_SIZE] { // -> state
     reg u64 t, tmp, w0, w1, w2;
 
     t  = state[4];
@@ -314,7 +314,7 @@ namespace sha512_avx2 {
   fn accumulate_state(
     reg ptr u64[STATE_u64_SIZE] out,
     reg ptr u64[STATE_u64_SIZE] in
-  ) -> reg ptr u64[STATE_u64_SIZE] {
+  ) -> reg ptr u64[STATE_u64_SIZE] { // -> state
     inline int i;
     reg u128 tmp;
 
@@ -331,7 +331,7 @@ namespace sha512_avx2 {
   fn copy_state(
     reg ptr u64[STATE_u64_SIZE] out,
     reg ptr u64[STATE_u64_SIZE] in
-  ) -> reg ptr u64[STATE_u64_SIZE] {
+  ) -> reg ptr u64[STATE_u64_SIZE] { // -> state
     inline int i;
     reg u128 tmp;
 
@@ -349,7 +349,7 @@ namespace sha512_avx2 {
     reg u256[BLOCK_VEC_SIZE] x,
     reg ptr u64[SCHEDULE_u64_SIZE] sch1,
     reg ptr u64[ROUNDS_NUM] sch2
-  ) ->
+  ) -> // -> state
     reg ptr u64[STATE_u64_SIZE],
     reg ptr u64[SCHEDULE_u64_SIZE],
     reg ptr u64[ROUNDS_NUM]
@@ -418,7 +418,7 @@ namespace sha512_avx2 {
   fn round_64_79_b1(
     reg ptr u64[STATE_u64_SIZE] state,
     reg ptr u64[SCHEDULE_u64_SIZE] sch
-  ) -> reg ptr u64[STATE_u64_SIZE] {
+  ) -> reg ptr u64[STATE_u64_SIZE] { // -> state
     inline int i;
     reg u64 x;
 
@@ -433,7 +433,7 @@ namespace sha512_avx2 {
   fn round_0_79_b2(
     reg ptr u64[STATE_u64_SIZE] state,
     reg ptr u64[ROUNDS_NUM] sch2
-  ) -> reg ptr u64[STATE_u64_SIZE] {
+  ) -> reg ptr u64[STATE_u64_SIZE] { // -> state
     inline int i;
     reg u64 x;
 

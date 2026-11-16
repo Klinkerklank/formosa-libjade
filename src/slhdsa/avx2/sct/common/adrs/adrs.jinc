@@ -9,7 +9,7 @@ inline
 fn __adrs_to_bytes(
     reg ptr u8[32] bytes,
     reg ptr u32[8] adrs
-) -> reg ptr u8[32]
+) -> reg ptr u8[32] // -> bytes
 {
     inline int i;
     for i=0 to 8 {
@@ -27,7 +27,7 @@ fn __adrs_to_bytes(
 inline
 fn __adrs_init(
     reg ptr u32[8] adrs
-) -> reg ptr u32[8]
+) -> reg ptr u32[8] // -> adrs
 {
     inline int i;
     for i=0 to 4 { adrs[:u64 i] = 0; }
@@ -37,7 +37,7 @@ fn __adrs_init(
 inline
 fn __adrs_clone(
     reg ptr u32[8] adrs_new adrs
-) -> reg ptr u32[8]
+) -> reg ptr u32[8] // -> adrs_new
 {
     inline int i;
     for i=0 to 4 { adrs_new[:u64 i] = adrs[:u64 i]; }
@@ -50,7 +50,7 @@ inline
 fn __adrs_set_layer_addr(
     reg ptr u32[8] adrs,
     reg u32 layer
-) -> reg ptr u32[8]
+) -> reg ptr u32[8] // -> adrs
 {
     adrs[SPX_ADRS_OFFSET_LAYERADDR] = layer;
     return adrs;
@@ -60,7 +60,7 @@ inline
 fn __adrs_set_tree_addr(
     reg ptr u32[8] adrs,
     stack u32[3] tree
-) -> reg ptr u32[8]
+) -> reg ptr u32[8] // -> adrs
 {
     // tree consists of three words, take those words one at a time
     inline int i;
@@ -72,7 +72,7 @@ inline
 fn __adrs_set_type_and_clear(
     reg ptr u32[8] adrs,
     inline int t
-) -> reg ptr u32[8]
+) -> reg ptr u32[8] // -> adrs
 {
     // set the last four words of adrs (including type field) to 0
     inline int i;
@@ -86,7 +86,7 @@ inline
 fn __adrs_set_key_pair_addr(
     reg ptr u32[8] adrs,
     reg u32 keypair
-) -> reg ptr u32[8]
+) -> reg ptr u32[8] // -> adrs
 {
     adrs[SPX_ADRS_OFFSET_KEYPAIRADDR] = keypair;
     return adrs;
@@ -96,7 +96,7 @@ inline
 fn __adrs_set_chain_addr(
     reg ptr u32[8] adrs,
     reg u32 chain
-) -> reg ptr u32[8]
+) -> reg ptr u32[8] // -> adrs
 {
     adrs[SPX_ADRS_OFFSET_CHAINADDR] = chain;
     return adrs;
@@ -106,7 +106,7 @@ inline
 fn __adrs_set_tree_height(
     reg ptr u32[8] adrs,
     reg u32 height
-) -> reg ptr u32[8]
+) -> reg ptr u32[8] // -> adrs
 {
     adrs[SPX_ADRS_OFFSET_TREEHEIGHT] = height;
     return adrs;
@@ -116,7 +116,7 @@ inline
 fn __adrs_set_hash_addr(
     reg ptr u32[8] adrs,
     reg u32 hashaddr
-) -> reg ptr u32[8]
+) -> reg ptr u32[8] // -> adrs
 {
     adrs[SPX_ADRS_OFFSET_HASHADDR] = hashaddr;
     return adrs;
@@ -126,7 +126,7 @@ inline
 fn __adrs_set_tree_index(
     reg ptr u32[8] adrs,
     reg u32 treeindex
-) -> reg ptr u32[8]
+) -> reg ptr u32[8] // -> adrs
 {
     adrs[SPX_ADRS_OFFSET_TREEINDEX] = treeindex;
     return adrs;
@@ -135,7 +135,7 @@ fn __adrs_set_tree_index(
 inline
 fn __adrs_get_key_pair_addr(
     reg ptr u32[8] adrs
-) -> reg u32
+) -> reg u32 // -> keypair
 {
     reg u32 keypair = adrs[SPX_ADRS_OFFSET_KEYPAIRADDR];
     return keypair;
@@ -144,7 +144,7 @@ fn __adrs_get_key_pair_addr(
 inline
 fn __adrs_get_tree_index(
     reg ptr u32[8] adrs
-) -> reg u32
+) -> reg u32 // -> treeindex
 {
     reg u32 treeindex = adrs[SPX_ADRS_OFFSET_TREEINDEX];
     return treeindex;
@@ -157,22 +157,22 @@ inline
 fn __adrs_compress(
     reg ptr u8[22] out,
     reg ptr u32[8] adrs
-) -> reg ptr u8[22]
+) -> reg ptr u8[22] // -> out
 {
     reg u32 w;
 
     // ADRS^c = ADRS[3] ∥ ADRS[8 ∶ 16] ∥ ADRS[19] ∥ ADRS[20 ∶ 32], where (ADRS
     // being big-endian) byte 4k+3 is the low byte of word k, and bytes
     // 4k .. 4k+3 are word k byte-swapped
-    w = adrs[0];                          // layer address: byte 3
+    w = adrs[0];                   // layer address: byte 3
     out[0] = (8u) w;
-    w = adrs[2]; w = #BSWAP_32(w);        // tree address: bytes 8 .. 15
+    w = adrs[2]; w = #BSWAP_32(w); // tree address: bytes 8 .. 15
     out.[:u32 1] = w;
     w = adrs[3]; w = #BSWAP_32(w);
     out.[:u32 5] = w;
-    w = adrs[4];                          // type: byte 19
+    w = adrs[4];                   // type: byte 19
     out[9] = (8u) w;
-    w = adrs[5]; w = #BSWAP_32(w);        // bytes 20 .. 31
+    w = adrs[5]; w = #BSWAP_32(w); // bytes 20 .. 31
     out.[:u32 10] = w;
     w = adrs[6]; w = #BSWAP_32(w);
     out.[:u32 14] = w;
@@ -186,7 +186,7 @@ inline
 fn __adrsc_set_tree_index(
     reg ptr u8[22] adrsc,
     reg u32 treeindex
-) -> reg ptr u8[22]
+) -> reg ptr u8[22] // -> adrsc
 {
     reg u32 swap;
     swap = treeindex;

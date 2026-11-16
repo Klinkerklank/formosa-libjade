@@ -98,15 +98,15 @@ fn __chain_lengths(
 //
 // F and PRF are SHA-256 for every SHA-2 parameter set (including n = 24, 32),
 // over one 64-byte block holding PK.seed (the cached state) and one block for
-// ADRS^c || M (22 + n <= 55 bytes, so the padding fits in that block).
-// The chains of one WOTS+ instance are hashed eight at a time on the
+// ADRS^c || M (22 + n <= 55 bytes, so the padding fits in that block)
+// the chains of one WOTS+ instance are hashed eight at a time on the
 // eight-lane AVX2 SHA-256. wots_chains_x8 (pkgen: all chains take the same
 // steps) and wots_sk_x8 run the LEN chains as WOTS_X8_LANES lanes, the last
 // batch padded with dummy lanes; wots_chains_refill_x8 (sign, pkFromSig:
-// chains of different lengths) keeps every lane busy with the next chain.
+// chains of different lengths) keeps every lane busy with the next chain
 
 param int WOTS_X8_LANES = ((SPX_LEN + 7) / 8) * 8; // LEN rounded up to a multiple of 8
-param int WOTS_X8_BATCHES = WOTS_X8_LANES / 8;      // number of eight-lane batches
+param int WOTS_X8_BATCHES = WOTS_X8_LANES / 8;     // number of eight-lane batches
 
 // broadcast the cached SHA-256 state (of PK.seed || toByte(0, 64-n)) to all eight lanes
 inline
@@ -478,24 +478,24 @@ fn wots_chains_refill_x8(
     stack u32 nq_s;                                           // number of chains in the queue
 
     // register variables
-    #[msf] reg u64 ms;     // misspeculation flag
-    reg u32 p;             // position of a lane
-    reg u32 e;             // stop position of a lane
-    reg u32 c;             // chain of a lane
-    reg u32 nc;            // next chain of the queue
-    reg u32 s;             // start position of a chain
-    reg u32 q;             // queue index of the next chain to take
-    reg u32 nq;            // number of chains in the queue
+    #[msf] reg u64 ms; // misspeculation flag
+    reg u32 p;         // position of a lane
+    reg u32 e;         // stop position of a lane
+    reg u32 c;         // chain of a lane
+    reg u32 nc;        // next chain of the queue
+    reg u32 s;         // start position of a chain
+    reg u32 q;         // queue index of the next chain to take
+    reg u32 nq;        // number of chains in the queue
     reg u32 one;
-    reg u32 go;            // 1 when a lane takes the next chain
-    reg u32 fin;           // 1 when a lane is at the stop of its chain
-    reg u32 avail;         // 1 when the queue has a chain left
-    reg u32 busy;          // 1 when a lane has a step to take
-    reg u32 act;           // number of lanes with a step to take
-    reg u32 swap;          // byte-swapped ADRS word
-    reg u64 off;           // byte offset of a chain in work
-    reg u64 idx;           // array index
-    reg u64 x y;           // temporary variables for copying
+    reg u32 go;        // 1 when a lane takes the next chain
+    reg u32 fin;       // 1 when a lane is at the stop of its chain
+    reg u32 avail;     // 1 when the queue has a chain left
+    reg u32 busy;      // 1 when a lane has a step to take
+    reg u32 act;       // number of lanes with a step to take
+    reg u32 swap;      // byte-swapped ADRS word
+    reg u64 off;       // byte offset of a chain in work
+    reg u64 idx;       // array index
+    reg u64 x y;       // temporary variables for copying
 
     inline int i j w;
 
@@ -763,10 +763,10 @@ fn wots_leaves_x8(
     stack u32[8] tmp_adrs;                                    // ADRS with another type
 
     // register variables
-    reg u32 chain;  // chain address
-    reg u32 pos;    // hash address
-    reg u64 off;    // byte offset of the chain in a leaf
-    reg u64 x;      // temporary variable for copying
+    reg u32 chain; // chain address
+    reg u32 pos;   // hash address
+    reg u64 off;   // byte offset of the chain in a leaf
+    reg u64 x;     // temporary variable for copying
 
     inline int l w;
 
@@ -866,17 +866,17 @@ fn __wots_leaves_x8(
 | Generates a WOTS+ public key.                                |
 +-------------------------------------------------------------*/
 fn wots_pkgen(
-    reg ptr u8[SPX_N] pk,     // out: WOTS+ public key
-    reg ptr u8[SPX_N] skseed, // SK.seed
-    reg ptr u32[8] adrs,      // ADRS
-    reg ptr u8[96] cache_single    // cached SHA2 state
+    reg ptr u8[SPX_N] pk,       // out: WOTS+ public key
+    reg ptr u8[SPX_N] skseed,   // SK.seed
+    reg ptr u32[8] adrs,        // ADRS
+    reg ptr u8[96] cache_single // cached SHA2 state
 ) -> reg ptr u8[SPX_N], reg ptr u32[8] // -> pk, adrs
 {
     () = #spill(pk); // not needed until the end of the function
 
     // stack variables
-    stack u32[8] adrs_key;      // ADRS clone for computing the WOTS+ secret and public key values
-    stack u8[WOTS_SIG] chains;  // all chain values concatenated
+    stack u32[8] adrs_key;     // ADRS clone for computing the WOTS+ secret and public key values
+    stack u8[WOTS_SIG] chains; // all chain values concatenated
 
     // register variables
     reg u32 kpa; // ADRS key pair address
@@ -922,10 +922,10 @@ fn wots_pkgen(
 
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __wots_pkgen(
-    reg ptr u8[SPX_N] pk,     // out: WOTS+ public key
-    reg ptr u8[SPX_N] skseed, // SK.seed
-    reg ptr u32[8] adrs,      // ADRS
-    reg ptr u8[96] cache_single    // cached SHA2 state
+    reg ptr u8[SPX_N] pk,       // out: WOTS+ public key
+    reg ptr u8[SPX_N] skseed,   // SK.seed
+    reg ptr u32[8] adrs,        // ADRS
+    reg ptr u8[96] cache_single // cached SHA2 state
 ) -> reg ptr u8[SPX_N], reg ptr u32[8] // -> pk, adrs
 {
     // split live-range of the parameters into two segments
@@ -948,7 +948,7 @@ fn wots_sign(
     reg ptr u8[SPX_N] m,           // message to sign (XMSS tree root or FORS public key)
     reg ptr u8[SPX_N] skseed,      // SK.seed
     reg ptr u32[8] adrs,           // ADRS
-    reg ptr u8[96] cache_single         // cached SHA2 state
+    reg ptr u8[96] cache_single    // cached SHA2 state
 ) -> reg ptr u8[WOTS_SIG], reg ptr u32[8] // -> sig_wots, adrs
 {
     // stack variables
@@ -997,7 +997,7 @@ fn __wots_sign(
     reg ptr u8[SPX_N] m,           // message to sign (XMSS tree root or FORS public key)
     reg ptr u8[SPX_N] skseed,      // SK.seed
     reg ptr u32[8] adrs,           // ADRS
-    reg ptr u8[96] cache_single         // cached SHA2 state
+    reg ptr u8[96] cache_single    // cached SHA2 state
 ) -> reg ptr u8[WOTS_SIG], reg ptr u32[8] // -> sig_wots, adrs
 {
     // split live-range of the parameters into two segments
@@ -1021,7 +1021,7 @@ fn wots_pkfromsig(
     reg ptr u8[WOTS_SIG] sig_wots, // WOTS+ signature
     reg ptr u8[SPX_N] m,           // message (XMSS root or FORS public key)
     reg ptr u32[8] adrs,           // ADRS
-    reg ptr u8[96] cache_single         // cached SHA2 state
+    reg ptr u8[96] cache_single    // cached SHA2 state
 ) -> reg ptr u8[SPX_N], reg ptr u32[8] // -> pk_wots, adrs
 {
     () = #spill(pk_wots); // only needed at the end of this function
@@ -1079,7 +1079,7 @@ fn __wots_pkfromsig(
     reg ptr u8[WOTS_SIG] sig_wots, // WOTS+ signature
     reg ptr u8[SPX_N] m,           // message (XMSS root or FORS public key)
     reg ptr u32[8] adrs,           // ADRS
-    reg ptr u8[96] cache_single         // cached SHA2 state
+    reg ptr u8[96] cache_single    // cached SHA2 state
 ) -> reg ptr u8[SPX_N], reg ptr u32[8] // -> pk_wots, adrs
 {
     // split live-range of the parameters into two segments

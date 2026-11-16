@@ -11,21 +11,21 @@ require "../stdlib/memcpy/memcpy.jinc" // for copying SPX_N-byte strings
 
 // H_msg(R, PK.seed, PK.root, M) = MGF1-SHA-256(R || PK.seed || SHA-256(R || PK.seed || PK.root || M), m)
 fn H_msg(
-    #[spill_to_mmx] reg ptr u8[SPX_M] out,    // output: buffer the result gets written to
-    reg ptr u8[SPX_N] r,      // message randomiser
-    reg ptr u8[SPX_N] pkseed, // PK.seed
-    reg ptr u8[SPX_N] pkroot, // PK.root
-    reg u64 ctx_ptr,          // context pointer
-    reg u64 ctx_len,          // context length
-    reg u64 msg_ptr,          // message pointer
-    reg u64 msg_len           // message length
+    #[spill_to_mmx] reg ptr u8[SPX_M] out, // output: buffer the result gets written to
+    reg ptr u8[SPX_N] r,                   // message randomiser
+    reg ptr u8[SPX_N] pkseed,              // PK.seed
+    reg ptr u8[SPX_N] pkroot,              // PK.root
+    reg u64 ctx_ptr,                       // context pointer
+    reg u64 ctx_len,                       // context length
+    reg u64 msg_ptr,                       // message pointer
+    reg u64 msg_len                        // message length
 ) -> reg ptr u8[SPX_M] // -> out
 {
     () = #spill(out); // only needed at the end of the function
 
     // stack variables
-    stack u8[3*SPX_N] buf; // buffer for the inner hash call
-    stack u8[2*SPX_N + SHA256_OUT + 4] seed; // buffer for the seed concatenated with a 4-byte counter
+    stack u8[3*SPX_N] buf;                                                 // buffer for the inner hash call
+    stack u8[2*SPX_N + SHA256_OUT + 4] seed;                               // buffer for the seed concatenated with a 4-byte counter
     stack u8[((SPX_M + SHA256_OUT - 1) / SHA256_OUT) * SHA256_OUT] concat; // concatenated hash outputs
 
     inline int i;
@@ -90,13 +90,13 @@ fn __H_msg(
 
 // PRF_msg(SK.prf, optrand, M) = Trunc_n(HMAC-SHA-256(SK.prf, optrand || M))
 fn PRF_msg(
-    #[spill_to_mmx] reg ptr u8[SPX_N] out,     // output: buffer the result gets written to
-    reg ptr u8[SPX_N] skprf,   // SK.prf
-    reg ptr u8[SPX_N] optrand, // (optional) additional randomness
-    reg u64 ctx_ptr,           // context pointer
-    reg u64 ctx_len,           // context length
-    reg u64 msg_ptr,           // message pointer
-    reg u64 msg_len            // message length
+    #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
+    reg ptr u8[SPX_N] skprf,               // SK.prf
+    reg ptr u8[SPX_N] optrand,             // (optional) additional randomness
+    reg u64 ctx_ptr,                       // context pointer
+    reg u64 ctx_len,                       // context length
+    reg u64 msg_ptr,                       // message pointer
+    reg u64 msg_len                        // message length
 ) -> reg ptr u8[SPX_N] // -> out
 {
     () = #spill(out); // not needed until the end of the function
@@ -114,7 +114,7 @@ fn PRF_msg(
 
     // set key = SK.prf || 00..0
     key[0 : SPX_N] = __copy_nbytes(key[0 : SPX_N], skprf); // first part of the key is SK.prf
-    for i=SPX_N to SHA256_IN { key[i] = 0; } // pad the rest of the key with zeroes
+    for i=SPX_N to SHA256_IN { key[i] = 0; }               // pad the rest of the key with zeroes
 
     // compute ibuf = (key XOR ipad) eight bytes at a time
     // reading a u64 word of a byte array incurs an Endianness byteswap,
@@ -174,10 +174,10 @@ fn __PRF_msg(
 
 // PRF(PK.seed, SK.seed, ADRS) = Trunc_n(SHA-256(PK.seed || toByte(0,64-n) || ADRS^c || SK.seed))
 fn PRF(
-    #[spill_to_mmx] reg ptr u8[SPX_N] out,    // output: buffer the result gets written to
-    reg ptr u8[SPX_N] skseed, // SK.seed
-    reg ptr u32[8] adrs,      // ADRS
-    reg ptr u8[96] h_cache    // cached SHA2 state
+    #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
+    reg ptr u8[SPX_N] skseed,              // SK.seed
+    reg ptr u32[8] adrs,                   // ADRS
+    reg ptr u8[96] h_cache                 // cached SHA2 state
 ) -> reg ptr u8[SPX_N] // -> out
 {
     () = #spill(out); // not needed until the end of the function
@@ -226,9 +226,9 @@ fn __PRF(
 
 // F(PK.seed, ADRS, M_1) = Trunc_n(SHA-256(PK.seed || toByte(0,64-n) || ADRS^c || M_1))
 fn F(
-    #[spill_to_mmx] reg ptr u8[SPX_N] out,    // both input and output (F is in-place)
-    reg ptr u32[8] adrs,      // ADRS
-    reg ptr u8[96] h_cache    // cached SHA2 state
+    #[spill_to_mmx] reg ptr u8[SPX_N] out, // both input and output (F is in-place)
+    reg ptr u32[8] adrs,                   // ADRS
+    reg ptr u8[96] h_cache                 // cached SHA2 state
 ) -> reg ptr u8[SPX_N] // -> out
 {
     // stack buffer that will contain the concatenated inputs
@@ -257,9 +257,9 @@ fn F(
 
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __F(
-    reg ptr u8[SPX_N] out,    // both input and output (F is in-place)
-    reg ptr u32[8] adrs,      // ADRS
-    reg ptr u8[96] h_cache    // cached SHA2 state
+    reg ptr u8[SPX_N] out, // both input and output (F is in-place)
+    reg ptr u32[8] adrs,   // ADRS
+    reg ptr u8[96] h_cache // cached SHA2 state
 ) -> reg ptr u8[SPX_N] // -> out
 {
     // split live-range of the input parameters into two segments
@@ -275,11 +275,11 @@ fn __F(
 
 // H(PK.seed, ADRS, M_2) = Trunc_n(SHA-256(PK.seed || toByte(0,64-n) || ADRS^c || M_2))
 fn H(
-    #[spill_to_mmx] reg ptr u8[SPX_N] out,    // output: buffer the result gets written to
-    reg ptr u32[8] adrs,      // ADRS
-    reg ptr u8[SPX_N] in1,    // first part of the concatenation
-    reg ptr u8[SPX_N] in2,    // second part of the concatenation
-    reg ptr u8[96] h_cache    // cached SHA2 state
+    #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
+    reg ptr u32[8] adrs,                   // ADRS
+    reg ptr u8[SPX_N] in1,                 // first part of the concatenation
+    reg ptr u8[SPX_N] in2,                 // second part of the concatenation
+    reg ptr u8[96] h_cache                 // cached SHA2 state
 ) -> reg ptr u8[SPX_N] // -> out
 {
     () = #spill(out); // not needed until the end of the function
@@ -310,11 +310,11 @@ fn H(
 
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __H(
-    reg ptr u8[SPX_N] out,    // output: buffer the result gets written to
-    reg ptr u32[8] adrs,      // ADRS
-    reg ptr u8[SPX_N] in1,    // first part of the concatenation
-    reg ptr u8[SPX_N] in2,    // second part of the concatenation
-    reg ptr u8[96] h_cache    // cached SHA2 state
+    reg ptr u8[SPX_N] out, // output: buffer the result gets written to
+    reg ptr u32[8] adrs,   // ADRS
+    reg ptr u8[SPX_N] in1, // first part of the concatenation
+    reg ptr u8[SPX_N] in2, // second part of the concatenation
+    reg ptr u8[96] h_cache // cached SHA2 state
 ) -> reg ptr u8[SPX_N] // -> out
 {
     // split live-range of the input parameters into two segments
@@ -330,10 +330,10 @@ fn __H(
 
 // T_len(PK.seed, ADRS, M_len) = Trunc_n(SHA-256(PK.seed || toByte(0,64-n) || ADRS^c || M_len))
 fn T_len(
-    #[spill_to_mmx] reg ptr u8[SPX_N] out,            // output: buffer the result gets written to
-    reg ptr u32[8] adrs,              // ADRS
-    reg ptr u8[SPX_LEN*SPX_N] chains, // concatenation of all chain end values in a WOTS instance
-    reg ptr u8[96] h_cache            // cached SHA2 state
+    #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
+    reg ptr u32[8] adrs,                   // ADRS
+    reg ptr u8[SPX_LEN*SPX_N] chains,      // concatenation of all chain end values in a WOTS instance
+    reg ptr u8[96] h_cache                 // cached SHA2 state
 ) -> reg ptr u8[SPX_N] // -> out
 {
     () = #spill(out); // not needed until the end of the function
@@ -386,10 +386,10 @@ fn __T_len(
 
 // T_k(PK.seed, ADRS, M_k) = Trunc_n(SHA-256(PK.seed || toByte(0,64-n) || ADRS^c || M_k))
 fn T_k(
-    #[spill_to_mmx] reg ptr u8[SPX_N] out,         // output: buffer the result gets written to
-    reg ptr u32[8] adrs,           // ADRS
-    reg ptr u8[SPX_K*SPX_N] roots, // concatenation of all roots in a FORS forest
-    reg ptr u8[96] h_cache         // cached SHA2 state
+    #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
+    reg ptr u32[8] adrs,                   // ADRS
+    reg ptr u8[SPX_K*SPX_N] roots,         // concatenation of all roots in a FORS forest
+    reg ptr u8[96] h_cache                 // cached SHA2 state
 ) -> reg ptr u8[SPX_N] // -> out
 {
     () = #spill(out); // not needed until the end of the function
@@ -454,14 +454,14 @@ fn __H_state_cache(
     reg u256 state_vector; // temporary variable for copying purposes
 
     // stack variables
-    stack u32 state_word;   // VPBROADCAST takes a memory operand
+    stack u32 state_word; // VPBROADCAST takes a memory operand
 
     inline int i;
 
     for i=0 to SHA2_STATE_WORD_SIZE {
-        state_word = sha2_state_caches[:u32 i];  // get one word from the state
+        state_word = sha2_state_caches[:u32 i];       // get one word from the state
         state_vector = #VPBROADCAST_8u32(state_word); // broadcast it to every lane in a 256-bit wide register
-        h_cache[i] = state_vector;                // store the vectorised state word
+        h_cache[i] = state_vector;                    // store the vectorised state word
     }
 
     return h_cache;
@@ -479,9 +479,9 @@ fn H_adrs(
 ) -> reg ptr u256[SHA2_STATE_WORD_SIZE], reg ptr u256[SHA2_ROUNDS_NUM], reg u64, reg u64 // -> state, schedule, sch_idx, bits
 {
     // register variables
-    reg u32 index;  // tree index of a lane
-    reg u64 t0 t1;  // ADRS^c bytes 0 .. 15
-    reg u16 t2;     // ADRS^c bytes 16 .. 17
+    reg u32 index; // tree index of a lane
+    reg u64 t0 t1; // ADRS^c bytes 0 .. 15
+    reg u16 t2;    // ADRS^c bytes 16 .. 17
 
     // stack variables
     stack u8[8*22] adrscs; // ADRS^c of every hash
@@ -515,13 +515,13 @@ fn H_adrs(
 
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __H_adrs(
-    reg ptr u256[SHA2_STATE_WORD_SIZE] state, // Intermediate Hash Values (IHVs)
-    reg ptr u256[SHA2_ROUNDS_NUM] schedule,   // message schedule
-    reg u64 sch_idx,                          // byte index of the current position in message schedule
-    reg u64 bits,                             // number of bits processed
+    reg ptr u256[SHA2_STATE_WORD_SIZE] state,   // Intermediate Hash Values (IHVs)
+    reg ptr u256[SHA2_ROUNDS_NUM] schedule,     // message schedule
+    reg u64 sch_idx,                            // byte index of the current position in message schedule
+    reg u64 bits,                               // number of bits processed
     reg ptr u256[SHA2_STATE_WORD_SIZE] h_cache, // vectorised cached state (__H_state_cache)
-    reg ptr u32[8] adrs,                      // ADRS for the first hash
-    reg u32 tree_index                        // tree index of the leftmost input node
+    reg ptr u32[8] adrs,                        // ADRS for the first hash
+    reg u32 tree_index                          // tree index of the leftmost input node
 ) -> reg ptr u256[SHA2_STATE_WORD_SIZE], reg ptr u256[SHA2_ROUNDS_NUM], reg u64, reg u64 // -> state, schedule, sch_idx, bits
 {
     // split live-range of the input parameters into two segments
@@ -537,10 +537,10 @@ fn __H_adrs(
 
 // absorb the child node inputs for every parallel instance
 fn H_children(
-    reg ptr u256[SHA2_STATE_WORD_SIZE] state,        // Intermediate Hash Values (IHVs)
-    reg ptr u256[SHA2_ROUNDS_NUM] schedule,          // message schedule
-    reg u64 sch_idx,                                 // byte index of the current position in message schedule
-    reg u64 bits,                                    // number of bits processed
+    reg ptr u256[SHA2_STATE_WORD_SIZE] state,                        // Intermediate Hash Values (IHVs)
+    reg ptr u256[SHA2_ROUNDS_NUM] schedule,                          // message schedule
+    reg u64 sch_idx,                                                 // byte index of the current position in message schedule
+    reg u64 bits,                                                    // number of bits processed
     #[spill_to_mmx] reg ptr u8[2 * SHA2_H_PARA_DEG * SPX_N] children // array pointer containing all children (interleaved left/right/left/.../right)
 ) -> reg ptr u256[SHA2_STATE_WORD_SIZE], reg ptr u256[SHA2_ROUNDS_NUM], reg u64, reg u64 // -> state, schedule, sch_idx, bits
 {
@@ -601,10 +601,10 @@ fn __H_children(
 
 // finish the SHA256 computations and write the truncated outputs for every parallel instance
 fn H_digests(
-    reg ptr u256[SHA2_STATE_WORD_SIZE] state, // Intermediate Hash Values (IHVs)
-    reg ptr u256[SHA2_ROUNDS_NUM] schedule,   // message schedule
-    reg u64 sch_idx,                          // byte index of the current position in message schedule
-    reg u64 bits,                             // number of bits processed
+    reg ptr u256[SHA2_STATE_WORD_SIZE] state,                 // Intermediate Hash Values (IHVs)
+    reg ptr u256[SHA2_ROUNDS_NUM] schedule,                   // message schedule
+    reg u64 sch_idx,                                          // byte index of the current position in message schedule
+    reg u64 bits,                                             // number of bits processed
     #[spill_to_mmx] reg ptr u8[SHA2_H_PARA_DEG * SPX_N] nodes // out: array pointer with space for all output nodes
 ) -> reg ptr u8[SHA2_H_PARA_DEG * SPX_N], reg ptr u256[SHA2_ROUNDS_NUM] // -> nodes, schedule // schedule is only returned because it needs to be writable
 {
@@ -652,10 +652,10 @@ fn __H_digests(
 // H on SHA2_H_PARA_DEG lanes that each have their own ADRS^c (H_adrs takes the
 // consecutive tree indices of one layer): node_l = H(PK.seed, ADRS_l, children_2l || children_2l+1)
 fn H_lanes(
-    #[spill_to_mmx] reg ptr u8[SHA2_H_PARA_DEG * SPX_N] nodes,        // out: one node per lane
-    reg ptr u8[2 * SHA2_H_PARA_DEG * SPX_N] children,                 // the two children of every lane, interleaved
-    reg ptr u8[SHA2_H_PARA_DEG * 22] adrscs,                          // the ADRS^c of every lane
-    reg ptr u8[96] sha2_state_caches                                  // combined SHA256 and SHA512 state caches
+    #[spill_to_mmx] reg ptr u8[SHA2_H_PARA_DEG * SPX_N] nodes, // out: one node per lane
+    reg ptr u8[2 * SHA2_H_PARA_DEG * SPX_N] children,          // the two children of every lane, interleaved
+    reg ptr u8[SHA2_H_PARA_DEG * 22] adrscs,                   // the ADRS^c of every lane
+    reg ptr u8[96] sha2_state_caches                           // combined SHA256 and SHA512 state caches
 ) -> reg ptr u8[SHA2_H_PARA_DEG * SPX_N] // -> nodes
 {
     // stack variables
@@ -722,10 +722,10 @@ fn __H_lanes(
 // out_l = Trunc_n(SHA-256(PK.seed || toByte(0, 64-n) || ADRS^c_l || in_l)),
 // with in_l = in[l*LEN*n : LEN*n], the LEN chain ends of leaf l
 fn T_len_x8(
-    #[spill_to_mmx] reg ptr u8[8*SPX_N] out,   // output: one n-byte value per lane
+    #[spill_to_mmx] reg ptr u8[8*SPX_N] out,        // output: one n-byte value per lane
     #[spill_to_mmx] reg ptr u8[8*SPX_LEN*SPX_N] in, // the LEN chain ends of every lane, lane after lane
-    reg ptr u8[8*22] adrscs,                   // the ADRS^c of every lane (type WOTS_PK)
-    reg ptr u8[96] sha2_state_caches           // combined SHA256 and SHA512 state caches
+    reg ptr u8[8*22] adrscs,                        // the ADRS^c of every lane (type WOTS_PK)
+    reg ptr u8[96] sha2_state_caches                // combined SHA256 and SHA512 state caches
 ) -> reg ptr u8[8*SPX_N] // -> out
 {
     // stack variables
@@ -733,7 +733,7 @@ fn T_len_x8(
     stack u256[sha256_parallel::ROUNDS_NUM] schedule;         // vectorised message schedule
     stack u256[sha256_parallel::STATE_WORD_SIZE] state_cache; // vectorised cached SHA-256 state
     stack u32 state_word;                                     // temporary variable for copying purposes
-    stack u8[SHA256_OUT] d0 d1 d2 d3 d4 d5 d6 d7;            // full digests
+    stack u8[SHA256_OUT] d0 d1 d2 d3 d4 d5 d6 d7;             // full digests
 
     // register variables
     reg u256 state_vector; // temporary variable for copying purposes

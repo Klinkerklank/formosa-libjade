@@ -1,5 +1,5 @@
-// Returns 0 if a and b are equal
-// Returns -1 otherwise
+// returns 0 if a and b are equal
+// returns -1 otherwise
 inline
 fn __memcmp(reg ptr u8[SPX_N] a b) -> reg u8 {
     reg u8 t acc;

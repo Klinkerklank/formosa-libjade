@@ -32,7 +32,7 @@ fn compress(
 
   tr = 0;
   while(tr < 64) {
-    //T1 = h + BSIG1(e) + CH(e,f,g) + Kt + Wt
+    // T1 = h + BSIG1(e) + CH(e,f,g) + Kt + Wt
     T1  = h;
     r   = __BSIG1_ref(e);
     T1 += r;
@@ -41,7 +41,7 @@ fn compress(
     T1 += Kp[tr];
     T1 += W[tr];
 
-    //T2 = BSIG0(a) + MAJ(a,b,c)
+    // T2 = BSIG0(a) + MAJ(a,b,c)
     T2  = __BSIG0_ref(a);
     r   = __MAJ_ref(a,b,c);
     T2 += r;
