@@ -83,7 +83,15 @@ proof.
 move=> gt0_y; rewrite /cdiv.
 have -> : x + y - 1 = (x - 1) + 1 * y by ring.
 rewrite divzMDr 1:/#.
-smt(divz_eq modz_ge0 ltz_pmod).
+(* upstream closes this with smt(divz_eq modz_ge0 ltz_pmod), which needs
+   Z3 4.16; with the pinned Z3 4.13 and CVC5 1.3, -x is split into a
+   remainder in [0, y) and a multiple of y, and divided term by term *)
+have -> : - x = (y - 1 - (x - 1) %% y) + (- ((x - 1) %/ y + 1)) * y.
++ by have := divz_eq (x - 1) y; smt().
+rewrite divzMDr 1:/#.
+have -> : (y - 1 - (x - 1) %% y) %/ y = 0.
++ by apply divz_small; smt(modz_ge0 ltz_pmod).
+by ring.
 qed.
 
 (* ------------------------------------------------------------------ *)
