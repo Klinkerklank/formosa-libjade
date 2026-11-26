@@ -5,9 +5,9 @@
  * author: Dennis op 't Roodt 2026-11-26 (d.n.e.o.t.roodt@tue.nl)
  *)
 
-require import AllCore List.
+require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
-require import Array8.
+require import Array8 WArray32.
 require import Bytes FIPS180_SHA2 FIPS205_Encoding FIPS205_Address FIPS205_Address_Props.
 require import Slhdsashake128f.
 
@@ -135,3 +135,53 @@ lemma __adrs_set_tree_index_ph (_a : W32.t Array8.t) (_i : W32.t) :
            ==>
            adrs_bytes res = setTreeIndex (adrs_bytes _a) (W32.to_uint _i)] = 1%r
   by conseq __adrs_set_tree_index_ll (__adrs_set_tree_index_correct _a _i).
+
+(* A 64-bit write of zero at byte offset o, read back as 32-bit words,
+   clears the two words o/4 and o/4 + 1. *)
+lemma clear64 (a : W32.t Array8.t) (o : int) :
+  o = 16 \/ o = 24 =>
+  Array8.init (fun i => WArray32.get32
+    (WArray32.set64_direct (WArray32.init32 (fun j => a.[j])) o W64.zero) i)
+  = a.[o %/ 4 <- W32.zero].[o %/ 4 + 1 <- W32.zero].
+proof.
+move=> ho.
+apply Array8.tP => k hk.
+rewrite initiE //= !get_setE //; 1,2: smt().
+apply W4u8.wordP => j hj.
+rewrite WArray32.get32E W4u8.pack4bE // W4u8.Pack.initiE //=.
+rewrite /WArray32.set64_direct WArray32.initiE 1:/# /=.
+rewrite /WArray32.init32 WArray32.initiE 1:/# /=.
+have [-> ->] : (4 * k + j) %/ 4 = k /\ (4 * k + j) %% 4 = j by smt().
+by case: ho => ->; smt(W8u8.get_zero W4u8.get_zero).
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* setTypeAndClear                                                    *)
+
+lemma __adrs_set_type_and_clear_ll : islossless M.__adrs_set_type_and_clear.
+proof. by proc; unroll for 2; auto. qed.
+
+lemma __adrs_set_type_and_clear_correct (_a : W32.t Array8.t) (_t : int) :
+  hoare [M.__adrs_set_type_and_clear :
+           adrs = _a /\ t = _t
+           ==>
+           adrs_bytes res = setTypeAndClear (adrs_bytes _a) _t].
+proof.
+proc.
+unroll for 2.
+auto.
+move=> &hr [-> ->].
+rewrite (clear64 _a 16) // /= (clear64 _ 24) //=.
+have ht : toByte _t 4 = w32_be (W32.of_int _t).
++ rewrite -toByte_w32 W32.of_uintK -(toByte_mod _t 4) //.
+rewrite /adrs_bytes /setTypeAndClear ht toByteE // /be_bytes.
+rewrite /to_list /mkseq -iotaredE /=.
+by rewrite !get_setE //= /w32_be /= !W4u8.get_zero.
+qed.
+
+lemma __adrs_set_type_and_clear_ph (_a : W32.t Array8.t) (_t : int) :
+  phoare [M.__adrs_set_type_and_clear :
+           adrs = _a /\ t = _t
+           ==>
+           adrs_bytes res = setTypeAndClear (adrs_bytes _a) _t] = 1%r
+  by conseq __adrs_set_type_and_clear_ll (__adrs_set_type_and_clear_correct _a _t).
