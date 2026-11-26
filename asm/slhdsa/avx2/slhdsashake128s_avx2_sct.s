@@ -486,7 +486,7 @@ slh_dsa_shake128s_keygen:
 	movq	%rax, (%r11)
 	movq	8(%r10), %rax
 	movq	%rax, 8(%r11)
-	movq	%rsi, %rdx
+	movq	%rsi, %r11
 	leaq	32(%rsi), %r8
 	leaq	32(%rsp), %r9
 	movq	$0, (%r9)
@@ -496,13 +496,14 @@ slh_dsa_shake128s_keygen:
 	movl	$6, %eax
 	leaq	32(%rsp), %r9
 	movl	%eax, (%r9)
-	movl	$0, %r11d
-	movl	$9, %ecx
+	movl	$0, %ecx
+	movl	$9, %edx
 	leaq	48(%rsi), %rax
 	movq	%rsi, 64(%rsp)
 	movq	%rdi, 72(%rsp)
 	leaq	32(%rsp), %r9
-	movl	%r11d, %esi
+	movl	%ecx, %esi
+	movl	%edx, %ecx
 	leaq	-16600(%rsp), %rsp
 	call	.Lxmss_node$1
 .Lslh_keygen_internal_$2:
@@ -1606,19 +1607,19 @@ slh_dsa_shake128s_keygen:
 	leaq	40(%rsp), %rsp
 	movq	131184(%rsp), %r8
 	movq	131176(%rsp), %r9
-	movl	131272(%rsp), %esi
+	movl	131272(%rsp), %ecx
 	movl	131268(%rsp), %eax
-	movl	131264(%rsp), %r11d
-	movq	131168(%rsp), %rcx
+	movl	131264(%rsp), %edx
+	movq	131168(%rsp), %rsi
 	lfence
-	movq	$0, %rdx
+	movq	$0, %rdi
 	movq	%r8, 131168(%rsp)
 	movq	%r9, 131176(%rsp)
-	movl	%esi, 131264(%rsp)
+	movl	%ecx, 131264(%rsp)
 	movl	%eax, 131268(%rsp)
-	movl	%r11d, 131272(%rsp)
-	movq	%rcx, 131184(%rsp)
-	leaq	64(%rsp,%rcx), %rdi
+	movl	%edx, 131272(%rsp)
+	movq	%rsi, 131184(%rsp)
+	leaq	64(%rsp,%rsi), %rdi
 	leaq	-40(%rsp), %rsp
 	call	.LF$1
 .Lfors_node$11:
@@ -1767,9 +1768,9 @@ slh_dsa_shake128s_keygen:
 	movq	$0, 16(%r10)
 	movq	$0, 24(%r10)
 	movl	$6, 16(%r10)
-	movl	20(%r9), %eax
+	movl	20(%r9), %edx
 	leaq	8(%rsp), %r9
-	movl	%eax, 20(%r9)
+	movl	%edx, 20(%r9)
 	leaq	8(%rsp), %r9
 	movl	%r11d, 28(%r9)
 	leaq	8(%rsp), %r9
@@ -1962,15 +1963,15 @@ slh_dsa_shake128s_keygen:
 	movq	72(%rsp), %rdx
 	movq	80(%rsp), %r8
 	movq	88(%rsp), %rax
-	movl	128(%rsp), %edi
+	movl	128(%rsp), %r11d
 	lfence
-	movq	$0, %r9
+	movq	$0, %rdi
 	movq	%rdx, 88(%rsp)
 	movq	%r8, 80(%rsp)
 	movq	%rcx, 72(%rsp)
 	leaq	96(%rsp), %rcx
 	leaq	32(%rsp), %r9
-	movl	%edi, %edx
+	movl	%r11d, %edx
 	leaq	-152(%rsp), %rsp
 	call	.Lxmss_pkfromsig$1
 .Lht_sign$7:
@@ -2200,6 +2201,7 @@ slh_dsa_shake128s_keygen:
 	movq	%r10, 32(%rsp)
 	leaq	(%rcx,%r10), %rax
 	movq	%rcx, 40(%rsp)
+	movq	%rdx, %r11
 	movl	%edi, %ecx
 	leaq	-16600(%rsp), %rsp
 	call	.Lxmss_node$1
@@ -2250,49 +2252,49 @@ slh_dsa_shake128s_keygen:
 	subl	%edi, %ecx
 	movq	$1, %r10
 	shlq	%cl, %r10
-	movl	%r10d, %r11d
-	imull	%esi, %r11d
-	addl	%r11d, %r10d
+	movl	%r10d, %edx
+	imull	%esi, %edx
+	addl	%edx, %r10d
 	jmp 	.Lxmss_node$4
 .Lxmss_node$5:
-	movq	%rdx, 16472(%rsp)
+	movq	%r11, 16472(%rsp)
 	movq	%r8, 16480(%rsp)
 	movl	%esi, 16572(%rsp)
 	movl	%edi, 16576(%rsp)
-	movl	%r11d, 16580(%rsp)
+	movl	%edx, 16580(%rsp)
 	movl	%r10d, 16584(%rsp)
 	cmpl	$0, %edi
 	je  	.Lxmss_node$6
-	movl	%r11d, %eax
+	movl	%edx, %eax
 	imull	$2, %eax, %eax
-	movl	%edi, %edx
-	decl	%edx
+	movl	%edi, %esi
+	decl	%esi
 	movl	$10, %ecx
+	movq	$1, %r11
+	shlq	%cl, %r11
+	subl	%esi, %ecx
 	movq	$1, %rsi
 	shlq	%cl, %rsi
-	subl	%edx, %ecx
-	movq	$1, %rdx
-	shlq	%cl, %rdx
-	subq	%rdx, %rsi
+	subq	%rsi, %r11
 	movl	%eax, %eax
-	addq	%rax, %rsi
-	imulq	$16, %rsi, %rax
+	addq	%rax, %r11
+	imulq	$16, %r11, %rax
 	movq	$0, 16(%r9)
 	movq	$0, 24(%r9)
 	movl	$2, 16(%r9)
 	movl	%edi, 24(%r9)
-	movl	%r11d, 28(%r9)
+	movl	%edx, 28(%r9)
 	movl	$10, %ecx
-	movq	$1, %rdx
-	shlq	%cl, %rdx
-	subl	%edi, %ecx
 	movq	$1, %rsi
 	shlq	%cl, %rsi
-	subq	%rsi, %rdx
-	movl	%r11d, %ecx
-	addq	%rcx, %rdx
-	imulq	$16, %rdx, %rcx
-	subl	%r11d, %r10d
+	subl	%edi, %ecx
+	movq	$1, %r11
+	shlq	%cl, %r11
+	subq	%r11, %rsi
+	movl	%edx, %ecx
+	addq	%rcx, %rsi
+	imulq	$16, %rsi, %rcx
+	subl	%edx, %r10d
 	cmpl	$4, %r10d
 	jnb 	.Lxmss_node$12
 	movq	%rax, %rdx
@@ -2327,19 +2329,19 @@ slh_dsa_shake128s_keygen:
 	jmp 	.Lxmss_node$7
 .Lxmss_node$12:
 	movl	%edi, 32(%rsp)
-	movl	%r11d, %edx
-	movl	%edx, 36(%rsp)
+	movl	%edx, %esi
+	movl	%esi, 36(%rsp)
 	movl	%edi, 40(%rsp)
-	movl	%r11d, %edx
-	incl	%edx
-	movl	%edx, 44(%rsp)
+	movl	%edx, %esi
+	incl	%esi
+	movl	%esi, 44(%rsp)
 	movl	%edi, 48(%rsp)
-	movl	%r11d, %edx
-	addl	$2, %edx
-	movl	%edx, 52(%rsp)
+	movl	%edx, %esi
+	addl	$2, %esi
+	movl	%esi, 52(%rsp)
 	movl	%edi, 56(%rsp)
-	addl	$3, %r11d
-	movl	%r11d, 60(%rsp)
+	addl	$3, %edx
+	movl	%edx, 60(%rsp)
 	movq	%r9, 16496(%rsp)
 	movq	%rcx, 16488(%rsp)
 	leaq	64(%rsp,%rax), %rdi
@@ -2377,19 +2379,19 @@ slh_dsa_shake128s_keygen:
 	movq	%rdx, (%rcx)
 	movq	8(%rdi), %rdx
 	movq	%rdx, 8(%rcx)
-	movl	16580(%rsp), %r11d
-	addl	$3, %r11d
-	movl	%r11d, 16580(%rsp)
+	movl	16580(%rsp), %edx
+	addl	$3, %edx
+	movl	%edx, 16580(%rsp)
 .Lxmss_node$13:
 	jmp 	.Lxmss_node$7
 .Lxmss_node$6:
 	movq	$0, 16(%r9)
 	movq	$0, 24(%r9)
 	movl	$0, 16(%r9)
-	movl	%r11d, 20(%r9)
-	movl	%r11d, %eax
+	movl	%edx, 20(%r9)
+	movl	%edx, %eax
 	imulq	$16, %rax, %rax
-	subl	%r11d, %r10d
+	subl	%edx, %r10d
 	cmpl	$4, %r10d
 	jnb 	.Lxmss_node$8
 	leaq	64(%rsp,%rax), %rdi
@@ -2410,26 +2412,26 @@ slh_dsa_shake128s_keygen:
 	movq	16496(%rsp), %r9
 	lfence
 	movq	$0, %rcx
-	movl	16580(%rsp), %r11d
-	addl	$3, %r11d
-	movl	%r11d, 16580(%rsp)
+	movl	16580(%rsp), %edx
+	addl	$3, %edx
+	movl	%edx, 16580(%rsp)
 .Lxmss_node$9:
 .Lxmss_node$7:
-	movq	16472(%rsp), %rdx
+	movq	16472(%rsp), %r11
 	movq	16480(%rsp), %r8
 	movl	16572(%rsp), %esi
 	movl	16576(%rsp), %edi
-	movl	16580(%rsp), %r11d
+	movl	16580(%rsp), %edx
 	movl	16584(%rsp), %r10d
 	lfence
 	movq	$0, %rcx
-	incl	%r11d
+	incl	%edx
 .Lxmss_node$4:
-	cmpl	%r10d, %r11d
+	cmpl	%r10d, %edx
 	jb  	.Lxmss_node$5
 	movl	16568(%rsp), %ecx
 	lfence
-	movq	$0, %r10
+	movq	$0, %rdx
 	incl	%edi
 .Lxmss_node$2:
 	cmpl	%ecx, %edi
@@ -4823,8 +4825,9 @@ slh_dsa_shake128s_keygen:
 	movq	%r9, 8(%rsp)
 	movq	%r8, 16(%rsp)
 	leaq	24(%rsp), %rcx
-	movq	%rax, %rdi
-	movq	%rcx, %rsi
+	movq	%rax, %rsi
+	movq	%rdx, %r11
+	movq	%rcx, %rdx
 	leaq	-792(%rsp), %rsp
 	call	.Lwots_sk_x4$1
 .Lwots_sign$3:
@@ -4885,14 +4888,14 @@ slh_dsa_shake128s_keygen:
 .Lwots_pkgen$1:
 	movq	%rdi, 592(%rsp)
 	leaq	616(%rsp), %rcx
-	movq	(%r9), %rsi
-	movq	%rsi, (%rcx)
-	movq	8(%r9), %rsi
-	movq	%rsi, 8(%rcx)
-	movq	16(%r9), %rsi
-	movq	%rsi, 16(%rcx)
-	movq	24(%r9), %rsi
-	movq	%rsi, 24(%rcx)
+	movq	(%r9), %rdx
+	movq	%rdx, (%rcx)
+	movq	8(%r9), %rdx
+	movq	%rdx, 8(%rcx)
+	movq	16(%r9), %rdx
+	movq	%rdx, 16(%rcx)
+	movq	24(%r9), %rdx
+	movq	%rdx, 24(%rcx)
 	leaq	616(%rsp), %r10
 	movq	$0, 16(%r10)
 	movq	$0, 24(%r10)
@@ -4903,8 +4906,8 @@ slh_dsa_shake128s_keygen:
 	movq	%r9, 600(%rsp)
 	movq	%r8, 608(%rsp)
 	leaq	32(%rsp), %rcx
-	leaq	616(%rsp), %rsi
-	movq	%rcx, %rdi
+	leaq	616(%rsp), %rdx
+	movq	%rcx, %rsi
 	leaq	-792(%rsp), %rsp
 	call	.Lwots_sk_x4$1
 .Lwots_pkgen$4:
@@ -4956,24 +4959,24 @@ slh_dsa_shake128s_keygen:
 	movq	8(%r8), %rax
 	movq	%rax, 8(%rcx)
 	leaq	192(%rsp), %rcx
-	movq	(%rdx), %rax
+	movq	(%r11), %rax
 	movq	%rax, (%rcx)
-	movq	8(%rdx), %rax
+	movq	8(%r11), %rax
 	movq	%rax, 8(%rcx)
 	leaq	208(%rsp), %rcx
-	movq	(%rdx), %rax
+	movq	(%r11), %rax
 	movq	%rax, (%rcx)
-	movq	8(%rdx), %rax
+	movq	8(%r11), %rax
 	movq	%rax, 8(%rcx)
 	leaq	224(%rsp), %rcx
-	movq	(%rdx), %rax
+	movq	(%r11), %rax
 	movq	%rax, (%rcx)
-	movq	8(%rdx), %rax
+	movq	8(%r11), %rax
 	movq	%rax, 8(%rcx)
 	leaq	240(%rsp), %rcx
-	movq	(%rdx), %rax
+	movq	(%r11), %rax
 	movq	%rax, (%rcx)
-	movq	8(%rdx), %rax
+	movq	8(%r11), %rax
 	movq	%rax, 8(%rcx)
 	leaq	32(%rsp), %rax
 	movq	(%r9), %rcx
@@ -5014,20 +5017,20 @@ slh_dsa_shake128s_keygen:
 	movq	$0, 16(%r9)
 	movq	$0, 24(%r9)
 	movl	$1, 16(%r9)
-	movl	%r11d, %eax
+	movl	%edx, %eax
 	movl	%eax, 128(%rsp)
 	movl	%eax, 2632(%rsp)
-	movl	%r11d, %eax
+	movl	%edx, %eax
 	incl	%eax
 	movl	%eax, 132(%rsp)
 	movl	%eax, 2636(%rsp)
-	movl	%r11d, %eax
+	movl	%edx, %eax
 	addl	$2, %eax
 	movl	%eax, 136(%rsp)
 	movl	%eax, 2640(%rsp)
-	addl	$3, %r11d
-	movl	%r11d, 140(%rsp)
-	movl	%r11d, 2644(%rsp)
+	addl	$3, %edx
+	movl	%edx, 140(%rsp)
+	movl	%edx, 2644(%rsp)
 	movl	$0, %eax
 	jmp 	.Lwots_leaves_x4$3
 .Lwots_leaves_x4$4:
@@ -5142,40 +5145,40 @@ slh_dsa_shake128s_keygen:
 	leaq	856(%rsp), %rsp
 	ret
 .Lwots_sk_x4$1:
-	movq	%rdi, 96(%rsp)
+	movq	%rsi, 96(%rsp)
 	leaq	120(%rsp), %rcx
-	movq	(%r8), %r9
-	movq	%r9, (%rcx)
-	movq	8(%r8), %r9
-	movq	%r9, 8(%rcx)
+	movq	(%r8), %rsi
+	movq	%rsi, (%rcx)
+	movq	8(%r8), %rsi
+	movq	%rsi, 8(%rcx)
 	leaq	32(%rsp), %rcx
-	movq	(%rsi), %r9
-	movq	%r9, (%rcx)
-	movq	8(%rsi), %r9
-	movq	%r9, 8(%rcx)
-	movq	16(%rsi), %r9
-	movq	%r9, 16(%rcx)
-	movq	24(%rsi), %rsi
-	movq	%rsi, 24(%rcx)
+	movq	(%rdx), %rsi
+	movq	%rsi, (%rcx)
+	movq	8(%rdx), %rsi
+	movq	%rsi, 8(%rcx)
+	movq	16(%rdx), %rsi
+	movq	%rsi, 16(%rcx)
+	movq	24(%rdx), %rdx
+	movq	%rdx, 24(%rcx)
 	leaq	136(%rsp), %rcx
-	movq	(%rdx), %rsi
-	movq	%rsi, (%rcx)
-	movq	8(%rdx), %rsi
-	movq	%rsi, 8(%rcx)
+	movq	(%r11), %rdx
+	movq	%rdx, (%rcx)
+	movq	8(%r11), %rdx
+	movq	%rdx, 8(%rcx)
 	leaq	152(%rsp), %rcx
-	movq	(%rdx), %rsi
-	movq	%rsi, (%rcx)
-	movq	8(%rdx), %rsi
-	movq	%rsi, 8(%rcx)
+	movq	(%r11), %rdx
+	movq	%rdx, (%rcx)
+	movq	8(%r11), %rdx
+	movq	%rdx, 8(%rcx)
 	leaq	168(%rsp), %rcx
-	movq	(%rdx), %rsi
-	movq	%rsi, (%rcx)
-	movq	8(%rdx), %rsi
-	movq	%rsi, 8(%rcx)
+	movq	(%r11), %rdx
+	movq	%rdx, (%rcx)
+	movq	8(%r11), %rdx
+	movq	%rdx, 8(%rcx)
 	leaq	184(%rsp), %rcx
-	movq	(%rdx), %rsi
-	movq	%rsi, (%rcx)
-	movq	8(%rdx), %rdx
+	movq	(%r11), %rdx
+	movq	%rdx, (%rcx)
+	movq	8(%r11), %rdx
 	movq	%rdx, 8(%rcx)
 	movq	$0, %rsi
 	jmp 	.Lwots_sk_x4$2
@@ -6729,12 +6732,12 @@ slh_dsa_shake128s_keygen:
 	vpbroadcastq	(%r8,%rsi), %ymm7
 	vpxor	%ymm7, %ymm5, %ymm5
 	movq	8(%r8,%rsi), %rcx
-	vmovq	%rcx, %xmm9
+	vmovq	%rcx, %xmm13
 	movq	$0, %rcx
-	vpinsrq	$1, %rcx, %xmm9, %xmm7
-	vmovdqu	%xmm7, %xmm9
+	vpinsrq	$1, %rcx, %xmm13, %xmm7
+	vmovdqu	%xmm7, %xmm13
 	vpxor	%xmm7, %xmm7, %xmm7
-	vinserti128	$1, %xmm7, %ymm9, %ymm7
+	vinserti128	$1, %xmm7, %ymm13, %ymm7
 	vpxor	%ymm7, %ymm4, %ymm4
 	leaq	16(%rsp), %rcx
 	movl	(%r9), %edx
@@ -6765,9 +6768,9 @@ slh_dsa_shake128s_keygen:
 	movq	$0, %rsi
 	vmovdqu	(%rcx,%rsi), %xmm7
 	vpslldq	$8, %xmm7, %xmm7
-	vmovdqu	%xmm7, %xmm9
+	vmovdqu	%xmm7, %xmm13
 	vmovdqu	8(%rcx,%rsi), %xmm7
-	vinserti128	$1, %xmm7, %ymm9, %ymm7
+	vinserti128	$1, %xmm7, %ymm13, %ymm7
 	vpxor	%ymm7, %ymm4, %ymm4
 	movq	24(%rcx,%rsi), %rcx
 	vmovq	%rcx, %xmm7
@@ -6812,30 +6815,30 @@ slh_dsa_shake128s_keygen:
 	addq	$88, %rsi
 	call	.L_keccakf1600_avx2$1
 .LT_k$9:
-	movq	$0, %r11
+	movq	$0, %rcx
 	jmp 	.LT_k$6
 .LT_k$7:
 	vpbroadcastq	(%rax,%rsi), %ymm7
 	vpxor	%ymm7, %ymm5, %ymm5
 	vmovdqu	8(%rax,%rsi), %ymm7
 	vpxor	%ymm7, %ymm4, %ymm4
-	movq	40(%rax,%rsi), %rcx
-	vmovq	%rcx, %xmm7
+	movq	40(%rax,%rsi), %rdx
+	vmovq	%rdx, %xmm7
 	vmovdqu	48(%rax,%rsi), %ymm14
-	movq	80(%rax,%rsi), %rcx
-	vmovq	%rcx, %xmm8
+	movq	80(%rax,%rsi), %rdx
+	vmovq	%rdx, %xmm8
 	vmovdqu	88(%rax,%rsi), %ymm13
-	movq	120(%rax,%rsi), %rcx
-	vpinsrq	$1, %rcx, %xmm7, %xmm7
-	movq	128(%rax,%rsi), %rcx
-	vmovq	%rcx, %xmm9
-	movq	$0, %rcx
-	vpinsrq	$1, %rcx, %xmm9, %xmm9
+	movq	120(%rax,%rsi), %rdx
+	vpinsrq	$1, %rdx, %xmm7, %xmm7
+	movq	128(%rax,%rsi), %rdx
+	vmovq	%rdx, %xmm9
+	movq	$0, %rdx
+	vpinsrq	$1, %rdx, %xmm9, %xmm9
 	vmovdqu	%xmm9, %xmm9
 	vpxor	%xmm10, %xmm10, %xmm10
 	vinserti128	$1, %xmm10, %ymm9, %ymm9
-	movq	$0, %rcx
-	vpinsrq	$1, %rcx, %xmm8, %xmm8
+	movq	$0, %rdx
+	vpinsrq	$1, %rdx, %xmm8, %xmm8
 	vpxor	%ymm10, %ymm10, %ymm10
 	vpblendd	$195, %ymm9, %ymm14, %ymm11
 	vpblendd	$195, %ymm13, %ymm10, %ymm12
@@ -6855,9 +6858,9 @@ slh_dsa_shake128s_keygen:
 	addq	$136, %rsi
 	call	.L_keccakf1600_avx2$1
 .LT_k$8:
-	incq	%r11
+	incq	%rcx
 .LT_k$6:
-	cmpq	$1, %r11
+	cmpq	$1, %rcx
 	jb  	.LT_k$7
 	movq	$0, %rax
 	movq	$31, %rcx
@@ -6880,27 +6883,26 @@ slh_dsa_shake128s_keygen:
 	call	.L_keccakf1600_avx2$1
 .LT_k$5:
 	vmovdqu	%xmm5, %xmm9
-	movq	%xmm9, (%rcx,%rax)
+	vpextrq	$0, %xmm9, (%rcx,%rax)
 	vmovdqu	%ymm4, 8(%rcx,%rax)
 	vextracti128	$1, %ymm6, %xmm7
 	vmovdqu	%xmm6, %xmm9
-	movq	%xmm7, %rdx
+	vpextrq	$0, %xmm7, %rdx
 	movq	%rdx, 40(%rcx,%rax)
-	vpunpckhqdq	%xmm7, %xmm7, %xmm7
 	vpblendd	$240, %ymm2, %ymm0, %ymm10
 	vpblendd	$240, %ymm0, %ymm2, %ymm12
 	vpblendd	$240, %ymm3, %ymm1, %ymm13
 	vpblendd	$240, %ymm1, %ymm3, %ymm8
 	vpblendd	$195, %ymm8, %ymm10, %ymm11
 	vmovdqu	%ymm11, 48(%rcx,%rax)
-	movq	%xmm9, %rdx
+	vpextrq	$0, %xmm9, %rdx
 	movq	%rdx, 80(%rcx,%rax)
 	vpblendd	$195, %ymm12, %ymm8, %ymm9
 	vmovdqu	%ymm9, 88(%rcx,%rax)
-	movq	%xmm7, %rdx
+	vpextrq	$1, %xmm7, %rdx
 	movq	%rdx, 120(%rcx,%rax)
 	vpblendd	$195, %ymm10, %ymm13, %ymm9
-	movq	%xmm9, 128(%rcx,%rax)
+	vpextrq	$0, %xmm9, 128(%rcx,%rax)
 	addq	$136, %rax
 	incq	%rsi
 .LT_k$3:
@@ -6908,8 +6910,8 @@ slh_dsa_shake128s_keygen:
 	jb  	.LT_k$4
 	call	.L_keccakf1600_avx2$1
 .LT_k$2:
-	movq	%xmm5, (%rcx,%rax)
-	movq	%xmm4, 8(%rcx,%rax)
+	vpextrq	$0, %xmm5, (%rcx,%rax)
+	vpextrq	$0, %xmm4, 8(%rcx,%rax)
 	ret
 .LT_len$1:
 	movq	%rdx, %mm0
@@ -6929,8 +6931,8 @@ slh_dsa_shake128s_keygen:
 	vpinsrq	$1, %rdx, %xmm9, %xmm7
 	vmovdqu	%xmm7, %xmm9
 	vpxor	%xmm7, %xmm7, %xmm7
-	vinserti128	$1, %xmm7, %ymm9, %ymm7
-	vpxor	%ymm7, %ymm4, %ymm4
+	vinserti128	$1, %xmm7, %ymm9, %ymm9
+	vpxor	%ymm9, %ymm4, %ymm4
 	leaq	16(%rsp), %rdx
 	movl	(%r9), %esi
 	bswapl	%esi
@@ -7108,27 +7110,26 @@ slh_dsa_shake128s_keygen:
 	call	.L_keccakf1600_avx2$1
 .LT_len$5:
 	vmovdqu	%xmm5, %xmm9
-	movq	%xmm9, (%rcx,%rsi)
+	vpextrq	$0, %xmm9, (%rcx,%rsi)
 	vmovdqu	%ymm4, 8(%rcx,%rsi)
 	vextracti128	$1, %ymm6, %xmm7
 	vmovdqu	%xmm6, %xmm9
-	movq	%xmm7, %rdx
+	vpextrq	$0, %xmm7, %rdx
 	movq	%rdx, 40(%rcx,%rsi)
-	vpunpckhqdq	%xmm7, %xmm7, %xmm7
 	vpblendd	$240, %ymm2, %ymm0, %ymm10
 	vpblendd	$240, %ymm0, %ymm2, %ymm12
 	vpblendd	$240, %ymm3, %ymm1, %ymm13
 	vpblendd	$240, %ymm1, %ymm3, %ymm8
 	vpblendd	$195, %ymm8, %ymm10, %ymm11
 	vmovdqu	%ymm11, 48(%rcx,%rsi)
-	movq	%xmm9, %rdx
+	vpextrq	$0, %xmm9, %rdx
 	movq	%rdx, 80(%rcx,%rsi)
 	vpblendd	$195, %ymm12, %ymm8, %ymm9
 	vmovdqu	%ymm9, 88(%rcx,%rsi)
-	movq	%xmm7, %rdx
+	vpextrq	$1, %xmm7, %rdx
 	movq	%rdx, 120(%rcx,%rsi)
 	vpblendd	$195, %ymm10, %ymm13, %ymm9
-	movq	%xmm9, 128(%rcx,%rsi)
+	vpextrq	$0, %xmm9, 128(%rcx,%rsi)
 	addq	$136, %rsi
 	incq	%r11
 .LT_len$3:
@@ -7136,8 +7137,8 @@ slh_dsa_shake128s_keygen:
 	jb  	.LT_len$4
 	call	.L_keccakf1600_avx2$1
 .LT_len$2:
-	movq	%xmm5, (%rcx,%rsi)
-	movq	%xmm4, 8(%rcx,%rsi)
+	vpextrq	$0, %xmm5, (%rcx,%rsi)
+	vpextrq	$0, %xmm4, 8(%rcx,%rsi)
 	ret
 .LH$1:
 	movq	%rsi, %mm0
@@ -7276,27 +7277,26 @@ slh_dsa_shake128s_keygen:
 	call	.L_keccakf1600_avx2$1
 .LH$5:
 	vmovdqu	%xmm5, %xmm9
-	movq	%xmm9, (%rcx,%rax)
+	vpextrq	$0, %xmm9, (%rcx,%rax)
 	vmovdqu	%ymm4, 8(%rcx,%rax)
 	vextracti128	$1, %ymm6, %xmm7
 	vmovdqu	%xmm6, %xmm9
-	movq	%xmm7, %rdx
+	vpextrq	$0, %xmm7, %rdx
 	movq	%rdx, 40(%rcx,%rax)
-	vpunpckhqdq	%xmm7, %xmm7, %xmm7
 	vpblendd	$240, %ymm2, %ymm0, %ymm10
 	vpblendd	$240, %ymm0, %ymm2, %ymm12
 	vpblendd	$240, %ymm3, %ymm1, %ymm13
 	vpblendd	$240, %ymm1, %ymm3, %ymm8
 	vpblendd	$195, %ymm8, %ymm10, %ymm11
 	vmovdqu	%ymm11, 48(%rcx,%rax)
-	movq	%xmm9, %rdx
+	vpextrq	$0, %xmm9, %rdx
 	movq	%rdx, 80(%rcx,%rax)
 	vpblendd	$195, %ymm12, %ymm8, %ymm9
 	vmovdqu	%ymm9, 88(%rcx,%rax)
-	movq	%xmm7, %rdx
+	vpextrq	$1, %xmm7, %rdx
 	movq	%rdx, 120(%rcx,%rax)
 	vpblendd	$195, %ymm10, %ymm13, %ymm9
-	movq	%xmm9, 128(%rcx,%rax)
+	vpextrq	$0, %xmm9, 128(%rcx,%rax)
 	addq	$136, %rax
 	incq	%rsi
 .LH$3:
@@ -7304,8 +7304,8 @@ slh_dsa_shake128s_keygen:
 	jb  	.LH$4
 	call	.L_keccakf1600_avx2$1
 .LH$2:
-	movq	%xmm5, (%rcx,%rax)
-	movq	%xmm4, 8(%rcx,%rax)
+	vpextrq	$0, %xmm5, (%rcx,%rax)
+	vpextrq	$0, %xmm4, 8(%rcx,%rax)
 	ret
 .LF$1:
 	movq	%rdi, %mm0
@@ -7371,26 +7371,26 @@ slh_dsa_shake128s_keygen:
 	vmovq	%rcx, %xmm7
 	vmovdqu	(%rdi,%rax), %xmm9
 	vmovdqu	%xmm9, %xmm9
-	movq	$0, %rax
+	movq	$0, %rdx
 	movq	$31, %rcx
 	shlq	$0, %rcx
-	orq 	%rcx, %rax
-	vmovq	%rax, %xmm11
+	orq 	%rcx, %rdx
+	vmovq	%rdx, %xmm11
 	movq	$0, %rcx
 	vpinsrq	$1, %rcx, %xmm11, %xmm10
-	vinserti128	$1, %xmm10, %ymm9, %ymm14
+	vinserti128	$1, %xmm10, %ymm9, %ymm13
 	movq	$0, %rcx
 	vmovq	%rcx, %xmm8
-	vpxor	%ymm13, %ymm13, %ymm13
+	vpxor	%ymm14, %ymm14, %ymm14
 	movq	$0, %rcx
 	vpinsrq	$1, %rcx, %xmm7, %xmm7
 	vpxor	%ymm9, %ymm9, %ymm9
 	movq	$0, %rcx
 	vpinsrq	$1, %rcx, %xmm8, %xmm8
 	vpxor	%ymm10, %ymm10, %ymm10
-	vpblendd	$195, %ymm9, %ymm14, %ymm11
-	vpblendd	$195, %ymm13, %ymm10, %ymm12
-	vpblendd	$195, %ymm14, %ymm13, %ymm13
+	vpblendd	$195, %ymm9, %ymm13, %ymm11
+	vpblendd	$195, %ymm14, %ymm10, %ymm12
+	vpblendd	$195, %ymm13, %ymm14, %ymm13
 	vpblendd	$240, %ymm12, %ymm11, %ymm14
 	vpblendd	$240, %ymm11, %ymm12, %ymm11
 	vpblendd	$195, %ymm10, %ymm9, %ymm10
@@ -7417,27 +7417,26 @@ slh_dsa_shake128s_keygen:
 	call	.L_keccakf1600_avx2$1
 .LF$5:
 	vmovdqu	%xmm5, %xmm9
-	movq	%xmm9, (%rcx,%rax)
+	vpextrq	$0, %xmm9, (%rcx,%rax)
 	vmovdqu	%ymm4, 8(%rcx,%rax)
 	vextracti128	$1, %ymm6, %xmm7
 	vmovdqu	%xmm6, %xmm9
-	movq	%xmm7, %rdx
+	vpextrq	$0, %xmm7, %rdx
 	movq	%rdx, 40(%rcx,%rax)
-	vpunpckhqdq	%xmm7, %xmm7, %xmm7
 	vpblendd	$240, %ymm2, %ymm0, %ymm10
 	vpblendd	$240, %ymm0, %ymm2, %ymm12
 	vpblendd	$240, %ymm3, %ymm1, %ymm13
 	vpblendd	$240, %ymm1, %ymm3, %ymm8
 	vpblendd	$195, %ymm8, %ymm10, %ymm11
 	vmovdqu	%ymm11, 48(%rcx,%rax)
-	movq	%xmm9, %rdx
+	vpextrq	$0, %xmm9, %rdx
 	movq	%rdx, 80(%rcx,%rax)
 	vpblendd	$195, %ymm12, %ymm8, %ymm9
 	vmovdqu	%ymm9, 88(%rcx,%rax)
-	movq	%xmm7, %rdx
+	vpextrq	$1, %xmm7, %rdx
 	movq	%rdx, 120(%rcx,%rax)
 	vpblendd	$195, %ymm10, %ymm13, %ymm9
-	movq	%xmm9, 128(%rcx,%rax)
+	vpextrq	$0, %xmm9, 128(%rcx,%rax)
 	addq	$136, %rax
 	incq	%rsi
 .LF$3:
@@ -7445,8 +7444,8 @@ slh_dsa_shake128s_keygen:
 	jb  	.LF$4
 	call	.L_keccakf1600_avx2$1
 .LF$2:
-	movq	%xmm5, (%rcx,%rax)
-	movq	%xmm4, 8(%rcx,%rax)
+	vpextrq	$0, %xmm5, (%rcx,%rax)
+	vpextrq	$0, %xmm4, 8(%rcx,%rax)
 	ret
 .LPRF$1:
 	movq	%rsi, %mm0
@@ -7558,27 +7557,26 @@ slh_dsa_shake128s_keygen:
 	call	.L_keccakf1600_avx2$1
 .LPRF$5:
 	vmovdqu	%xmm5, %xmm9
-	movq	%xmm9, (%rcx,%rax)
+	vpextrq	$0, %xmm9, (%rcx,%rax)
 	vmovdqu	%ymm4, 8(%rcx,%rax)
 	vextracti128	$1, %ymm6, %xmm7
 	vmovdqu	%xmm6, %xmm9
-	movq	%xmm7, %rdx
+	vpextrq	$0, %xmm7, %rdx
 	movq	%rdx, 40(%rcx,%rax)
-	vpunpckhqdq	%xmm7, %xmm7, %xmm7
 	vpblendd	$240, %ymm2, %ymm0, %ymm10
 	vpblendd	$240, %ymm0, %ymm2, %ymm12
 	vpblendd	$240, %ymm3, %ymm1, %ymm13
 	vpblendd	$240, %ymm1, %ymm3, %ymm8
 	vpblendd	$195, %ymm8, %ymm10, %ymm11
 	vmovdqu	%ymm11, 48(%rcx,%rax)
-	movq	%xmm9, %rdx
+	vpextrq	$0, %xmm9, %rdx
 	movq	%rdx, 80(%rcx,%rax)
 	vpblendd	$195, %ymm12, %ymm8, %ymm9
 	vmovdqu	%ymm9, 88(%rcx,%rax)
-	movq	%xmm7, %rdx
+	vpextrq	$1, %xmm7, %rdx
 	movq	%rdx, 120(%rcx,%rax)
 	vpblendd	$195, %ymm10, %ymm13, %ymm9
-	movq	%xmm9, 128(%rcx,%rax)
+	vpextrq	$0, %xmm9, 128(%rcx,%rax)
 	addq	$136, %rax
 	incq	%rsi
 .LPRF$3:
@@ -7586,8 +7584,8 @@ slh_dsa_shake128s_keygen:
 	jb  	.LPRF$4
 	call	.L_keccakf1600_avx2$1
 .LPRF$2:
-	movq	%xmm5, (%rcx,%rax)
-	movq	%xmm4, 8(%rcx,%rax)
+	vpextrq	$0, %xmm5, (%rcx,%rax)
+	vpextrq	$0, %xmm4, 8(%rcx,%rax)
 	ret
 .LPRF_msg$1:
 	movq	%r11, %mm0
@@ -8069,7 +8067,7 @@ slh_dsa_shake128s_keygen:
 .LT_len_x4$4:
 	movq	%mm1, %rdi
 	lfence
-	movq	$0, %r9
+	movq	$0, %rdx
 	movq	32(%rsp), %rsi
 	movq	(%rdi,%rax), %r11
 	xorq	%r11, %rsi

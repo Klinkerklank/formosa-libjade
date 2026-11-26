@@ -74,6 +74,15 @@ proof. by rewrite /truncateu128 W2u128.bits128_div. qed.
 lemma VEXTRACTI128_1 (w : W256.t) : VEXTRACTI128 w (W8.of_int 1) = w \bits128 1.
 proof. by rewrite /VEXTRACTI128 /b2i W8.of_intwE. qed.
 
+lemma truncateu64_bits64 (w : W128.t) : truncateu64 w = w \bits64 0.
+proof. by rewrite /truncateu64 W2u64.bits64_div. qed.
+
+lemma VPEXTR_64_0 (w : W128.t) : VPEXTR_64 w (W8.of_int 0) = w \bits64 0.
+proof. by rewrite /VPEXTR_64. qed.
+
+lemma VPEXTR_64_1 (w : W128.t) : VPEXTR_64 w (W8.of_int 1) = w \bits64 1.
+proof. by rewrite /VPEXTR_64. qed.
+
 lemma VPMOVSX_8u16_8u32_bits32 (h : W128.t) (k : int) : 0 <= k < 8 =>
   VPMOVSX_8u16_8u32 h \bits32 k = W32.of_int (W16.to_sint (h \bits16 k)).
 proof.
@@ -286,4 +295,70 @@ case: (0 <= b < 8) => hb8 /=; last by smt().
 rewrite (_ : 0 <= b < 32) 1:/# /= packss16_bits8 1:/# (_ : b %% 16 < 8) 1:/# /=.
 rewrite msb_sat8 (_ : 8 * (b %/ 16) + b %% 8 = b) 1:/# packss_permq_bits16 1:/#.
 by rewrite (_ : b < 8) 1:/# /= msb_sat16 hb.
+qed.
+
+(* a lane of a comparison is all ones or all zeros *)
+lemma VPCMPGT_8u32_bitE (a b : W256.t) (i j : int) : 0 <= i < 8 => 0 <= j < 32 =>
+  (VPCMPGT_8u32 a b \bits32 i).[j] = msb (VPCMPGT_8u32 a b \bits32 i).
+proof.
+move=> hi hj; rewrite /VPCMPGT_8u32 W8u32.map2bE // /wcmp WE32.msbE.
+case: (to_sint (b \bits32 i) < to_sint (a \bits32 i)) => _ //.
+have -> : W32.of_int (-1) = W32.onew.
+- by apply W32.to_uint_eq; rewrite W32.of_uintK W32.to_uint_onew.
+by rewrite !W32.onewE /#.
+qed.
+
+(* so its byte mask has 4 bits per bit of its lane mask *)
+lemma popcnt_movemask_cmp (a b : W256.t) :
+  count idfun (W64.w2bits (zeroextu64 (MOVEMASK_32u8 (VPCMPGT_8u32 a b))))
+  = 4 * count idfun (W64.w2bits (zeroextu64 (MOVEMASK_8u32 (VPCMPGT_8u32 a b)))).
+proof.
+pose c := VPCMPGT_8u32 a b; pose f := fun i => msb (c \bits32 i).
+rewrite !W64.w2bitsE.
+rewrite (eq_in_mkseq _ (fun k => 0 <= k < 32 /\ f (k %/ 4))).
+- move=> k hk /=; rewrite movemask_32u8_bit; case: (0 <= k < 32) => hk32 //=.
+  rewrite WE8.msbE /= (_ : k * 8 + 7 = (k %/ 4) * 32 + (8 * (k %% 4) + 7)) 1:/#.
+  by rewrite -W8u32.bits32iE 1:/# /f /c VPCMPGT_8u32_bitE /#.
+rewrite (eq_in_mkseq (fun i => (zeroextu64 (MOVEMASK_8u32 c)).[i])
+          (fun k => 0 <= k < 8 /\ f k)).
+- by move=> k hk /=; rewrite movemask_8u32_bit.
+by move: f => f; rewrite /mkseq -!iotaredE /= /idfun /= /#.
+qed.
+
+lemma count_movemask_8u32_le (x : W256.t) :
+  count idfun (W64.w2bits (zeroextu64 (MOVEMASK_8u32 x))) <= 8.
+proof.
+pose f := fun k => msb (x \bits32 k).
+rewrite W64.w2bitsE (eq_in_mkseq _ (fun k => 0 <= k < 8 /\ f k)).
+- by move=> k hk /=; rewrite movemask_8u32_bit.
+by move: f => f; rewrite /mkseq -!iotaredE /= /idfun /= /#.
+qed.
+
+lemma to_uint_popcnt_movemask_cmp (a b : W256.t) :
+  exists n, 0 <= n <= 8 /\
+    to_uint (POPCNT_64 (zeroextu64 (MOVEMASK_32u8 (VPCMPGT_8u32 a b)))).`6 = 4 * n.
+proof.
+exists (count idfun (W64.w2bits (zeroextu64 (MOVEMASK_8u32 (VPCMPGT_8u32 a b))))).
+rewrite count_ge0 count_movemask_8u32_le /=.
+rewrite /POPCNT_64 /flags_w /rflags_of_popcnt /= popcnt_movemask_cmp.
+by rewrite W64.to_uint_small /=; smt(count_ge0 count_movemask_8u32_le).
+qed.
+
+(* a lane of a 256-bit word whose two lanes hold the same 16 bytes *)
+lemma pack32_dup_bits128 (l : W8.t list) (i : int) : size l = 16 => 0 <= i < 2 =>
+  W32u8.pack32 (l ++ l) \bits128 i = W16u8.pack16 l.
+proof.
+move=> szl hi; apply W16u8.wordP => j hj.
+have := bits8_128 (W32u8.pack32 (l ++ l)) (16 * i + j) _; 1: smt().
+rewrite (_ : (16 * i + j) %/ 16 = i) 1:/# (_ : (16 * i + j) %% 16 = j) 1:/# => <-.
+rewrite W32u8.pack32bE 1:/# W16u8.pack16bE 1:/# !get_of_list 1,2:/#.
+by rewrite nth_cat szl; smt().
+qed.
+
+(* a byte of a 256-bit byte shuffle *)
+lemma VPSHUFB_256_bits8 (w m : W256.t) (i : int) : 0 <= i < 32 =>
+  VPSHUFB_256 w m \bits8 i = VPSHUFB_128_B (w \bits128 (i %/ 16)) (m \bits8 i).
+proof.
+move=> hi; rewrite bits8_128 // /VPSHUFB_256 W2u128.map2bE 1:/#.
+by rewrite /VPSHUFB_128 W16u8.mapbE 1:/# -bits8_128.
 qed.

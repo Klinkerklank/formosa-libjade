@@ -1,8 +1,10 @@
 # Multi-backend KAT + benchmark harness.
 #
 # Each backend builds to _build/<backend>_<scheme>.so exposing the common
-# derand ABI (adapters/common_abi.h). Backends are x86-64 + AVX2: on Apple
-# Silicon they cross-build but only run on an x86-64 + AVX2 host.
+# derand ABI (adapters/common_abi.h); FIPS 202 is one library for every
+# function, _build/jasmin_fips202.so, exposing the C API of JKCP.h. Backends
+# are x86-64 + AVX2: on Apple Silicon they cross-build but only run on an
+# x86-64 + AVX2 host.
 
 CC      ?= cc
 PYTHON  ?= python3
@@ -14,6 +16,23 @@ ifeq ($(UNAME_S),Darwin)
 else
   XARCH ?=
 endif
+
+# The backend libraries are shared objects, loaded by dlopen. On ELF, PIC code
+# calls the global functions through the PLT and reads the global data through
+# the GOT, as another library could interpose them: the C backends, whose
+# functions span several files or call their assembly, would pay for it,
+# Jasmin's single assembly file would not. -Bsymbolic binds these references
+# inside the library at link time (the linker turns them into direct calls and
+# addresses), as in a static link. Mach-O binds them so already.
+ifeq ($(UNAME_S),Darwin)
+  LINKFLAGS ?=
+else
+  LINKFLAGS ?= -fno-semantic-interposition -Wl,-Bsymbolic
+endif
+# The instruction set of the AVX2 backends: the x86-64-v3 level (AVX2, BMI1/2,
+# LZCNT, POPCNT, MOVBE, FMA). The portable-C backend (pqcrystals-ref) keeps
+# the default one.
+ISAFLAGS ?= -march=x86-64-v3
 
 ADAPTERS := adapters
 SRC_BUILD := ../src/_build
@@ -34,6 +53,9 @@ JASMIN_SIG := $(patsubst ../src/mldsa/avx2/sct/%/mldsa.jazz,$(BUILD)/jasmin_mlds
                 $(wildcard ../src/mldsa/avx2/sct/*/mldsa.jazz))
 JASMIN_SLHDSA := $(patsubst ../src/slhdsa/avx2/sct/%/slhdsa.jazz,$(BUILD)/jasmin_slhdsa%.so,\
                 $(wildcard ../src/slhdsa/avx2/sct/*/slhdsa.jazz))
+# FIPS 202: one library with both JKCP programs (single lane and 4-way), whose
+# exports are the C API of src/include/JKCP.h (no shim)
+JASMIN_FIPS202 := $(if $(wildcard ../src/fips202/ref/JKCP.jazz),$(BUILD)/jasmin_fips202.so)
 # native reference libraries: all parameter sets.
 MLKN_KEM   := $(BUILD)/mlkem-native_mlkem512.so \
               $(BUILD)/mlkem-native_mlkem768.so \
@@ -65,7 +87,7 @@ SPXR_SHA2_SIG  := $(SPX_SHA2_SETS:%=$(BUILD)/sphincsplus-ref_slhdsa%.so)
 SPXR_SHAKE_SIG := $(SPX_SHAKE_SETS:%=$(BUILD)/sphincsplus-ref_slhdsa%.so)
 
 # the libraries of each backend (BACKENDS names them)
-LIBS_jasmin         := $(JASMIN_KEM) $(JASMIN_SIG) $(JASMIN_SLHDSA)
+LIBS_jasmin         := $(JASMIN_KEM) $(JASMIN_SIG) $(JASMIN_SLHDSA) $(JASMIN_FIPS202)
 LIBS_mlkem-native   := $(MLKN_KEM)
 LIBS_mldsa-native   := $(MLDN_SIG)
 LIBS_pqcrystals     := $(PQC_KEM) $(PQC_SIG)
@@ -83,18 +105,15 @@ $(BUILD):
 	mkdir -p $@
 
 # ---- jasmin backend: shim + the Jasmin-generated .s ----------------------
-$(SRC_BUILD)/mlkem%_avx2.s:
-	$(MAKE) -C ../src _build/mlkem$*_avx2.s
+$(SRC_BUILD)/%.s:
+	$(MAKE) -C ../src _build/$*.s
 
 $(BUILD)/jasmin_mlkem%.so: $(ADAPTERS)/jasmin/kem_shim.c $(SRC_BUILD)/mlkem%_avx2.s | $(BUILD)
-	$(CC) $(XARCH) -O2 -fPIC -shared -I$(ADAPTERS) \
+	$(CC) $(XARCH) -O2 -fPIC -shared $(LINKFLAGS) -I$(ADAPTERS) \
 	    -DJASMIN_KEM_NS=jade_kem_mlkem_mlkem$*_amd64_avx2 -o $@ $^
 
-$(SRC_BUILD)/mldsa%_avx2.s:
-	$(MAKE) -C ../src _build/mldsa$*_avx2.s
-
 $(BUILD)/jasmin_mldsa%.so: $(ADAPTERS)/jasmin/sig_shim.c $(SRC_BUILD)/mldsa%_avx2.s | $(BUILD)
-	$(CC) $(XARCH) -O2 -fPIC -shared -I$(ADAPTERS) \
+	$(CC) $(XARCH) -O2 -fPIC -shared $(LINKFLAGS) -I$(ADAPTERS) \
 	    -DJASMIN_SIG_NS=ml_dsa_$* -o $@ $^
 
 $(SRC_BUILD)/slhdsa%_avx2.s:
@@ -104,10 +123,13 @@ $(BUILD)/jasmin_slhdsa%.so: $(ADAPTERS)/jasmin/sig_shim.c $(SRC_BUILD)/slhdsa%_a
 	$(CC) $(XARCH) -O2 -fPIC -shared -I$(ADAPTERS) \
 	    -DJASMIN_SIG_NS=slh_dsa_$* -o $@ $^
 
+$(BUILD)/jasmin_fips202.so: $(SRC_BUILD)/fips202x1_avx2.s $(SRC_BUILD)/fips202x4_avx2.s | $(BUILD)
+	$(CC) $(XARCH) -O2 -fPIC -shared -o $@ $^
+
 # ---- mlkem-native backend: shim + monolithic source + asm, AVX2 backend --
 # mlkem_native_asm.S bundles the x86_64 backend assembly; NO_RANDOMIZED_API
 # drops the non-derand keypair/enc (and their randombytes dependency).
-MLKN_FLAGS := -mavx2 -mbmi2 \
+MLKN_FLAGS := $(ISAFLAGS) \
               -DMLK_CONFIG_USE_NATIVE_BACKEND_ARITH \
               -DMLK_CONFIG_USE_NATIVE_BACKEND_FIPS202 \
               -DMLK_CONFIG_NO_RANDOMIZED_API
@@ -115,13 +137,13 @@ MLKN_SRC := $(ADAPTERS)/mlkem-native/kem_shim.c \
             $(MLKN)/mlkem_native.c $(MLKN)/mlkem_native_asm.S
 
 $(BUILD)/mlkem-native_mlkem%.so: $(MLKN_SRC) | $(BUILD)
-	$(CC) $(XARCH) -O3 -fomit-frame-pointer -fPIC -shared \
+	$(CC) $(XARCH) -O3 -fomit-frame-pointer -fPIC -shared $(LINKFLAGS) \
 	    $(MLKN_FLAGS) -DMLK_CONFIG_PARAMETER_SET=$* \
-	    -DMLK_CONFIG_NAMESPACE_PREFIX=mlkn$*_ \
+	    -DMLK_CONFIG_NAMESPACE_PREFIX=mlkn$* \
 	    -I$(MLKN) -I$(ADAPTERS) -o $@ $(MLKN_SRC)
 
 # ---- mldsa-native backend: shim + monolithic source + asm, AVX2 backend --
-MLDN_FLAGS := -mavx2 -mbmi2 \
+MLDN_FLAGS := $(ISAFLAGS) \
               -DMLD_CONFIG_USE_NATIVE_BACKEND_ARITH \
               -DMLD_CONFIG_USE_NATIVE_BACKEND_FIPS202 \
               -DMLD_CONFIG_NO_RANDOMIZED_API
@@ -129,9 +151,9 @@ MLDN_SRC := $(ADAPTERS)/mldsa-native/sig_shim.c \
             $(MLDN)/mldsa_native.c $(MLDN)/mldsa_native_asm.S
 
 $(BUILD)/mldsa-native_mldsa%.so: $(MLDN_SRC) | $(BUILD)
-	$(CC) $(XARCH) -O3 -fomit-frame-pointer -fPIC -shared \
+	$(CC) $(XARCH) -O3 -fomit-frame-pointer -fPIC -shared $(LINKFLAGS) \
 	    $(MLDN_FLAGS) -DMLD_CONFIG_PARAMETER_SET=$* \
-	    -DMLD_CONFIG_NAMESPACE_PREFIX=mldn$*_ \
+	    -DMLD_CONFIG_NAMESPACE_PREFIX=mldn$* \
 	    -I$(MLDN) -I$(ADAPTERS) -o $@ $(MLDN_SRC)
 
 # ---- pq-crystals backends -------------------------------------------------
@@ -155,7 +177,7 @@ DAVX_SRC := $(addprefix $(DAVX)/,sign.c packing.c polyvec.c poly.c ntt.S invntt.
 KREF_SRC := $(wildcard $(KREF)/*.c)
 DREF_SRC := $(filter-out %/randombytes.c,$(wildcard $(DREF)/*.c))
 
-AVX2FLAGS := -mavx2 -mbmi2 -Wl,-z,noexecstack
+AVX2FLAGS := $(ISAFLAGS) -Wl,-z,noexecstack
 
 # scheme -> KYBER_K / DILITHIUM_MODE (shared by both variants)
 $(BUILD)/pqcrystals_mlkem512.so $(BUILD)/pqcrystals-ref_mlkem512.so:   KYBER_K := 2
@@ -167,18 +189,18 @@ $(BUILD)/pqcrystals_mldsa87.so $(BUILD)/pqcrystals-ref_mldsa87.so: DILITHIUM_MOD
 
 # avx2 variant (the `pqcrystals` backend)
 $(PQC_KEM): $(BUILD)/pqcrystals_mlkem%.so: $(SHK) $(KAVX_SRC) | $(BUILD)
-	$(CC) $(XARCH) -O3 -fomit-frame-pointer $(AVX2FLAGS) -fPIC -shared \
+	$(CC) $(XARCH) -O3 -fomit-frame-pointer $(AVX2FLAGS) -fPIC -shared $(LINKFLAGS) \
 	    -DKYBER_K=$(KYBER_K) -I$(KAVX) -Iadapters -o $@ $(SHK) $(KAVX_SRC)
 $(PQC_SIG): $(BUILD)/pqcrystals_mldsa%.so: $(SHS) $(DAVX_SRC) | $(BUILD)
-	$(CC) $(XARCH) -O3 -fomit-frame-pointer $(AVX2FLAGS) -fPIC -shared \
+	$(CC) $(XARCH) -O3 -fomit-frame-pointer $(AVX2FLAGS) -fPIC -shared $(LINKFLAGS) \
 	    -DDILITHIUM_MODE=$(DILITHIUM_MODE) -I$(DAVX) -Iadapters -o $@ $(SHS) $(DAVX_SRC)
 
 # portable-C variant (the `pqcrystals-ref` backend)
 $(PQCR_KEM): $(BUILD)/pqcrystals-ref_mlkem%.so: $(SHK) $(KREF_SRC) | $(BUILD)
-	$(CC) $(XARCH) -O3 -fomit-frame-pointer -fPIC -shared \
+	$(CC) $(XARCH) -O3 -fomit-frame-pointer -fPIC -shared $(LINKFLAGS) \
 	    -DKYBER_K=$(KYBER_K) -I$(KREF) -Iadapters -o $@ $(SHK) $(KREF_SRC)
 $(PQCR_SIG): $(BUILD)/pqcrystals-ref_mldsa%.so: $(SHS) $(DREF_SRC) | $(BUILD)
-	$(CC) $(XARCH) -O3 -fomit-frame-pointer -fPIC -shared \
+	$(CC) $(XARCH) -O3 -fomit-frame-pointer -fPIC -shared $(LINKFLAGS) \
 	    -DDILITHIUM_MODE=$(DILITHIUM_MODE) -I$(DREF) -Iadapters -o $@ $(SHS) $(DREF_SRC)
 
 # ---- sphincsplus backends (SLH-DSA) ---------------------------------------
@@ -242,6 +264,8 @@ SCHEME_BASE = $(shell echo $(SCHEME) | tr -d '-' | tr 'A-Z' 'a-z')
 ALL_SCHEMES ?= ML-KEM-512 ML-KEM-768 ML-KEM-1024 ML-DSA-44 ML-DSA-65 ML-DSA-87 \
                SLH-DSA-sha2128s SLH-DSA-sha2128f SLH-DSA-sha2192s SLH-DSA-sha2192f SLH-DSA-sha2256s SLH-DSA-sha2256f \
                SLH-DSA-shake128s SLH-DSA-shake128f SLH-DSA-shake192s SLH-DSA-shake192f SLH-DSA-shake256s SLH-DSA-shake256f
+# memcheck also covers FIPS 202 (JKCP), which the cycle benchmark does not
+MEMCHECK_SCHEMES ?= $(ALL_SCHEMES) FIPS-202
 
 REPORT  ?= bench.md
 # machine-readable report (aggregated results + run metadata) next to REPORT
@@ -284,7 +308,7 @@ $(BUILD)/memcheck: memcheck.c FORCE | $(BUILD)
 FORCE:
 
 memcheck: $(LIBS_jasmin) $(BUILD)/memcheck
-	@for s in $(ALL_SCHEMES); do \
+	@for s in $(MEMCHECK_SCHEMES); do \
 	   sb=$$(echo $$s | tr -d '-' | tr 'A-Z' 'a-z'); \
 	   $(VALGRIND) $(BUILD)/memcheck $$s $(BUILD)/jasmin_$$sb.so || exit 1; \
 	 done
@@ -316,14 +340,24 @@ bench-all: libs $(BUILD)/bench
 # and its JSON counterpart (REPORT_JSON).
 # Versions are read from the pinned submodule revisions and the jasmin compiler.
 gitver = $$(git -C $(1) describe --tags --always --dirty 2>/dev/null || echo '?')
+# turbo (frequency above the base clock, which varies with the load): off, on or
+# unknown, from intel_pstate (no_turbo) or the cpufreq boost switch
+SYSCPU ?= /sys/devices/system/cpu
+turbo = $$(if [ -r $(SYSCPU)/intel_pstate/no_turbo ]; then \
+	     [ "$$(cat $(SYSCPU)/intel_pstate/no_turbo)" = 1 ] && echo off || echo on; \
+	   elif [ -r $(SYSCPU)/cpufreq/boost ]; then \
+	     [ "$$(cat $(SYSCPU)/cpufreq/boost)" = 0 ] && echo off || echo on; \
+	   else echo unknown; fi)
 report: libs $(BUILD)/bench
 	@$(MAKE) --no-print-directory -s bench-all > $(BUILD)/bench.csv
 	@$(PYTHON) report.py $(if $(EXCLUDE),$(addprefix --exclude ,$(EXCLUDE))) \
 	        --require '$(REQUIRE)' \
 	        --version "CPU=$$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//')" \
 	        --version "pinned core=$(if $(PIN),$(CPU),none)" \
-	        --version "freq governor=$$(cat /sys/devices/system/cpu/cpu$(if $(PIN),$(CPU),0)/cpufreq/scaling_governor 2>/dev/null || echo unknown)" \
+	        --version "freq governor=$$(cat $(SYSCPU)/cpu$(if $(PIN),$(CPU),0)/cpufreq/scaling_governor 2>/dev/null || echo unknown)" \
+	        --version "turbo=$(turbo)" \
 	        --version "jasminc=$$(jasminc -version 2>/dev/null | head -1)" \
+	        --version "cc=$$($(CC) --version 2>/dev/null | head -1)" \
 	        --version "mlkem-native=$(call gitver,$(MLKN)/..)" \
 	        --version "mldsa-native=$(call gitver,$(MLDN)/..)" \
 	        --version "pq-crystals/kyber=$(call gitver,$(KREF)/..)" \

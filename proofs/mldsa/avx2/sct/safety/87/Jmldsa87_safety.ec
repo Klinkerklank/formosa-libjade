@@ -13,20 +13,20 @@ Array128 Array136 Array160 Array168 Array192 Array200 Array224 Array244
 Array256 Array272 Array320 Array416 Array512 Array640 Array672 Array680
 Array768 Array800 Array848 Array1024 Array1792 Array2048 Array2560 Array2592
 Array3328 Array4096 Array4480 Array4627 Array4896 Array7168 Array8192
-Array14336 Array16384 Array57344 WArray8 WArray16 WArray32 WArray64 WArray96
-WArray128 WArray160 WArray192 WArray256 WArray512 WArray2048 BArray2 BArray8
-BArray16 BArray32 BArray40 BArray64 BArray66 BArray83 BArray96 BArray128
-BArray136 BArray160 BArray168 BArray192 BArray200 BArray224 BArray244
-BArray256 BArray272 BArray320 BArray416 BArray512 BArray640 BArray672
-BArray680 BArray768 BArray800 BArray848 BArray1024 BArray2048 BArray2560
-BArray2592 BArray3328 BArray4480 BArray4627 BArray4896 BArray7168 BArray8192
-BArray16384 BArray57344 SBArray128_32 SBArray2592_32 SBArray4896_32
-SBArray128_64 SBArray4627_64 SBArray4896_64 SBArray4627_83 SBArray672_96
-SBArray768_96 SBArray1024_128 SBArray272_136 SBArray680_136 SBArray848_168
-SBArray224_200 SBArray2560_320 SBArray3328_416 SBArray680_640 SBArray4480_640
-SBArray4896_672 SBArray4896_768 SBArray7168_1024 SBArray8192_1024
-SBArray57344_1024 SBArray16384_2048 SBArray2592_2560 SBArray4896_3328
-SBArray4627_4480 SBArray57344_7168.
+Array14336 Array16384 Array57344 WArray8 WArray16 WArray24 WArray32 WArray64
+WArray96 WArray128 WArray160 WArray192 WArray256 WArray512 WArray2048 BArray2
+BArray8 BArray16 BArray24 BArray32 BArray40 BArray64 BArray66 BArray83
+BArray96 BArray128 BArray136 BArray160 BArray168 BArray192 BArray200
+BArray224 BArray244 BArray256 BArray272 BArray320 BArray416 BArray512
+BArray640 BArray672 BArray680 BArray768 BArray800 BArray848 BArray1024
+BArray2048 BArray2560 BArray2592 BArray3328 BArray4480 BArray4627 BArray4896
+BArray7168 BArray8192 BArray16384 BArray57344 SBArray128_32 SBArray2592_32
+SBArray4896_32 SBArray128_64 SBArray4627_64 SBArray4896_64 SBArray4627_83
+SBArray672_96 SBArray768_96 SBArray1024_128 SBArray272_136 SBArray680_136
+SBArray848_168 SBArray224_200 SBArray2560_320 SBArray3328_416 SBArray680_640
+SBArray4480_640 SBArray4896_672 SBArray4896_768 SBArray7168_1024
+SBArray8192_1024 SBArray57344_1024 SBArray16384_2048 SBArray2592_2560
+SBArray4896_3328 SBArray4627_4480 SBArray57344_7168.
 
 abbrev  commitment__ENCODING_CONSTANTS_TABLE_bits6 =
 (BArray128.of_list256
@@ -44,7 +44,63 @@ abbrev [-printing] commitment__ENCODING_SHUFFLES_bits4 =
 (W256.of_int
 6809477063014005108496892811167092228318171255968858956394831878370493989120).
 
-abbrev  eRROR_VECTOR_SHUFFLE_TABLE =
+abbrev [-printing] error_4x__ERROR_COEFFICIENTS_ETA4 =
+(W256.of_int
+(-454079668476231377987382308722805133924785825411517203186587039222300802300)
+).
+
+abbrev [-printing] error_4x__ERROR_COEFFICIENTS_ETA2 =
+(W256.of_int
+1355164797045218797098100747103885221269129335023744513058924560427587207426).
+
+abbrev [-printing] t1__mask =
+(W256.of_int
+27580025446916579586740047030762717305835781530194468456916412547466239).
+
+abbrev  t1__DECODING_TABLE =
+(BArray64.of_list256
+[(W256.of_int
+ (-1704488708535735317993730919615273811755981492442837930308886608702668544)
+ );
+(W256.of_int
+161759680028012245712471816852122747571536270840244795705654356475904)]).
+
+abbrev [-printing] t1__SHUFFLE_TO_GROUP =
+(W128.of_int (-1152053784517354134044416)).
+
+abbrev  t1__ENCODING_SHIFTS_TABLE =
+(BArray96.of_list256
+[(W256.of_int 138096238178506976811873579382829307350851889511329270071318);
+(W256.of_int 8769009825346546976905862850151196547671258038272);
+(W256.of_int 75325220824640169170112861481543258555010121551634147311628)]).
+
+abbrev  t0__DECODING_TABLE =
+(BArray96.of_list256
+[(W256.of_int
+ (-1683702690027913741012871262190298745403129414409667671300841849902661376)
+ );
+(W256.of_int
+80879840039114529797782631482765660946599467588442375410801744805888);
+(W256.of_int
+220828923202046630884640982628521424684360592877637234731771588637630463)]).
+
+abbrev  t0__ENCODING_SHIFTS_TABLE =
+(BArray128.of_list256
+[(W256.of_int 119264932972346934519345364012443492712099359123420733243411);
+(W256.of_int 475368975159373001864691843072);
+(W256.of_int 37662610412320084585056430740771629277505060775817073655814);
+(W256.of_int 221360928884514619392)]).
+
+abbrev  matrix_A__DECODING_TABLE =
+(BArray64.of_list256
+[(W256.of_int
+ (-425713140823840248081236011254019577995129072381718798375629210144781238016)
+ );
+(W256.of_int
+226156397384342666605459106258636701594091082888230722833791023177481060351)]
+).
+
+abbrev  cOMPACTION_INDEX_TABLE =
 (BArray2048.of_list8
 [(W8.of_int 0); (W8.of_int 0); (W8.of_int 0); (W8.of_int 0); (W8.of_int 0);
 (W8.of_int 0); (W8.of_int 0); (W8.of_int 0); (W8.of_int 0); (W8.of_int 0);
@@ -457,118 +513,6 @@ abbrev  eRROR_VECTOR_SHUFFLE_TABLE =
 (W8.of_int 0); (W8.of_int 1); (W8.of_int 2); (W8.of_int 3); (W8.of_int 4);
 (W8.of_int 5); (W8.of_int 6); (W8.of_int 7)]).
 
-abbrev [-printing] t1__mask =
-(W256.of_int
-27580025446916579586740047030762717305835781530194468456916412547466239).
-
-abbrev  t1__DECODING_TABLE =
-(BArray64.of_list256
-[(W256.of_int
- (-1704488708535735317993730919615273811755981492442837930308886608702668544)
- );
-(W256.of_int
-161759680028012245712471816852122747571536270840244795705654356475904)]).
-
-abbrev [-printing] t1__SHUFFLE_TO_GROUP =
-(W128.of_int (-1152053784517354134044416)).
-
-abbrev  t1__ENCODING_SHIFTS_TABLE =
-(BArray96.of_list256
-[(W256.of_int 138096238178506976811873579382829307350851889511329270071318);
-(W256.of_int 8769009825346546976905862850151196547671258038272);
-(W256.of_int 75325220824640169170112861481543258555010121551634147311628)]).
-
-abbrev  t0__DECODING_TABLE =
-(BArray96.of_list256
-[(W256.of_int
- (-1683702690027913741012871262190298745403129414409667671300841849902661376)
- );
-(W256.of_int
-80879840039114529797782631482765660946599467588442375410801744805888);
-(W256.of_int
-220828923202046630884640982628521424684360592877637234731771588637630463)]).
-
-abbrev  t0__ENCODING_SHIFTS_TABLE =
-(BArray128.of_list256
-[(W256.of_int 119264932972346934519345364012443492712099359123420733243411);
-(W256.of_int 475368975159373001864691843072);
-(W256.of_int 37662610412320084585056430740771629277505060775817073655814);
-(W256.of_int 221360928884514619392)]).
-
-abbrev  matrix_A__DECODING_TABLE =
-(BArray96.of_list256
-[(W256.of_int 31385508682779410369523405889615886801803926611390921441280);
-(W256.of_int
-(-432808243909779573675567928807470101786712732301848327860692622735061155584)
-);
-(W256.of_int
-226156397384342666605459106258636701594091082888230722833791023177481060351)]
-).
-
-abbrev  matrix_A__SHUFFLE_TABLE =
-(BArray256.of_list8
-[(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int 0); (W8.of_int 1); (W8.of_int 2); (W8.of_int 3); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int 4);
-(W8.of_int 5); (W8.of_int 6); (W8.of_int 7); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int 0);
-(W8.of_int 1); (W8.of_int 2); (W8.of_int 3); (W8.of_int 4); (W8.of_int 5);
-(W8.of_int 6); (W8.of_int 7); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int 8); (W8.of_int 9);
-(W8.of_int 10); (W8.of_int 11); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int 0); (W8.of_int 1);
-(W8.of_int 2); (W8.of_int 3); (W8.of_int 8); (W8.of_int 9); (W8.of_int 10);
-(W8.of_int 11); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int 4); (W8.of_int 5); (W8.of_int 6); (W8.of_int 7);
-(W8.of_int 8); (W8.of_int 9); (W8.of_int 10); (W8.of_int 11);
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int 0); (W8.of_int 1); (W8.of_int 2); (W8.of_int 3); (W8.of_int 4);
-(W8.of_int 5); (W8.of_int 6); (W8.of_int 7); (W8.of_int 8); (W8.of_int 9);
-(W8.of_int 10); (W8.of_int 11); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int 12); (W8.of_int 13);
-(W8.of_int 14); (W8.of_int 15); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int 0); (W8.of_int 1);
-(W8.of_int 2); (W8.of_int 3); (W8.of_int 12); (W8.of_int 13); (W8.of_int 14);
-(W8.of_int 15); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int 4); (W8.of_int 5); (W8.of_int 6); (W8.of_int 7);
-(W8.of_int 12); (W8.of_int 13); (W8.of_int 14); (W8.of_int 15);
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int 0); (W8.of_int 1); (W8.of_int 2); (W8.of_int 3); (W8.of_int 4);
-(W8.of_int 5); (W8.of_int 6); (W8.of_int 7); (W8.of_int 12); (W8.of_int 13);
-(W8.of_int 14); (W8.of_int 15); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int 8); (W8.of_int 9);
-(W8.of_int 10); (W8.of_int 11); (W8.of_int 12); (W8.of_int 13);
-(W8.of_int 14); (W8.of_int 15); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int 0); (W8.of_int 1);
-(W8.of_int 2); (W8.of_int 3); (W8.of_int 8); (W8.of_int 9); (W8.of_int 10);
-(W8.of_int 11); (W8.of_int 12); (W8.of_int 13); (W8.of_int 14);
-(W8.of_int 15); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int 4); (W8.of_int 5); (W8.of_int 6); (W8.of_int 7);
-(W8.of_int 8); (W8.of_int 9); (W8.of_int 10); (W8.of_int 11); (W8.of_int 12);
-(W8.of_int 13); (W8.of_int 14); (W8.of_int 15); (W8.of_int (-1));
-(W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int (-1)); (W8.of_int 0);
-(W8.of_int 1); (W8.of_int 2); (W8.of_int 3); (W8.of_int 4); (W8.of_int 5);
-(W8.of_int 6); (W8.of_int 7); (W8.of_int 8); (W8.of_int 9); (W8.of_int 10);
-(W8.of_int 11); (W8.of_int 12); (W8.of_int 13); (W8.of_int 14);
-(W8.of_int 15)]).
-
 abbrev  rOL8 =
 (BArray32.of_list256
 [(W256.of_int
@@ -614,6 +558,432 @@ abbrev  kECCAK1600_RC =
 (W64.of_int (-9223372034707292150)); (W64.of_int (-9223372034707259263));
 (W64.of_int (-9223372036854742912)); (W64.of_int 2147483649);
 (W64.of_int (-9223372034707259384))]).
+
+abbrev  iNVERSE_NTT_LAYER_7_CONSTANTS =
+(BArray16.of_list32
+[(W32.of_int (-3975713)); (W32.of_int (-151046689)); (W32.of_int 41978);
+(W32.of_int (-8395782))]).
+
+abbrev  lAYERS_7_6_ZETAS =
+(BArray24.of_list32
+[(W32.of_int 25847); (W32.of_int 1830765815); (W32.of_int (-2608894));
+(W32.of_int (-1929875198)); (W32.of_int (-518909));
+(W32.of_int (-1927777021))]).
+
+abbrev  zETAS_TO_INVERT_LAYER_6_QINV =
+(BArray8.of_list32 [(W32.of_int (-1927777021)); (W32.of_int (-1929875198))]).
+
+abbrev  zETAS_TO_INVERT_LAYER_5_QINV =
+(BArray16.of_list32
+[(W32.of_int 1640734244); (W32.of_int 1612161320); (W32.of_int 1477910808);
+(W32.of_int 1640767044)]).
+
+abbrev  zETAS_TO_INVERT_LAYER_4_QINV =
+(BArray32.of_list32
+[(W32.of_int 625853735); (W32.of_int (-285697463)); (W32.of_int 515185417);
+(W32.of_int (-1929495947)); (W32.of_int (-1091570561));
+(W32.of_int (-1374673747)); (W32.of_int (-1815525077));
+(W32.of_int 308362795)]).
+
+abbrev  zETAS_TO_INVERT_LAYER_3_QINV =
+(BArray64.of_list32
+[(W32.of_int (-1170414139)); (W32.of_int (-1443016191));
+(W32.of_int 1837364258); (W32.of_int 329347125); (W32.of_int (-748618600));
+(W32.of_int (-1257667337)); (W32.of_int (-878576921));
+(W32.of_int 1654287830); (W32.of_int 684667771); (W32.of_int (-346752664));
+(W32.of_int 222489248); (W32.of_int 1806278032); (W32.of_int 858240904);
+(W32.of_int (-1364982364)); (W32.of_int 2082316400); (W32.of_int 1727305304)]
+).
+
+abbrev  zETAS_TO_INVERT_LAYER_2_QINV =
+(BArray512.of_list256
+[(W256.of_int
+ (-46231117865515701663188276477305069737239032811577578260659609631708380729555)
+ );
+(W256.of_int
+(-40308813007630279660800533413462476023785350571745809848720619359492527686608)
+);
+(W256.of_int
+(-7694070522706229301989874210595677606335887933700970434486053637379522717613)
+);
+(W256.of_int
+40032141758163935434887474281669587021823113703011892635341341287596361997210
+);
+(W256.of_int
+23723596059544975722777807283687995128496919235826647629994095617702911144844
+);
+(W256.of_int
+(-51907508028138545969467909703014425324839405453399629677470095520340178225641)
+);
+(W256.of_int
+11295882004830139526322800383483915498953326670369337600599805756481146507097
+);
+(W256.of_int
+(-47185954387656224337987428157052580683690441230793042324760942097210644780330)
+);
+(W256.of_int
+(-44794275860858407257481832412588729259925532078528860188595334316843494840995)
+);
+(W256.of_int
+(-28626428516259158855454904675138680106693733573439992772173914507878933919155)
+);
+(W256.of_int
+(-15136064007298948835278814028307374606217458242369158881244856756191927443903)
+);
+(W256.of_int
+(-5445936673258117338806948975153417607279815898353175578498992877001693393284)
+);
+(W256.of_int
+(-51189480829750957525635238513145969994086842705682668986149351508317597229393)
+);
+(W256.of_int
+42982123144482884937383571770905130459967901720610186867300062127654693679148
+);
+(W256.of_int
+(-37866039288938368815423130247323234275912068935950071492605711582741788721467)
+);
+(W256.of_int
+(-49771789149214465680432167981085667177811347099920728655539585845500629912032)
+)]).
+
+abbrev  zETAS_TO_INVERT_LAYER_1_QINV =
+(BArray512.of_list256
+[(W256.of_int
+ 52761908908540014504751632443020719561512049905216359154720584544792599705561
+ );
+(W256.of_int
+(-4819529861086092324585981415270609350650702302499781631276660532184282937342)
+);
+(W256.of_int
+47912672502293245640183129711909486119851340573162358786664506429485808531346
+);
+(W256.of_int
+(-18742020554263951902438285629488510204209062326384066584841357096139014111242)
+);
+(W256.of_int
+(-53906576939515236877641723015141521993915377413116784539933080944882851452920)
+);
+(W256.of_int
+18206336092483798440788595861005903595284327528650972929647718750311391062464
+);
+(W256.of_int
+(-48113585250169337653513867199466562800717122123930144040616877397505836865702)
+);
+(W256.of_int
+35637497933696450300991498286368625283831487087830974197198186376755708708232
+);
+(W256.of_int
+(-23990609258594871217389978161443799226256305301966544540886132356279073084318)
+);
+(W256.of_int
+57567428386298539943541134148725923067180607018601695831071321025282050812407
+);
+(W256.of_int
+7814927703971631469701528186129125337656985318469831940289371155284673385481);
+(W256.of_int
+(-21113263738042724161290298745543998703510811244044430810415027478043637756257)
+);
+(W256.of_int
+(-38843563307163194447182669822903180338777720248256856374404902393956614328374)
+);
+(W256.of_int
+(-34666536990969910574828186743975975682417923103670940118040220264557360218890)
+);
+(W256.of_int
+(-57801584797378915537023628044425028693215170335627209460846974271460982444101)
+);
+(W256.of_int
+(-42459716779958754719550077549828711654765343952693781629692706319611531577319)
+)]).
+
+abbrev  zETAS_TO_INVERT_LAYER_0_QINV =
+(BArray512.of_list256
+[(W256.of_int
+ 4186615309851504755332942127729647818026006622161825199072425226508611086798
+ );
+(W256.of_int
+30191271100413583978050196851679712458411167311374972300243016696897034192297
+);
+(W256.of_int
+(-42909445800777988099812779093536764462714048489339413859546778797351339237413)
+);
+(W256.of_int
+(-55194306081347488999026194845657370941562191263733111445115571701266634968050)
+);
+(W256.of_int
+(-54999873461561806471128960890054795047911487180239015458463565835864521298883)
+);
+(W256.of_int
+41917165260610674890153303375139919504516302768573312283183426801647143252903
+);
+(W256.of_int
+20407478420194398905727307411464211921978870104609324675324826800122495647263
+);
+(W256.of_int
+22429856577116842747078720252734599606715586813961730245694947316958642428111
+);
+(W256.of_int
+6338403331553085566809539389936911750764924826054757019987645358336386256238);
+(W256.of_int
+(-41426344522052273202116933361282037616609787375803872625531201807190840789338)
+);
+(W256.of_int
+(-51775693996357324784160055960959986919032977727099473837517693712032885302714)
+);
+(W256.of_int
+57288864163500310849483209297311795143736007720629732877968614598285401233700
+);
+(W256.of_int
+23283732376182742348555430102474356725916883664542405846824722812015904645570
+);
+(W256.of_int
+384277991645409746454064521460160179360463524960039924224108608074609559292);
+(W256.of_int
+(-16335032818224882313876243888543027395701913560802115969922428229769573497378)
+);
+(W256.of_int
+(-24221160338795132665385948408321411834756260109237612812647887790784256990)
+)]).
+
+abbrev  lAYER_5_ZETAS_QINV =
+(BArray128.of_list256
+[(W256.of_int
+ 44234992009757668820260223424326022228058474301785899076447686774770958605892
+ );
+(W256.of_int
+39844396571762505616456782984547926089680687191203502711917740426673673150744
+);
+(W256.of_int
+43463783216162876712066362383163736987842675713538547530988002719636104126760
+);
+(W256.of_int
+44234107723506780390337989725848398555401943105662545822718080852648224595492
+)]).
+
+abbrev  lAYER_4_ZETAS_QINV =
+(BArray256.of_list256
+[(W256.of_int
+ 8313444509269130609195606882539044467470568332023600378215133973127819771435
+ );
+(W256.of_int
+(-48946459233230847624512485315512274364265906653104309521038878412400779245269)
+);
+(W256.of_int
+(-37061130885521152111447773587482660641204595754594371517251343543994934090579)
+);
+(W256.of_int
+(-29428684087883656943091301771061580211781872251175007666098322891132697054081)
+);
+(W256.of_int
+(-52019107810755013208994404791501466597804675077470091377561186384359375095179)
+);
+(W256.of_int
+13889371369247633840281875659963931909345184399955166493714397392385558780681
+);
+(W256.of_int
+(-7702388340253648595945884936900825277126843178849497560684335690084124157367)
+);
+(W256.of_int
+16872983320965577290113406557456995625226257250553493020626415811957585986855
+)]).
+
+abbrev  lAYER_3_ZETAS_QINV =
+(BArray512.of_list256
+[(W256.of_int
+ 46568058884568893808127283778539484621527600772326629048966192451505949546072
+ );
+(W256.of_int
+56139139101204030406035212579597762223368195099844610808523694307678130905200
+);
+(W256.of_int
+(-36799851716649387945440853238300711202757300843633041450489470667178217568860)
+);
+(W256.of_int
+23138129004794417670685947582291603431140709302072926592632870925879147476872
+);
+(W256.of_int
+48697159420104007667749936897667179349127465862699524009428205713330815999376
+);
+(W256.of_int
+5998298261491039795685184589793773059444759573944532336988321629074807253664);
+(W256.of_int
+(-9348433303349060714128593154117512362575506047195646965107787702092406916760)
+);
+(W256.of_int
+18458606595174636723946636517094308981123861028661990141668396590606198977403
+);
+(W256.of_int
+44599511679300497199971152665316127914735602506294708408206940962397552799190
+);
+(W256.of_int
+(-23686386911704390997314705142661440294615737011330540662673288791204537697561)
+);
+(W256.of_int
+(-33906644311471929680437278468909146355964403333878475763583670912266704157449)
+);
+(W256.of_int
+(-20182717507776186393057021491069105895335129318870243571619214683665881564008)
+);
+(W256.of_int
+8879180927046740568647627186653457968587253537729862050037738844400715395125);
+(W256.of_int
+49535242415342130635668204449230149811046646921872789962899930897651217986594
+);
+(W256.of_int
+(-38903639531292873825111825206991230812037355062926287225586217773912928988671)
+);
+(W256.of_int
+(-31554302746305897609895159702433631728296645756812199190000012834599298341435)
+)]).
+
+abbrev  lAYER_2_ZETAS_QINV =
+(BArray512.of_list256
+[(W256.of_int
+ (-43977775003890976705780822596010459047367541268208591185812603494321957229977)
+ );
+(W256.of_int
+49553867721461414864332993254930295904984818972090182044300387244740683797709
+);
+(W256.of_int
+(-29035148748773605283129337767259250277664351418060556586467312378675679787773)
+);
+(W256.of_int
+(-16025974507462655885812109548855116240480339924005189791695650538903963449388)
+);
+(W256.of_int
+(-12832510240031018542921786423814997264538137236798711577542294050505807776379)
+);
+(W256.of_int
+48447597044056515198212613053313743573532636081367394373030872705998059555478
+);
+(W256.of_int
+55530307505228359609450222078965111317433932257469997706170484419364075734016
+);
+(W256.of_int
+(-29790108755548375818074413067380003044205234553429794450137750516050415888740)
+);
+(W256.of_int
+(-24308869676678151930824178363542406647345397850940699479871121503127382150595)
+);
+(W256.of_int
+49388340227113556847698423632058929748235431382014348816032729367113557949982
+);
+(W256.of_int
+26746904187224180933800981067660732769006855912733992509839185265562474079295
+);
+(W256.of_int
+54577819895401706000059745192313985739812571191668092027437211928847617037404
+);
+(W256.of_int
+(-44108704744752931554852515702914404034257600587753179498236721564261898165336)
+);
+(W256.of_int
+(-53476108792018003127298140966957482981855104563891889807274718899343198433418)
+);
+(W256.of_int
+(-25614008190003964111276974835186881424262624242805083606482010466680498420428)
+);
+(W256.of_int
+(-25677704487933164675968353991683606572373814630827466346854009469020182799020)
+)]).
+
+abbrev  lAYER_1_ZETAS_QINV =
+(BArray512.of_list256
+[(W256.of_int
+ (-53223230369489625717051912135200137469744725946962044237881971890205988182299)
+ );
+(W256.of_int
+3786682684290059300869545997520265064245495636665727322722981379160103286365);
+(W256.of_int
+52721812026891345590122427673664923767733648867294862062350660456695954370421
+);
+(W256.of_int
+(-57452236163827891783288068294917885767713010279915874276768667626194188938624)
+);
+(W256.of_int
+40929554887967497348452884366364972634856215758353740280115610742916388114674
+);
+(W256.of_int
+46071117214155789684075632258416469567620985928127618202183213019747779549091
+);
+(W256.of_int
+44176325089880396200969614428010478378983023746830016546264561950438545818242
+);
+(W256.of_int
+(-45022048857525128669488420205459791177085224115198666410582144594240430814243)
+);
+(W256.of_int
+31153527340476643606621709010671168889379544837369304924140557485575559060457
+);
+(W256.of_int
+32636587159155448615738805787120803244904238404513918520114219578444623162624
+);
+(W256.of_int
+(-8582613156055566650579449469731824964083122333534685073191720566261595214902)
+);
+(W256.of_int
+(-46621958908435050977775731840504021556073858918816135562071354055751052954260)
+);
+(W256.of_int
+38394469880506623137528644618306280069062672661456979103150083757329708246124
+);
+(W256.of_int
+6344247919765211151230023116414613880524396588278568735396193434804977245331);
+(W256.of_int
+32528151449800468199932287586449871143279149559167544186569724023037910072869
+);
+(W256.of_int
+(-24103825613533770532142673185826713680963910034204066683059041228834727383390)
+)]).
+
+abbrev  lAYER_0_ZETAS_QINV =
+(BArray512.of_list256
+[(W256.of_int
+ (-38308970390594172346780933300993306563586160368390102206232255843198464537965)
+ );
+(W256.of_int
+51356984136320819831555752696688926731225398877358194305726093766846471910133
+);
+(W256.of_int
+51944468498066308360851754217472685358728173402236032161224524424723954237022
+);
+(W256.of_int
+33925905191240738747088885057636509138219576595101555947055242299997500874785
+);
+(W256.of_int
+43944310286715963239939946131595973540055188583344720459239915722902285605145
+);
+(W256.of_int
+171565520809982250100928441156471833788848154303204066142312779936413777637);
+(W256.of_int
+30652523477176806320352999680566536501795759553327588198964028350622715184408
+);
+(W256.of_int
+30106724962988084369799469513738438616529678132928410124971686819994792061118
+);
+(W256.of_int
+37905666463871968531381078219560402987413265006277441399448087558944472881491
+);
+(W256.of_int
+25347616737674256314456976737426805521278272989303099308901782591948504054068
+);
+(W256.of_int
+55582273191487933046039251454461606619814232828109817794052999805663999444568
+);
+(W256.of_int
+46553191807393507542636849738570367899298411332841481447810117493410991910078
+);
+(W256.of_int
+10645171146978320071713975839801163342908221469015153062719929062699879178556
+);
+(W256.of_int
+20921014267148504153834232590264993933452107315580018080263209998527808806213
+);
+(W256.of_int
+5426026418443919239933395785275471729263236465199402658052664094533275854692);
+(W256.of_int
+10106212047683068291375379709759686040926239694735982216667643509512039664208
+)]).
 
 abbrev  zETAS_TO_INVERT_LAYER_6 =
 (BArray8.of_list32 [(W32.of_int (-518909)); (W32.of_int (-2608894))]).
@@ -1059,13 +1429,16 @@ abbrev  error_polynomial__ETA2_ENCODING_CONSTANTS =
 (W256.of_int
 (-25480207347730548941657020188721492090752456717537638033530380222208))]).
 
-abbrev [-printing] error_polynomial__SHIFTS =
+abbrev  error_polynomial__ETA2_DECODING_SHIFTS =
+(BArray64.of_list256
+[(W256.of_int
+ 566158880123151266946890095140503385940937615878238220190345680912384);
 (W256.of_int
-107839786668602559184514066897402134367680229671084479353429526839296).
+781838453510573199199011675048716228997326914257080593264960832798728)]).
 
-abbrev [-printing] error_polynomial__DECODING_SHUFFLES =
+abbrev [-printing] error_polynomial__ETA4_DECODING_SHIFTS =
 (W256.of_int
-(-6793906561703790865943291268746375741561545978554779831640812377080064)).
+754878506830868355929186793520671181254583487837650960253794241216512).
 
 abbrev [-printing] error_polynomial__ENCODING_SHUFFLES =
 (W256.of_int
@@ -1430,215 +1803,55 @@ module M = {
                                       b_encoded:BArray96.t) : BArray1024.t *
                                                               BArray1024.t *
                                                               trace = {
-    var eTA_BITS_MASK:int;
-    var t0:W32.t;
-    var t1:W32.t;
-    var t2:W32.t;
-    var temp:W32.t;
-    var coefficient:W32.t;
-    var input_offset:int;
-    var out_offset:int;
+    var temp:W64.t;
+    var mask:W256.t;
+    var eta_0:W256.t;
+    var shifts:W256.t;
+    var i:int;
+    var coefficients:W256.t;
     var trace_error_polynomial__decode_eta2:trace;
     trace_error_polynomial__decode_eta2 <- [];
     trace_error_polynomial__decode_eta2 <-
     (trace_error_polynomial__decode_eta2 ++
     [(Assert, (BArray96.is_init b_encoded 0 96))]);
-    eTA_BITS_MASK <- 7;
-    input_offset <- 0;
-    out_offset <- 0;
-    while ((input_offset < 96)) {
+    temp <- (W64.of_int 7);
+    mask <- (zeroextu256 (VMOV_64 temp));
+    mask <- (VPBROADCAST_8u32 (truncateu32 mask));
+    temp <- (W64.of_int 2);
+    eta_0 <- (zeroextu256 (VMOV_64 temp));
+    eta_0 <- (VPBROADCAST_8u32 (truncateu32 eta_0));
+    shifts <- (BArray64.get256 error_polynomial__ETA2_DECODING_SHIFTS 0);
+    i <- 0;
+    while ((i < 31)) {
       trace_error_polynomial__decode_eta2 <-
       (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= input_offset) /\ (input_offset <= 18446744073709551615)))]);
+      [(Assert, ((0 <= (3 * i)) /\ (((3 * i) + 4) <= 96)))]);
+      coefficients <- (VPBROADCAST_8u32 (BArray96.get32d encoded (3 * i)));
+      coefficients <- (VPSRLV_8u32 coefficients shifts);
+      coefficients <- (VPAND_256 coefficients mask);
+      coefficients <- (VPSUB_8u32 eta_0 coefficients);
       trace_error_polynomial__decode_eta2 <-
       (trace_error_polynomial__decode_eta2 ++
-      [(Assert, ((0 <= input_offset) /\ ((input_offset + 1) <= 96)))]);
-      t0 <- (zeroextu32 (BArray96.get8 encoded input_offset));
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (input_offset + 1)) /\
-       ((input_offset + 1) <= 18446744073709551615)))]);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (input_offset + 1)) /\ (((input_offset + 1) + 1) <= 96)))]);
-      t1 <- (zeroextu32 (BArray96.get8 encoded (input_offset + 1)));
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (input_offset + 2)) /\
-       ((input_offset + 2) <= 18446744073709551615)))]);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (input_offset + 2)) /\ (((input_offset + 2) + 1) <= 96)))]);
-      t2 <- (zeroextu32 (BArray96.get8 encoded (input_offset + 2)));
-      temp <- t0;
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int 2);
-      coefficient <- (coefficient - temp);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (out_offset * 4)) /\ (((out_offset * 4) + 4) <= 1024)))]);
+      [(Assert, ((0 <= (32 * i)) /\ (((32 * i) + 32) <= 1024)))]);
       b_polynomial <-
-      (BArray1024.set32d b_polynomial (out_offset * 4)
-      (W32.of_int 4294967295));
-      polynomial <- (BArray1024.set32 polynomial out_offset coefficient);
-      temp <- t0;
-      temp <- (temp `>>` (W8.of_int 3));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int 2);
-      coefficient <- (coefficient - temp);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (out_offset + 1)) /\
-       ((out_offset + 1) <= 18446744073709551615)))]);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= ((out_offset + 1) * 4)) /\
-       ((((out_offset + 1) * 4) + 4) <= 1024)))]);
-      b_polynomial <-
-      (BArray1024.set32d b_polynomial ((out_offset + 1) * 4)
-      (W32.of_int 4294967295));
-      polynomial <-
-      (BArray1024.set32 polynomial (out_offset + 1) coefficient);
-      temp <- (t0 `>>` (W8.of_int 6));
-      temp <- (LEA_32 (((W32.of_int 4) * t1) + temp));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int 2);
-      coefficient <- (coefficient - temp);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (out_offset + 2)) /\
-       ((out_offset + 2) <= 18446744073709551615)))]);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= ((out_offset + 2) * 4)) /\
-       ((((out_offset + 2) * 4) + 4) <= 1024)))]);
-      b_polynomial <-
-      (BArray1024.set32d b_polynomial ((out_offset + 2) * 4)
-      (W32.of_int 4294967295));
-      polynomial <-
-      (BArray1024.set32 polynomial (out_offset + 2) coefficient);
-      temp <- t1;
-      temp <- (temp `>>` (W8.of_int 1));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int 2);
-      coefficient <- (coefficient - temp);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (out_offset + 3)) /\
-       ((out_offset + 3) <= 18446744073709551615)))]);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= ((out_offset + 3) * 4)) /\
-       ((((out_offset + 3) * 4) + 4) <= 1024)))]);
-      b_polynomial <-
-      (BArray1024.set32d b_polynomial ((out_offset + 3) * 4)
-      (W32.of_int 4294967295));
-      polynomial <-
-      (BArray1024.set32 polynomial (out_offset + 3) coefficient);
-      temp <- t1;
-      temp <- (temp `>>` (W8.of_int 4));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int 2);
-      coefficient <- (coefficient - temp);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (out_offset + 4)) /\
-       ((out_offset + 4) <= 18446744073709551615)))]);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= ((out_offset + 4) * 4)) /\
-       ((((out_offset + 4) * 4) + 4) <= 1024)))]);
-      b_polynomial <-
-      (BArray1024.set32d b_polynomial ((out_offset + 4) * 4)
-      (W32.of_int 4294967295));
-      polynomial <-
-      (BArray1024.set32 polynomial (out_offset + 4) coefficient);
-      temp <- (t1 `>>` (W8.of_int 7));
-      temp <- (LEA_32 (((W32.of_int 2) * t2) + temp));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int 2);
-      coefficient <- (coefficient - temp);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (out_offset + 5)) /\
-       ((out_offset + 5) <= 18446744073709551615)))]);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= ((out_offset + 5) * 4)) /\
-       ((((out_offset + 5) * 4) + 4) <= 1024)))]);
-      b_polynomial <-
-      (BArray1024.set32d b_polynomial ((out_offset + 5) * 4)
-      (W32.of_int 4294967295));
-      polynomial <-
-      (BArray1024.set32 polynomial (out_offset + 5) coefficient);
-      temp <- t2;
-      temp <- (temp `>>` (W8.of_int 2));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int 2);
-      coefficient <- (coefficient - temp);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (out_offset + 6)) /\
-       ((out_offset + 6) <= 18446744073709551615)))]);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= ((out_offset + 6) * 4)) /\
-       ((((out_offset + 6) * 4) + 4) <= 1024)))]);
-      b_polynomial <-
-      (BArray1024.set32d b_polynomial ((out_offset + 6) * 4)
-      (W32.of_int 4294967295));
-      polynomial <-
-      (BArray1024.set32 polynomial (out_offset + 6) coefficient);
-      temp <- (t2 `>>` (W8.of_int 5));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int 2);
-      coefficient <- (coefficient - temp);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (out_offset + 7)) /\
-       ((out_offset + 7) <= 18446744073709551615)))]);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= ((out_offset + 7) * 4)) /\
-       ((((out_offset + 7) * 4) + 4) <= 1024)))]);
-      b_polynomial <-
-      (BArray1024.set32d b_polynomial ((out_offset + 7) * 4)
-      (W32.of_int 4294967295));
-      polynomial <-
-      (BArray1024.set32 polynomial (out_offset + 7) coefficient);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (out_offset + 8)) /\
-       ((out_offset + 8) <= 18446744073709551615)))]);
-      out_offset <- (out_offset + 8);
-      trace_error_polynomial__decode_eta2 <-
-      (trace_error_polynomial__decode_eta2 ++
-      [(Assert,
-       ((0 <= (input_offset + 3)) /\
-       ((input_offset + 3) <= 18446744073709551615)))]);
-      input_offset <- (input_offset + 3);
+      (BArray1024.set256d b_polynomial (32 * i)
+      (W256.of_int
+      115792089237316195423570985008687907853269984665640564039457584007913129639935
+      ));
+      polynomial <- (BArray1024.set256d polynomial (32 * i) coefficients);
+      i <- (i + 1);
     }
+    shifts <- (BArray64.get256 error_polynomial__ETA2_DECODING_SHIFTS 1);
+    coefficients <- (VPBROADCAST_8u32 (BArray96.get32d encoded 92));
+    coefficients <- (VPSRLV_8u32 coefficients shifts);
+    coefficients <- (VPAND_256 coefficients mask);
+    coefficients <- (VPSUB_8u32 eta_0 coefficients);
+    b_polynomial <-
+    (BArray1024.set256d b_polynomial 992
+    (W256.of_int
+    115792089237316195423570985008687907853269984665640564039457584007913129639935
+    ));
+    polynomial <- (BArray1024.set256d polynomial 992 coefficients);
     return (polynomial, b_polynomial, trace_error_polynomial__decode_eta2);
   }
   proc error_polynomial__encode (encoded:BArray96.t, b_encoded:BArray96.t,
@@ -3274,6 +3487,54 @@ module M = {
     product_low <- (VPBLEND_8u32 product_low product_high (W8.of_int 170));
     return (product_low, trace_montgomery_multiply_and_reduce);
   }
+  proc montgomery_multiply_by_zeta_lanes (lhs:W256.t, zetas:W256.t,
+                                          zetas_high:W256.t,
+                                          zetas_qinv:W256.t,
+                                          zetas_qinv_high:W256.t) : W256.t *
+                                                                    trace = {
+    var product_low:W256.t;
+    var lhs_high:W256.t;
+    var product_high:W256.t;
+    var t_low:W256.t;
+    var t_high:W256.t;
+    var trace_montgomery_multiply_by_zeta_lanes:trace;
+    trace_montgomery_multiply_by_zeta_lanes <- [];
+    lhs_high <- (VMOVSHDUP_256 lhs);
+    product_low <- (VPMUL_256 lhs zetas);
+    product_high <- (VPMUL_256 lhs_high zetas_high);
+    t_low <- (VPMUL_256 lhs zetas_qinv);
+    t_high <- (VPMUL_256 lhs_high zetas_qinv_high);
+    t_low <- (VPMUL_256 t_low mODULUS_VECTOR);
+    t_high <- (VPMUL_256 t_high mODULUS_VECTOR);
+    product_low <- (VPSUB_4u64 product_low t_low);
+    product_high <- (VPSUB_4u64 product_high t_high);
+    product_low <- (VMOVSHDUP_256 product_low);
+    product_low <- (VPBLEND_8u32 product_low product_high (W8.of_int 170));
+    return (product_low, trace_montgomery_multiply_by_zeta_lanes);
+  }
+  proc montgomery_multiply_by_zeta (lhs:W256.t, zetas:W256.t,
+                                    zetas_qinv:W256.t) : W256.t * trace = {
+    var r:W256.t;
+    var param:W256.t;
+    var param_0:W256.t;
+    var param_1:W256.t;
+    var param_2:W256.t;
+    var param_3:W256.t;
+    var result:W256.t;
+    var trace_montgomery_multiply_by_zeta:trace;
+    trace_montgomery_multiply_by_zeta <- [];
+    param_3 <- lhs;
+    param_2 <- zetas;
+    param_1 <- zetas;
+    param_0 <- zetas_qinv;
+    param <- zetas_qinv;
+    (result, tmp__trace) <@ montgomery_multiply_by_zeta_lanes (param_3,
+    param_2, param_1, param_0, param);
+    trace_montgomery_multiply_by_zeta <-
+    (trace_montgomery_multiply_by_zeta ++ tmp__trace);
+    r <- result;
+    return (r, trace_montgomery_multiply_by_zeta);
+  }
   proc polynomial__pointwise_montgomery_multiply_and_reduce (product:BArray1024.t,
                                                              b_product:BArray1024.t,
                                                              lhs:BArray1024.t,
@@ -3402,56 +3663,21 @@ module M = {
     return (polynomial, b_polynomial,
            trace_polynomial__conditionally_add_modulus);
   }
-  proc polynomial__reduce32 (polynomial:BArray1024.t,
-                             b_polynomial:BArray1024.t) : BArray1024.t *
-                                                          BArray1024.t *
-                                                          trace = {
-    var two_pow_22:W256.t;
-    var modulus:W256.t;
-    var a:W256.t;
-    var t:W256.t;
-    var offset:int;
-    var trace_polynomial__reduce32:trace;
-    trace_polynomial__reduce32 <- [];
-    trace_polynomial__reduce32 <-
-    (trace_polynomial__reduce32 ++
-    [(Assert, (BArray1024.is_init b_polynomial 0 1024))]);
-    two_pow_22 <- tWO_POW_22_VECTOR;
-    modulus <- mODULUS_VECTOR;
-    offset <- 0;
-    while ((offset < 1024)) {
-      trace_polynomial__reduce32 <-
-      (trace_polynomial__reduce32 ++
-      [(Assert, ((0 <= offset) /\ ((offset + 32) <= 1024)))]);
-      a <- (BArray1024.get256d polynomial offset);
-      t <- (VPADD_8u32 a two_pow_22);
-      t <- (VPSRA_8u32 t (W128.of_int 23));
-      t <- (VPMULL_8u32 t modulus);
-      a <- (VPSUB_8u32 a t);
-      trace_polynomial__reduce32 <-
-      (trace_polynomial__reduce32 ++
-      [(Assert, ((0 <= offset) /\ ((offset + 32) <= 1024)))]);
-      polynomial <- (BArray1024.set256d polynomial offset a);
-      trace_polynomial__reduce32 <-
-      (trace_polynomial__reduce32 ++
-      [(Assert,
-       ((0 <= (offset + 32)) /\ ((offset + 32) <= 18446744073709551615)))]);
-      offset <- (offset + 32);
-    }
-    b_polynomial <- (BArray1024.init_arr (W8.of_int 255));
-    return (polynomial, b_polynomial, trace_polynomial__reduce32);
-  }
-  proc polynomial____ct_butterfly (a:W256.t, b:W256.t, zetas:W256.t) : 
-  W256.t * W256.t * trace = {
+  proc polynomial____ct_butterfly (a:W256.t, b:W256.t, zetas:W256.t,
+                                   zetas_qinv:W256.t) : W256.t * W256.t *
+                                                        trace = {
     var t:W256.t;
     var param:W256.t;
     var param_0:W256.t;
+    var param_1:W256.t;
     var result:W256.t;
     var trace_polynomial____ct_butterfly:trace;
     trace_polynomial____ct_butterfly <- [];
-    param_0 <- b;
-    param <- zetas;
-    (result, tmp__trace) <@ montgomery_multiply_and_reduce (param_0, param);
+    param_1 <- b;
+    param_0 <- zetas;
+    param <- zetas_qinv;
+    (result, tmp__trace) <@ montgomery_multiply_by_zeta (param_1, param_0,
+    param);
     trace_polynomial____ct_butterfly <-
     (trace_polynomial____ct_butterfly ++ tmp__trace);
     t <- result;
@@ -3459,22 +3685,26 @@ module M = {
     a <- (VPADD_8u32 a t);
     return (a, b, trace_polynomial____ct_butterfly);
   }
-  proc polynomial____ct_butterfly_8 (lhs:W256.t, rhs:W256.t, zetas:W256.t) : 
-  W256.t * W256.t * trace = {
+  proc polynomial____ct_butterfly_8 (lhs:W256.t, rhs:W256.t, zetas:W256.t,
+                                     zetas_qinv:W256.t) : W256.t * W256.t *
+                                                          trace = {
     var summands:W256.t;
     var zeta_products:W256.t;
     var add_terms:W256.t;
     var sub_terms:W256.t;
     var param:W256.t;
     var param_0:W256.t;
+    var param_1:W256.t;
     var result:W256.t;
     var trace_polynomial____ct_butterfly_8:trace;
     trace_polynomial____ct_butterfly_8 <- [];
     summands <- (VPERM2I128 lhs rhs (W8.of_int 32));
     zeta_products <- (VPERM2I128 lhs rhs (W8.of_int 49));
-    param_0 <- zeta_products;
-    param <- zetas;
-    (result, tmp__trace) <@ montgomery_multiply_and_reduce (param_0, param);
+    param_1 <- zeta_products;
+    param_0 <- zetas;
+    param <- zetas_qinv;
+    (result, tmp__trace) <@ montgomery_multiply_by_zeta (param_1, param_0,
+    param);
     trace_polynomial____ct_butterfly_8 <-
     (trace_polynomial____ct_butterfly_8 ++ tmp__trace);
     zeta_products <- result;
@@ -3484,7 +3714,10 @@ module M = {
     rhs <- (VPERM2I128 add_terms sub_terms (W8.of_int 49));
     return (lhs, rhs, trace_polynomial____ct_butterfly_8);
   }
-  proc polynomial____ct_butterfly_4 (lhs:W256.t, rhs:W256.t, zetas:W256.t) : 
+  proc polynomial____ct_butterfly_4_lanes (lhs:W256.t, rhs:W256.t,
+                                           zetas:W256.t, zetas_high:W256.t,
+                                           zetas_qinv:W256.t,
+                                           zetas_qinv_high:W256.t) : 
   W256.t * W256.t * trace = {
     var summands:W256.t;
     var zeta_products:W256.t;
@@ -3492,39 +3725,84 @@ module M = {
     var sub_terms:W256.t;
     var param:W256.t;
     var param_0:W256.t;
+    var param_1:W256.t;
+    var param_2:W256.t;
+    var param_3:W256.t;
     var result:W256.t;
-    var trace_polynomial____ct_butterfly_4:trace;
-    trace_polynomial____ct_butterfly_4 <- [];
+    var trace_polynomial____ct_butterfly_4_lanes:trace;
+    trace_polynomial____ct_butterfly_4_lanes <- [];
     summands <- (VPUNPCKL_4u64 lhs rhs);
     zeta_products <- (VPUNPCKH_4u64 lhs rhs);
-    param_0 <- zeta_products;
-    param <- zetas;
-    (result, tmp__trace) <@ montgomery_multiply_and_reduce (param_0, param);
-    trace_polynomial____ct_butterfly_4 <-
-    (trace_polynomial____ct_butterfly_4 ++ tmp__trace);
+    param_3 <- zeta_products;
+    param_2 <- zetas;
+    param_1 <- zetas_high;
+    param_0 <- zetas_qinv;
+    param <- zetas_qinv_high;
+    (result, tmp__trace) <@ montgomery_multiply_by_zeta_lanes (param_3,
+    param_2, param_1, param_0, param);
+    trace_polynomial____ct_butterfly_4_lanes <-
+    (trace_polynomial____ct_butterfly_4_lanes ++ tmp__trace);
     zeta_products <- result;
     add_terms <- (VPADD_8u32 summands zeta_products);
     sub_terms <- (VPSUB_8u32 summands zeta_products);
     lhs <- (VPUNPCKL_4u64 add_terms sub_terms);
     rhs <- (VPUNPCKH_4u64 add_terms sub_terms);
-    return (lhs, rhs, trace_polynomial____ct_butterfly_4);
+    return (lhs, rhs, trace_polynomial____ct_butterfly_4_lanes);
   }
-  proc polynomial____ct_butterfly_2 (lhs:W256.t, rhs:W256.t, zetas:W256.t) : 
-  W256.t * W256.t * trace = {
+  proc polynomial____ct_butterfly_4 (lhs:W256.t, rhs:W256.t, zetas:W256.t,
+                                     zetas_qinv:W256.t) : W256.t * W256.t *
+                                                          trace = {
     var param:W256.t;
     var param_0:W256.t;
     var param_1:W256.t;
+    var param_2:W256.t;
+    var param_3:W256.t;
+    var param_4:W256.t;
+    var result:W256.t;
+    var result_0:W256.t;
+    var trace_polynomial____ct_butterfly_4:trace;
+    trace_polynomial____ct_butterfly_4 <- [];
+    param_4 <- lhs;
+    param_3 <- rhs;
+    param_2 <- zetas;
+    param_1 <- zetas;
+    param_0 <- zetas_qinv;
+    param <- zetas_qinv;
+    (result_0, result, tmp__trace) <@ polynomial____ct_butterfly_4_lanes (
+    param_4, param_3, param_2, param_1, param_0, param);
+    trace_polynomial____ct_butterfly_4 <-
+    (trace_polynomial____ct_butterfly_4 ++ tmp__trace);
+    lhs <- result_0;
+    rhs <- result;
+    return (lhs, rhs, trace_polynomial____ct_butterfly_4);
+  }
+  proc polynomial____ct_butterfly_2 (lhs:W256.t, rhs:W256.t, zetas:W256.t,
+                                     zetas_qinv:W256.t) : W256.t * W256.t *
+                                                          trace = {
+    var zetas_high:W256.t;
+    var zetas_qinv_high:W256.t;
+    var param:W256.t;
+    var param_0:W256.t;
+    var param_1:W256.t;
+    var param_2:W256.t;
+    var param_3:W256.t;
+    var param_4:W256.t;
     var result:W256.t;
     var result_0:W256.t;
     var trace_polynomial____ct_butterfly_2:trace;
     trace_polynomial____ct_butterfly_2 <- [];
     lhs <- (VPSHUFD_256 lhs (W8.of_int 216));
     rhs <- (VPSHUFD_256 rhs (W8.of_int 216));
-    param_1 <- lhs;
-    param_0 <- rhs;
-    param <- zetas;
-    (result_0, result, tmp__trace) <@ polynomial____ct_butterfly_4 (param_1,
-    param_0, param);
+    zetas_high <- (VMOVSHDUP_256 zetas);
+    zetas_qinv_high <- (VMOVSHDUP_256 zetas_qinv);
+    param_4 <- lhs;
+    param_3 <- rhs;
+    param_2 <- zetas;
+    param_1 <- zetas_high;
+    param_0 <- zetas_qinv;
+    param <- zetas_qinv_high;
+    (result_0, result, tmp__trace) <@ polynomial____ct_butterfly_4_lanes (
+    param_4, param_3, param_2, param_1, param_0, param);
     trace_polynomial____ct_butterfly_2 <-
     (trace_polynomial____ct_butterfly_2 ++ tmp__trace);
     lhs <- result_0;
@@ -3544,66 +3822,78 @@ module M = {
     var r5:W256.t;
     var r6:W256.t;
     var r7:W256.t;
-    var zeta_0:W64.t;
     var zetas:W256.t;
+    var zetas_qinv:W256.t;
     var param:W256.t;
     var param_0:W256.t;
     var param_1:W256.t;
+    var param_2:W256.t;
     var result:W256.t;
     var result_0:W256.t;
-    var param_2:W256.t;
     var param_3:W256.t;
     var param_4:W256.t;
-    var result_1:W256.t;
-    var result_2:W256.t;
     var param_5:W256.t;
     var param_6:W256.t;
+    var result_1:W256.t;
+    var result_2:W256.t;
     var param_7:W256.t;
-    var result_3:W256.t;
-    var result_4:W256.t;
     var param_8:W256.t;
     var param_9:W256.t;
     var param_10:W256.t;
-    var result_5:W256.t;
-    var result_6:W256.t;
+    var result_3:W256.t;
+    var result_4:W256.t;
     var param_11:W256.t;
     var param_12:W256.t;
     var param_13:W256.t;
-    var result_7:W256.t;
-    var result_8:W256.t;
     var param_14:W256.t;
+    var result_5:W256.t;
+    var result_6:W256.t;
     var param_15:W256.t;
     var param_16:W256.t;
-    var result_9:W256.t;
-    var result_10:W256.t;
     var param_17:W256.t;
     var param_18:W256.t;
+    var result_7:W256.t;
+    var result_8:W256.t;
     var param_19:W256.t;
-    var result_11:W256.t;
-    var result_12:W256.t;
     var param_20:W256.t;
     var param_21:W256.t;
     var param_22:W256.t;
-    var result_13:W256.t;
-    var result_14:W256.t;
+    var result_9:W256.t;
+    var result_10:W256.t;
     var param_23:W256.t;
     var param_24:W256.t;
     var param_25:W256.t;
-    var result_15:W256.t;
-    var result_16:W256.t;
     var param_26:W256.t;
+    var result_11:W256.t;
+    var result_12:W256.t;
     var param_27:W256.t;
     var param_28:W256.t;
-    var result_17:W256.t;
-    var result_18:W256.t;
     var param_29:W256.t;
     var param_30:W256.t;
+    var result_13:W256.t;
+    var result_14:W256.t;
     var param_31:W256.t;
-    var result_19:W256.t;
-    var result_20:W256.t;
     var param_32:W256.t;
     var param_33:W256.t;
     var param_34:W256.t;
+    var result_15:W256.t;
+    var result_16:W256.t;
+    var param_35:W256.t;
+    var param_36:W256.t;
+    var param_37:W256.t;
+    var param_38:W256.t;
+    var result_17:W256.t;
+    var result_18:W256.t;
+    var param_39:W256.t;
+    var param_40:W256.t;
+    var param_41:W256.t;
+    var param_42:W256.t;
+    var result_19:W256.t;
+    var result_20:W256.t;
+    var param_43:W256.t;
+    var param_44:W256.t;
+    var param_45:W256.t;
+    var param_46:W256.t;
     var result_21:W256.t;
     var result_22:W256.t;
     var trace_polynomial____ntt_layers_7_6_5:trace;
@@ -3644,123 +3934,136 @@ module M = {
     (trace_polynomial____ntt_layers_7_6_5 ++
     [(Assert, ((0 <= (32 * (j + 28))) /\ (((32 * (j + 28)) + 32) <= 1024)))]);
     r7 <- (BArray1024.get256d polynomial (32 * (j + 28)));
-    zeta_0 <- (W64.of_int 25847);
-    zetas <- (zeroextu256 (VMOV_64 zeta_0));
-    zetas <- (VPBROADCAST_8u32 (truncateu32 zetas));
-    param_1 <- r0;
-    param_0 <- r4;
-    param <- zetas;
-    (result_0, result, tmp__trace) <@ polynomial____ct_butterfly (param_1,
-    param_0, param);
+    zetas <- (VPBROADCAST_8u32 (BArray24.get32 lAYERS_7_6_ZETAS 0));
+    zetas_qinv <- (VPBROADCAST_8u32 (BArray24.get32 lAYERS_7_6_ZETAS 1));
+    param_2 <- r0;
+    param_1 <- r4;
+    param_0 <- zetas;
+    param <- zetas_qinv;
+    (result_0, result, tmp__trace) <@ polynomial____ct_butterfly (param_2,
+    param_1, param_0, param);
     trace_polynomial____ntt_layers_7_6_5 <-
     (trace_polynomial____ntt_layers_7_6_5 ++ tmp__trace);
     r0 <- result_0;
     r4 <- result;
-    param_4 <- r1;
-    param_3 <- r5;
-    param_2 <- zetas;
-    (result_2, result_1, tmp__trace) <@ polynomial____ct_butterfly (param_4,
-    param_3, param_2);
+    param_6 <- r1;
+    param_5 <- r5;
+    param_4 <- zetas;
+    param_3 <- zetas_qinv;
+    (result_2, result_1, tmp__trace) <@ polynomial____ct_butterfly (param_6,
+    param_5, param_4, param_3);
     trace_polynomial____ntt_layers_7_6_5 <-
     (trace_polynomial____ntt_layers_7_6_5 ++ tmp__trace);
     r1 <- result_2;
     r5 <- result_1;
-    param_7 <- r2;
-    param_6 <- r6;
-    param_5 <- zetas;
-    (result_4, result_3, tmp__trace) <@ polynomial____ct_butterfly (param_7,
-    param_6, param_5);
+    param_10 <- r2;
+    param_9 <- r6;
+    param_8 <- zetas;
+    param_7 <- zetas_qinv;
+    (result_4, result_3, tmp__trace) <@ polynomial____ct_butterfly (param_10,
+    param_9, param_8, param_7);
     trace_polynomial____ntt_layers_7_6_5 <-
     (trace_polynomial____ntt_layers_7_6_5 ++ tmp__trace);
     r2 <- result_4;
     r6 <- result_3;
-    param_10 <- r3;
-    param_9 <- r7;
-    param_8 <- zetas;
-    (result_6, result_5, tmp__trace) <@ polynomial____ct_butterfly (param_10,
-    param_9, param_8);
+    param_14 <- r3;
+    param_13 <- r7;
+    param_12 <- zetas;
+    param_11 <- zetas_qinv;
+    (result_6, result_5, tmp__trace) <@ polynomial____ct_butterfly (param_14,
+    param_13, param_12, param_11);
     trace_polynomial____ntt_layers_7_6_5 <-
     (trace_polynomial____ntt_layers_7_6_5 ++ tmp__trace);
     r3 <- result_6;
     r7 <- result_5;
-    zeta_0 <- (W64.of_int 18446744073706942722);
-    zetas <- (zeroextu256 (VMOV_64 zeta_0));
-    zetas <- (VPBROADCAST_8u32 (truncateu32 zetas));
-    param_13 <- r0;
-    param_12 <- r2;
-    param_11 <- zetas;
-    (result_8, result_7, tmp__trace) <@ polynomial____ct_butterfly (param_13,
-    param_12, param_11);
+    zetas <- (VPBROADCAST_8u32 (BArray24.get32 lAYERS_7_6_ZETAS 2));
+    zetas_qinv <- (VPBROADCAST_8u32 (BArray24.get32 lAYERS_7_6_ZETAS 3));
+    param_18 <- r0;
+    param_17 <- r2;
+    param_16 <- zetas;
+    param_15 <- zetas_qinv;
+    (result_8, result_7, tmp__trace) <@ polynomial____ct_butterfly (param_18,
+    param_17, param_16, param_15);
     trace_polynomial____ntt_layers_7_6_5 <-
     (trace_polynomial____ntt_layers_7_6_5 ++ tmp__trace);
     r0 <- result_8;
     r2 <- result_7;
-    param_16 <- r1;
-    param_15 <- r3;
-    param_14 <- zetas;
+    param_22 <- r1;
+    param_21 <- r3;
+    param_20 <- zetas;
+    param_19 <- zetas_qinv;
     (result_10, result_9, tmp__trace) <@ polynomial____ct_butterfly (
-    param_16, param_15, param_14);
+    param_22, param_21, param_20, param_19);
     trace_polynomial____ntt_layers_7_6_5 <-
     (trace_polynomial____ntt_layers_7_6_5 ++ tmp__trace);
     r1 <- result_10;
     r3 <- result_9;
-    zeta_0 <- (W64.of_int 18446744073709032707);
-    zetas <- (zeroextu256 (VMOV_64 zeta_0));
-    zetas <- (VPBROADCAST_8u32 (truncateu32 zetas));
-    param_19 <- r4;
-    param_18 <- r6;
-    param_17 <- zetas;
+    zetas <- (VPBROADCAST_8u32 (BArray24.get32 lAYERS_7_6_ZETAS 4));
+    zetas_qinv <- (VPBROADCAST_8u32 (BArray24.get32 lAYERS_7_6_ZETAS 5));
+    param_26 <- r4;
+    param_25 <- r6;
+    param_24 <- zetas;
+    param_23 <- zetas_qinv;
     (result_12, result_11, tmp__trace) <@ polynomial____ct_butterfly (
-    param_19, param_18, param_17);
+    param_26, param_25, param_24, param_23);
     trace_polynomial____ntt_layers_7_6_5 <-
     (trace_polynomial____ntt_layers_7_6_5 ++ tmp__trace);
     r4 <- result_12;
     r6 <- result_11;
-    param_22 <- r5;
-    param_21 <- r7;
-    param_20 <- zetas;
+    param_30 <- r5;
+    param_29 <- r7;
+    param_28 <- zetas;
+    param_27 <- zetas_qinv;
     (result_14, result_13, tmp__trace) <@ polynomial____ct_butterfly (
-    param_22, param_21, param_20);
+    param_30, param_29, param_28, param_27);
     trace_polynomial____ntt_layers_7_6_5 <-
     (trace_polynomial____ntt_layers_7_6_5 ++ tmp__trace);
     r5 <- result_14;
     r7 <- result_13;
     zetas <- (BArray128.get256 lAYER_5_ZETAS 0);
-    param_25 <- r0;
-    param_24 <- r1;
-    param_23 <- zetas;
+    zetas_qinv <- (BArray128.get256 lAYER_5_ZETAS_QINV 0);
+    param_34 <- r0;
+    param_33 <- r1;
+    param_32 <- zetas;
+    param_31 <- zetas_qinv;
     (result_16, result_15, tmp__trace) <@ polynomial____ct_butterfly (
-    param_25, param_24, param_23);
+    param_34, param_33, param_32, param_31);
     trace_polynomial____ntt_layers_7_6_5 <-
     (trace_polynomial____ntt_layers_7_6_5 ++ tmp__trace);
     r0 <- result_16;
     r1 <- result_15;
     zetas <- (BArray128.get256 lAYER_5_ZETAS 1);
-    param_28 <- r2;
-    param_27 <- r3;
-    param_26 <- zetas;
+    zetas_qinv <- (BArray128.get256 lAYER_5_ZETAS_QINV 1);
+    param_38 <- r2;
+    param_37 <- r3;
+    param_36 <- zetas;
+    param_35 <- zetas_qinv;
     (result_18, result_17, tmp__trace) <@ polynomial____ct_butterfly (
-    param_28, param_27, param_26);
+    param_38, param_37, param_36, param_35);
     trace_polynomial____ntt_layers_7_6_5 <-
     (trace_polynomial____ntt_layers_7_6_5 ++ tmp__trace);
     r2 <- result_18;
     r3 <- result_17;
     zetas <- (BArray128.get256 lAYER_5_ZETAS 2);
-    param_31 <- r4;
-    param_30 <- r5;
-    param_29 <- zetas;
+    zetas_qinv <- (BArray128.get256 lAYER_5_ZETAS_QINV 2);
+    param_42 <- r4;
+    param_41 <- r5;
+    param_40 <- zetas;
+    param_39 <- zetas_qinv;
     (result_20, result_19, tmp__trace) <@ polynomial____ct_butterfly (
-    param_31, param_30, param_29);
+    param_42, param_41, param_40, param_39);
     trace_polynomial____ntt_layers_7_6_5 <-
     (trace_polynomial____ntt_layers_7_6_5 ++ tmp__trace);
     r4 <- result_20;
     r5 <- result_19;
     zetas <- (BArray128.get256 lAYER_5_ZETAS 3);
-    param_34 <- r6;
-    param_33 <- r7;
-    param_32 <- zetas;
+    zetas_qinv <- (BArray128.get256 lAYER_5_ZETAS_QINV 3);
+    param_46 <- r6;
+    param_45 <- r7;
+    param_44 <- zetas;
+    param_43 <- zetas_qinv;
     (result_22, result_21, tmp__trace) <@ polynomial____ct_butterfly (
-    param_34, param_33, param_32);
+    param_46, param_45, param_44, param_43);
     trace_polynomial____ntt_layers_7_6_5 <-
     (trace_polynomial____ntt_layers_7_6_5 ++ tmp__trace);
     r6 <- result_22;
@@ -3812,104 +4115,125 @@ module M = {
     var r6:W256.t;
     var r7:W256.t;
     var zetas:W256.t;
+    var zetas_qinv:W256.t;
     var param:W256.t;
     var param_0:W256.t;
     var param_1:W256.t;
+    var param_2:W256.t;
     var result:W256.t;
     var result_0:W256.t;
-    var param_2:W256.t;
     var param_3:W256.t;
     var param_4:W256.t;
-    var result_1:W256.t;
-    var result_2:W256.t;
     var param_5:W256.t;
     var param_6:W256.t;
+    var result_1:W256.t;
+    var result_2:W256.t;
     var param_7:W256.t;
-    var result_3:W256.t;
-    var result_4:W256.t;
     var param_8:W256.t;
     var param_9:W256.t;
     var param_10:W256.t;
-    var result_5:W256.t;
-    var result_6:W256.t;
+    var result_3:W256.t;
+    var result_4:W256.t;
     var param_11:W256.t;
     var param_12:W256.t;
     var param_13:W256.t;
-    var result_7:W256.t;
-    var result_8:W256.t;
     var param_14:W256.t;
+    var result_5:W256.t;
+    var result_6:W256.t;
     var param_15:W256.t;
     var param_16:W256.t;
-    var result_9:W256.t;
-    var result_10:W256.t;
     var param_17:W256.t;
     var param_18:W256.t;
+    var result_7:W256.t;
+    var result_8:W256.t;
     var param_19:W256.t;
-    var result_11:W256.t;
-    var result_12:W256.t;
     var param_20:W256.t;
     var param_21:W256.t;
     var param_22:W256.t;
-    var result_13:W256.t;
-    var result_14:W256.t;
+    var result_9:W256.t;
+    var result_10:W256.t;
     var param_23:W256.t;
     var param_24:W256.t;
     var param_25:W256.t;
-    var result_15:W256.t;
-    var result_16:W256.t;
     var param_26:W256.t;
+    var result_11:W256.t;
+    var result_12:W256.t;
     var param_27:W256.t;
     var param_28:W256.t;
-    var result_17:W256.t;
-    var result_18:W256.t;
     var param_29:W256.t;
     var param_30:W256.t;
+    var result_13:W256.t;
+    var result_14:W256.t;
     var param_31:W256.t;
-    var result_19:W256.t;
-    var result_20:W256.t;
     var param_32:W256.t;
     var param_33:W256.t;
     var param_34:W256.t;
-    var result_21:W256.t;
-    var result_22:W256.t;
+    var result_15:W256.t;
+    var result_16:W256.t;
     var param_35:W256.t;
     var param_36:W256.t;
     var param_37:W256.t;
-    var result_23:W256.t;
-    var result_24:W256.t;
     var param_38:W256.t;
+    var result_17:W256.t;
+    var result_18:W256.t;
     var param_39:W256.t;
     var param_40:W256.t;
-    var result_25:W256.t;
-    var result_26:W256.t;
     var param_41:W256.t;
     var param_42:W256.t;
+    var result_19:W256.t;
+    var result_20:W256.t;
     var param_43:W256.t;
-    var result_27:W256.t;
-    var result_28:W256.t;
     var param_44:W256.t;
     var param_45:W256.t;
     var param_46:W256.t;
-    var result_29:W256.t;
-    var result_30:W256.t;
+    var result_21:W256.t;
+    var result_22:W256.t;
     var param_47:W256.t;
     var param_48:W256.t;
     var param_49:W256.t;
-    var result_31:W256.t;
-    var result_32:W256.t;
     var param_50:W256.t;
+    var result_23:W256.t;
+    var result_24:W256.t;
     var param_51:W256.t;
     var param_52:W256.t;
-    var result_33:W256.t;
-    var result_34:W256.t;
     var param_53:W256.t;
     var param_54:W256.t;
+    var result_25:W256.t;
+    var result_26:W256.t;
     var param_55:W256.t;
-    var result_35:W256.t;
-    var result_36:W256.t;
     var param_56:W256.t;
     var param_57:W256.t;
     var param_58:W256.t;
+    var result_27:W256.t;
+    var result_28:W256.t;
+    var param_59:W256.t;
+    var param_60:W256.t;
+    var param_61:W256.t;
+    var param_62:W256.t;
+    var result_29:W256.t;
+    var result_30:W256.t;
+    var param_63:W256.t;
+    var param_64:W256.t;
+    var param_65:W256.t;
+    var param_66:W256.t;
+    var result_31:W256.t;
+    var result_32:W256.t;
+    var param_67:W256.t;
+    var param_68:W256.t;
+    var param_69:W256.t;
+    var param_70:W256.t;
+    var result_33:W256.t;
+    var result_34:W256.t;
+    var param_71:W256.t;
+    var param_72:W256.t;
+    var param_73:W256.t;
+    var param_74:W256.t;
+    var result_35:W256.t;
+    var result_36:W256.t;
+    var param_75:W256.t;
+    var param_76:W256.t;
+    var param_77:W256.t;
+    var param_78:W256.t;
     var result_37:W256.t;
     var result_38:W256.t;
     var trace_polynomial____ntt_layers_4_to_0:trace;
@@ -3961,20 +4285,26 @@ module M = {
     (trace_polynomial____ntt_layers_4_to_0 ++
     [(Assert, ((0 <= ((2 * g) * 32)) /\ ((((2 * g) * 32) + 32) <= 256)))]);
     zetas <- (BArray256.get256 lAYER_4_ZETAS (2 * g));
-    param_1 <- r0;
-    param_0 <- r2;
-    param <- zetas;
-    (result_0, result, tmp__trace) <@ polynomial____ct_butterfly (param_1,
-    param_0, param);
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert, ((0 <= ((2 * g) * 32)) /\ ((((2 * g) * 32) + 32) <= 256)))]);
+    zetas_qinv <- (BArray256.get256 lAYER_4_ZETAS_QINV (2 * g));
+    param_2 <- r0;
+    param_1 <- r2;
+    param_0 <- zetas;
+    param <- zetas_qinv;
+    (result_0, result, tmp__trace) <@ polynomial____ct_butterfly (param_2,
+    param_1, param_0, param);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r0 <- result_0;
     r2 <- result;
-    param_4 <- r1;
-    param_3 <- r3;
-    param_2 <- zetas;
-    (result_2, result_1, tmp__trace) <@ polynomial____ct_butterfly (param_4,
-    param_3, param_2);
+    param_6 <- r1;
+    param_5 <- r3;
+    param_4 <- zetas;
+    param_3 <- zetas_qinv;
+    (result_2, result_1, tmp__trace) <@ polynomial____ct_butterfly (param_6,
+    param_5, param_4, param_3);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r1 <- result_2;
@@ -3984,20 +4314,27 @@ module M = {
     [(Assert,
      ((0 <= (((2 * g) + 1) * 32)) /\ (((((2 * g) + 1) * 32) + 32) <= 256)))]);
     zetas <- (BArray256.get256 lAYER_4_ZETAS ((2 * g) + 1));
-    param_7 <- r4;
-    param_6 <- r6;
-    param_5 <- zetas;
-    (result_4, result_3, tmp__trace) <@ polynomial____ct_butterfly (param_7,
-    param_6, param_5);
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((2 * g) + 1) * 32)) /\ (((((2 * g) + 1) * 32) + 32) <= 256)))]);
+    zetas_qinv <- (BArray256.get256 lAYER_4_ZETAS_QINV ((2 * g) + 1));
+    param_10 <- r4;
+    param_9 <- r6;
+    param_8 <- zetas;
+    param_7 <- zetas_qinv;
+    (result_4, result_3, tmp__trace) <@ polynomial____ct_butterfly (param_10,
+    param_9, param_8, param_7);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r4 <- result_4;
     r6 <- result_3;
-    param_10 <- r5;
-    param_9 <- r7;
-    param_8 <- zetas;
-    (result_6, result_5, tmp__trace) <@ polynomial____ct_butterfly (param_10,
-    param_9, param_8);
+    param_14 <- r5;
+    param_13 <- r7;
+    param_12 <- zetas;
+    param_11 <- zetas_qinv;
+    (result_6, result_5, tmp__trace) <@ polynomial____ct_butterfly (param_14,
+    param_13, param_12, param_11);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r5 <- result_6;
@@ -4006,11 +4343,16 @@ module M = {
     (trace_polynomial____ntt_layers_4_to_0 ++
     [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_3_ZETAS (4 * g));
-    param_13 <- r0;
-    param_12 <- r1;
-    param_11 <- zetas;
-    (result_8, result_7, tmp__trace) <@ polynomial____ct_butterfly (param_13,
-    param_12, param_11);
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_3_ZETAS_QINV (4 * g));
+    param_18 <- r0;
+    param_17 <- r1;
+    param_16 <- zetas;
+    param_15 <- zetas_qinv;
+    (result_8, result_7, tmp__trace) <@ polynomial____ct_butterfly (param_18,
+    param_17, param_16, param_15);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r0 <- result_8;
@@ -4020,11 +4362,17 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_3_ZETAS ((4 * g) + 1));
-    param_16 <- r2;
-    param_15 <- r3;
-    param_14 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_3_ZETAS_QINV ((4 * g) + 1));
+    param_22 <- r2;
+    param_21 <- r3;
+    param_20 <- zetas;
+    param_19 <- zetas_qinv;
     (result_10, result_9, tmp__trace) <@ polynomial____ct_butterfly (
-    param_16, param_15, param_14);
+    param_22, param_21, param_20, param_19);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r2 <- result_10;
@@ -4034,11 +4382,17 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_3_ZETAS ((4 * g) + 2));
-    param_19 <- r4;
-    param_18 <- r5;
-    param_17 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_3_ZETAS_QINV ((4 * g) + 2));
+    param_26 <- r4;
+    param_25 <- r5;
+    param_24 <- zetas;
+    param_23 <- zetas_qinv;
     (result_12, result_11, tmp__trace) <@ polynomial____ct_butterfly (
-    param_19, param_18, param_17);
+    param_26, param_25, param_24, param_23);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r4 <- result_12;
@@ -4048,11 +4402,17 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_3_ZETAS ((4 * g) + 3));
-    param_22 <- r6;
-    param_21 <- r7;
-    param_20 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_3_ZETAS_QINV ((4 * g) + 3));
+    param_30 <- r6;
+    param_29 <- r7;
+    param_28 <- zetas;
+    param_27 <- zetas_qinv;
     (result_14, result_13, tmp__trace) <@ polynomial____ct_butterfly (
-    param_22, param_21, param_20);
+    param_30, param_29, param_28, param_27);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r6 <- result_14;
@@ -4061,11 +4421,16 @@ module M = {
     (trace_polynomial____ntt_layers_4_to_0 ++
     [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_2_ZETAS (4 * g));
-    param_25 <- r0;
-    param_24 <- r1;
-    param_23 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_2_ZETAS_QINV (4 * g));
+    param_34 <- r0;
+    param_33 <- r1;
+    param_32 <- zetas;
+    param_31 <- zetas_qinv;
     (result_16, result_15, tmp__trace) <@ polynomial____ct_butterfly_8 (
-    param_25, param_24, param_23);
+    param_34, param_33, param_32, param_31);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r0 <- result_16;
@@ -4075,11 +4440,17 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_2_ZETAS ((4 * g) + 1));
-    param_28 <- r2;
-    param_27 <- r3;
-    param_26 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_2_ZETAS_QINV ((4 * g) + 1));
+    param_38 <- r2;
+    param_37 <- r3;
+    param_36 <- zetas;
+    param_35 <- zetas_qinv;
     (result_18, result_17, tmp__trace) <@ polynomial____ct_butterfly_8 (
-    param_28, param_27, param_26);
+    param_38, param_37, param_36, param_35);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r2 <- result_18;
@@ -4089,11 +4460,17 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_2_ZETAS ((4 * g) + 2));
-    param_31 <- r4;
-    param_30 <- r5;
-    param_29 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_2_ZETAS_QINV ((4 * g) + 2));
+    param_42 <- r4;
+    param_41 <- r5;
+    param_40 <- zetas;
+    param_39 <- zetas_qinv;
     (result_20, result_19, tmp__trace) <@ polynomial____ct_butterfly_8 (
-    param_31, param_30, param_29);
+    param_42, param_41, param_40, param_39);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r4 <- result_20;
@@ -4103,11 +4480,17 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_2_ZETAS ((4 * g) + 3));
-    param_34 <- r6;
-    param_33 <- r7;
-    param_32 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_2_ZETAS_QINV ((4 * g) + 3));
+    param_46 <- r6;
+    param_45 <- r7;
+    param_44 <- zetas;
+    param_43 <- zetas_qinv;
     (result_22, result_21, tmp__trace) <@ polynomial____ct_butterfly_8 (
-    param_34, param_33, param_32);
+    param_46, param_45, param_44, param_43);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r6 <- result_22;
@@ -4116,11 +4499,16 @@ module M = {
     (trace_polynomial____ntt_layers_4_to_0 ++
     [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_1_ZETAS (4 * g));
-    param_37 <- r0;
-    param_36 <- r1;
-    param_35 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_1_ZETAS_QINV (4 * g));
+    param_50 <- r0;
+    param_49 <- r1;
+    param_48 <- zetas;
+    param_47 <- zetas_qinv;
     (result_24, result_23, tmp__trace) <@ polynomial____ct_butterfly_4 (
-    param_37, param_36, param_35);
+    param_50, param_49, param_48, param_47);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r0 <- result_24;
@@ -4130,11 +4518,17 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_1_ZETAS ((4 * g) + 1));
-    param_40 <- r2;
-    param_39 <- r3;
-    param_38 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_1_ZETAS_QINV ((4 * g) + 1));
+    param_54 <- r2;
+    param_53 <- r3;
+    param_52 <- zetas;
+    param_51 <- zetas_qinv;
     (result_26, result_25, tmp__trace) <@ polynomial____ct_butterfly_4 (
-    param_40, param_39, param_38);
+    param_54, param_53, param_52, param_51);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r2 <- result_26;
@@ -4144,11 +4538,17 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_1_ZETAS ((4 * g) + 2));
-    param_43 <- r4;
-    param_42 <- r5;
-    param_41 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_1_ZETAS_QINV ((4 * g) + 2));
+    param_58 <- r4;
+    param_57 <- r5;
+    param_56 <- zetas;
+    param_55 <- zetas_qinv;
     (result_28, result_27, tmp__trace) <@ polynomial____ct_butterfly_4 (
-    param_43, param_42, param_41);
+    param_58, param_57, param_56, param_55);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r4 <- result_28;
@@ -4158,11 +4558,17 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_1_ZETAS ((4 * g) + 3));
-    param_46 <- r6;
-    param_45 <- r7;
-    param_44 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_1_ZETAS_QINV ((4 * g) + 3));
+    param_62 <- r6;
+    param_61 <- r7;
+    param_60 <- zetas;
+    param_59 <- zetas_qinv;
     (result_30, result_29, tmp__trace) <@ polynomial____ct_butterfly_4 (
-    param_46, param_45, param_44);
+    param_62, param_61, param_60, param_59);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r6 <- result_30;
@@ -4171,11 +4577,16 @@ module M = {
     (trace_polynomial____ntt_layers_4_to_0 ++
     [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_0_ZETAS (4 * g));
-    param_49 <- r0;
-    param_48 <- r1;
-    param_47 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_0_ZETAS_QINV (4 * g));
+    param_66 <- r0;
+    param_65 <- r1;
+    param_64 <- zetas;
+    param_63 <- zetas_qinv;
     (result_32, result_31, tmp__trace) <@ polynomial____ct_butterfly_2 (
-    param_49, param_48, param_47);
+    param_66, param_65, param_64, param_63);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r0 <- result_32;
@@ -4185,11 +4596,17 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_0_ZETAS ((4 * g) + 1));
-    param_52 <- r2;
-    param_51 <- r3;
-    param_50 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_0_ZETAS_QINV ((4 * g) + 1));
+    param_70 <- r2;
+    param_69 <- r3;
+    param_68 <- zetas;
+    param_67 <- zetas_qinv;
     (result_34, result_33, tmp__trace) <@ polynomial____ct_butterfly_2 (
-    param_52, param_51, param_50);
+    param_70, param_69, param_68, param_67);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r2 <- result_34;
@@ -4199,11 +4616,17 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_0_ZETAS ((4 * g) + 2));
-    param_55 <- r4;
-    param_54 <- r5;
-    param_53 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_0_ZETAS_QINV ((4 * g) + 2));
+    param_74 <- r4;
+    param_73 <- r5;
+    param_72 <- zetas;
+    param_71 <- zetas_qinv;
     (result_36, result_35, tmp__trace) <@ polynomial____ct_butterfly_2 (
-    param_55, param_54, param_53);
+    param_74, param_73, param_72, param_71);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r4 <- result_36;
@@ -4213,11 +4636,17 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 lAYER_0_ZETAS ((4 * g) + 3));
-    param_58 <- r6;
-    param_57 <- r7;
-    param_56 <- zetas;
+    trace_polynomial____ntt_layers_4_to_0 <-
+    (trace_polynomial____ntt_layers_4_to_0 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 lAYER_0_ZETAS_QINV ((4 * g) + 3));
+    param_78 <- r6;
+    param_77 <- r7;
+    param_76 <- zetas;
+    param_75 <- zetas_qinv;
     (result_38, result_37, tmp__trace) <@ polynomial____ct_butterfly_2 (
-    param_58, param_57, param_56);
+    param_78, param_77, param_76, param_75);
     trace_polynomial____ntt_layers_4_to_0 <-
     (trace_polynomial____ntt_layers_4_to_0 ++ tmp__trace);
     r6 <- result_38;
@@ -4321,25 +4750,32 @@ module M = {
     b_polynomial <- (BArray1024.init_arr (W8.of_int 255));
     return (polynomial, b_polynomial, trace_polynomial__ntt);
   }
-  proc polynomial____gs_butterfly (a:W256.t, b:W256.t, zetas:W256.t) : 
-  W256.t * W256.t * trace = {
+  proc polynomial____gs_butterfly (a:W256.t, b:W256.t, zetas:W256.t,
+                                   zetas_qinv:W256.t) : W256.t * W256.t *
+                                                        trace = {
     var b_minus_a:W256.t;
     var param:W256.t;
     var param_0:W256.t;
+    var param_1:W256.t;
     var result:W256.t;
     var trace_polynomial____gs_butterfly:trace;
     trace_polynomial____gs_butterfly <- [];
     b_minus_a <- (VPSUB_8u32 b a);
     a <- (VPADD_8u32 a b);
-    param_0 <- b_minus_a;
-    param <- zetas;
-    (result, tmp__trace) <@ montgomery_multiply_and_reduce (param_0, param);
+    param_1 <- b_minus_a;
+    param_0 <- zetas;
+    param <- zetas_qinv;
+    (result, tmp__trace) <@ montgomery_multiply_by_zeta (param_1, param_0,
+    param);
     trace_polynomial____gs_butterfly <-
     (trace_polynomial____gs_butterfly ++ tmp__trace);
     b <- result;
     return (a, b, trace_polynomial____gs_butterfly);
   }
-  proc polynomial____gs_butterfly_4 (lhs:W256.t, rhs:W256.t, zetas:W256.t) : 
+  proc polynomial____gs_butterfly_4_lanes (lhs:W256.t, rhs:W256.t,
+                                           zetas:W256.t, zetas_high:W256.t,
+                                           zetas_qinv:W256.t,
+                                           zetas_qinv_high:W256.t) : 
   W256.t * W256.t * trace = {
     var low_values:W256.t;
     var high_values:W256.t;
@@ -4347,39 +4783,84 @@ module M = {
     var sums:W256.t;
     var param:W256.t;
     var param_0:W256.t;
+    var param_1:W256.t;
+    var param_2:W256.t;
+    var param_3:W256.t;
     var result:W256.t;
-    var trace_polynomial____gs_butterfly_4:trace;
-    trace_polynomial____gs_butterfly_4 <- [];
+    var trace_polynomial____gs_butterfly_4_lanes:trace;
+    trace_polynomial____gs_butterfly_4_lanes <- [];
     low_values <- (VPUNPCKL_4u64 lhs rhs);
     high_values <- (VPUNPCKH_4u64 lhs rhs);
     differences <- (VPSUB_8u32 high_values low_values);
     sums <- (VPADD_8u32 high_values low_values);
-    param_0 <- differences;
-    param <- zetas;
-    (result, tmp__trace) <@ montgomery_multiply_and_reduce (param_0, param);
-    trace_polynomial____gs_butterfly_4 <-
-    (trace_polynomial____gs_butterfly_4 ++ tmp__trace);
+    param_3 <- differences;
+    param_2 <- zetas;
+    param_1 <- zetas_high;
+    param_0 <- zetas_qinv;
+    param <- zetas_qinv_high;
+    (result, tmp__trace) <@ montgomery_multiply_by_zeta_lanes (param_3,
+    param_2, param_1, param_0, param);
+    trace_polynomial____gs_butterfly_4_lanes <-
+    (trace_polynomial____gs_butterfly_4_lanes ++ tmp__trace);
     differences <- result;
     lhs <- (VPUNPCKL_4u64 sums differences);
     rhs <- (VPUNPCKH_4u64 sums differences);
-    return (lhs, rhs, trace_polynomial____gs_butterfly_4);
+    return (lhs, rhs, trace_polynomial____gs_butterfly_4_lanes);
   }
-  proc polynomial____gs_butterfly_2 (lhs:W256.t, rhs:W256.t, zetas:W256.t) : 
-  W256.t * W256.t * trace = {
+  proc polynomial____gs_butterfly_4 (lhs:W256.t, rhs:W256.t, zetas:W256.t,
+                                     zetas_qinv:W256.t) : W256.t * W256.t *
+                                                          trace = {
     var param:W256.t;
     var param_0:W256.t;
     var param_1:W256.t;
+    var param_2:W256.t;
+    var param_3:W256.t;
+    var param_4:W256.t;
+    var result:W256.t;
+    var result_0:W256.t;
+    var trace_polynomial____gs_butterfly_4:trace;
+    trace_polynomial____gs_butterfly_4 <- [];
+    param_4 <- lhs;
+    param_3 <- rhs;
+    param_2 <- zetas;
+    param_1 <- zetas;
+    param_0 <- zetas_qinv;
+    param <- zetas_qinv;
+    (result_0, result, tmp__trace) <@ polynomial____gs_butterfly_4_lanes (
+    param_4, param_3, param_2, param_1, param_0, param);
+    trace_polynomial____gs_butterfly_4 <-
+    (trace_polynomial____gs_butterfly_4 ++ tmp__trace);
+    lhs <- result_0;
+    rhs <- result;
+    return (lhs, rhs, trace_polynomial____gs_butterfly_4);
+  }
+  proc polynomial____gs_butterfly_2 (lhs:W256.t, rhs:W256.t, zetas:W256.t,
+                                     zetas_qinv:W256.t) : W256.t * W256.t *
+                                                          trace = {
+    var zetas_high:W256.t;
+    var zetas_qinv_high:W256.t;
+    var param:W256.t;
+    var param_0:W256.t;
+    var param_1:W256.t;
+    var param_2:W256.t;
+    var param_3:W256.t;
+    var param_4:W256.t;
     var result:W256.t;
     var result_0:W256.t;
     var trace_polynomial____gs_butterfly_2:trace;
     trace_polynomial____gs_butterfly_2 <- [];
     lhs <- (VPSHUFD_256 lhs (W8.of_int 216));
     rhs <- (VPSHUFD_256 rhs (W8.of_int 216));
-    param_1 <- lhs;
-    param_0 <- rhs;
-    param <- zetas;
-    (result_0, result, tmp__trace) <@ polynomial____gs_butterfly_4 (param_1,
-    param_0, param);
+    zetas_high <- (VMOVSHDUP_256 zetas);
+    zetas_qinv_high <- (VMOVSHDUP_256 zetas_qinv);
+    param_4 <- lhs;
+    param_3 <- rhs;
+    param_2 <- zetas;
+    param_1 <- zetas_high;
+    param_0 <- zetas_qinv;
+    param <- zetas_qinv_high;
+    (result_0, result, tmp__trace) <@ polynomial____gs_butterfly_4_lanes (
+    param_4, param_3, param_2, param_1, param_0, param);
     trace_polynomial____gs_butterfly_2 <-
     (trace_polynomial____gs_butterfly_2 ++ tmp__trace);
     lhs <- result_0;
@@ -4388,14 +4869,16 @@ module M = {
     rhs <- (VPSHUFD_256 rhs (W8.of_int 216));
     return (lhs, rhs, trace_polynomial____gs_butterfly_2);
   }
-  proc polynomial____gs_butterfly_8 (lhs:W256.t, rhs:W256.t, zetas:W256.t) : 
-  W256.t * W256.t * trace = {
+  proc polynomial____gs_butterfly_8 (lhs:W256.t, rhs:W256.t, zetas:W256.t,
+                                     zetas_qinv:W256.t) : W256.t * W256.t *
+                                                          trace = {
     var low_values:W256.t;
     var high_values:W256.t;
     var differences:W256.t;
     var sums:W256.t;
     var param:W256.t;
     var param_0:W256.t;
+    var param_1:W256.t;
     var result:W256.t;
     var trace_polynomial____gs_butterfly_8:trace;
     trace_polynomial____gs_butterfly_8 <- [];
@@ -4403,9 +4886,11 @@ module M = {
     high_values <- (VPERM2I128 lhs rhs (W8.of_int 49));
     differences <- (VPSUB_8u32 high_values low_values);
     sums <- (VPADD_8u32 high_values low_values);
-    param_0 <- differences;
-    param <- zetas;
-    (result, tmp__trace) <@ montgomery_multiply_and_reduce (param_0, param);
+    param_1 <- differences;
+    param_0 <- zetas;
+    param <- zetas_qinv;
+    (result, tmp__trace) <@ montgomery_multiply_by_zeta (param_1, param_0,
+    param);
     trace_polynomial____gs_butterfly_8 <-
     (trace_polynomial____gs_butterfly_8 ++ tmp__trace);
     differences <- result;
@@ -4414,40 +4899,39 @@ module M = {
     return (lhs, rhs, trace_polynomial____gs_butterfly_8);
   }
   proc polynomial____gs_butterfly_scaled (a:W256.t, b:W256.t, zetas_f:W256.t,
-                                          f:W256.t) : W256.t * W256.t * trace = {
+                                          zetas_f_qinv:W256.t, f:W256.t,
+                                          f_qinv:W256.t) : W256.t * W256.t *
+                                                           trace = {
     var b_minus_a:W256.t;
     var param:W256.t;
     var param_0:W256.t;
-    var result:W256.t;
     var param_1:W256.t;
+    var result:W256.t;
     var param_2:W256.t;
+    var param_3:W256.t;
+    var param_4:W256.t;
     var result_0:W256.t;
     var trace_polynomial____gs_butterfly_scaled:trace;
     trace_polynomial____gs_butterfly_scaled <- [];
     b_minus_a <- (VPSUB_8u32 b a);
     a <- (VPADD_8u32 a b);
-    param_0 <- b_minus_a;
-    param <- zetas_f;
-    (result, tmp__trace) <@ montgomery_multiply_and_reduce (param_0, param);
+    param_1 <- b_minus_a;
+    param_0 <- zetas_f;
+    param <- zetas_f_qinv;
+    (result, tmp__trace) <@ montgomery_multiply_by_zeta (param_1, param_0,
+    param);
     trace_polynomial____gs_butterfly_scaled <-
     (trace_polynomial____gs_butterfly_scaled ++ tmp__trace);
     b <- result;
-    param_2 <- a;
-    param_1 <- f;
-    (result_0, tmp__trace) <@ montgomery_multiply_and_reduce (param_2,
-    param_1);
+    param_4 <- a;
+    param_3 <- f;
+    param_2 <- f_qinv;
+    (result_0, tmp__trace) <@ montgomery_multiply_by_zeta (param_4, param_3,
+    param_2);
     trace_polynomial____gs_butterfly_scaled <-
     (trace_polynomial____gs_butterfly_scaled ++ tmp__trace);
     a <- result_0;
     return (a, b, trace_polynomial____gs_butterfly_scaled);
-  }
-  proc polynomial____broadcast_zeta (zeta_0:W32.t) : W256.t * trace = {
-    var zetas:W256.t;
-    var trace_polynomial____broadcast_zeta:trace;
-    trace_polynomial____broadcast_zeta <- [];
-    zetas <- (zeroextu256 (VMOV_32 zeta_0));
-    zetas <- (VPBROADCAST_8u32 (truncateu32 zetas));
-    return (zetas, trace_polynomial____broadcast_zeta);
   }
   proc polynomial____invert_ntt_layers_0_to_4 (polynomial:BArray1024.t,
                                                b_polynomial:BArray1024.t,
@@ -4462,119 +4946,127 @@ module M = {
     var r6:W256.t;
     var r7:W256.t;
     var zetas:W256.t;
-    var zeta_0:W32.t;
+    var zetas_qinv:W256.t;
     var param:W256.t;
     var param_0:W256.t;
     var param_1:W256.t;
+    var param_2:W256.t;
     var result:W256.t;
     var result_0:W256.t;
-    var param_2:W256.t;
     var param_3:W256.t;
     var param_4:W256.t;
-    var result_1:W256.t;
-    var result_2:W256.t;
     var param_5:W256.t;
     var param_6:W256.t;
+    var result_1:W256.t;
+    var result_2:W256.t;
     var param_7:W256.t;
-    var result_3:W256.t;
-    var result_4:W256.t;
     var param_8:W256.t;
     var param_9:W256.t;
     var param_10:W256.t;
-    var result_5:W256.t;
-    var result_6:W256.t;
+    var result_3:W256.t;
+    var result_4:W256.t;
     var param_11:W256.t;
     var param_12:W256.t;
     var param_13:W256.t;
-    var result_7:W256.t;
-    var result_8:W256.t;
     var param_14:W256.t;
+    var result_5:W256.t;
+    var result_6:W256.t;
     var param_15:W256.t;
     var param_16:W256.t;
-    var result_9:W256.t;
-    var result_10:W256.t;
     var param_17:W256.t;
     var param_18:W256.t;
+    var result_7:W256.t;
+    var result_8:W256.t;
     var param_19:W256.t;
-    var result_11:W256.t;
-    var result_12:W256.t;
     var param_20:W256.t;
     var param_21:W256.t;
     var param_22:W256.t;
-    var result_13:W256.t;
-    var result_14:W256.t;
+    var result_9:W256.t;
+    var result_10:W256.t;
     var param_23:W256.t;
     var param_24:W256.t;
     var param_25:W256.t;
-    var result_15:W256.t;
-    var result_16:W256.t;
     var param_26:W256.t;
+    var result_11:W256.t;
+    var result_12:W256.t;
     var param_27:W256.t;
     var param_28:W256.t;
-    var result_17:W256.t;
-    var result_18:W256.t;
     var param_29:W256.t;
     var param_30:W256.t;
+    var result_13:W256.t;
+    var result_14:W256.t;
     var param_31:W256.t;
-    var result_19:W256.t;
-    var result_20:W256.t;
     var param_32:W256.t;
     var param_33:W256.t;
     var param_34:W256.t;
-    var result_21:W256.t;
-    var result_22:W256.t;
-    var param_35:W32.t;
-    var result_23:W256.t;
+    var result_15:W256.t;
+    var result_16:W256.t;
+    var param_35:W256.t;
     var param_36:W256.t;
     var param_37:W256.t;
     var param_38:W256.t;
-    var result_24:W256.t;
-    var result_25:W256.t;
-    var param_39:W32.t;
-    var result_26:W256.t;
+    var result_17:W256.t;
+    var result_18:W256.t;
+    var param_39:W256.t;
     var param_40:W256.t;
     var param_41:W256.t;
     var param_42:W256.t;
-    var result_27:W256.t;
-    var result_28:W256.t;
-    var param_43:W32.t;
-    var result_29:W256.t;
+    var result_19:W256.t;
+    var result_20:W256.t;
+    var param_43:W256.t;
     var param_44:W256.t;
     var param_45:W256.t;
     var param_46:W256.t;
-    var result_30:W256.t;
-    var result_31:W256.t;
-    var param_47:W32.t;
-    var result_32:W256.t;
+    var result_21:W256.t;
+    var result_22:W256.t;
+    var param_47:W256.t;
     var param_48:W256.t;
     var param_49:W256.t;
     var param_50:W256.t;
-    var result_33:W256.t;
-    var result_34:W256.t;
-    var param_51:W32.t;
-    var result_35:W256.t;
+    var result_23:W256.t;
+    var result_24:W256.t;
+    var param_51:W256.t;
     var param_52:W256.t;
     var param_53:W256.t;
     var param_54:W256.t;
-    var result_36:W256.t;
-    var result_37:W256.t;
+    var result_25:W256.t;
+    var result_26:W256.t;
     var param_55:W256.t;
     var param_56:W256.t;
     var param_57:W256.t;
-    var result_38:W256.t;
-    var result_39:W256.t;
-    var param_58:W32.t;
-    var result_40:W256.t;
+    var param_58:W256.t;
+    var result_27:W256.t;
+    var result_28:W256.t;
     var param_59:W256.t;
     var param_60:W256.t;
     var param_61:W256.t;
-    var result_41:W256.t;
-    var result_42:W256.t;
     var param_62:W256.t;
+    var result_29:W256.t;
+    var result_30:W256.t;
     var param_63:W256.t;
     var param_64:W256.t;
-    var result_43:W256.t;
-    var result_44:W256.t;
+    var param_65:W256.t;
+    var param_66:W256.t;
+    var result_31:W256.t;
+    var result_32:W256.t;
+    var param_67:W256.t;
+    var param_68:W256.t;
+    var param_69:W256.t;
+    var param_70:W256.t;
+    var result_33:W256.t;
+    var result_34:W256.t;
+    var param_71:W256.t;
+    var param_72:W256.t;
+    var param_73:W256.t;
+    var param_74:W256.t;
+    var result_35:W256.t;
+    var result_36:W256.t;
+    var param_75:W256.t;
+    var param_76:W256.t;
+    var param_77:W256.t;
+    var param_78:W256.t;
+    var result_37:W256.t;
+    var result_38:W256.t;
     var trace_polynomial____invert_ntt_layers_0_to_4:trace;
     trace_polynomial____invert_ntt_layers_0_to_4 <- [];
     trace_polynomial____invert_ntt_layers_0_to_4 <-
@@ -4624,11 +5116,16 @@ module M = {
     (trace_polynomial____invert_ntt_layers_0_to_4 ++
     [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 zETAS_TO_INVERT_LAYER_0 (4 * g));
-    param_1 <- r0;
-    param_0 <- r1;
-    param <- zetas;
-    (result_0, result, tmp__trace) <@ polynomial____gs_butterfly_2 (param_1,
-    param_0, param);
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 zETAS_TO_INVERT_LAYER_0_QINV (4 * g));
+    param_2 <- r0;
+    param_1 <- r1;
+    param_0 <- zetas;
+    param <- zetas_qinv;
+    (result_0, result, tmp__trace) <@ polynomial____gs_butterfly_2 (param_2,
+    param_1, param_0, param);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
     r0 <- result_0;
@@ -4638,11 +5135,18 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 zETAS_TO_INVERT_LAYER_0 ((4 * g) + 1));
-    param_4 <- r2;
-    param_3 <- r3;
-    param_2 <- zetas;
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
+    zetas_qinv <-
+    (BArray512.get256 zETAS_TO_INVERT_LAYER_0_QINV ((4 * g) + 1));
+    param_6 <- r2;
+    param_5 <- r3;
+    param_4 <- zetas;
+    param_3 <- zetas_qinv;
     (result_2, result_1, tmp__trace) <@ polynomial____gs_butterfly_2 (
-    param_4, param_3, param_2);
+    param_6, param_5, param_4, param_3);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
     r2 <- result_2;
@@ -4652,11 +5156,18 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 zETAS_TO_INVERT_LAYER_0 ((4 * g) + 2));
-    param_7 <- r4;
-    param_6 <- r5;
-    param_5 <- zetas;
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
+    zetas_qinv <-
+    (BArray512.get256 zETAS_TO_INVERT_LAYER_0_QINV ((4 * g) + 2));
+    param_10 <- r4;
+    param_9 <- r5;
+    param_8 <- zetas;
+    param_7 <- zetas_qinv;
     (result_4, result_3, tmp__trace) <@ polynomial____gs_butterfly_2 (
-    param_7, param_6, param_5);
+    param_10, param_9, param_8, param_7);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
     r4 <- result_4;
@@ -4666,11 +5177,18 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 zETAS_TO_INVERT_LAYER_0 ((4 * g) + 3));
-    param_10 <- r6;
-    param_9 <- r7;
-    param_8 <- zetas;
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
+    zetas_qinv <-
+    (BArray512.get256 zETAS_TO_INVERT_LAYER_0_QINV ((4 * g) + 3));
+    param_14 <- r6;
+    param_13 <- r7;
+    param_12 <- zetas;
+    param_11 <- zetas_qinv;
     (result_6, result_5, tmp__trace) <@ polynomial____gs_butterfly_2 (
-    param_10, param_9, param_8);
+    param_14, param_13, param_12, param_11);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
     r6 <- result_6;
@@ -4679,11 +5197,16 @@ module M = {
     (trace_polynomial____invert_ntt_layers_0_to_4 ++
     [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 zETAS_TO_INVERT_LAYER_1 (4 * g));
-    param_13 <- r0;
-    param_12 <- r1;
-    param_11 <- zetas;
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 zETAS_TO_INVERT_LAYER_1_QINV (4 * g));
+    param_18 <- r0;
+    param_17 <- r1;
+    param_16 <- zetas;
+    param_15 <- zetas_qinv;
     (result_8, result_7, tmp__trace) <@ polynomial____gs_butterfly_4 (
-    param_13, param_12, param_11);
+    param_18, param_17, param_16, param_15);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
     r0 <- result_8;
@@ -4693,11 +5216,18 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 zETAS_TO_INVERT_LAYER_1 ((4 * g) + 1));
-    param_16 <- r2;
-    param_15 <- r3;
-    param_14 <- zetas;
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
+    zetas_qinv <-
+    (BArray512.get256 zETAS_TO_INVERT_LAYER_1_QINV ((4 * g) + 1));
+    param_22 <- r2;
+    param_21 <- r3;
+    param_20 <- zetas;
+    param_19 <- zetas_qinv;
     (result_10, result_9, tmp__trace) <@ polynomial____gs_butterfly_4 (
-    param_16, param_15, param_14);
+    param_22, param_21, param_20, param_19);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
     r2 <- result_10;
@@ -4707,11 +5237,18 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 zETAS_TO_INVERT_LAYER_1 ((4 * g) + 2));
-    param_19 <- r4;
-    param_18 <- r5;
-    param_17 <- zetas;
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
+    zetas_qinv <-
+    (BArray512.get256 zETAS_TO_INVERT_LAYER_1_QINV ((4 * g) + 2));
+    param_26 <- r4;
+    param_25 <- r5;
+    param_24 <- zetas;
+    param_23 <- zetas_qinv;
     (result_12, result_11, tmp__trace) <@ polynomial____gs_butterfly_4 (
-    param_19, param_18, param_17);
+    param_26, param_25, param_24, param_23);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
     r4 <- result_12;
@@ -4721,11 +5258,18 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 zETAS_TO_INVERT_LAYER_1 ((4 * g) + 3));
-    param_22 <- r6;
-    param_21 <- r7;
-    param_20 <- zetas;
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
+    zetas_qinv <-
+    (BArray512.get256 zETAS_TO_INVERT_LAYER_1_QINV ((4 * g) + 3));
+    param_30 <- r6;
+    param_29 <- r7;
+    param_28 <- zetas;
+    param_27 <- zetas_qinv;
     (result_14, result_13, tmp__trace) <@ polynomial____gs_butterfly_4 (
-    param_22, param_21, param_20);
+    param_30, param_29, param_28, param_27);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
     r6 <- result_14;
@@ -4734,11 +5278,16 @@ module M = {
     (trace_polynomial____invert_ntt_layers_0_to_4 ++
     [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 zETAS_TO_INVERT_LAYER_2 (4 * g));
-    param_25 <- r0;
-    param_24 <- r1;
-    param_23 <- zetas;
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert, ((0 <= ((4 * g) * 32)) /\ ((((4 * g) * 32) + 32) <= 512)))]);
+    zetas_qinv <- (BArray512.get256 zETAS_TO_INVERT_LAYER_2_QINV (4 * g));
+    param_34 <- r0;
+    param_33 <- r1;
+    param_32 <- zetas;
+    param_31 <- zetas_qinv;
     (result_16, result_15, tmp__trace) <@ polynomial____gs_butterfly_8 (
-    param_25, param_24, param_23);
+    param_34, param_33, param_32, param_31);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
     r0 <- result_16;
@@ -4748,11 +5297,18 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 zETAS_TO_INVERT_LAYER_2 ((4 * g) + 1));
-    param_28 <- r2;
-    param_27 <- r3;
-    param_26 <- zetas;
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 1) * 32)) /\ (((((4 * g) + 1) * 32) + 32) <= 512)))]);
+    zetas_qinv <-
+    (BArray512.get256 zETAS_TO_INVERT_LAYER_2_QINV ((4 * g) + 1));
+    param_38 <- r2;
+    param_37 <- r3;
+    param_36 <- zetas;
+    param_35 <- zetas_qinv;
     (result_18, result_17, tmp__trace) <@ polynomial____gs_butterfly_8 (
-    param_28, param_27, param_26);
+    param_38, param_37, param_36, param_35);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
     r2 <- result_18;
@@ -4762,11 +5318,18 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 zETAS_TO_INVERT_LAYER_2 ((4 * g) + 2));
-    param_31 <- r4;
-    param_30 <- r5;
-    param_29 <- zetas;
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 2) * 32)) /\ (((((4 * g) + 2) * 32) + 32) <= 512)))]);
+    zetas_qinv <-
+    (BArray512.get256 zETAS_TO_INVERT_LAYER_2_QINV ((4 * g) + 2));
+    param_42 <- r4;
+    param_41 <- r5;
+    param_40 <- zetas;
+    param_39 <- zetas_qinv;
     (result_20, result_19, tmp__trace) <@ polynomial____gs_butterfly_8 (
-    param_31, param_30, param_29);
+    param_42, param_41, param_40, param_39);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
     r4 <- result_20;
@@ -4776,11 +5339,18 @@ module M = {
     [(Assert,
      ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
     zetas <- (BArray512.get256 zETAS_TO_INVERT_LAYER_2 ((4 * g) + 3));
-    param_34 <- r6;
-    param_33 <- r7;
-    param_32 <- zetas;
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 3) * 32)) /\ (((((4 * g) + 3) * 32) + 32) <= 512)))]);
+    zetas_qinv <-
+    (BArray512.get256 zETAS_TO_INVERT_LAYER_2_QINV ((4 * g) + 3));
+    param_46 <- r6;
+    param_45 <- r7;
+    param_44 <- zetas;
+    param_43 <- zetas_qinv;
     (result_22, result_21, tmp__trace) <@ polynomial____gs_butterfly_8 (
-    param_34, param_33, param_32);
+    param_46, param_45, param_44, param_43);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
     r6 <- result_22;
@@ -4788,133 +5358,155 @@ module M = {
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++
     [(Assert, ((0 <= ((4 * g) * 4)) /\ ((((4 * g) * 4) + 4) <= 64)))]);
-    zeta_0 <- (BArray64.get32 zETAS_TO_INVERT_LAYER_3 (4 * g));
-    param_35 <- zeta_0;
-    (result_23, tmp__trace) <@ polynomial____broadcast_zeta (param_35);
+    zetas <-
+    (VPBROADCAST_8u32 (BArray64.get32 zETAS_TO_INVERT_LAYER_3 (4 * g)));
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert, ((0 <= ((4 * g) * 4)) /\ ((((4 * g) * 4) + 4) <= 64)))]);
+    zetas_qinv <-
+    (VPBROADCAST_8u32 (BArray64.get32 zETAS_TO_INVERT_LAYER_3_QINV (4 * g)));
+    param_50 <- r0;
+    param_49 <- r1;
+    param_48 <- zetas;
+    param_47 <- zetas_qinv;
+    (result_24, result_23, tmp__trace) <@ polynomial____gs_butterfly (
+    param_50, param_49, param_48, param_47);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    zetas <- result_23;
-    param_38 <- r0;
-    param_37 <- r1;
-    param_36 <- zetas;
-    (result_25, result_24, tmp__trace) <@ polynomial____gs_butterfly (
-    param_38, param_37, param_36);
-    trace_polynomial____invert_ntt_layers_0_to_4 <-
-    (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    r0 <- result_25;
-    r1 <- result_24;
+    r0 <- result_24;
+    r1 <- result_23;
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++
     [(Assert,
      ((0 <= (((4 * g) + 1) * 4)) /\ (((((4 * g) + 1) * 4) + 4) <= 64)))]);
-    zeta_0 <- (BArray64.get32 zETAS_TO_INVERT_LAYER_3 ((4 * g) + 1));
-    param_39 <- zeta_0;
-    (result_26, tmp__trace) <@ polynomial____broadcast_zeta (param_39);
+    zetas <-
+    (VPBROADCAST_8u32 (BArray64.get32 zETAS_TO_INVERT_LAYER_3 ((4 * g) + 1)));
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 1) * 4)) /\ (((((4 * g) + 1) * 4) + 4) <= 64)))]);
+    zetas_qinv <-
+    (VPBROADCAST_8u32
+    (BArray64.get32 zETAS_TO_INVERT_LAYER_3_QINV ((4 * g) + 1)));
+    param_54 <- r2;
+    param_53 <- r3;
+    param_52 <- zetas;
+    param_51 <- zetas_qinv;
+    (result_26, result_25, tmp__trace) <@ polynomial____gs_butterfly (
+    param_54, param_53, param_52, param_51);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    zetas <- result_26;
-    param_42 <- r2;
-    param_41 <- r3;
-    param_40 <- zetas;
-    (result_28, result_27, tmp__trace) <@ polynomial____gs_butterfly (
-    param_42, param_41, param_40);
-    trace_polynomial____invert_ntt_layers_0_to_4 <-
-    (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    r2 <- result_28;
-    r3 <- result_27;
+    r2 <- result_26;
+    r3 <- result_25;
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++
     [(Assert,
      ((0 <= (((4 * g) + 2) * 4)) /\ (((((4 * g) + 2) * 4) + 4) <= 64)))]);
-    zeta_0 <- (BArray64.get32 zETAS_TO_INVERT_LAYER_3 ((4 * g) + 2));
-    param_43 <- zeta_0;
-    (result_29, tmp__trace) <@ polynomial____broadcast_zeta (param_43);
+    zetas <-
+    (VPBROADCAST_8u32 (BArray64.get32 zETAS_TO_INVERT_LAYER_3 ((4 * g) + 2)));
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 2) * 4)) /\ (((((4 * g) + 2) * 4) + 4) <= 64)))]);
+    zetas_qinv <-
+    (VPBROADCAST_8u32
+    (BArray64.get32 zETAS_TO_INVERT_LAYER_3_QINV ((4 * g) + 2)));
+    param_58 <- r4;
+    param_57 <- r5;
+    param_56 <- zetas;
+    param_55 <- zetas_qinv;
+    (result_28, result_27, tmp__trace) <@ polynomial____gs_butterfly (
+    param_58, param_57, param_56, param_55);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    zetas <- result_29;
-    param_46 <- r4;
-    param_45 <- r5;
-    param_44 <- zetas;
-    (result_31, result_30, tmp__trace) <@ polynomial____gs_butterfly (
-    param_46, param_45, param_44);
-    trace_polynomial____invert_ntt_layers_0_to_4 <-
-    (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    r4 <- result_31;
-    r5 <- result_30;
+    r4 <- result_28;
+    r5 <- result_27;
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++
     [(Assert,
      ((0 <= (((4 * g) + 3) * 4)) /\ (((((4 * g) + 3) * 4) + 4) <= 64)))]);
-    zeta_0 <- (BArray64.get32 zETAS_TO_INVERT_LAYER_3 ((4 * g) + 3));
-    param_47 <- zeta_0;
-    (result_32, tmp__trace) <@ polynomial____broadcast_zeta (param_47);
+    zetas <-
+    (VPBROADCAST_8u32 (BArray64.get32 zETAS_TO_INVERT_LAYER_3 ((4 * g) + 3)));
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((4 * g) + 3) * 4)) /\ (((((4 * g) + 3) * 4) + 4) <= 64)))]);
+    zetas_qinv <-
+    (VPBROADCAST_8u32
+    (BArray64.get32 zETAS_TO_INVERT_LAYER_3_QINV ((4 * g) + 3)));
+    param_62 <- r6;
+    param_61 <- r7;
+    param_60 <- zetas;
+    param_59 <- zetas_qinv;
+    (result_30, result_29, tmp__trace) <@ polynomial____gs_butterfly (
+    param_62, param_61, param_60, param_59);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    zetas <- result_32;
-    param_50 <- r6;
-    param_49 <- r7;
-    param_48 <- zetas;
-    (result_34, result_33, tmp__trace) <@ polynomial____gs_butterfly (
-    param_50, param_49, param_48);
-    trace_polynomial____invert_ntt_layers_0_to_4 <-
-    (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    r6 <- result_34;
-    r7 <- result_33;
+    r6 <- result_30;
+    r7 <- result_29;
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++
     [(Assert, ((0 <= ((2 * g) * 4)) /\ ((((2 * g) * 4) + 4) <= 32)))]);
-    zeta_0 <- (BArray32.get32 zETAS_TO_INVERT_LAYER_4 (2 * g));
-    param_51 <- zeta_0;
-    (result_35, tmp__trace) <@ polynomial____broadcast_zeta (param_51);
+    zetas <-
+    (VPBROADCAST_8u32 (BArray32.get32 zETAS_TO_INVERT_LAYER_4 (2 * g)));
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert, ((0 <= ((2 * g) * 4)) /\ ((((2 * g) * 4) + 4) <= 32)))]);
+    zetas_qinv <-
+    (VPBROADCAST_8u32 (BArray32.get32 zETAS_TO_INVERT_LAYER_4_QINV (2 * g)));
+    param_66 <- r0;
+    param_65 <- r2;
+    param_64 <- zetas;
+    param_63 <- zetas_qinv;
+    (result_32, result_31, tmp__trace) <@ polynomial____gs_butterfly (
+    param_66, param_65, param_64, param_63);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    zetas <- result_35;
-    param_54 <- r0;
-    param_53 <- r2;
-    param_52 <- zetas;
-    (result_37, result_36, tmp__trace) <@ polynomial____gs_butterfly (
-    param_54, param_53, param_52);
+    r0 <- result_32;
+    r2 <- result_31;
+    param_70 <- r1;
+    param_69 <- r3;
+    param_68 <- zetas;
+    param_67 <- zetas_qinv;
+    (result_34, result_33, tmp__trace) <@ polynomial____gs_butterfly (
+    param_70, param_69, param_68, param_67);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    r0 <- result_37;
-    r2 <- result_36;
-    param_57 <- r1;
-    param_56 <- r3;
-    param_55 <- zetas;
-    (result_39, result_38, tmp__trace) <@ polynomial____gs_butterfly (
-    param_57, param_56, param_55);
-    trace_polynomial____invert_ntt_layers_0_to_4 <-
-    (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    r1 <- result_39;
-    r3 <- result_38;
+    r1 <- result_34;
+    r3 <- result_33;
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++
     [(Assert,
      ((0 <= (((2 * g) + 1) * 4)) /\ (((((2 * g) + 1) * 4) + 4) <= 32)))]);
-    zeta_0 <- (BArray32.get32 zETAS_TO_INVERT_LAYER_4 ((2 * g) + 1));
-    param_58 <- zeta_0;
-    (result_40, tmp__trace) <@ polynomial____broadcast_zeta (param_58);
+    zetas <-
+    (VPBROADCAST_8u32 (BArray32.get32 zETAS_TO_INVERT_LAYER_4 ((2 * g) + 1)));
+    trace_polynomial____invert_ntt_layers_0_to_4 <-
+    (trace_polynomial____invert_ntt_layers_0_to_4 ++
+    [(Assert,
+     ((0 <= (((2 * g) + 1) * 4)) /\ (((((2 * g) + 1) * 4) + 4) <= 32)))]);
+    zetas_qinv <-
+    (VPBROADCAST_8u32
+    (BArray32.get32 zETAS_TO_INVERT_LAYER_4_QINV ((2 * g) + 1)));
+    param_74 <- r4;
+    param_73 <- r6;
+    param_72 <- zetas;
+    param_71 <- zetas_qinv;
+    (result_36, result_35, tmp__trace) <@ polynomial____gs_butterfly (
+    param_74, param_73, param_72, param_71);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    zetas <- result_40;
-    param_61 <- r4;
-    param_60 <- r6;
-    param_59 <- zetas;
-    (result_42, result_41, tmp__trace) <@ polynomial____gs_butterfly (
-    param_61, param_60, param_59);
+    r4 <- result_36;
+    r6 <- result_35;
+    param_78 <- r5;
+    param_77 <- r7;
+    param_76 <- zetas;
+    param_75 <- zetas_qinv;
+    (result_38, result_37, tmp__trace) <@ polynomial____gs_butterfly (
+    param_78, param_77, param_76, param_75);
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    r4 <- result_42;
-    r6 <- result_41;
-    param_64 <- r5;
-    param_63 <- r7;
-    param_62 <- zetas;
-    (result_44, result_43, tmp__trace) <@ polynomial____gs_butterfly (
-    param_64, param_63, param_62);
-    trace_polynomial____invert_ntt_layers_0_to_4 <-
-    (trace_polynomial____invert_ntt_layers_0_to_4 ++ tmp__trace);
-    r5 <- result_44;
-    r7 <- result_43;
+    r5 <- result_38;
+    r7 <- result_37;
     trace_polynomial____invert_ntt_layers_0_to_4 <-
     (trace_polynomial____invert_ntt_layers_0_to_4 ++
     [(Assert, ((0 <= (32 * (8 * g))) /\ (((32 * (8 * g)) + 32) <= 1024)))]);
@@ -4970,89 +5562,90 @@ module M = {
     var r5:W256.t;
     var r6:W256.t;
     var r7:W256.t;
-    var zeta_0:W32.t;
     var zetas:W256.t;
+    var zetas_qinv:W256.t;
     var scaling:W256.t;
-    var param:W32.t;
-    var result:W256.t;
+    var scaling_qinv:W256.t;
+    var param:W256.t;
     var param_0:W256.t;
     var param_1:W256.t;
     var param_2:W256.t;
+    var result:W256.t;
     var result_0:W256.t;
-    var result_1:W256.t;
-    var param_3:W32.t;
-    var result_2:W256.t;
+    var param_3:W256.t;
     var param_4:W256.t;
     var param_5:W256.t;
     var param_6:W256.t;
-    var result_3:W256.t;
-    var result_4:W256.t;
-    var param_7:W32.t;
-    var result_5:W256.t;
+    var result_1:W256.t;
+    var result_2:W256.t;
+    var param_7:W256.t;
     var param_8:W256.t;
     var param_9:W256.t;
     var param_10:W256.t;
-    var result_6:W256.t;
-    var result_7:W256.t;
-    var param_11:W32.t;
-    var result_8:W256.t;
+    var result_3:W256.t;
+    var result_4:W256.t;
+    var param_11:W256.t;
     var param_12:W256.t;
     var param_13:W256.t;
     var param_14:W256.t;
-    var result_9:W256.t;
-    var result_10:W256.t;
-    var param_15:W32.t;
-    var result_11:W256.t;
+    var result_5:W256.t;
+    var result_6:W256.t;
+    var param_15:W256.t;
     var param_16:W256.t;
     var param_17:W256.t;
     var param_18:W256.t;
-    var result_12:W256.t;
-    var result_13:W256.t;
+    var result_7:W256.t;
+    var result_8:W256.t;
     var param_19:W256.t;
     var param_20:W256.t;
     var param_21:W256.t;
-    var result_14:W256.t;
-    var result_15:W256.t;
-    var param_22:W32.t;
-    var result_16:W256.t;
+    var param_22:W256.t;
+    var result_9:W256.t;
+    var result_10:W256.t;
     var param_23:W256.t;
     var param_24:W256.t;
     var param_25:W256.t;
-    var result_17:W256.t;
-    var result_18:W256.t;
     var param_26:W256.t;
+    var result_11:W256.t;
+    var result_12:W256.t;
     var param_27:W256.t;
     var param_28:W256.t;
-    var result_19:W256.t;
-    var result_20:W256.t;
-    var param_29:W32.t;
-    var result_21:W256.t;
-    var param_30:W32.t;
-    var result_22:W256.t;
+    var param_29:W256.t;
+    var param_30:W256.t;
+    var result_13:W256.t;
+    var result_14:W256.t;
     var param_31:W256.t;
     var param_32:W256.t;
     var param_33:W256.t;
     var param_34:W256.t;
-    var result_23:W256.t;
-    var result_24:W256.t;
     var param_35:W256.t;
     var param_36:W256.t;
+    var result_15:W256.t;
+    var result_16:W256.t;
     var param_37:W256.t;
     var param_38:W256.t;
-    var result_25:W256.t;
-    var result_26:W256.t;
     var param_39:W256.t;
     var param_40:W256.t;
     var param_41:W256.t;
     var param_42:W256.t;
-    var result_27:W256.t;
-    var result_28:W256.t;
+    var result_17:W256.t;
+    var result_18:W256.t;
     var param_43:W256.t;
     var param_44:W256.t;
     var param_45:W256.t;
     var param_46:W256.t;
-    var result_29:W256.t;
-    var result_30:W256.t;
+    var param_47:W256.t;
+    var param_48:W256.t;
+    var result_19:W256.t;
+    var result_20:W256.t;
+    var param_49:W256.t;
+    var param_50:W256.t;
+    var param_51:W256.t;
+    var param_52:W256.t;
+    var param_53:W256.t;
+    var param_54:W256.t;
+    var result_21:W256.t;
+    var result_22:W256.t;
     var trace_polynomial____invert_ntt_layers_5_6_7:trace;
     trace_polynomial____invert_ntt_layers_5_6_7 <- [];
     trace_polynomial____invert_ntt_layers_5_6_7 <-
@@ -5091,166 +5684,160 @@ module M = {
     (trace_polynomial____invert_ntt_layers_5_6_7 ++
     [(Assert, ((0 <= (32 * (j + 28))) /\ (((32 * (j + 28)) + 32) <= 1024)))]);
     r7 <- (BArray1024.get256d polynomial (32 * (j + 28)));
-    zeta_0 <- (BArray16.get32 zETAS_TO_INVERT_LAYER_5 0);
-    param <- zeta_0;
-    (result, tmp__trace) <@ polynomial____broadcast_zeta (param);
-    trace_polynomial____invert_ntt_layers_5_6_7 <-
-    (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    zetas <- result;
+    zetas <- (VPBROADCAST_8u32 (BArray16.get32 zETAS_TO_INVERT_LAYER_5 0));
+    zetas_qinv <-
+    (VPBROADCAST_8u32 (BArray16.get32 zETAS_TO_INVERT_LAYER_5_QINV 0));
     param_2 <- r0;
     param_1 <- r1;
     param_0 <- zetas;
-    (result_1, result_0, tmp__trace) <@ polynomial____gs_butterfly (param_2,
-    param_1, param_0);
+    param <- zetas_qinv;
+    (result_0, result, tmp__trace) <@ polynomial____gs_butterfly (param_2,
+    param_1, param_0, param);
     trace_polynomial____invert_ntt_layers_5_6_7 <-
     (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    r0 <- result_1;
-    r1 <- result_0;
-    zeta_0 <- (BArray16.get32 zETAS_TO_INVERT_LAYER_5 1);
-    param_3 <- zeta_0;
-    (result_2, tmp__trace) <@ polynomial____broadcast_zeta (param_3);
-    trace_polynomial____invert_ntt_layers_5_6_7 <-
-    (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    zetas <- result_2;
+    r0 <- result_0;
+    r1 <- result;
+    zetas <- (VPBROADCAST_8u32 (BArray16.get32 zETAS_TO_INVERT_LAYER_5 1));
+    zetas_qinv <-
+    (VPBROADCAST_8u32 (BArray16.get32 zETAS_TO_INVERT_LAYER_5_QINV 1));
     param_6 <- r2;
     param_5 <- r3;
     param_4 <- zetas;
-    (result_4, result_3, tmp__trace) <@ polynomial____gs_butterfly (param_6,
-    param_5, param_4);
+    param_3 <- zetas_qinv;
+    (result_2, result_1, tmp__trace) <@ polynomial____gs_butterfly (param_6,
+    param_5, param_4, param_3);
     trace_polynomial____invert_ntt_layers_5_6_7 <-
     (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    r2 <- result_4;
-    r3 <- result_3;
-    zeta_0 <- (BArray16.get32 zETAS_TO_INVERT_LAYER_5 2);
-    param_7 <- zeta_0;
-    (result_5, tmp__trace) <@ polynomial____broadcast_zeta (param_7);
-    trace_polynomial____invert_ntt_layers_5_6_7 <-
-    (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    zetas <- result_5;
+    r2 <- result_2;
+    r3 <- result_1;
+    zetas <- (VPBROADCAST_8u32 (BArray16.get32 zETAS_TO_INVERT_LAYER_5 2));
+    zetas_qinv <-
+    (VPBROADCAST_8u32 (BArray16.get32 zETAS_TO_INVERT_LAYER_5_QINV 2));
     param_10 <- r4;
     param_9 <- r5;
     param_8 <- zetas;
-    (result_7, result_6, tmp__trace) <@ polynomial____gs_butterfly (param_10,
-    param_9, param_8);
+    param_7 <- zetas_qinv;
+    (result_4, result_3, tmp__trace) <@ polynomial____gs_butterfly (param_10,
+    param_9, param_8, param_7);
     trace_polynomial____invert_ntt_layers_5_6_7 <-
     (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    r4 <- result_7;
-    r5 <- result_6;
-    zeta_0 <- (BArray16.get32 zETAS_TO_INVERT_LAYER_5 3);
-    param_11 <- zeta_0;
-    (result_8, tmp__trace) <@ polynomial____broadcast_zeta (param_11);
-    trace_polynomial____invert_ntt_layers_5_6_7 <-
-    (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    zetas <- result_8;
+    r4 <- result_4;
+    r5 <- result_3;
+    zetas <- (VPBROADCAST_8u32 (BArray16.get32 zETAS_TO_INVERT_LAYER_5 3));
+    zetas_qinv <-
+    (VPBROADCAST_8u32 (BArray16.get32 zETAS_TO_INVERT_LAYER_5_QINV 3));
     param_14 <- r6;
     param_13 <- r7;
     param_12 <- zetas;
-    (result_10, result_9, tmp__trace) <@ polynomial____gs_butterfly (
-    param_14, param_13, param_12);
+    param_11 <- zetas_qinv;
+    (result_6, result_5, tmp__trace) <@ polynomial____gs_butterfly (param_14,
+    param_13, param_12, param_11);
     trace_polynomial____invert_ntt_layers_5_6_7 <-
     (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    r6 <- result_10;
-    r7 <- result_9;
-    zeta_0 <- (BArray8.get32 zETAS_TO_INVERT_LAYER_6 0);
-    param_15 <- zeta_0;
-    (result_11, tmp__trace) <@ polynomial____broadcast_zeta (param_15);
-    trace_polynomial____invert_ntt_layers_5_6_7 <-
-    (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    zetas <- result_11;
+    r6 <- result_6;
+    r7 <- result_5;
+    zetas <- (VPBROADCAST_8u32 (BArray8.get32 zETAS_TO_INVERT_LAYER_6 0));
+    zetas_qinv <-
+    (VPBROADCAST_8u32 (BArray8.get32 zETAS_TO_INVERT_LAYER_6_QINV 0));
     param_18 <- r0;
     param_17 <- r2;
     param_16 <- zetas;
-    (result_13, result_12, tmp__trace) <@ polynomial____gs_butterfly (
-    param_18, param_17, param_16);
+    param_15 <- zetas_qinv;
+    (result_8, result_7, tmp__trace) <@ polynomial____gs_butterfly (param_18,
+    param_17, param_16, param_15);
     trace_polynomial____invert_ntt_layers_5_6_7 <-
     (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    r0 <- result_13;
-    r2 <- result_12;
-    param_21 <- r1;
-    param_20 <- r3;
-    param_19 <- zetas;
-    (result_15, result_14, tmp__trace) <@ polynomial____gs_butterfly (
-    param_21, param_20, param_19);
+    r0 <- result_8;
+    r2 <- result_7;
+    param_22 <- r1;
+    param_21 <- r3;
+    param_20 <- zetas;
+    param_19 <- zetas_qinv;
+    (result_10, result_9, tmp__trace) <@ polynomial____gs_butterfly (
+    param_22, param_21, param_20, param_19);
     trace_polynomial____invert_ntt_layers_5_6_7 <-
     (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    r1 <- result_15;
-    r3 <- result_14;
-    zeta_0 <- (BArray8.get32 zETAS_TO_INVERT_LAYER_6 1);
-    param_22 <- zeta_0;
-    (result_16, tmp__trace) <@ polynomial____broadcast_zeta (param_22);
+    r1 <- result_10;
+    r3 <- result_9;
+    zetas <- (VPBROADCAST_8u32 (BArray8.get32 zETAS_TO_INVERT_LAYER_6 1));
+    zetas_qinv <-
+    (VPBROADCAST_8u32 (BArray8.get32 zETAS_TO_INVERT_LAYER_6_QINV 1));
+    param_26 <- r4;
+    param_25 <- r6;
+    param_24 <- zetas;
+    param_23 <- zetas_qinv;
+    (result_12, result_11, tmp__trace) <@ polynomial____gs_butterfly (
+    param_26, param_25, param_24, param_23);
     trace_polynomial____invert_ntt_layers_5_6_7 <-
     (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    zetas <- result_16;
-    param_25 <- r4;
-    param_24 <- r6;
-    param_23 <- zetas;
-    (result_18, result_17, tmp__trace) <@ polynomial____gs_butterfly (
-    param_25, param_24, param_23);
+    r4 <- result_12;
+    r6 <- result_11;
+    param_30 <- r5;
+    param_29 <- r7;
+    param_28 <- zetas;
+    param_27 <- zetas_qinv;
+    (result_14, result_13, tmp__trace) <@ polynomial____gs_butterfly (
+    param_30, param_29, param_28, param_27);
     trace_polynomial____invert_ntt_layers_5_6_7 <-
     (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    r4 <- result_18;
-    r6 <- result_17;
-    param_28 <- r5;
-    param_27 <- r7;
-    param_26 <- zetas;
-    (result_20, result_19, tmp__trace) <@ polynomial____gs_butterfly (
-    param_28, param_27, param_26);
+    r5 <- result_14;
+    r7 <- result_13;
+    zetas <-
+    (VPBROADCAST_8u32 (BArray16.get32 iNVERSE_NTT_LAYER_7_CONSTANTS 0));
+    zetas_qinv <-
+    (VPBROADCAST_8u32 (BArray16.get32 iNVERSE_NTT_LAYER_7_CONSTANTS 1));
+    scaling <-
+    (VPBROADCAST_8u32 (BArray16.get32 iNVERSE_NTT_LAYER_7_CONSTANTS 2));
+    scaling_qinv <-
+    (VPBROADCAST_8u32 (BArray16.get32 iNVERSE_NTT_LAYER_7_CONSTANTS 3));
+    param_36 <- r0;
+    param_35 <- r4;
+    param_34 <- zetas;
+    param_33 <- zetas_qinv;
+    param_32 <- scaling;
+    param_31 <- scaling_qinv;
+    (result_16, result_15, tmp__trace) <@ polynomial____gs_butterfly_scaled (
+    param_36, param_35, param_34, param_33, param_32, param_31);
     trace_polynomial____invert_ntt_layers_5_6_7 <-
     (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    r5 <- result_20;
-    r7 <- result_19;
-    zeta_0 <- (W32.of_int 4290991583);
-    param_29 <- zeta_0;
-    (result_21, tmp__trace) <@ polynomial____broadcast_zeta (param_29);
-    trace_polynomial____invert_ntt_layers_5_6_7 <-
-    (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    zetas <- result_21;
-    zeta_0 <- (W32.of_int 41978);
-    param_30 <- zeta_0;
-    (result_22, tmp__trace) <@ polynomial____broadcast_zeta (param_30);
-    trace_polynomial____invert_ntt_layers_5_6_7 <-
-    (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    scaling <- result_22;
-    param_34 <- r0;
-    param_33 <- r4;
-    param_32 <- zetas;
-    param_31 <- scaling;
-    (result_24, result_23, tmp__trace) <@ polynomial____gs_butterfly_scaled (
-    param_34, param_33, param_32, param_31);
-    trace_polynomial____invert_ntt_layers_5_6_7 <-
-    (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    r0 <- result_24;
-    r4 <- result_23;
-    param_38 <- r1;
-    param_37 <- r5;
-    param_36 <- zetas;
-    param_35 <- scaling;
-    (result_26, result_25, tmp__trace) <@ polynomial____gs_butterfly_scaled (
-    param_38, param_37, param_36, param_35);
-    trace_polynomial____invert_ntt_layers_5_6_7 <-
-    (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    r1 <- result_26;
-    r5 <- result_25;
-    param_42 <- r2;
-    param_41 <- r6;
+    r0 <- result_16;
+    r4 <- result_15;
+    param_42 <- r1;
+    param_41 <- r5;
     param_40 <- zetas;
-    param_39 <- scaling;
-    (result_28, result_27, tmp__trace) <@ polynomial____gs_butterfly_scaled (
-    param_42, param_41, param_40, param_39);
+    param_39 <- zetas_qinv;
+    param_38 <- scaling;
+    param_37 <- scaling_qinv;
+    (result_18, result_17, tmp__trace) <@ polynomial____gs_butterfly_scaled (
+    param_42, param_41, param_40, param_39, param_38, param_37);
     trace_polynomial____invert_ntt_layers_5_6_7 <-
     (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    r2 <- result_28;
-    r6 <- result_27;
-    param_46 <- r3;
-    param_45 <- r7;
-    param_44 <- zetas;
-    param_43 <- scaling;
-    (result_30, result_29, tmp__trace) <@ polynomial____gs_butterfly_scaled (
-    param_46, param_45, param_44, param_43);
+    r1 <- result_18;
+    r5 <- result_17;
+    param_48 <- r2;
+    param_47 <- r6;
+    param_46 <- zetas;
+    param_45 <- zetas_qinv;
+    param_44 <- scaling;
+    param_43 <- scaling_qinv;
+    (result_20, result_19, tmp__trace) <@ polynomial____gs_butterfly_scaled (
+    param_48, param_47, param_46, param_45, param_44, param_43);
     trace_polynomial____invert_ntt_layers_5_6_7 <-
     (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
-    r3 <- result_30;
-    r7 <- result_29;
+    r2 <- result_20;
+    r6 <- result_19;
+    param_54 <- r3;
+    param_53 <- r7;
+    param_52 <- zetas;
+    param_51 <- zetas_qinv;
+    param_50 <- scaling;
+    param_49 <- scaling_qinv;
+    (result_22, result_21, tmp__trace) <@ polynomial____gs_butterfly_scaled (
+    param_54, param_53, param_52, param_51, param_50, param_49);
+    trace_polynomial____invert_ntt_layers_5_6_7 <-
+    (trace_polynomial____invert_ntt_layers_5_6_7 ++ tmp__trace);
+    r3 <- result_22;
+    r7 <- result_21;
     trace_polynomial____invert_ntt_layers_5_6_7 <-
     (trace_polynomial____invert_ntt_layers_5_6_7 ++
     [(Assert, ((0 <= (32 * j)) /\ (((32 * j) + 32) <= 1024)))]);
@@ -5869,20 +6456,25 @@ module M = {
   proc __stavx2_unpack (st:BArray200.t, b_st:BArray200.t, state:BArray224.t,
                         b_state:BArray224.t) : BArray200.t * BArray200.t *
                                                trace = {
-    var t128_0:W128.t;
     var t256_0:W256.t;
     var t256_1:W256.t;
     var t256_2:W256.t;
     var t256_3:W256.t;
-    var t128_1:W128.t;
     var t256_4:W256.t;
     var trace___stavx2_unpack:trace;
     trace___stavx2_unpack <- [];
     trace___stavx2_unpack <-
     (trace___stavx2_unpack ++ [(Assert, (BArray224.is_init b_state 0 224))]);
-    t128_0 <- (truncateu128 (BArray224.get256 state 0));
-    b_st <- (BArray200.set64d b_st 0 (W64.of_int 18446744073709551615));
-    st <- (BArray200.set64 st 0 (VMOVLPD t128_0));
+    b_st <-
+    (BArray200.set128d b_st 0
+    (W128.of_int 340282366920938463463374607431768211455));
+    st <- (BArray200.set128d st 0 (truncateu128 (BArray224.get256 state 0)));
+    b_st <-
+    (BArray200.set256d b_st 24
+    (W256.of_int
+    115792089237316195423570985008687907853269984665640564039457584007913129639935
+    ));
+    st <- (BArray200.set256d st 24 (BArray224.get256 state 2));
     b_st <-
     (BArray200.set256d b_st 8
     (W256.of_int
@@ -5901,9 +6493,6 @@ module M = {
     t256_3 <-
     (VPBLEND_8u32 (BArray224.get256 state 6) (BArray224.get256 state 5)
     (W8.of_int 240));
-    t128_1 <- (VEXTRACTI128 (BArray224.get256 state 2) (W8.of_int 1));
-    b_st <- (BArray200.set64d b_st 40 (W64.of_int 18446744073709551615));
-    st <- (BArray200.set64 st 5 (VMOVLPD t128_1));
     t256_4 <- (VPBLEND_8u32 t256_0 t256_3 (W8.of_int 195));
     b_st <-
     (BArray200.set256d b_st 48
@@ -5911,9 +6500,17 @@ module M = {
     115792089237316195423570985008687907853269984665640564039457584007913129639935
     ));
     st <- (BArray200.set256d st 48 t256_4);
-    t128_0 <- (truncateu128 (BArray224.get256 state 2));
-    b_st <- (BArray200.set64d b_st 80 (W64.of_int 18446744073709551615));
-    st <- (BArray200.set64 st 10 (VMOVLPD t128_0));
+    b_st <-
+    (BArray200.set128d b_st 80
+    (W128.of_int 340282366920938463463374607431768211455));
+    st <-
+    (BArray200.set128d st 80 (truncateu128 (BArray224.get256 state 2)));
+    b_st <-
+    (BArray200.set256d b_st 96
+    (W256.of_int
+    115792089237316195423570985008687907853269984665640564039457584007913129639935
+    ));
+    st <- (BArray200.set256d st 96 (BArray224.get256 state 2));
     t256_4 <- (VPBLEND_8u32 t256_3 t256_1 (W8.of_int 195));
     b_st <-
     (BArray200.set256d b_st 88
@@ -5921,8 +6518,11 @@ module M = {
     115792089237316195423570985008687907853269984665640564039457584007913129639935
     ));
     st <- (BArray200.set256d st 88 t256_4);
-    b_st <- (BArray200.set64d b_st 120 (W64.of_int 18446744073709551615));
-    st <- (BArray200.set64 st 15 (VMOVHPD t128_1));
+    b_st <-
+    (BArray200.set128d b_st 152
+    (W128.of_int 340282366920938463463374607431768211455));
+    st <-
+    (BArray200.set128d st 152 (truncateu128 (BArray224.get256 state 2)));
     t256_4 <- (VPBLEND_8u32 t256_2 t256_0 (W8.of_int 195));
     b_st <-
     (BArray200.set256d b_st 128
@@ -5930,8 +6530,6 @@ module M = {
     115792089237316195423570985008687907853269984665640564039457584007913129639935
     ));
     st <- (BArray200.set256d st 128 t256_4);
-    b_st <- (BArray200.set64d b_st 160 (W64.of_int 18446744073709551615));
-    st <- (BArray200.set64 st 20 (VMOVHPD t128_0));
     t256_4 <- (VPBLEND_8u32 t256_1 t256_2 (W8.of_int 195));
     b_st <-
     (BArray200.set256d b_st 168
@@ -25133,14 +25731,13 @@ module M = {
           (BArray64.set64d b_buf (offset + dELTA)
           (W64.of_int 18446744073709551615));
           buf <-
-          (BArray64.set64d buf (offset + dELTA) (MOVV_64 (truncateu64 w)));
+          (BArray64.set64d buf (offset + dELTA) (VPEXTR_64 w (W8.of_int 0)));
           dELTA <- (dELTA + 8);
           lEN <- (lEN - 8);
-          w <- (VPUNPCKH_2u64 w w);
+          t64 <- (VPEXTR_64 w (W8.of_int 1));
         } else {
-          
+          t64 <- (VPEXTR_64 w (W8.of_int 0));
         }
-        t64 <- (MOVV_64 (truncateu64 w));
         b_param <- b_buf;
         param_3 <- buf;
         param_2 <- offset;
@@ -26823,7 +27420,7 @@ module M = {
     if ((0 < _LEN)) {
       t128_1 <- (VEXTRACTI128 (BArray224.get256 st 2) (W8.of_int 1));
       t128_0 <- (truncateu128 (BArray224.get256 st 2));
-      t <- (MOVV_64 (truncateu64 t128_1));
+      t <- (VPEXTR_64 t128_1 (W8.of_int 0));
       b_param_6 <- b_buf;
       param_18 <- buf;
       param_17 <- offset;
@@ -26871,7 +27468,6 @@ module M = {
       buf <- result_10;
       dELTA <- result_9;
       _LEN <- result_8;
-      t128_1 <- (VPUNPCKH_2u64 t128_1 t128_1);
       if ((0 < _LEN)) {
         t256_0 <-
         (VPBLEND_8u32 (BArray224.get256 st 3) (BArray224.get256 st 4)
@@ -26935,7 +27531,7 @@ module M = {
         dELTA <- result_12;
         _LEN <- result_11;
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 0));
           b_param_4 <- b_buf;
           param_28 <- buf;
           param_27 <- offset;
@@ -26984,7 +27580,6 @@ module M = {
           buf <- result_16;
           dELTA <- result_15;
           _LEN <- result_14;
-          t128_0 <- (VPUNPCKH_2u64 t128_0 t128_0);
         } else {
           
         }
@@ -27042,7 +27637,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_1));
+          t <- (VPEXTR_64 t128_1 (W8.of_int 1));
           b_param_2 <- b_buf;
           param_38 <- buf;
           param_37 <- offset;
@@ -27148,7 +27743,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 1));
           b_param_0 <- b_buf;
           param_48 <- buf;
           param_47 <- offset;
@@ -31175,14 +31770,13 @@ module M = {
           (BArray128.set64d b_buf (offset + dELTA)
           (W64.of_int 18446744073709551615));
           buf <-
-          (BArray128.set64d buf (offset + dELTA) (MOVV_64 (truncateu64 w)));
+          (BArray128.set64d buf (offset + dELTA) (VPEXTR_64 w (W8.of_int 0)));
           dELTA <- (dELTA + 8);
           lEN <- (lEN - 8);
-          w <- (VPUNPCKH_2u64 w w);
+          t64 <- (VPEXTR_64 w (W8.of_int 1));
         } else {
-          
+          t64 <- (VPEXTR_64 w (W8.of_int 0));
         }
-        t64 <- (MOVV_64 (truncateu64 w));
         b_param <- b_buf;
         param_3 <- buf;
         param_2 <- offset;
@@ -32766,7 +33360,7 @@ module M = {
     if ((0 < _LEN)) {
       t128_1 <- (VEXTRACTI128 (BArray224.get256 st 2) (W8.of_int 1));
       t128_0 <- (truncateu128 (BArray224.get256 st 2));
-      t <- (MOVV_64 (truncateu64 t128_1));
+      t <- (VPEXTR_64 t128_1 (W8.of_int 0));
       b_param_6 <- b_buf;
       param_18 <- buf;
       param_17 <- offset;
@@ -32814,7 +33408,6 @@ module M = {
       buf <- result_10;
       dELTA <- result_9;
       _LEN <- result_8;
-      t128_1 <- (VPUNPCKH_2u64 t128_1 t128_1);
       if ((0 < _LEN)) {
         t256_0 <-
         (VPBLEND_8u32 (BArray224.get256 st 3) (BArray224.get256 st 4)
@@ -32878,7 +33471,7 @@ module M = {
         dELTA <- result_12;
         _LEN <- result_11;
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 0));
           b_param_4 <- b_buf;
           param_28 <- buf;
           param_27 <- offset;
@@ -32927,7 +33520,6 @@ module M = {
           buf <- result_16;
           dELTA <- result_15;
           _LEN <- result_14;
-          t128_0 <- (VPUNPCKH_2u64 t128_0 t128_0);
         } else {
           
         }
@@ -32985,7 +33577,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_1));
+          t <- (VPEXTR_64 t128_1 (W8.of_int 1));
           b_param_2 <- b_buf;
           param_38 <- buf;
           param_37 <- offset;
@@ -33091,7 +33683,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 1));
           b_param_0 <- b_buf;
           param_48 <- buf;
           param_47 <- offset;
@@ -34368,14 +34960,13 @@ module M = {
           (BArray136.set64d b_buf (offset + dELTA)
           (W64.of_int 18446744073709551615));
           buf <-
-          (BArray136.set64d buf (offset + dELTA) (MOVV_64 (truncateu64 w)));
+          (BArray136.set64d buf (offset + dELTA) (VPEXTR_64 w (W8.of_int 0)));
           dELTA <- (dELTA + 8);
           lEN <- (lEN - 8);
-          w <- (VPUNPCKH_2u64 w w);
+          t64 <- (VPEXTR_64 w (W8.of_int 1));
         } else {
-          
+          t64 <- (VPEXTR_64 w (W8.of_int 0));
         }
-        t64 <- (MOVV_64 (truncateu64 w));
         b_param <- b_buf;
         param_3 <- buf;
         param_2 <- offset;
@@ -34895,7 +35486,7 @@ module M = {
     if ((0 < _LEN)) {
       t128_1 <- (VEXTRACTI128 (BArray224.get256 st 2) (W8.of_int 1));
       t128_0 <- (truncateu128 (BArray224.get256 st 2));
-      t <- (MOVV_64 (truncateu64 t128_1));
+      t <- (VPEXTR_64 t128_1 (W8.of_int 0));
       b_param_6 <- b_buf;
       param_18 <- buf;
       param_17 <- offset;
@@ -34943,7 +35534,6 @@ module M = {
       buf <- result_10;
       dELTA <- result_9;
       _LEN <- result_8;
-      t128_1 <- (VPUNPCKH_2u64 t128_1 t128_1);
       if ((0 < _LEN)) {
         t256_0 <-
         (VPBLEND_8u32 (BArray224.get256 st 3) (BArray224.get256 st 4)
@@ -35007,7 +35597,7 @@ module M = {
         dELTA <- result_12;
         _LEN <- result_11;
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 0));
           b_param_4 <- b_buf;
           param_28 <- buf;
           param_27 <- offset;
@@ -35056,7 +35646,6 @@ module M = {
           buf <- result_16;
           dELTA <- result_15;
           _LEN <- result_14;
-          t128_0 <- (VPUNPCKH_2u64 t128_0 t128_0);
         } else {
           
         }
@@ -35114,7 +35703,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_1));
+          t <- (VPEXTR_64 t128_1 (W8.of_int 1));
           b_param_2 <- b_buf;
           param_38 <- buf;
           param_37 <- offset;
@@ -35220,7 +35809,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 1));
           b_param_0 <- b_buf;
           param_48 <- buf;
           param_47 <- offset;
@@ -37858,14 +38447,13 @@ module M = {
           (BArray64.set64d b_buf (offset + dELTA)
           (W64.of_int 18446744073709551615));
           buf <-
-          (BArray64.set64d buf (offset + dELTA) (MOVV_64 (truncateu64 w)));
+          (BArray64.set64d buf (offset + dELTA) (VPEXTR_64 w (W8.of_int 0)));
           dELTA <- (dELTA + 8);
           lEN <- (lEN - 8);
-          w <- (VPUNPCKH_2u64 w w);
+          t64 <- (VPEXTR_64 w (W8.of_int 1));
         } else {
-          
+          t64 <- (VPEXTR_64 w (W8.of_int 0));
         }
-        t64 <- (MOVV_64 (truncateu64 w));
         b_param <- b_buf;
         param_3 <- buf;
         param_2 <- offset;
@@ -39462,7 +40050,7 @@ module M = {
     if ((0 < _LEN)) {
       t128_1 <- (VEXTRACTI128 (BArray224.get256 st 2) (W8.of_int 1));
       t128_0 <- (truncateu128 (BArray224.get256 st 2));
-      t <- (MOVV_64 (truncateu64 t128_1));
+      t <- (VPEXTR_64 t128_1 (W8.of_int 0));
       b_param_6 <- b_buf;
       param_18 <- buf;
       param_17 <- offset;
@@ -39510,7 +40098,6 @@ module M = {
       buf <- result_10;
       dELTA <- result_9;
       _LEN <- result_8;
-      t128_1 <- (VPUNPCKH_2u64 t128_1 t128_1);
       if ((0 < _LEN)) {
         t256_0 <-
         (VPBLEND_8u32 (BArray224.get256 st 3) (BArray224.get256 st 4)
@@ -39574,7 +40161,7 @@ module M = {
         dELTA <- result_12;
         _LEN <- result_11;
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 0));
           b_param_4 <- b_buf;
           param_28 <- buf;
           param_27 <- offset;
@@ -39623,7 +40210,6 @@ module M = {
           buf <- result_16;
           dELTA <- result_15;
           _LEN <- result_14;
-          t128_0 <- (VPUNPCKH_2u64 t128_0 t128_0);
         } else {
           
         }
@@ -39681,7 +40267,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_1));
+          t <- (VPEXTR_64 t128_1 (W8.of_int 1));
           b_param_2 <- b_buf;
           param_38 <- buf;
           param_37 <- offset;
@@ -39787,7 +40373,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 1));
           b_param_0 <- b_buf;
           param_48 <- buf;
           param_47 <- offset;
@@ -48411,18 +48997,16 @@ module M = {
     return (state, b_state, h0, b_h0, h1, b_h1, h2, b_h2, h3, b_h3,
            trace_shake256_squeezeblock4x);
   }
-  proc matrix_A____bytestream_to_potential_coefficients (bytestream:W256.t) : 
+  proc matrix_A____bytestream_to_potential_coefficients (bytestream:W256.t,
+                                                         byte_shuffle:W256.t,
+                                                         coefficient_mask:W256.t) : 
   W256.t * trace = {
     var coefficients:W256.t;
-    var constants:W256.t;
     var trace_matrix_A____bytestream_to_potential_coefficients:trace;
     trace_matrix_A____bytestream_to_potential_coefficients <- [];
-    constants <- (BArray96.get256 matrix_A__DECODING_TABLE 0);
-    coefficients <- (VPERMD constants bytestream);
-    constants <- (BArray96.get256 matrix_A__DECODING_TABLE 1);
-    coefficients <- (VPSHUFB_256 coefficients constants);
-    constants <- (BArray96.get256 matrix_A__DECODING_TABLE 2);
-    coefficients <- (VPAND_256 coefficients constants);
+    coefficients <- (VPERMQ bytestream (W8.of_int 148));
+    coefficients <- (VPSHUFB_256 coefficients byte_shuffle);
+    coefficients <- (VPAND_256 coefficients coefficient_mask);
     return (coefficients,
            trace_matrix_A____bytestream_to_potential_coefficients);
   }
@@ -48433,20 +49017,20 @@ module M = {
   BArray1024.t * BArray1024.t * W64.t * trace = {
     var filled:W64.t;
     var ms:W64.t;
-    var shuffle_table_pointer:BArray256.t;
+    var compaction_index_table:BArray2048.t;
+    var lane_signs:W64.t;
     var bytes_filled:W64.t;
     var input_offset:W64.t;
     var modulus:W256.t;
+    var byte_shuffle:W256.t;
+    var coefficient_mask:W256.t;
     var condition_loop:bool;
     var potential_coefficients:W256.t;
     var compare_with_field_modulus:W256.t;
+    var good_bytes:W64.t;
     var good:W64.t;
-    var lower_coefficients:W128.t;
-    var good_lower:W64.t;
-    var shuffle_table_idx:W64.t;
-    var shuffles:W128.t;
-    var upper_coefficients:W128.t;
-    var good_upper:W64.t;
+    var permd_indices:W128.t;
+    var permd_lanes:W256.t;
     var stop_sampling:W64.t;
     var condition:bool;
     var byte0:W32.t;
@@ -48454,30 +49038,28 @@ module M = {
     var byte2:W32.t;
     var coeff:W32.t;
     var param:W256.t;
-    var result:W256.t;
     var param_0:W256.t;
-    var result_0:W64.t;
+    var param_1:W256.t;
+    var result:W256.t;
     var  _0:bool;
     var  _1:bool;
     var  _2:bool;
     var  _3:bool;
     var  _4:bool;
-    var  _5:bool;
-    var  _6:bool;
-    var  _7:bool;
-    var  _8:bool;
-    var  _9:bool;
     var trace_matrix_A__rejection_sample_multiple_blocks:trace;
-    shuffle_table_pointer <- witness;
+    compaction_index_table <- witness;
     trace_matrix_A__rejection_sample_multiple_blocks <- [];
     trace_matrix_A__rejection_sample_multiple_blocks <-
     (trace_matrix_A__rejection_sample_multiple_blocks ++
     [(Assert, (BArray848.is_init b_randombytes 0 848))]);
     ms <- (init_msf);
-    shuffle_table_pointer <- matrix_A__SHUFFLE_TABLE;
+    compaction_index_table <- cOMPACTION_INDEX_TABLE;
+    lane_signs <- (W64.of_int 2290649224);
     bytes_filled <- (W64.of_int 0);
     input_offset <- (W64.of_int 0);
     modulus <- mODULUS_VECTOR;
+    byte_shuffle <- (BArray64.get256 matrix_A__DECODING_TABLE 0);
+    coefficient_mask <- (BArray64.get256 matrix_A__DECODING_TABLE 1);
     condition_loop <- (input_offset \ult (W64.of_int 768));
     while (condition_loop) {
       ms <- (update_msf condition_loop ms);
@@ -48488,83 +49070,47 @@ module M = {
        (((W64.to_uint input_offset) + 32) <= 848)))]);
       potential_coefficients <-
       (BArray848.get256d randombytes (W64.to_uint input_offset));
-      param <- potential_coefficients;
+      param_1 <- potential_coefficients;
+      param_0 <- byte_shuffle;
+      param <- coefficient_mask;
       (result, tmp__trace) <@ matrix_A____bytestream_to_potential_coefficients (
-      param);
+      param_1, param_0, param);
       trace_matrix_A__rejection_sample_multiple_blocks <-
       (trace_matrix_A__rejection_sample_multiple_blocks ++ tmp__trace);
       potential_coefficients <- result;
       input_offset <- (input_offset + (W64.of_int 24));
       compare_with_field_modulus <-
       (VPCMPGT_8u32 modulus potential_coefficients);
-      param_0 <- compare_with_field_modulus;
-      (result_0, tmp__trace) <@ __lane_signs (param_0);
-      trace_matrix_A__rejection_sample_multiple_blocks <-
-      (trace_matrix_A__rejection_sample_multiple_blocks ++ tmp__trace);
-      trace_matrix_A__rejection_sample_multiple_blocks <-
-      (trace_matrix_A__rejection_sample_multiple_blocks ++
-      [(Assert, (result_0 \ule (W64.of_int 255)))]);
-      good <- result_0;
+      good_bytes <- (zeroextu64 (MOVEMASK_32u8 compare_with_field_modulus));
       (* Erased call to declassify *)
-      good <- (protect_64 good ms);
-      lower_coefficients <-
-      (VEXTRACTI128 potential_coefficients (W8.of_int 0));
-      good_lower <- good;
-      good_lower <- (good_lower `&` (W64.of_int 15));
-      shuffle_table_idx <- good_lower;
-      shuffle_table_idx <- (shuffle_table_idx `<<` (W8.of_int 4));
+      good_bytes <- (protect_64 good_bytes ms);
+      good <- (PEXT_64 good_bytes lane_signs);
       trace_matrix_A__rejection_sample_multiple_blocks <-
       (trace_matrix_A__rejection_sample_multiple_blocks ++
       [(Assert,
-       ((0 <= (W64.to_uint shuffle_table_idx)) /\
-       (((W64.to_uint shuffle_table_idx) + 16) <= 256)))]);
-      shuffles <-
-      (BArray256.get128d shuffle_table_pointer
-      (W64.to_uint shuffle_table_idx));
-      lower_coefficients <- (VPSHUFB_128 lower_coefficients shuffles);
-      trace_matrix_A__rejection_sample_multiple_blocks <-
-      (trace_matrix_A__rejection_sample_multiple_blocks ++
-      [(Assert,
-       ((0 <= (W64.to_uint bytes_filled)) /\
-       (((W64.to_uint bytes_filled) + 16) <= 1024)))]);
-      b_polynomial <-
-      (BArray1024.set128d b_polynomial (W64.to_uint bytes_filled)
-      (W128.of_int 340282366920938463463374607431768211455));
-      polynomial <-
-      (BArray1024.set128d polynomial (W64.to_uint bytes_filled)
-      lower_coefficients);
-      ( _0,  _1,  _2,  _3,  _4, good_lower) <- (POPCNT_64 good_lower);
-      good_lower <- (good_lower `<<` (W8.of_int 2));
-      bytes_filled <- (bytes_filled + good_lower);
-      upper_coefficients <-
-      (VEXTRACTI128 potential_coefficients (W8.of_int 1));
-      good_upper <- good;
-      good_upper <- (good_upper `>>` (W8.of_int 4));
-      shuffle_table_idx <- good_upper;
-      shuffle_table_idx <- (shuffle_table_idx `<<` (W8.of_int 4));
-      trace_matrix_A__rejection_sample_multiple_blocks <-
-      (trace_matrix_A__rejection_sample_multiple_blocks ++
-      [(Assert,
-       ((0 <= (W64.to_uint shuffle_table_idx)) /\
-       (((W64.to_uint shuffle_table_idx) + 16) <= 256)))]);
-      shuffles <-
-      (BArray256.get128d shuffle_table_pointer
-      (W64.to_uint shuffle_table_idx));
-      upper_coefficients <- (VPSHUFB_128 upper_coefficients shuffles);
+       ((0 <= (W64.to_uint ((W64.of_int 8) * good))) /\
+       (((W64.to_uint ((W64.of_int 8) * good)) + 8) <= 2048)))]);
+      permd_indices <-
+      (zeroextu128
+      (BArray2048.get64d compaction_index_table
+      (W64.to_uint ((W64.of_int 8) * good))));
+      permd_lanes <- (VPMOVZX_8u8_8u32 (truncateu64 permd_indices));
+      potential_coefficients <- (VPERMD permd_lanes potential_coefficients);
       trace_matrix_A__rejection_sample_multiple_blocks <-
       (trace_matrix_A__rejection_sample_multiple_blocks ++
       [(Assert,
        ((0 <= (W64.to_uint bytes_filled)) /\
-       (((W64.to_uint bytes_filled) + 16) <= 1024)))]);
+       (((W64.to_uint bytes_filled) + 32) <= 1024)))]);
       b_polynomial <-
-      (BArray1024.set128d b_polynomial (W64.to_uint bytes_filled)
-      (W128.of_int 340282366920938463463374607431768211455));
+      (BArray1024.set256d b_polynomial (W64.to_uint bytes_filled)
+      (W256.of_int
+      115792089237316195423570985008687907853269984665640564039457584007913129639935
+      ));
       polynomial <-
-      (BArray1024.set128d polynomial (W64.to_uint bytes_filled)
-      upper_coefficients);
-      ( _5,  _6,  _7,  _8,  _9, good_upper) <- (POPCNT_64 good_upper);
-      good_upper <- (good_upper `<<` (W8.of_int 2));
-      bytes_filled <- (bytes_filled + good_upper);
+      (BArray1024.set256d polynomial (W64.to_uint bytes_filled)
+      potential_coefficients);
+      ( _0,  _1,  _2,  _3,  _4, good_bytes) <- (POPCNT_64 good_bytes);
+      bytes_filled <- (bytes_filled + good_bytes);
       condition_loop <- (input_offset \ult (W64.of_int 768));
     }
     ms <- (update_msf (! condition_loop) ms);
@@ -50236,38 +50782,46 @@ module M = {
     }
     return (sum_pointer, b_sum_pointer, trace_polynomial__add);
   }
-  proc polynomial__subtract (difference_pointer:BArray1024.t,
-                             b_difference_pointer:BArray1024.t,
-                             lhs_pointer:BArray1024.t,
-                             b_lhs_pointer:BArray1024.t,
-                             rhs_pointer:BArray1024.t,
-                             b_rhs_pointer:BArray1024.t) : BArray1024.t *
-                                                           BArray1024.t *
-                                                           trace = {
+  proc polynomial__subtract_to_intt_range (difference_pointer:BArray1024.t,
+                                           b_difference_pointer:BArray1024.t,
+                                           lhs_pointer:BArray1024.t,
+                                           b_lhs_pointer:BArray1024.t,
+                                           rhs_pointer:BArray1024.t,
+                                           b_rhs_pointer:BArray1024.t) : 
+  BArray1024.t * BArray1024.t * trace = {
+    var modulus:W256.t;
+    var two_modulus:W256.t;
     var lhs:W256.t;
     var rhs:W256.t;
     var difference:W256.t;
+    var signs:W256.t;
     var offset:int;
-    var trace_polynomial__subtract:trace;
-    trace_polynomial__subtract <- [];
-    trace_polynomial__subtract <-
-    (trace_polynomial__subtract ++
+    var trace_polynomial__subtract_to_intt_range:trace;
+    trace_polynomial__subtract_to_intt_range <- [];
+    trace_polynomial__subtract_to_intt_range <-
+    (trace_polynomial__subtract_to_intt_range ++
     [(Assert,
      ((BArray1024.is_init b_lhs_pointer 0 1024) /\
      (BArray1024.is_init b_rhs_pointer 0 1024)))]);
+    modulus <- mODULUS_VECTOR;
+    two_modulus <- (VPADD_8u32 modulus modulus);
     offset <- 0;
     while ((offset < 1024)) {
-      trace_polynomial__subtract <-
-      (trace_polynomial__subtract ++
+      trace_polynomial__subtract_to_intt_range <-
+      (trace_polynomial__subtract_to_intt_range ++
       [(Assert, ((0 <= offset) /\ ((offset + 32) <= 1024)))]);
       lhs <- (BArray1024.get256d lhs_pointer offset);
-      trace_polynomial__subtract <-
-      (trace_polynomial__subtract ++
+      trace_polynomial__subtract_to_intt_range <-
+      (trace_polynomial__subtract_to_intt_range ++
       [(Assert, ((0 <= offset) /\ ((offset + 32) <= 1024)))]);
       rhs <- (BArray1024.get256d rhs_pointer offset);
       difference <- (VPSUB_8u32 lhs rhs);
-      trace_polynomial__subtract <-
-      (trace_polynomial__subtract ++
+      signs <- (VPSRA_8u32 difference (W128.of_int 31));
+      signs <- (VPAND_256 signs two_modulus);
+      difference <- (VPSUB_8u32 difference modulus);
+      difference <- (VPADD_8u32 difference signs);
+      trace_polynomial__subtract_to_intt_range <-
+      (trace_polynomial__subtract_to_intt_range ++
       [(Assert, ((0 <= offset) /\ ((offset + 32) <= 1024)))]);
       b_difference_pointer <-
       (BArray1024.set256d b_difference_pointer offset
@@ -50276,14 +50830,14 @@ module M = {
       ));
       difference_pointer <-
       (BArray1024.set256d difference_pointer offset difference);
-      trace_polynomial__subtract <-
-      (trace_polynomial__subtract ++
+      trace_polynomial__subtract_to_intt_range <-
+      (trace_polynomial__subtract_to_intt_range ++
       [(Assert,
        ((0 <= (offset + 32)) /\ ((offset + 32) <= 18446744073709551615)))]);
       offset <- (offset + 32);
     }
     return (difference_pointer, b_difference_pointer,
-           trace_polynomial__subtract);
+           trace_polynomial__subtract_to_intt_range);
   }
   proc polynomial____check_infinity_norm (polynomial:BArray1024.t,
                                           b_polynomial:BArray1024.t,
@@ -50880,53 +51434,6 @@ module M = {
       i <- (i + 1);
     }
     return (result, trace_row_vector____check_infinity_norm);
-  }
-  proc column_vector__reduce32 (vector:BArray8192.t, b_vector:BArray8192.t) : 
-  BArray8192.t * BArray8192.t * trace = {
-    var aux:BArray1024.t;
-    var aux_0:BArray1024.t;
-    var i:int;
-    var param:BArray1024.t;
-    var result:BArray1024.t;
-    var b_result:BArray1024.t;
-    var b_param:BArray1024.t;
-    var trace_column_vector__reduce32:trace;
-    b_param <- witness;
-    b_result <- witness;
-    param <- witness;
-    result <- witness;
-    trace_column_vector__reduce32 <- [];
-    trace_column_vector__reduce32 <-
-    (trace_column_vector__reduce32 ++
-    [(Assert, (BArray8192.is_init b_vector 0 8192))]);
-    i <- 0;
-    while ((i < 8)) {
-      trace_column_vector__reduce32 <-
-      (trace_column_vector__reduce32 ++
-      [(Assert,
-       ((0 <= ((i * 256) * 4)) /\ ((((i * 256) * 4) + 1024) <= 8192)))]);
-      trace_column_vector__reduce32 <-
-      (trace_column_vector__reduce32 ++
-      [(Assert,
-       ((0 <= ((i * 256) * 4)) /\ ((((i * 256) * 4) + 1024) <= 8192)))]);
-      b_param <- (SBArray8192_1024.get_sub32 b_vector (i * 256));
-      param <- (SBArray8192_1024.get_sub32 vector (i * 256));
-      (aux, aux_0, tmp__trace) <@ polynomial__reduce32 (param, b_param);
-      result <- aux;
-      b_result <- aux_0;
-      trace_column_vector__reduce32 <-
-      (trace_column_vector__reduce32 ++ tmp__trace);
-      trace_column_vector__reduce32 <-
-      (trace_column_vector__reduce32 ++
-      [(Assert, (BArray1024.is_init b_result 0 1024))]);
-      b_vector <-
-      (SBArray8192_1024.set_sub32 b_vector (i * 256)
-      (BArray1024.init_arr (W8.of_int 255)));
-      vector <- (SBArray8192_1024.set_sub32 vector (i * 256) result);
-      i <- (i + 1);
-    }
-    b_vector <- (BArray8192.init_arr (W8.of_int 255));
-    return (vector, b_vector, trace_column_vector__reduce32);
   }
   proc column_vector__invert_ntt_montgomery (vector:BArray8192.t,
                                              b_vector:BArray8192.t) : 
@@ -52142,7 +52649,8 @@ module M = {
     var ill_formed_hint:W64.t;
     var ms:W64.t;
     var not_done1:bool;
-    var condition_zero:bool;
+    var zeros:W256.t;
+    var k:int;
     var true_hints_seen:W64.t;
     var condition_decreasing:bool;
     var condition_too_many:bool;
@@ -52162,9 +52670,9 @@ module M = {
     var previous_true_hints_seen:int;
     var encoded_offset:int;
     var decoded_offset:int;
+    var current_true_hints_seen:int;
     var j:int;
     var index:int;
-    var current_true_hints_seen:int;
     var trace_signature____decode_hint:trace;
     trace_signature____decode_hint <- [];
     trace_signature____decode_hint <-
@@ -52187,29 +52695,36 @@ module M = {
        ((0 <= (decoded_offset `<<` 8)) /\
        ((decoded_offset `<<` 8) <= 18446744073709551615)))]);
       decoded_offset <- (decoded_offset `<<` 8);
-      j <- 0;
-      condition_zero <- (j < 256);
-      while (condition_zero) {
-        ms <- (update_msf condition_zero ms);
-        index <- decoded_offset;
+      zeros <- (set0_256);
+      k <- 0;
+      while ((k < 32)) {
         trace_signature____decode_hint <-
         (trace_signature____decode_hint ++
         [(Assert,
-         ((0 <= (index + j)) /\ ((index + j) <= 18446744073709551615)))]);
-        index <- (index + j);
+         ((0 <= (4 * decoded_offset)) /\
+         ((4 * decoded_offset) <= 18446744073709551615)))]);
         trace_signature____decode_hint <-
         (trace_signature____decode_hint ++
-        [(Assert, ((0 <= (index * 4)) /\ (((index * 4) + 4) <= 8192)))]);
+        [(Assert, ((0 <= (32 * k)) /\ ((32 * k) <= 18446744073709551615)))]);
+        trace_signature____decode_hint <-
+        (trace_signature____decode_hint ++
+        [(Assert,
+         ((0 <= ((4 * decoded_offset) + (32 * k))) /\
+         (((4 * decoded_offset) + (32 * k)) <= 18446744073709551615)))]);
+        trace_signature____decode_hint <-
+        (trace_signature____decode_hint ++
+        [(Assert,
+         ((0 <= ((4 * decoded_offset) + (32 * k))) /\
+         ((((4 * decoded_offset) + (32 * k)) + 32) <= 8192)))]);
         b_hints <-
-        (BArray8192.set32d b_hints (index * 4) (W32.of_int 4294967295));
-        hints <- (BArray8192.set32 hints index (W32.of_int 0));
-        trace_signature____decode_hint <-
-        (trace_signature____decode_hint ++
-        [(Assert, ((0 <= (j + 1)) /\ ((j + 1) <= 18446744073709551615)))]);
-        j <- (j + 1);
-        condition_zero <- (j < 256);
+        (BArray8192.set256d b_hints ((4 * decoded_offset) + (32 * k))
+        (W256.of_int
+        115792089237316195423570985008687907853269984665640564039457584007913129639935
+        ));
+        hints <-
+        (BArray8192.set256d hints ((4 * decoded_offset) + (32 * k)) zeros);
+        k <- (k + 1);
       }
-      ms <- (update_msf (! condition_zero) ms);
       trace_signature____decode_hint <-
       (trace_signature____decode_hint ++
       [(Assert,
@@ -52658,39 +53173,18 @@ module M = {
     }
     return (s2, b_s2, trace_s2____decode);
   }
-  proc error_4x____bytestream_to_coefficients (bytestream:W128.t) : W256.t *
-                                                                    trace = {
+  proc error_4x____bytestream_to_coefficients (bytestream:W128.t,
+                                               nibble_mask:W256.t) : 
+  W256.t * trace = {
     var coefficients:W256.t;
-    var temp:W64.t;
-    var mask:W256.t;
     var odd_coefficients:W256.t;
     var trace_error_4x____bytestream_to_coefficients:trace;
     trace_error_4x____bytestream_to_coefficients <- [];
-    temp <- (W64.of_int 15);
-    mask <- (zeroextu256 (VMOV_64 temp));
-    mask <- (VPBROADCAST_32u8 (truncateu8 mask));
     coefficients <- (VPMOVZX_16u8_16u16 bytestream);
     odd_coefficients <- (VPSLL_16u16 coefficients (W128.of_int 4));
     coefficients <- (VPOR_256 coefficients odd_coefficients);
-    coefficients <- (VPAND_256 coefficients mask);
+    coefficients <- (VPAND_256 coefficients nibble_mask);
     return (coefficients, trace_error_4x____bytestream_to_coefficients);
-  }
-  proc error_4x____reduce_coefficients (coefficients:W256.t) : W256.t * trace = {
-    var temp:W64.t;
-    var multiplier:W256.t;
-    var quotient:W256.t;
-    var trace_error_4x____reduce_coefficients:trace;
-    trace_error_4x____reduce_coefficients <- [];
-    temp <- (W64.of_int 18446744073709545056);
-    multiplier <- (zeroextu256 (VMOV_64 temp));
-    multiplier <- (VPBROADCAST_8u32 (truncateu32 multiplier));
-    quotient <- (VPMULHRS_16u16 coefficients multiplier);
-    temp <- (W64.of_int 5);
-    multiplier <- (zeroextu256 (VMOV_64 temp));
-    multiplier <- (VPBROADCAST_8u32 (truncateu32 multiplier));
-    quotient <- (VPMULL_16u16 quotient multiplier);
-    coefficients <- (VPADD_8u32 coefficients quotient);
-    return (coefficients, trace_error_4x____reduce_coefficients);
   }
   proc error_4x____reduce_coefficient (coefficient:W32.t) : W32.t * trace = {
     var quotient:W32.t;
@@ -52707,53 +53201,42 @@ module M = {
                                              b_error:BArray1024.t,
                                              bytes_filled:W64.t,
                                              good_overall:W64.t,
-                                             coefficient_block:W128.t) : 
+                                             coefficient_block:W128.t,
+                                             shuffle_table_pointer:BArray2048.t,
+                                             b_shuffle_table_pointer:BArray2048.t) : 
   BArray1024.t * BArray1024.t * W64.t * W64.t * trace = {
     var good:W64.t;
-    var shuffle_table_pointer:BArray2048.t;
-    var shuffle_table_idx:W64.t;
     var shuffles:W128.t;
     var error_coefficients_128:W128.t;
     var error_coefficients:W256.t;
-    var param:W256.t;
-    var result:W256.t;
     var  _0:bool;
     var  _1:bool;
     var  _2:bool;
     var  _3:bool;
     var  _4:bool;
     var trace_error_4x____write_out_8_coefficients:trace;
-    shuffle_table_pointer <- witness;
     trace_error_4x____write_out_8_coefficients <- [];
     trace_error_4x____write_out_8_coefficients <-
     (trace_error_4x____write_out_8_coefficients ++
     [(Assert,
-     (((BArray1024.is_init b_error 0 (W64.to_uint bytes_filled)) /\
+     ((((BArray1024.is_init b_error 0 (W64.to_uint bytes_filled)) /\
+       (BArray2048.is_init b_shuffle_table_pointer 0 2048)) /\
       (bytes_filled \ule (W64.of_int 992))) /\
      ((bytes_filled \umod (W64.of_int 4)) = (W64.of_int 0))))]);
-    good <- good_overall;
-    good <- (good `&` (W64.of_int 255));
+    good <- (zeroextu64 (truncateu8 good_overall));
     good_overall <- (good_overall `>>` (W8.of_int 8));
-    shuffle_table_pointer <- eRROR_VECTOR_SHUFFLE_TABLE;
-    shuffle_table_idx <- good;
-    shuffle_table_idx <- (shuffle_table_idx `<<` (W8.of_int 3));
     trace_error_4x____write_out_8_coefficients <-
     (trace_error_4x____write_out_8_coefficients ++
     [(Assert,
-     ((0 <= (W64.to_uint shuffle_table_idx)) /\
-     (((W64.to_uint shuffle_table_idx) + 8) <= 2048)))]);
+     ((0 <= (W64.to_uint ((W64.of_int 8) * good))) /\
+     (((W64.to_uint ((W64.of_int 8) * good)) + 8) <= 2048)))]);
     shuffles <-
     (VMOV_64
-    (BArray2048.get64d shuffle_table_pointer (W64.to_uint shuffle_table_idx))
-    );
+    (BArray2048.get64d shuffle_table_pointer
+    (W64.to_uint ((W64.of_int 8) * good))));
     error_coefficients_128 <- (VPSHUFB_128 coefficient_block shuffles);
     error_coefficients <-
     (VPMOVSX_8u8_8u32 (truncateu64 error_coefficients_128));
-    param <- error_coefficients;
-    (result, tmp__trace) <@ error_4x____reduce_coefficients (param);
-    trace_error_4x____write_out_8_coefficients <-
-    (trace_error_4x____write_out_8_coefficients ++ tmp__trace);
-    error_coefficients <- result;
     trace_error_4x____write_out_8_coefficients <-
     (trace_error_4x____write_out_8_coefficients ++
     [(Assert,
@@ -52767,10 +53250,197 @@ module M = {
     error <-
     (BArray1024.set256d error (W64.to_uint bytes_filled) error_coefficients);
     ( _0,  _1,  _2,  _3,  _4, good) <- (POPCNT_64 good);
-    good <- (good `<<` (W8.of_int 2));
-    bytes_filled <- (bytes_filled + good);
+    bytes_filled <- (LEA_64 (bytes_filled + ((W64.of_int 4) * good)));
     return (error, b_error, bytes_filled, good_overall,
            trace_error_4x____write_out_8_coefficients);
+  }
+  proc error_4x____write_out_32_coefficients (error:BArray1024.t,
+                                              b_error:BArray1024.t,
+                                              bytes_filled:W64.t,
+                                              good_overall:W64.t,
+                                              coefficients:W256.t,
+                                              shuffle_table_pointer:BArray2048.t,
+                                              b_shuffle_table_pointer:BArray2048.t) : 
+  BArray1024.t * BArray1024.t * W64.t * trace = {
+    var aux:BArray1024.t;
+    var aux_0:BArray1024.t;
+    var aux_1:W64.t;
+    var aux_2:W64.t;
+    var coefficient_block:W128.t;
+    var param:BArray2048.t;
+    var param_0:W128.t;
+    var param_1:W64.t;
+    var param_2:W64.t;
+    var param_3:BArray1024.t;
+    var result:W64.t;
+    var result_0:W64.t;
+    var result_1:BArray1024.t;
+    var param_4:BArray2048.t;
+    var param_5:W128.t;
+    var param_6:W64.t;
+    var param_7:W64.t;
+    var param_8:BArray1024.t;
+    var result_2:W64.t;
+    var result_3:W64.t;
+    var result_4:BArray1024.t;
+    var param_9:BArray2048.t;
+    var param_10:W128.t;
+    var param_11:W64.t;
+    var param_12:W64.t;
+    var param_13:BArray1024.t;
+    var result_5:W64.t;
+    var result_6:W64.t;
+    var result_7:BArray1024.t;
+    var param_14:BArray2048.t;
+    var param_15:W128.t;
+    var param_16:W64.t;
+    var param_17:W64.t;
+    var param_18:BArray1024.t;
+    var result_8:W64.t;
+    var result_9:W64.t;
+    var result_10:BArray1024.t;
+    var b_result:BArray1024.t;
+    var b_param:BArray1024.t;
+    var b_result_0:BArray1024.t;
+    var b_param_0:BArray1024.t;
+    var b_result_1:BArray1024.t;
+    var b_param_1:BArray1024.t;
+    var b_result_2:BArray1024.t;
+    var b_param_2:BArray1024.t;
+    var trace_error_4x____write_out_32_coefficients:trace;
+    b_param <- witness;
+    b_param_0 <- witness;
+    b_param_1 <- witness;
+    b_param_2 <- witness;
+    b_result <- witness;
+    b_result_0 <- witness;
+    b_result_1 <- witness;
+    b_result_2 <- witness;
+    param <- witness;
+    param_3 <- witness;
+    param_4 <- witness;
+    param_8 <- witness;
+    param_9 <- witness;
+    param_13 <- witness;
+    param_14 <- witness;
+    param_18 <- witness;
+    result_1 <- witness;
+    result_4 <- witness;
+    result_7 <- witness;
+    result_10 <- witness;
+    trace_error_4x____write_out_32_coefficients <- [];
+    trace_error_4x____write_out_32_coefficients <-
+    (trace_error_4x____write_out_32_coefficients ++
+    [(Assert,
+     ((((BArray1024.is_init b_error 0 (W64.to_uint bytes_filled)) /\
+       (BArray2048.is_init b_shuffle_table_pointer 0 2048)) /\
+      (bytes_filled \ule (W64.of_int 896))) /\
+     ((bytes_filled \umod (W64.of_int 4)) = (W64.of_int 0))))]);
+    coefficient_block <- (VEXTRACTI128 coefficients (W8.of_int 0));
+    b_param_2 <- b_error;
+    param_3 <- error;
+    param_2 <- bytes_filled;
+    param_1 <- good_overall;
+    param_0 <- coefficient_block;
+    param <- shuffle_table_pointer;
+    (aux, aux_0, aux_1, aux_2, tmp__trace) <@ error_4x____write_out_8_coefficients (
+    param_3, b_param_2, param_2, param_1, param_0, param,
+    (BArray2048.init_arr (W8.of_int 255)));
+    result_1 <- aux;
+    b_result_2 <- aux_0;
+    result_0 <- aux_1;
+    result <- aux_2;
+    trace_error_4x____write_out_32_coefficients <-
+    (trace_error_4x____write_out_32_coefficients ++ tmp__trace);
+    trace_error_4x____write_out_32_coefficients <-
+    (trace_error_4x____write_out_32_coefficients ++
+    [(Assert,
+     (((BArray1024.is_init b_result_2 0 (W64.to_uint result_0)) /\
+      (result_0 \ule (W64.of_int 1024))) /\
+     ((result_0 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
+    b_error <- b_result_2;
+    error <- result_1;
+    bytes_filled <- result_0;
+    good_overall <- result;
+    coefficient_block <- (VPSRLDQ_128 coefficient_block (W8.of_int 8));
+    b_param_1 <- b_error;
+    param_8 <- error;
+    param_7 <- bytes_filled;
+    param_6 <- good_overall;
+    param_5 <- coefficient_block;
+    param_4 <- shuffle_table_pointer;
+    (aux, aux_0, aux_1, aux_2, tmp__trace) <@ error_4x____write_out_8_coefficients (
+    param_8, b_param_1, param_7, param_6, param_5, param_4,
+    (BArray2048.init_arr (W8.of_int 255)));
+    result_4 <- aux;
+    b_result_1 <- aux_0;
+    result_3 <- aux_1;
+    result_2 <- aux_2;
+    trace_error_4x____write_out_32_coefficients <-
+    (trace_error_4x____write_out_32_coefficients ++ tmp__trace);
+    trace_error_4x____write_out_32_coefficients <-
+    (trace_error_4x____write_out_32_coefficients ++
+    [(Assert,
+     (((BArray1024.is_init b_result_1 0 (W64.to_uint result_3)) /\
+      (result_3 \ule (W64.of_int 1024))) /\
+     ((result_3 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
+    b_error <- b_result_1;
+    error <- result_4;
+    bytes_filled <- result_3;
+    good_overall <- result_2;
+    coefficient_block <- (VEXTRACTI128 coefficients (W8.of_int 1));
+    b_param_0 <- b_error;
+    param_13 <- error;
+    param_12 <- bytes_filled;
+    param_11 <- good_overall;
+    param_10 <- coefficient_block;
+    param_9 <- shuffle_table_pointer;
+    (aux, aux_0, aux_1, aux_2, tmp__trace) <@ error_4x____write_out_8_coefficients (
+    param_13, b_param_0, param_12, param_11, param_10, param_9,
+    (BArray2048.init_arr (W8.of_int 255)));
+    result_7 <- aux;
+    b_result_0 <- aux_0;
+    result_6 <- aux_1;
+    result_5 <- aux_2;
+    trace_error_4x____write_out_32_coefficients <-
+    (trace_error_4x____write_out_32_coefficients ++ tmp__trace);
+    trace_error_4x____write_out_32_coefficients <-
+    (trace_error_4x____write_out_32_coefficients ++
+    [(Assert,
+     (((BArray1024.is_init b_result_0 0 (W64.to_uint result_6)) /\
+      (result_6 \ule (W64.of_int 1024))) /\
+     ((result_6 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
+    b_error <- b_result_0;
+    error <- result_7;
+    bytes_filled <- result_6;
+    good_overall <- result_5;
+    coefficient_block <- (VPSRLDQ_128 coefficient_block (W8.of_int 8));
+    b_param <- b_error;
+    param_18 <- error;
+    param_17 <- bytes_filled;
+    param_16 <- good_overall;
+    param_15 <- coefficient_block;
+    param_14 <- shuffle_table_pointer;
+    (aux, aux_0, aux_1, aux_2, tmp__trace) <@ error_4x____write_out_8_coefficients (
+    param_18, b_param, param_17, param_16, param_15, param_14,
+    (BArray2048.init_arr (W8.of_int 255)));
+    result_10 <- aux;
+    b_result <- aux_0;
+    result_9 <- aux_1;
+    result_8 <- aux_2;
+    trace_error_4x____write_out_32_coefficients <-
+    (trace_error_4x____write_out_32_coefficients ++ tmp__trace);
+    trace_error_4x____write_out_32_coefficients <-
+    (trace_error_4x____write_out_32_coefficients ++
+    [(Assert,
+     (((BArray1024.is_init b_result 0 (W64.to_uint result_9)) /\
+      (result_9 \ule (W64.of_int 1024))) /\
+     ((result_9 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
+    b_error <- b_result;
+    error <- result_10;
+    bytes_filled <- result_9;
+    return (error, b_error, bytes_filled,
+           trace_error_4x____write_out_32_coefficients);
   }
   proc error_4x__rejection_sample_multiple_blocks (error:BArray1024.t,
                                                    b_error:BArray1024.t,
@@ -52783,94 +53453,98 @@ module M = {
     var aux_2:W64.t;
     var filled:W64.t;
     var ms:W64.t;
+    var values:W256.t;
+    var shuffle_table_pointer:BArray2048.t;
     var temp:W64.t;
-    var eta_0:W256.t;
     var bound:W256.t;
+    var nibble_mask:W256.t;
     var bytes_filled:W64.t;
     var xof_offset:W64.t;
-    var stop_sampling:W64.t;
     var condition_loop:bool;
     var bytestream:W128.t;
-    var coefficients:W256.t;
+    var candidates:W256.t;
     var comparisons:W256.t;
     var good_overall:W64.t;
+    var coefficients:W256.t;
+    var slack:W64.t;
+    var room:W64.t;
     var coefficient_block:W128.t;
-    var condition:bool;
+    var candidate_index:W64.t;
     var coefficient:W32.t;
-    var param:W128.t;
-    var result:W256.t;
+    var shift:W32.t;
+    var accepted:W32.t;
+    var param:W256.t;
     var param_0:W128.t;
-    var param_1:W64.t;
-    var param_2:W64.t;
-    var param_3:BArray1024.t;
+    var result:W256.t;
+    var param_1:BArray2048.t;
+    var param_2:W256.t;
+    var param_3:W64.t;
+    var param_4:W64.t;
+    var param_5:BArray1024.t;
     var result_0:W64.t;
-    var result_1:W64.t;
-    var result_2:BArray1024.t;
-    var param_4:W128.t;
-    var param_5:W64.t;
-    var param_6:W64.t;
-    var param_7:BArray1024.t;
-    var result_3:W64.t;
-    var result_4:W64.t;
-    var result_5:BArray1024.t;
-    var param_8:W128.t;
-    var param_9:W64.t;
+    var result_1:BArray1024.t;
+    var param_6:W256.t;
+    var param_7:W128.t;
+    var result_2:W256.t;
+    var param_8:BArray2048.t;
+    var param_9:W256.t;
     var param_10:W64.t;
-    var param_11:BArray1024.t;
+    var param_11:W64.t;
+    var param_12:BArray1024.t;
+    var result_3:W64.t;
+    var result_4:BArray1024.t;
+    var param_13:W256.t;
+    var param_14:W128.t;
+    var result_5:W256.t;
+    var param_15:BArray2048.t;
+    var param_16:W128.t;
+    var param_17:W64.t;
+    var param_18:W64.t;
+    var param_19:BArray1024.t;
     var result_6:W64.t;
     var result_7:W64.t;
     var result_8:BArray1024.t;
-    var param_12:W128.t;
-    var param_13:W64.t;
-    var param_14:W64.t;
-    var param_15:BArray1024.t;
-    var result_9:W64.t;
-    var result_10:W64.t;
-    var result_11:BArray1024.t;
-    var param_16:W32.t;
-    var result_12:W32.t;
-    var param_17:W32.t;
-    var result_13:W32.t;
+    var param_20:W32.t;
+    var result_9:W32.t;
     var b_result:BArray1024.t;
     var b_param:BArray1024.t;
     var b_result_0:BArray1024.t;
     var b_param_0:BArray1024.t;
     var b_result_1:BArray1024.t;
     var b_param_1:BArray1024.t;
-    var b_result_2:BArray1024.t;
-    var b_param_2:BArray1024.t;
     var trace_error_4x__rejection_sample_multiple_blocks:trace;
     b_param <- witness;
     b_param_0 <- witness;
     b_param_1 <- witness;
-    b_param_2 <- witness;
     b_result <- witness;
     b_result_0 <- witness;
     b_result_1 <- witness;
-    b_result_2 <- witness;
-    param_3 <- witness;
-    param_7 <- witness;
-    param_11 <- witness;
+    param_1 <- witness;
+    param_5 <- witness;
+    param_8 <- witness;
+    param_12 <- witness;
     param_15 <- witness;
-    result_2 <- witness;
-    result_5 <- witness;
+    param_19 <- witness;
+    result_1 <- witness;
+    result_4 <- witness;
     result_8 <- witness;
-    result_11 <- witness;
+    shuffle_table_pointer <- witness;
     trace_error_4x__rejection_sample_multiple_blocks <- [];
     trace_error_4x__rejection_sample_multiple_blocks <-
     (trace_error_4x__rejection_sample_multiple_blocks ++
     [(Assert, (BArray272.is_init b_randombytes 0 272))]);
     ms <- (init_msf);
-    temp <- (W64.of_int 2);
-    eta_0 <- (zeroextu256 (VMOV_64 temp));
-    eta_0 <- (VPBROADCAST_32u8 (truncateu8 eta_0));
+    values <- error_4x__ERROR_COEFFICIENTS_ETA2;
+    shuffle_table_pointer <- cOMPACTION_INDEX_TABLE;
     temp <- (W64.of_int 15);
     bound <- (zeroextu256 (VMOV_64 temp));
     bound <- (VPBROADCAST_32u8 (truncateu8 bound));
+    temp <- (W64.of_int 15);
+    nibble_mask <- (zeroextu256 (VMOV_64 temp));
+    nibble_mask <- (VPBROADCAST_32u8 (truncateu8 nibble_mask));
     bytes_filled <- (W64.of_int 0);
     xof_offset <- (W64.of_int 0);
-    stop_sampling <- (W64.of_int 0);
-    condition_loop <- (stop_sampling <> (W64.of_int 1));
+    condition_loop <- (xof_offset \ult (W64.of_int 128));
     while (condition_loop) {
       ms <- (update_msf condition_loop ms);
       trace_error_4x__rejection_sample_multiple_blocks <-
@@ -52879,259 +53553,220 @@ module M = {
        ((0 <= (W64.to_uint xof_offset)) /\
        (((W64.to_uint xof_offset) + 16) <= 272)))]);
       bytestream <- (BArray272.get128d randombytes (W64.to_uint xof_offset));
-      param <- bytestream;
-      (result, tmp__trace) <@ error_4x____bytestream_to_coefficients (param);
+      param_0 <- bytestream;
+      param <- nibble_mask;
+      (result, tmp__trace) <@ error_4x____bytestream_to_coefficients (
+      param_0, param);
       trace_error_4x__rejection_sample_multiple_blocks <-
       (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
-      coefficients <- result;
-      comparisons <- (VPSUB_32u8 coefficients bound);
+      candidates <- result;
+      comparisons <- (VPSUB_32u8 candidates bound);
       good_overall <- (zeroextu64 (MOVEMASK_32u8 comparisons));
-      coefficients <- (VPSUB_32u8 eta_0 coefficients);
-      coefficient_block <- (VEXTRACTI128 coefficients (W8.of_int 0));
       (* Erased call to declassify *)
       good_overall <- (protect_64 good_overall ms);
-      b_param_2 <- b_error;
-      param_3 <- error;
-      param_2 <- bytes_filled;
-      param_1 <- good_overall;
-      param_0 <- coefficient_block;
-      (aux, aux_0, aux_1, aux_2, tmp__trace) <@ error_4x____write_out_8_coefficients (
-      param_3, b_param_2, param_2, param_1, param_0);
-      result_2 <- aux;
-      b_result_2 <- aux_0;
-      result_1 <- aux_1;
-      result_0 <- aux_2;
+      coefficients <- (VPSHUFB_256 values candidates);
+      b_param_1 <- b_error;
+      param_5 <- error;
+      param_4 <- bytes_filled;
+      param_3 <- good_overall;
+      param_2 <- coefficients;
+      param_1 <- shuffle_table_pointer;
+      (aux, aux_0, aux_1, tmp__trace) <@ error_4x____write_out_32_coefficients (
+      param_5, b_param_1, param_4, param_3, param_2, param_1,
+      (BArray2048.init_arr (W8.of_int 255)));
+      result_1 <- aux;
+      b_result_1 <- aux_0;
+      result_0 <- aux_1;
       trace_error_4x__rejection_sample_multiple_blocks <-
       (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
       trace_error_4x__rejection_sample_multiple_blocks <-
       (trace_error_4x__rejection_sample_multiple_blocks ++
       [(Assert,
-       (((BArray1024.is_init b_result_2 0 (W64.to_uint result_1)) /\
-        (result_1 \ule (W64.of_int 1024))) /\
-       ((result_1 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
-      b_error <- b_result_2;
-      error <- result_2;
-      bytes_filled <- result_1;
-      good_overall <- result_0;
-      xof_offset <- (xof_offset + (W64.of_int 4));
-      condition <- (bytes_filled \ult (W64.of_int 992));
-      if (condition) {
-        ms <- (update_msf condition ms);
-        coefficient_block <- (VPSRLDQ_128 coefficient_block (W8.of_int 8));
-        b_param_1 <- b_error;
-        param_7 <- error;
-        param_6 <- bytes_filled;
-        param_5 <- good_overall;
-        param_4 <- coefficient_block;
-        (aux, aux_0, aux_1, aux_2, tmp__trace) <@ error_4x____write_out_8_coefficients (
-        param_7, b_param_1, param_6, param_5, param_4);
-        result_5 <- aux;
-        b_result_1 <- aux_0;
-        result_4 <- aux_1;
-        result_3 <- aux_2;
-        trace_error_4x__rejection_sample_multiple_blocks <-
-        (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
-        trace_error_4x__rejection_sample_multiple_blocks <-
-        (trace_error_4x__rejection_sample_multiple_blocks ++
-        [(Assert,
-         (((BArray1024.is_init b_result_1 0 (W64.to_uint result_4)) /\
-          (result_4 \ule (W64.of_int 1024))) /\
-         ((result_4 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
-        b_error <- b_result_1;
-        error <- result_5;
-        bytes_filled <- result_4;
-        good_overall <- result_3;
-        xof_offset <- (xof_offset + (W64.of_int 4));
-        condition <- (bytes_filled \ult (W64.of_int 992));
-        if (condition) {
-          ms <- (update_msf condition ms);
-          coefficient_block <- (VEXTRACTI128 coefficients (W8.of_int 1));
-          b_param_0 <- b_error;
-          param_11 <- error;
-          param_10 <- bytes_filled;
-          param_9 <- good_overall;
-          param_8 <- coefficient_block;
-          (aux, aux_0, aux_1, aux_2, tmp__trace) <@ error_4x____write_out_8_coefficients (
-          param_11, b_param_0, param_10, param_9, param_8);
-          result_8 <- aux;
-          b_result_0 <- aux_0;
-          result_7 <- aux_1;
-          result_6 <- aux_2;
-          trace_error_4x__rejection_sample_multiple_blocks <-
-          (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
-          trace_error_4x__rejection_sample_multiple_blocks <-
-          (trace_error_4x__rejection_sample_multiple_blocks ++
-          [(Assert,
-           (((BArray1024.is_init b_result_0 0 (W64.to_uint result_7)) /\
-            (result_7 \ule (W64.of_int 1024))) /\
-           ((result_7 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
-          b_error <- b_result_0;
-          error <- result_8;
-          bytes_filled <- result_7;
-          good_overall <- result_6;
-          xof_offset <- (xof_offset + (W64.of_int 4));
-          condition <- (bytes_filled \ult (W64.of_int 992));
-          if (condition) {
-            ms <- (update_msf condition ms);
-            coefficient_block <-
-            (VPSRLDQ_128 coefficient_block (W8.of_int 8));
-            b_param <- b_error;
-            param_15 <- error;
-            param_14 <- bytes_filled;
-            param_13 <- good_overall;
-            param_12 <- coefficient_block;
-            (aux, aux_0, aux_1, aux_2, tmp__trace) <@ error_4x____write_out_8_coefficients (
-            param_15, b_param, param_14, param_13, param_12);
-            result_11 <- aux;
-            b_result <- aux_0;
-            result_10 <- aux_1;
-            result_9 <- aux_2;
-            trace_error_4x__rejection_sample_multiple_blocks <-
-            (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
-            trace_error_4x__rejection_sample_multiple_blocks <-
-            (trace_error_4x__rejection_sample_multiple_blocks ++
-            [(Assert,
-             (((BArray1024.is_init b_result 0 (W64.to_uint result_10)) /\
-              (result_10 \ule (W64.of_int 1024))) /\
-             ((result_10 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
-            b_error <- b_result;
-            error <- result_11;
-            bytes_filled <- result_10;
-            xof_offset <- (xof_offset + (W64.of_int 4));
-          } else {
-            ms <- (update_msf (! condition) ms);
-          }
-        } else {
-          ms <- (update_msf (! condition) ms);
-        }
-      } else {
-        ms <- (update_msf (! condition) ms);
-      }
-      condition <- ((W64.of_int 992) \ule bytes_filled);
-      if (condition) {
-        ms <- (update_msf condition ms);
-        stop_sampling <- (W64.of_int 1);
-      } else {
-        ms <- (update_msf (! condition) ms);
-        condition <- ((W64.of_int 256) \ule xof_offset);
-        if (condition) {
-          ms <- (update_msf condition ms);
-          stop_sampling <- (W64.of_int 1);
-        } else {
-          ms <- (update_msf (! condition) ms);
-        }
-      }
-      condition_loop <- (stop_sampling <> (W64.of_int 1));
+       (((BArray1024.is_init b_result_1 0 (W64.to_uint result_0)) /\
+        (result_0 \ule (W64.of_int 1024))) /\
+       ((result_0 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
+      b_error <- b_result_1;
+      error <- result_1;
+      bytes_filled <- result_0;
+      xof_offset <- (xof_offset + (W64.of_int 16));
+      condition_loop <- (xof_offset \ult (W64.of_int 128));
     }
     ms <- (update_msf (! condition_loop) ms);
-    filled <- bytes_filled;
-    filled <- (filled `>>` (W8.of_int 2));
-    condition <- (filled \ult (W64.of_int 256));
-    if (condition) {
-      ms <- (update_msf condition ms);
-      condition <- (xof_offset \ult (W64.of_int 272));
-      if (condition) {
-        ms <- (update_msf condition ms);
-        stop_sampling <- (W64.of_int 0);
-      } else {
-        ms <- (update_msf (! condition) ms);
-      }
-    } else {
-      ms <- (update_msf (! condition) ms);
-    }
-    condition_loop <- (stop_sampling <> (W64.of_int 1));
+    slack <- (W64.of_int 896);
+    slack <- (slack - bytes_filled);
+    room <- (W64.of_int 256);
+    room <- (room - xof_offset);
+    slack <- (slack `|` room);
+    condition_loop <- ((W64.of_int 0) \sle slack);
     while (condition_loop) {
       ms <- (update_msf condition_loop ms);
       trace_error_4x__rejection_sample_multiple_blocks <-
       (trace_error_4x__rejection_sample_multiple_blocks ++
       [(Assert,
        ((0 <= (W64.to_uint xof_offset)) /\
-       (((W64.to_uint xof_offset) + 1) <= 272)))]);
-      coefficient <-
-      (zeroextu32 (BArray272.get8 randombytes (W64.to_uint xof_offset)));
-      coefficient <- (coefficient `&` (W32.of_int 15));
+       (((W64.to_uint xof_offset) + 16) <= 272)))]);
+      bytestream <- (BArray272.get128d randombytes (W64.to_uint xof_offset));
+      param_7 <- bytestream;
+      param_6 <- nibble_mask;
+      (result_2, tmp__trace) <@ error_4x____bytestream_to_coefficients (
+      param_7, param_6);
+      trace_error_4x__rejection_sample_multiple_blocks <-
+      (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
+      candidates <- result_2;
+      comparisons <- (VPSUB_32u8 candidates bound);
+      good_overall <- (zeroextu64 (MOVEMASK_32u8 comparisons));
       (* Erased call to declassify *)
-      coefficient <- (protect_32 coefficient ms);
-      condition <- (coefficient \ult (W32.of_int 15));
-      if (condition) {
-        ms <- (update_msf condition ms);
-        param_16 <- coefficient;
-        (result_12, tmp__trace) <@ error_4x____reduce_coefficient (param_16);
-        trace_error_4x__rejection_sample_multiple_blocks <-
-        (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
-        coefficient <- result_12;
-        coefficient <- (coefficient - (W32.of_int 2));
-        coefficient <- (- coefficient);
-        trace_error_4x__rejection_sample_multiple_blocks <-
-        (trace_error_4x__rejection_sample_multiple_blocks ++
-        [(Assert,
-         ((0 <= ((W64.to_uint filled) * 4)) /\
-         ((((W64.to_uint filled) * 4) + 4) <= 1024)))]);
-        b_error <-
-        (BArray1024.set32d b_error ((W64.to_uint filled) * 4)
-        (W32.of_int 4294967295));
-        error <- (BArray1024.set32 error (W64.to_uint filled) coefficient);
-        filled <- (filled + (W64.of_int 1));
-      } else {
-        ms <- (update_msf (! condition) ms);
-      }
-      condition <- (filled \ult (W64.of_int 256));
-      if (condition) {
-        ms <- (update_msf condition ms);
-        trace_error_4x__rejection_sample_multiple_blocks <-
-        (trace_error_4x__rejection_sample_multiple_blocks ++
-        [(Assert,
-         ((0 <= (W64.to_uint xof_offset)) /\
-         (((W64.to_uint xof_offset) + 1) <= 272)))]);
-        coefficient <-
-        (zeroextu32 (BArray272.get8 randombytes (W64.to_uint xof_offset)));
-        coefficient <- (coefficient `>>` (W8.of_int 4));
-        (* Erased call to declassify *)
-        coefficient <- (protect_32 coefficient ms);
-        condition <- (coefficient \ult (W32.of_int 15));
-        if (condition) {
-          ms <- (update_msf condition ms);
-          param_17 <- coefficient;
-          (result_13, tmp__trace) <@ error_4x____reduce_coefficient (
-          param_17);
-          trace_error_4x__rejection_sample_multiple_blocks <-
-          (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
-          coefficient <- result_13;
-          coefficient <- (coefficient - (W32.of_int 2));
-          coefficient <- (- coefficient);
-          trace_error_4x__rejection_sample_multiple_blocks <-
-          (trace_error_4x__rejection_sample_multiple_blocks ++
-          [(Assert,
-           ((0 <= ((W64.to_uint filled) * 4)) /\
-           ((((W64.to_uint filled) * 4) + 4) <= 1024)))]);
-          b_error <-
-          (BArray1024.set32d b_error ((W64.to_uint filled) * 4)
-          (W32.of_int 4294967295));
-          error <- (BArray1024.set32 error (W64.to_uint filled) coefficient);
-          filled <- (filled + (W64.of_int 1));
-        } else {
-          ms <- (update_msf (! condition) ms);
-        }
-      } else {
-        ms <- (update_msf (! condition) ms);
-      }
-      xof_offset <- (xof_offset + (W64.of_int 1));
-      condition <- ((W64.of_int 272) \ule xof_offset);
-      if (condition) {
-        ms <- (update_msf condition ms);
-        stop_sampling <- (W64.of_int 1);
-      } else {
-        ms <- (update_msf (! condition) ms);
-        condition <- ((W64.of_int 256) \ule filled);
-        if (condition) {
-          ms <- (update_msf condition ms);
-          stop_sampling <- (W64.of_int 1);
-        } else {
-          ms <- (update_msf (! condition) ms);
-        }
-      }
-      condition_loop <- (stop_sampling <> (W64.of_int 1));
+      good_overall <- (protect_64 good_overall ms);
+      coefficients <- (VPSHUFB_256 values candidates);
+      b_param_0 <- b_error;
+      param_12 <- error;
+      param_11 <- bytes_filled;
+      param_10 <- good_overall;
+      param_9 <- coefficients;
+      param_8 <- shuffle_table_pointer;
+      (aux, aux_0, aux_1, tmp__trace) <@ error_4x____write_out_32_coefficients (
+      param_12, b_param_0, param_11, param_10, param_9, param_8,
+      (BArray2048.init_arr (W8.of_int 255)));
+      result_4 <- aux;
+      b_result_0 <- aux_0;
+      result_3 <- aux_1;
+      trace_error_4x__rejection_sample_multiple_blocks <-
+      (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
+      trace_error_4x__rejection_sample_multiple_blocks <-
+      (trace_error_4x__rejection_sample_multiple_blocks ++
+      [(Assert,
+       (((BArray1024.is_init b_result_0 0 (W64.to_uint result_3)) /\
+        (result_3 \ule (W64.of_int 1024))) /\
+       ((result_3 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
+      b_error <- b_result_0;
+      error <- result_4;
+      bytes_filled <- result_3;
+      xof_offset <- (xof_offset + (W64.of_int 16));
+      slack <- (W64.of_int 896);
+      slack <- (slack - bytes_filled);
+      room <- (W64.of_int 256);
+      room <- (room - xof_offset);
+      slack <- (slack `|` room);
+      condition_loop <- ((W64.of_int 0) \sle slack);
     }
+    ms <- (update_msf (! condition_loop) ms);
+    slack <- (W64.of_int 992);
+    slack <- (slack - bytes_filled);
+    room <- (W64.of_int 256);
+    room <- (room - xof_offset);
+    slack <- (slack `|` room);
+    condition_loop <- ((W64.of_int 0) \sle slack);
+    while (condition_loop) {
+      ms <- (update_msf condition_loop ms);
+      trace_error_4x__rejection_sample_multiple_blocks <-
+      (trace_error_4x__rejection_sample_multiple_blocks ++
+      [(Assert,
+       ((0 <= (W64.to_uint xof_offset)) /\
+       (((W64.to_uint xof_offset) + 16) <= 272)))]);
+      bytestream <- (BArray272.get128d randombytes (W64.to_uint xof_offset));
+      param_14 <- bytestream;
+      param_13 <- nibble_mask;
+      (result_5, tmp__trace) <@ error_4x____bytestream_to_coefficients (
+      param_14, param_13);
+      trace_error_4x__rejection_sample_multiple_blocks <-
+      (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
+      candidates <- result_5;
+      comparisons <- (VPSUB_32u8 candidates bound);
+      good_overall <- (zeroextu64 (MOVEMASK_32u8 comparisons));
+      (* Erased call to declassify *)
+      good_overall <- (protect_64 good_overall ms);
+      coefficients <- (VPSHUFB_256 values candidates);
+      coefficient_block <- (VEXTRACTI128 coefficients (W8.of_int 0));
+      b_param <- b_error;
+      param_19 <- error;
+      param_18 <- bytes_filled;
+      param_17 <- good_overall;
+      param_16 <- coefficient_block;
+      param_15 <- shuffle_table_pointer;
+      (aux, aux_0, aux_1, aux_2, tmp__trace) <@ error_4x____write_out_8_coefficients (
+      param_19, b_param, param_18, param_17, param_16, param_15,
+      (BArray2048.init_arr (W8.of_int 255)));
+      result_8 <- aux;
+      b_result <- aux_0;
+      result_7 <- aux_1;
+      result_6 <- aux_2;
+      trace_error_4x__rejection_sample_multiple_blocks <-
+      (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
+      trace_error_4x__rejection_sample_multiple_blocks <-
+      (trace_error_4x__rejection_sample_multiple_blocks ++
+      [(Assert,
+       (((BArray1024.is_init b_result 0 (W64.to_uint result_7)) /\
+        (result_7 \ule (W64.of_int 1024))) /\
+       ((result_7 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
+      b_error <- b_result;
+      error <- result_8;
+      bytes_filled <- result_7;
+      xof_offset <- (xof_offset + (W64.of_int 4));
+      slack <- (W64.of_int 992);
+      slack <- (slack - bytes_filled);
+      room <- (W64.of_int 256);
+      room <- (room - xof_offset);
+      slack <- (slack `|` room);
+      condition_loop <- ((W64.of_int 0) \sle slack);
+    }
+    ms <- (update_msf (! condition_loop) ms);
+    filled <- bytes_filled;
+    filled <- (filled `>>` (W8.of_int 2));
+    candidate_index <- xof_offset;
+    candidate_index <- (candidate_index `<<` (W8.of_int 1));
+    slack <- filled;
+    slack <- (slack - (W64.of_int 256));
+    room <- candidate_index;
+    room <- (room - (W64.of_int 544));
+    slack <- (slack `&` room);
+    condition_loop <- (slack \slt (W64.of_int 0));
+    while (condition_loop) {
+      ms <- (update_msf condition_loop ms);
+      temp <- candidate_index;
+      temp <- (temp `>>` (W8.of_int 1));
+      trace_error_4x__rejection_sample_multiple_blocks <-
+      (trace_error_4x__rejection_sample_multiple_blocks ++
+      [(Assert,
+       ((0 <= (W64.to_uint temp)) /\ (((W64.to_uint temp) + 1) <= 272)))]);
+      coefficient <-
+      (zeroextu32 (BArray272.get8 randombytes (W64.to_uint temp)));
+      shift <- (truncateu32 candidate_index);
+      shift <- (shift `&` (W32.of_int 1));
+      shift <- (shift `<<` (W8.of_int 2));
+      coefficient <- (SHRX_32 coefficient shift);
+      coefficient <- (coefficient `&` (W32.of_int 15));
+      accepted <- coefficient;
+      accepted <- (accepted - (W32.of_int 15));
+      accepted <- (accepted `>>` (W8.of_int 31));
+      (* Erased call to declassify *)
+      accepted <- (protect_32 accepted ms);
+      param_20 <- coefficient;
+      (result_9, tmp__trace) <@ error_4x____reduce_coefficient (param_20);
+      trace_error_4x__rejection_sample_multiple_blocks <-
+      (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
+      coefficient <- result_9;
+      coefficient <- (coefficient - (W32.of_int 2));
+      coefficient <- (- coefficient);
+      trace_error_4x__rejection_sample_multiple_blocks <-
+      (trace_error_4x__rejection_sample_multiple_blocks ++
+      [(Assert,
+       ((0 <= ((W64.to_uint filled) * 4)) /\
+       ((((W64.to_uint filled) * 4) + 4) <= 1024)))]);
+      b_error <-
+      (BArray1024.set32d b_error ((W64.to_uint filled) * 4)
+      (W32.of_int 4294967295));
+      error <- (BArray1024.set32 error (W64.to_uint filled) coefficient);
+      temp <- (zeroextu64 accepted);
+      filled <- (filled + temp);
+      candidate_index <- (candidate_index + (W64.of_int 1));
+      slack <- filled;
+      slack <- (slack - (W64.of_int 256));
+      room <- candidate_index;
+      room <- (room - (W64.of_int 544));
+      slack <- (slack `&` room);
+      condition_loop <- (slack \slt (W64.of_int 0));
+    }
+    ms <- (update_msf (! condition_loop) ms);
     return (error, b_error, filled,
            trace_error_4x__rejection_sample_multiple_blocks);
   }
@@ -54496,15 +55131,13 @@ module M = {
     var param_1:BArray8192.t;
     var result_0:BArray8192.t;
     var param_2:BArray8192.t;
-    var result_1:BArray8192.t;
     var param_3:BArray8192.t;
+    var result_1:BArray8192.t;
     var param_4:BArray8192.t;
     var result_2:BArray8192.t;
     var param_5:BArray8192.t;
     var result_3:BArray8192.t;
-    var param_6:BArray8192.t;
     var result_4:BArray8192.t;
-    var result_5:BArray8192.t;
     var b_t0:BArray8192.t;
     var b_t1:BArray8192.t;
     var b_result:BArray8192.t;
@@ -54513,7 +55146,6 @@ module M = {
     var b_result_2:BArray8192.t;
     var b_result_3:BArray8192.t;
     var b_result_4:BArray8192.t;
-    var b_result_5:BArray8192.t;
     var trace___compute_t0_t1:trace;
     b_result <- witness;
     b_result_0 <- witness;
@@ -54521,7 +55153,6 @@ module M = {
     b_result_2 <- witness;
     b_result_3 <- witness;
     b_result_4 <- witness;
-    b_result_5 <- witness;
     b_t0 <- witness;
     b_t1 <- witness;
     param <- witness;
@@ -54531,14 +55162,12 @@ module M = {
     param_3 <- witness;
     param_4 <- witness;
     param_5 <- witness;
-    param_6 <- witness;
     result <- witness;
     result_0 <- witness;
     result_1 <- witness;
     result_2 <- witness;
     result_3 <- witness;
     result_4 <- witness;
-    result_5 <- witness;
     t <- witness;
     t0 <- witness;
     t1 <- witness;
@@ -54556,60 +55185,50 @@ module M = {
     param_0, (BArray57344.init_arr (W8.of_int 255)), param,
     (BArray7168.init_arr (W8.of_int 255)));
     result <- aux;
-    b_result_5 <- aux_0;
-    trace___compute_t0_t1 <- (trace___compute_t0_t1 ++ tmp__trace);
-    trace___compute_t0_t1 <-
-    (trace___compute_t0_t1 ++
-    [(Assert, (BArray8192.is_init b_result_5 0 8192))]);
-    t <- result;
-    param_1 <- t;
-    (aux, aux_0, tmp__trace) <@ column_vector__reduce32 (param_1,
-    (BArray8192.init_arr (W8.of_int 255)));
-    result_0 <- aux;
     b_result_4 <- aux_0;
     trace___compute_t0_t1 <- (trace___compute_t0_t1 ++ tmp__trace);
     trace___compute_t0_t1 <-
     (trace___compute_t0_t1 ++
     [(Assert, (BArray8192.is_init b_result_4 0 8192))]);
-    t <- result_0;
-    param_2 <- t;
+    t <- result;
+    param_1 <- t;
     (aux, aux_0, tmp__trace) <@ column_vector__invert_ntt_montgomery (
-    param_2, (BArray8192.init_arr (W8.of_int 255)));
-    result_1 <- aux;
+    param_1, (BArray8192.init_arr (W8.of_int 255)));
+    result_0 <- aux;
     b_result_3 <- aux_0;
     trace___compute_t0_t1 <- (trace___compute_t0_t1 ++ tmp__trace);
     trace___compute_t0_t1 <-
     (trace___compute_t0_t1 ++
     [(Assert, (BArray8192.is_init b_result_3 0 8192))]);
-    t <- result_1;
-    param_4 <- t;
-    param_3 <- s2;
-    (aux, aux_0, tmp__trace) <@ column_vector____add (param_4,
-    (BArray8192.init_arr (W8.of_int 255)), param_3,
+    t <- result_0;
+    param_3 <- t;
+    param_2 <- s2;
+    (aux, aux_0, tmp__trace) <@ column_vector____add (param_3,
+    (BArray8192.init_arr (W8.of_int 255)), param_2,
     (BArray8192.init_arr (W8.of_int 255)));
-    result_2 <- aux;
+    result_1 <- aux;
     b_result_2 <- aux_0;
     trace___compute_t0_t1 <- (trace___compute_t0_t1 ++ tmp__trace);
     trace___compute_t0_t1 <-
     (trace___compute_t0_t1 ++
     [(Assert, (BArray8192.is_init b_result_2 0 8192))]);
-    t <- result_2;
-    param_5 <- t;
+    t <- result_1;
+    param_4 <- t;
     (aux, aux_0, tmp__trace) <@ column_vector____conditionally_add_modulus (
-    param_5, (BArray8192.init_arr (W8.of_int 255)));
-    result_3 <- aux;
+    param_4, (BArray8192.init_arr (W8.of_int 255)));
+    result_2 <- aux;
     b_result_1 <- aux_0;
     trace___compute_t0_t1 <- (trace___compute_t0_t1 ++ tmp__trace);
     trace___compute_t0_t1 <-
     (trace___compute_t0_t1 ++
     [(Assert, (BArray8192.is_init b_result_1 0 8192))]);
-    t <- result_3;
-    param_6 <- t;
+    t <- result_2;
+    param_5 <- t;
     (aux, aux_0, aux_1, aux_2, tmp__trace) <@ column_vector____power2round (
-    param_6, (BArray8192.init_arr (W8.of_int 255)));
-    result_5 <- aux;
+    param_5, (BArray8192.init_arr (W8.of_int 255)));
+    result_4 <- aux;
     b_result_0 <- aux_0;
-    result_4 <- aux_1;
+    result_3 <- aux_1;
     b_result <- aux_2;
     trace___compute_t0_t1 <- (trace___compute_t0_t1 ++ tmp__trace);
     trace___compute_t0_t1 <-
@@ -54618,8 +55237,8 @@ module M = {
     trace___compute_t0_t1 <-
     (trace___compute_t0_t1 ++
     [(Assert, (BArray8192.is_init b_result 0 8192))]);
-    t1 <- result_5;
-    t0 <- result_4;
+    t1 <- result_4;
+    t0 <- result_3;
     b_t0 <- (BArray8192.init_arr (W8.of_int 255));
     b_t1 <- (BArray8192.init_arr (W8.of_int 255));
     return (t1, b_t1, t0, b_t0, trace___compute_t0_t1);
@@ -56198,54 +56817,52 @@ module M = {
     var result_13:BArray8192.t;
     var param_28:BArray8192.t;
     var result_14:BArray8192.t;
-    var param_29:BArray8192.t;
     var result_15:BArray8192.t;
-    var result_16:BArray8192.t;
-    var param_30:BArray8192.t;
-    var result_17:BArray1024.t;
-    var param_31:BArray1024.t;
+    var param_29:BArray8192.t;
+    var result_16:BArray1024.t;
+    var param_30:BArray1024.t;
+    var param_31:BArray64.t;
     var param_32:BArray64.t;
+    var result_17:BArray64.t;
     var param_33:BArray64.t;
-    var result_18:BArray64.t;
-    var param_34:BArray64.t;
+    var param_34:BArray1024.t;
+    var result_18:BArray1024.t;
     var param_35:BArray1024.t;
-    var result_19:BArray1024.t;
-    var param_36:BArray1024.t;
-    var result_20:BArray244.t;
-    var param_37:W64.t;
+    var result_19:BArray244.t;
+    var param_36:W64.t;
+    var param_37:BArray7168.t;
     var param_38:BArray7168.t;
-    var param_39:BArray7168.t;
-    var param_40:BArray244.t;
-    var param_41:BArray7168.t;
-    var result_21:W64.t;
-    var result_22:BArray7168.t;
-    var param_42:W64.t;
-    var param_43:BArray244.t;
+    var param_39:BArray244.t;
+    var param_40:BArray7168.t;
+    var result_20:W64.t;
+    var result_21:BArray7168.t;
+    var param_41:W64.t;
+    var param_42:BArray244.t;
+    var param_43:BArray8192.t;
     var param_44:BArray8192.t;
     var param_45:BArray8192.t;
-    var param_46:BArray8192.t;
-    var result_23:W64.t;
-    var result_24:BArray8192.t;
-    var param_47:W64.t;
-    var param_48:BArray244.t;
-    var param_49:BArray16384.t;
+    var result_22:W64.t;
+    var result_23:BArray8192.t;
+    var param_46:W64.t;
+    var param_47:BArray244.t;
+    var param_48:BArray16384.t;
+    var param_49:BArray8192.t;
     var param_50:BArray8192.t;
-    var param_51:BArray8192.t;
-    var result_25:W64.t;
-    var result_26:BArray8192.t;
-    var param_52:W64.t;
+    var result_24:W64.t;
+    var result_25:BArray8192.t;
+    var param_51:W64.t;
+    var param_52:BArray8192.t;
     var param_53:BArray8192.t;
     var param_54:BArray8192.t;
+    var result_26:W64.t;
+    var result_27:BArray8192.t;
     var param_55:BArray8192.t;
-    var result_27:W64.t;
-    var result_28:BArray8192.t;
-    var param_56:BArray8192.t;
-    var param_57:BArray7168.t;
-    var param_58:BArray64.t;
+    var param_56:BArray7168.t;
+    var param_57:BArray64.t;
+    var param_58:BArray4627.t;
+    var result_28:BArray4627.t;
     var param_59:BArray4627.t;
     var result_29:BArray4627.t;
-    var param_60:BArray4627.t;
-    var result_30:BArray4627.t;
     var b_result:BArray4627.t;
     var b_param:BArray8192.t;
     var b_param_0:BArray7168.t;
@@ -56286,40 +56903,39 @@ module M = {
     var b_result_10:BArray8192.t;
     var b_result_11:BArray8192.t;
     var b_result_12:BArray8192.t;
-    var b_result_13:BArray8192.t;
     var b_mask_as_ntt:BArray7168.t;
-    var b_result_14:BArray7168.t;
+    var b_result_13:BArray7168.t;
     var b_param_15:BArray7168.t;
-    var b_result_15:BArray7168.t;
+    var b_result_14:BArray7168.t;
     var b_seed_for_mask:BArray64.t;
-    var b_result_16:BArray2048.t;
+    var b_result_15:BArray2048.t;
     var b_param_16:BArray1024.t;
     var b_param_17:BArray2048.t;
     var b_t0:BArray8192.t;
-    var b_result_17:BArray1024.t;
+    var b_result_16:BArray1024.t;
     var b_param_18:BArray1024.t;
     var b_param_19:BArray1024.t;
     var b_s2:BArray8192.t;
-    var b_result_18:BArray1024.t;
+    var b_result_17:BArray1024.t;
     var b_param_20:BArray1024.t;
     var b_param_21:BArray1024.t;
     var b_s1:BArray7168.t;
-    var b_result_19:BArray8192.t;
+    var b_result_18:BArray8192.t;
     var b_param_22:BArray3328.t;
     var b_param_23:BArray8192.t;
-    var b_result_20:BArray8192.t;
+    var b_result_19:BArray8192.t;
     var b_param_24:BArray768.t;
     var b_param_25:BArray8192.t;
-    var b_result_21:BArray7168.t;
+    var b_result_20:BArray7168.t;
     var b_param_26:BArray672.t;
     var b_param_27:BArray7168.t;
-    var b_result_22:BArray64.t;
+    var b_result_21:BArray64.t;
     var b_param_28:BArray64.t;
     var b_param_29:BArray32.t;
-    var b_result_23:BArray64.t;
+    var b_result_22:BArray64.t;
     var b_param_30:BArray64.t;
     var b_param_31:BArray64.t;
-    var b_result_24:BArray57344.t;
+    var b_result_23:BArray57344.t;
     var b_param_32:BArray32.t;
     var b_seed_for_matrix_A:BArray32.t;
     var  _0:W64.t;
@@ -56392,7 +57008,6 @@ module M = {
     b_result_21 <- witness;
     b_result_22 <- witness;
     b_result_23 <- witness;
-    b_result_24 <- witness;
     b_s1 <- witness;
     b_s1_doubled <- witness;
     b_s2 <- witness;
@@ -56445,19 +57060,19 @@ module M = {
     param_33 <- witness;
     param_34 <- witness;
     param_35 <- witness;
-    param_36 <- witness;
+    param_37 <- witness;
     param_38 <- witness;
     param_39 <- witness;
     param_40 <- witness;
-    param_41 <- witness;
+    param_42 <- witness;
     param_43 <- witness;
     param_44 <- witness;
     param_45 <- witness;
-    param_46 <- witness;
+    param_47 <- witness;
     param_48 <- witness;
     param_49 <- witness;
     param_50 <- witness;
-    param_51 <- witness;
+    param_52 <- witness;
     param_53 <- witness;
     param_54 <- witness;
     param_55 <- witness;
@@ -56465,7 +57080,6 @@ module M = {
     param_57 <- witness;
     param_58 <- witness;
     param_59 <- witness;
-    param_60 <- witness;
     result_0 <- witness;
     result_1 <- witness;
     result_2 <- witness;
@@ -56485,13 +57099,12 @@ module M = {
     result_17 <- witness;
     result_18 <- witness;
     result_19 <- witness;
-    result_20 <- witness;
-    result_22 <- witness;
-    result_24 <- witness;
-    result_26 <- witness;
+    result_21 <- witness;
+    result_23 <- witness;
+    result_25 <- witness;
+    result_27 <- witness;
     result_28 <- witness;
     result_29 <- witness;
-    result_30 <- witness;
     s1 <- witness;
     s1_doubled <- witness;
     s2 <- witness;
@@ -56558,11 +57171,11 @@ module M = {
     param <- seed_for_matrix_A;
     (aux, aux_0, tmp__trace) <@ sample____matrix_A (param, b_param_32);
     result_0 <- aux;
-    b_result_24 <- aux_0;
+    b_result_23 <- aux_0;
     trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
     trace___sign_internal <-
     (trace___sign_internal ++
-    [(Assert, (BArray57344.is_init b_result_24 0 57344))]);
+    [(Assert, (BArray57344.is_init b_result_23 0 57344))]);
     matrix_A <- result_0;
     (* Erased call to unspill *)
     ms <- (init_msf);
@@ -56577,13 +57190,13 @@ module M = {
     param_2 <- context_size;
     param_1 <- message_pointer;
     param_0 <- message_size;
-    (result_1, b_result_23, tmp__trace) <@ __derive_message_representative (
+    (result_1, b_result_22, tmp__trace) <@ __derive_message_representative (
     param_5, b_param_31, param_4, b_param_30, param_3, param_2, param_1,
     param_0);
     trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
     trace___sign_internal <-
     (trace___sign_internal ++
-    [(Assert, (BArray64.is_init b_result_23 0 64))]);
+    [(Assert, (BArray64.is_init b_result_22 0 64))]);
     message_representative <- result_1;
     (* Erased call to unspill *)
     (* Erased call to unspill *)
@@ -56598,13 +57211,13 @@ module M = {
     param_7 <- message_representative;
     b_param_28 <- b_seed_for_mask;
     param_6 <- seed_for_mask;
-    (result_2, b_result_22, tmp__trace) <@ derive_seed_for_mask (param_9,
+    (result_2, b_result_21, tmp__trace) <@ derive_seed_for_mask (param_9,
     b_param_29, param_8, (BArray32.init_arr (W8.of_int 255)), param_7,
     (BArray64.init_arr (W8.of_int 255)), param_6, b_param_28);
     trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
     trace___sign_internal <-
     (trace___sign_internal ++
-    [(Assert, (BArray64.is_init b_result_22 0 64))]);
+    [(Assert, (BArray64.is_init b_result_21 0 64))]);
     seed_for_mask <- result_2;
     (* Erased call to unspill *)
     ms <- (init_msf);
@@ -56617,11 +57230,11 @@ module M = {
     (aux_1, aux_2, tmp__trace) <@ s1____decode (param_11, b_param_27,
     param_10, b_param_26);
     result_3 <- aux_1;
-    b_result_21 <- aux_2;
+    b_result_20 <- aux_2;
     trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
     trace___sign_internal <-
     (trace___sign_internal ++
-    [(Assert, (BArray7168.is_init b_result_21 0 7168))]);
+    [(Assert, (BArray7168.is_init b_result_20 0 7168))]);
     b_s1 <- (BArray7168.init_arr (W8.of_int 255));
     s1 <- result_3;
     b_param_25 <- b_s2;
@@ -56631,11 +57244,11 @@ module M = {
     (aux_3, aux_4, tmp__trace) <@ s2____decode (param_13, b_param_25,
     param_12, b_param_24);
     result_4 <- aux_3;
-    b_result_20 <- aux_4;
+    b_result_19 <- aux_4;
     trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
     trace___sign_internal <-
     (trace___sign_internal ++
-    [(Assert, (BArray8192.is_init b_result_20 0 8192))]);
+    [(Assert, (BArray8192.is_init b_result_19 0 8192))]);
     b_s2 <- (BArray8192.init_arr (W8.of_int 255));
     s2 <- result_4;
     b_param_23 <- b_t0;
@@ -56645,11 +57258,11 @@ module M = {
     (aux_3, aux_4, tmp__trace) <@ t0__decode (param_15, b_param_23, param_14,
     b_param_22);
     result_5 <- aux_3;
-    b_result_19 <- aux_4;
+    b_result_18 <- aux_4;
     trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
     trace___sign_internal <-
     (trace___sign_internal ++
-    [(Assert, (BArray8192.is_init b_result_19 0 8192))]);
+    [(Assert, (BArray8192.is_init b_result_18 0 8192))]);
     b_t0 <- (BArray8192.init_arr (W8.of_int 255));
     t0 <- result_5;
     (* Erased call to declassify *)
@@ -56675,11 +57288,11 @@ module M = {
       (aux_5, aux_6, tmp__trace) <@ polynomial____double_16 (param_17,
       b_param_21, param_16, b_param_20);
       result_6 <- aux_5;
-      b_result_18 <- aux_6;
+      b_result_17 <- aux_6;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
-      [(Assert, (BArray1024.is_init b_result_18 0 1024))]);
+      [(Assert, (BArray1024.is_init b_result_17 0 1024))]);
       b_s1_doubled <-
       (SBArray7168_1024.set_sub32 b_s1_doubled (i * 256)
       (BArray1024.init_arr (W8.of_int 255)));
@@ -56708,11 +57321,11 @@ module M = {
       (aux_5, aux_6, tmp__trace) <@ polynomial____double_16 (param_19,
       b_param_19, param_18, b_param_18);
       result_7 <- aux_5;
-      b_result_17 <- aux_6;
+      b_result_16 <- aux_6;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
-      [(Assert, (BArray1024.is_init b_result_17 0 1024))]);
+      [(Assert, (BArray1024.is_init b_result_16 0 1024))]);
       b_s2_doubled <-
       (SBArray8192_1024.set_sub32 b_s2_doubled (i * 256)
       (BArray1024.init_arr (W8.of_int 255)));
@@ -56740,11 +57353,11 @@ module M = {
       (aux_7, aux_8, tmp__trace) <@ polynomial____double_32 (param_21,
       b_param_17, param_20, b_param_16);
       result_8 <- aux_7;
-      b_result_16 <- aux_8;
+      b_result_15 <- aux_8;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
-      [(Assert, (BArray2048.is_init b_result_16 0 2048))]);
+      [(Assert, (BArray2048.is_init b_result_15 0 2048))]);
       b_t0_doubled <-
       (SBArray16384_2048.set_sub32 b_t0_doubled ((i * 2) * 256)
       (BArray2048.init_arr (W8.of_int 255)));
@@ -56763,12 +57376,12 @@ module M = {
       (aux_1, aux_2, aux_9, tmp__trace) <@ sample____mask (param_23,
       (BArray64.init_arr (W8.of_int 255)), param_22);
       result_10 <- aux_1;
-      b_result_15 <- aux_2;
+      b_result_14 <- aux_2;
       result_9 <- aux_9;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
-      [(Assert, (BArray7168.is_init b_result_15 0 7168))]);
+      [(Assert, (BArray7168.is_init b_result_14 0 7168))]);
       mask <- result_10;
       domain_separator_for_mask <- result_9;
       j <- 0;
@@ -56795,11 +57408,11 @@ module M = {
       param_24 <- mask_as_ntt;
       (aux_1, aux_2, tmp__trace) <@ row_vector__ntt (param_24, b_param_15);
       result_11 <- aux_1;
-      b_result_14 <- aux_2;
+      b_result_13 <- aux_2;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
-      [(Assert, (BArray7168.is_init b_result_14 0 7168))]);
+      [(Assert, (BArray7168.is_init b_result_13 0 7168))]);
       b_mask_as_ntt <- (BArray7168.init_arr (W8.of_int 255));
       mask_as_ntt <- result_11;
       param_26 <- matrix_A;
@@ -56808,38 +57421,28 @@ module M = {
       param_26, (BArray57344.init_arr (W8.of_int 255)), param_25,
       (BArray7168.init_arr (W8.of_int 255)));
       result_12 <- aux_3;
-      b_result_13 <- aux_4;
-      trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
-      trace___sign_internal <-
-      (trace___sign_internal ++
-      [(Assert, (BArray8192.is_init b_result_13 0 8192))]);
-      w <- result_12;
-      param_27 <- w;
-      (aux_3, aux_4, tmp__trace) <@ column_vector__reduce32 (param_27,
-      (BArray8192.init_arr (W8.of_int 255)));
-      result_13 <- aux_3;
       b_result_12 <- aux_4;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert, (BArray8192.is_init b_result_12 0 8192))]);
-      w <- result_13;
-      param_28 <- w;
+      w <- result_12;
+      param_27 <- w;
       (aux_3, aux_4, tmp__trace) <@ column_vector__invert_ntt_montgomery (
-      param_28, (BArray8192.init_arr (W8.of_int 255)));
-      result_14 <- aux_3;
+      param_27, (BArray8192.init_arr (W8.of_int 255)));
+      result_13 <- aux_3;
       b_result_11 <- aux_4;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert, (BArray8192.is_init b_result_11 0 8192))]);
-      w <- result_14;
-      param_29 <- w;
+      w <- result_13;
+      param_28 <- w;
       (aux_3, aux_4, aux_10, aux_11, tmp__trace) <@ column_vector____decompose (
-      param_29, (BArray8192.init_arr (W8.of_int 255)));
-      result_16 <- aux_3;
+      param_28, (BArray8192.init_arr (W8.of_int 255)));
+      result_15 <- aux_3;
       b_result_10 <- aux_4;
-      result_15 <- aux_10;
+      result_14 <- aux_10;
       b_result_9 <- aux_11;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
@@ -56848,153 +57451,153 @@ module M = {
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert, (BArray8192.is_init b_result_9 0 8192))]);
-      w0 <- result_16;
-      w1 <- result_15;
-      param_30 <- w1;
-      (result_17, b_result_8, tmp__trace) <@ commitment____encode (param_30,
+      w0 <- result_15;
+      w1 <- result_14;
+      param_29 <- w1;
+      (result_16, b_result_8, tmp__trace) <@ commitment____encode (param_29,
       (BArray8192.init_arr (W8.of_int 255)));
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert, (BArray1024.is_init b_result_8 0 1024))]);
-      commitment_encoded <- result_17;
+      commitment_encoded <- result_16;
       (* Erased call to spill *)
       b_param_14 <- b_commitment_hash;
-      param_33 <- commitment_hash;
-      param_32 <- message_representative;
-      param_31 <- commitment_encoded;
-      (result_18, b_result_7, tmp__trace) <@ __derive_commitment_hash (
-      param_33, b_param_14, param_32, (BArray64.init_arr (W8.of_int 255)),
-      param_31, (BArray1024.init_arr (W8.of_int 255)));
+      param_32 <- commitment_hash;
+      param_31 <- message_representative;
+      param_30 <- commitment_encoded;
+      (result_17, b_result_7, tmp__trace) <@ __derive_commitment_hash (
+      param_32, b_param_14, param_31, (BArray64.init_arr (W8.of_int 255)),
+      param_30, (BArray1024.init_arr (W8.of_int 255)));
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert, (BArray64.is_init b_result_7 0 64))]);
       b_commitment_hash <- (BArray64.init_arr (W8.of_int 255));
-      commitment_hash <- result_18;
+      commitment_hash <- result_17;
       (* Erased call to declassify *)
       b_param_13 <- b_verifier_challenge;
-      param_35 <- verifier_challenge;
-      param_34 <- commitment_hash;
-      (aux_5, aux_6, tmp__trace) <@ sample____challenge (param_35,
-      b_param_13, param_34, (BArray64.init_arr (W8.of_int 255)));
-      result_19 <- aux_5;
+      param_34 <- verifier_challenge;
+      param_33 <- commitment_hash;
+      (aux_5, aux_6, tmp__trace) <@ sample____challenge (param_34,
+      b_param_13, param_33, (BArray64.init_arr (W8.of_int 255)));
+      result_18 <- aux_5;
       b_result_6 <- aux_6;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert, (BArray1024.is_init b_result_6 0 1024))]);
       b_verifier_challenge <- (BArray1024.init_arr (W8.of_int 255));
-      verifier_challenge <- result_19;
+      verifier_challenge <- result_18;
       (* Erased call to unspill *)
       (* Erased call to declassify *)
-      param_36 <- verifier_challenge;
+      param_35 <- verifier_challenge;
       (aux_12, aux_13, tmp__trace) <@ polynomial____challenge_positions (
-      param_36, (BArray1024.init_arr (W8.of_int 255)));
-      result_20 <- aux_12;
+      param_35, (BArray1024.init_arr (W8.of_int 255)));
+      result_19 <- aux_12;
       b_result_5 <- aux_13;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert, (BArray244.is_init b_result_5 0 244))]);
-      challenge_positions <- result_20;
+      challenge_positions <- result_19;
       infinity_norm_check_result <- (W64.of_int 0);
       b_param_12 <- b_s1_doubled;
-      param_41 <- s1_doubled;
-      param_40 <- challenge_positions;
-      param_39 <- mask;
+      param_40 <- s1_doubled;
+      param_39 <- challenge_positions;
+      param_38 <- mask;
       b_param_11 <- b_signer_response;
-      param_38 <- signer_response;
-      param_37 <- infinity_norm_check_result;
+      param_37 <- signer_response;
+      param_36 <- infinity_norm_check_result;
       (aux_1, aux_2, aux_14, tmp__trace) <@ __compute_z_and_check_norm (
-      param_41, b_param_12, param_40, (BArray244.init_arr (W8.of_int 255)),
-      param_39, (BArray7168.init_arr (W8.of_int 255)), param_38, b_param_11,
-      param_37);
-      result_22 <- aux_1;
+      param_40, b_param_12, param_39, (BArray244.init_arr (W8.of_int 255)),
+      param_38, (BArray7168.init_arr (W8.of_int 255)), param_37, b_param_11,
+      param_36);
+      result_21 <- aux_1;
       b_result_4 <- aux_2;
-      result_21 <- aux_14;
+      result_20 <- aux_14;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert,
        ((BArray7168.is_init b_result_4 0
-        ((result_21 = (W64.of_int 0)) ? 7168 : 0)) /\
-       ((param_37 = (W64.of_int 0)) \/ (result_21 <> (W64.of_int 0)))))]);
+        ((result_20 = (W64.of_int 0)) ? 7168 : 0)) /\
+       ((param_36 = (W64.of_int 0)) \/ (result_20 <> (W64.of_int 0)))))]);
       b_signer_response <- b_result_4;
-      signer_response <- result_22;
-      infinity_norm_check_result <- result_21;
+      signer_response <- result_21;
+      infinity_norm_check_result <- result_20;
       b_param_10 <- b_w0_minus_cs2;
-      param_46 <- w0_minus_cs2;
-      param_45 <- w0;
+      param_45 <- w0_minus_cs2;
+      param_44 <- w0;
       b_param_9 <- b_s2_doubled;
-      param_44 <- s2_doubled;
-      param_43 <- challenge_positions;
-      param_42 <- infinity_norm_check_result;
+      param_43 <- s2_doubled;
+      param_42 <- challenge_positions;
+      param_41 <- infinity_norm_check_result;
       (aux_3, aux_4, aux_14, tmp__trace) <@ __apply_cs2_and_check_norm (
-      param_46, b_param_10, param_45, (BArray8192.init_arr (W8.of_int 255)),
-      param_44, b_param_9, param_43, (BArray244.init_arr (W8.of_int 255)),
-      param_42);
-      result_24 <- aux_3;
+      param_45, b_param_10, param_44, (BArray8192.init_arr (W8.of_int 255)),
+      param_43, b_param_9, param_42, (BArray244.init_arr (W8.of_int 255)),
+      param_41);
+      result_23 <- aux_3;
       b_result_3 <- aux_4;
-      result_23 <- aux_14;
+      result_22 <- aux_14;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert,
        ((BArray8192.is_init b_result_3 0
-        ((result_23 = (W64.of_int 0)) ? 8192 : 0)) /\
-       ((param_42 = (W64.of_int 0)) \/ (result_23 <> (W64.of_int 0)))))]);
+        ((result_22 = (W64.of_int 0)) ? 8192 : 0)) /\
+       ((param_41 = (W64.of_int 0)) \/ (result_22 <> (W64.of_int 0)))))]);
       b_w0_minus_cs2 <- b_result_3;
-      w0_minus_cs2 <- result_24;
-      infinity_norm_check_result <- result_23;
+      w0_minus_cs2 <- result_23;
+      infinity_norm_check_result <- result_22;
       b_param_8 <- b_w0_minus_cs2_plus_ct0;
-      param_51 <- w0_minus_cs2_plus_ct0;
+      param_50 <- w0_minus_cs2_plus_ct0;
       b_param_7 <- b_w0_minus_cs2;
-      param_50 <- w0_minus_cs2;
+      param_49 <- w0_minus_cs2;
       b_param_6 <- b_t0_doubled;
-      param_49 <- t0_doubled;
-      param_48 <- challenge_positions;
-      param_47 <- infinity_norm_check_result;
+      param_48 <- t0_doubled;
+      param_47 <- challenge_positions;
+      param_46 <- infinity_norm_check_result;
       (aux_3, aux_4, aux_14, tmp__trace) <@ __apply_ct0_and_check_norm (
-      param_51, b_param_8, param_50, b_param_7, param_49, b_param_6,
-      param_48, (BArray244.init_arr (W8.of_int 255)), param_47);
-      result_26 <- aux_3;
+      param_50, b_param_8, param_49, b_param_7, param_48, b_param_6,
+      param_47, (BArray244.init_arr (W8.of_int 255)), param_46);
+      result_25 <- aux_3;
       b_result_2 <- aux_4;
-      result_25 <- aux_14;
+      result_24 <- aux_14;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert,
        (BArray8192.is_init b_result_2 0
-       ((param_47 = (W64.of_int 0)) ? 8192 : 0)))]);
+       ((param_46 = (W64.of_int 0)) ? 8192 : 0)))]);
       b_w0_minus_cs2_plus_ct0 <- b_result_2;
-      w0_minus_cs2_plus_ct0 <- result_26;
-      ct0_norm_check_result <- result_25;
+      w0_minus_cs2_plus_ct0 <- result_25;
+      ct0_norm_check_result <- result_24;
       (* Erased call to spill *)
       b_w0_minus_cs2_plus_ct0 <- b_w0_minus_cs2_plus_ct0;
       w0_minus_cs2_plus_ct0 <- w0_minus_cs2_plus_ct0;
       b_param_5 <- b_w0_minus_cs2_plus_ct0;
-      param_55 <- w0_minus_cs2_plus_ct0;
-      param_54 <- w1;
+      param_54 <- w0_minus_cs2_plus_ct0;
+      param_53 <- w1;
       b_param_4 <- b_hint;
-      param_53 <- hint_0;
-      param_52 <- infinity_norm_check_result;
-      (aux_3, aux_4, aux_14, tmp__trace) <@ __make_hint_vector (param_55,
-      b_param_5, param_54, (BArray8192.init_arr (W8.of_int 255)), param_53,
-      b_param_4, param_52);
-      result_28 <- aux_3;
+      param_52 <- hint_0;
+      param_51 <- infinity_norm_check_result;
+      (aux_3, aux_4, aux_14, tmp__trace) <@ __make_hint_vector (param_54,
+      b_param_5, param_53, (BArray8192.init_arr (W8.of_int 255)), param_52,
+      b_param_4, param_51);
+      result_27 <- aux_3;
       b_result_1 <- aux_4;
-      result_27 <- aux_14;
+      result_26 <- aux_14;
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert,
        ((BArray8192.is_init b_result_1 0
-        ((result_27 = (W64.of_int 0)) ? 8192 : 0)) /\
-       ((param_52 = (W64.of_int 0)) \/ (result_27 <> (W64.of_int 0)))))]);
+        ((result_26 = (W64.of_int 0)) ? 8192 : 0)) /\
+       ((param_51 = (W64.of_int 0)) \/ (result_26 <> (W64.of_int 0)))))]);
       b_hint <- b_result_1;
-      hint_0 <- result_28;
-      infinity_norm_check_result <- result_27;
+      hint_0 <- result_27;
+      infinity_norm_check_result <- result_26;
       (* Erased call to declassify *)
       (* Erased call to unspill *)
       (* Erased call to unspill *)
@@ -57021,31 +57624,31 @@ module M = {
       (* Erased call to declassify *)
       (* Erased call to declassify *)
       b_param_2 <- b_signature;
-      param_59 <- signature;
+      param_58 <- signature;
       b_param_1 <- b_commitment_hash;
-      param_58 <- commitment_hash;
+      param_57 <- commitment_hash;
       b_param_0 <- b_signer_response;
-      param_57 <- signer_response;
+      param_56 <- signer_response;
       b_param <- b_hint;
-      param_56 <- hint_0;
-      (result_29, b_result, tmp__trace) <@ signature____encode (param_59,
-      b_param_2, param_58, b_param_1, param_57, b_param_0, param_56,
+      param_55 <- hint_0;
+      (result_28, b_result, tmp__trace) <@ signature____encode (param_58,
+      b_param_2, param_57, b_param_1, param_56, b_param_0, param_55,
       b_param);
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert, (BArray4627.is_init b_result 0 4627))]);
-      signature <- result_29;
+      signature <- result_28;
     } else {
       b_param_3 <- b_signature;
-      param_60 <- signature;
-      (result_30, b_result_0, tmp__trace) <@ signature____zero (param_60,
+      param_59 <- signature;
+      (result_29, b_result_0, tmp__trace) <@ signature____zero (param_59,
       b_param_3);
       trace___sign_internal <- (trace___sign_internal ++ tmp__trace);
       trace___sign_internal <-
       (trace___sign_internal ++
       [(Assert, (BArray4627.is_init b_result_0 0 4627))]);
-      signature <- result_30;
+      signature <- result_29;
     }
      _5 <- (init_msf);
     result <- last_norm_check_result;
@@ -57152,14 +57755,10 @@ module M = {
     var param_9:BArray1024.t;
     var result_4:BArray1024.t;
     var param_10:BArray1024.t;
-    var result_5:BArray1024.t;
     var param_11:BArray1024.t;
+    var result_5:BArray1024.t;
+    var param_12:BArray8192.t;
     var result_6:BArray1024.t;
-    var param_12:BArray1024.t;
-    var param_13:BArray1024.t;
-    var result_7:BArray1024.t;
-    var param_14:BArray8192.t;
-    var result_8:BArray1024.t;
     var b_commitment_encoded:BArray1024.t;
     var b_result:BArray1024.t;
     var b_param:BArray8192.t;
@@ -57170,18 +57769,16 @@ module M = {
     var b_hints_element:BArray1024.t;
     var b_result_1:BArray1024.t;
     var b_result_2:BArray1024.t;
-    var b_result_3:BArray1024.t;
-    var b_result_4:BArray1024.t;
     var b_param_1:BArray1024.t;
     var b_param_2:BArray1024.t;
     var b_c_times_t1:BArray1024.t;
     var b_Az_element:BArray1024.t;
-    var b_result_5:BArray1024.t;
+    var b_result_3:BArray1024.t;
     var b_param_3:BArray1024.t;
     var b_t1_element:BArray1024.t;
+    var b_result_4:BArray1024.t;
+    var b_result_5:BArray1024.t;
     var b_result_6:BArray1024.t;
-    var b_result_7:BArray1024.t;
-    var b_result_8:BArray1024.t;
     var b_param_4:BArray320.t;
     var b_param_5:BArray1024.t;
     var trace_reconstruct_signer_commitment:trace;
@@ -57207,8 +57804,6 @@ module M = {
     b_result_4 <- witness;
     b_result_5 <- witness;
     b_result_6 <- witness;
-    b_result_7 <- witness;
-    b_result_8 <- witness;
     b_t1_element <- witness;
     c_times_t1 <- witness;
     commitment <- witness;
@@ -57229,8 +57824,6 @@ module M = {
     param_10 <- witness;
     param_11 <- witness;
     param_12 <- witness;
-    param_13 <- witness;
-    param_14 <- witness;
     result <- witness;
     result_0 <- witness;
     result_1 <- witness;
@@ -57239,8 +57832,6 @@ module M = {
     result_4 <- witness;
     result_5 <- witness;
     result_6 <- witness;
-    result_7 <- witness;
-    result_8 <- witness;
     t1_element <- witness;
     trace_reconstruct_signer_commitment <- [];
     trace_reconstruct_signer_commitment <-
@@ -57279,34 +57870,34 @@ module M = {
       (aux, aux_0, tmp__trace) <@ t1__decode_polynomial (param_0, b_param_5,
       param, b_param_4);
       result <- aux;
-      b_result_8 <- aux_0;
-      trace_reconstruct_signer_commitment <-
-      (trace_reconstruct_signer_commitment ++ tmp__trace);
-      trace_reconstruct_signer_commitment <-
-      (trace_reconstruct_signer_commitment ++
-      [(Assert, (BArray1024.is_init b_result_8 0 1024))]);
-      t1_element <- result;
-      param_1 <- t1_element;
-      (aux, aux_0, tmp__trace) <@ polynomial____shift_coefficients_left (
-      param_1, (BArray1024.init_arr (W8.of_int 255)));
-      result_0 <- aux;
-      b_result_7 <- aux_0;
-      trace_reconstruct_signer_commitment <-
-      (trace_reconstruct_signer_commitment ++ tmp__trace);
-      trace_reconstruct_signer_commitment <-
-      (trace_reconstruct_signer_commitment ++
-      [(Assert, (BArray1024.is_init b_result_7 0 1024))]);
-      t1_element <- result_0;
-      param_2 <- t1_element;
-      (aux, aux_0, tmp__trace) <@ polynomial__ntt (param_2,
-      (BArray1024.init_arr (W8.of_int 255)));
-      result_1 <- aux;
       b_result_6 <- aux_0;
       trace_reconstruct_signer_commitment <-
       (trace_reconstruct_signer_commitment ++ tmp__trace);
       trace_reconstruct_signer_commitment <-
       (trace_reconstruct_signer_commitment ++
       [(Assert, (BArray1024.is_init b_result_6 0 1024))]);
+      t1_element <- result;
+      param_1 <- t1_element;
+      (aux, aux_0, tmp__trace) <@ polynomial____shift_coefficients_left (
+      param_1, (BArray1024.init_arr (W8.of_int 255)));
+      result_0 <- aux;
+      b_result_5 <- aux_0;
+      trace_reconstruct_signer_commitment <-
+      (trace_reconstruct_signer_commitment ++ tmp__trace);
+      trace_reconstruct_signer_commitment <-
+      (trace_reconstruct_signer_commitment ++
+      [(Assert, (BArray1024.is_init b_result_5 0 1024))]);
+      t1_element <- result_0;
+      param_2 <- t1_element;
+      (aux, aux_0, tmp__trace) <@ polynomial__ntt (param_2,
+      (BArray1024.init_arr (W8.of_int 255)));
+      result_1 <- aux;
+      b_result_4 <- aux_0;
+      trace_reconstruct_signer_commitment <-
+      (trace_reconstruct_signer_commitment ++ tmp__trace);
+      trace_reconstruct_signer_commitment <-
+      (trace_reconstruct_signer_commitment ++
+      [(Assert, (BArray1024.is_init b_result_4 0 1024))]);
       b_t1_element <- (BArray1024.init_arr (W8.of_int 255));
       t1_element <- result_1;
       (* Erased call to unspill *)
@@ -57318,12 +57909,12 @@ module M = {
       param_5, b_param_3, param_4, (BArray1024.init_arr (W8.of_int 255)),
       param_3, (BArray1024.init_arr (W8.of_int 255)));
       result_2 <- aux;
-      b_result_5 <- aux_0;
+      b_result_3 <- aux_0;
       trace_reconstruct_signer_commitment <-
       (trace_reconstruct_signer_commitment ++ tmp__trace);
       trace_reconstruct_signer_commitment <-
       (trace_reconstruct_signer_commitment ++
-      [(Assert, (BArray1024.is_init b_result_5 0 1024))]);
+      [(Assert, (BArray1024.is_init b_result_3 0 1024))]);
       b_c_times_t1 <- (BArray1024.init_arr (W8.of_int 255));
       c_times_t1 <- result_2;
       trace_reconstruct_signer_commitment <-
@@ -57339,68 +57930,47 @@ module M = {
       b_param_1 <- b_Az_element;
       param_7 <- az_element;
       param_6 <- c_times_t1;
-      (aux, aux_0, tmp__trace) <@ polynomial__subtract (param_8, b_param_2,
-      param_7, b_param_1, param_6, (BArray1024.init_arr (W8.of_int 255)));
-      result_3 <- aux;
-      b_result_4 <- aux_0;
-      trace_reconstruct_signer_commitment <-
-      (trace_reconstruct_signer_commitment ++ tmp__trace);
-      trace_reconstruct_signer_commitment <-
-      (trace_reconstruct_signer_commitment ++
-      [(Assert, (BArray1024.is_init b_result_4 0 1024))]);
-      commitment_element <- result_3;
-      param_9 <- commitment_element;
-      (aux, aux_0, tmp__trace) <@ polynomial__reduce32 (param_9,
+      (aux, aux_0, tmp__trace) <@ polynomial__subtract_to_intt_range (
+      param_8, b_param_2, param_7, b_param_1, param_6,
       (BArray1024.init_arr (W8.of_int 255)));
-      result_4 <- aux;
-      b_result_3 <- aux_0;
-      trace_reconstruct_signer_commitment <-
-      (trace_reconstruct_signer_commitment ++ tmp__trace);
-      trace_reconstruct_signer_commitment <-
-      (trace_reconstruct_signer_commitment ++
-      [(Assert, (BArray1024.is_init b_result_3 0 1024))]);
-      commitment_element <- result_4;
-      param_10 <- commitment_element;
-      (aux, aux_0, tmp__trace) <@ polynomial__invert_ntt_montgomery (
-      param_10, (BArray1024.init_arr (W8.of_int 255)));
-      result_5 <- aux;
+      result_3 <- aux;
       b_result_2 <- aux_0;
       trace_reconstruct_signer_commitment <-
       (trace_reconstruct_signer_commitment ++ tmp__trace);
       trace_reconstruct_signer_commitment <-
       (trace_reconstruct_signer_commitment ++
       [(Assert, (BArray1024.is_init b_result_2 0 1024))]);
-      commitment_element <- result_5;
-      param_11 <- commitment_element;
-      (aux, aux_0, tmp__trace) <@ polynomial__conditionally_add_modulus (
-      param_11, (BArray1024.init_arr (W8.of_int 255)));
-      result_6 <- aux;
+      commitment_element <- result_3;
+      param_9 <- commitment_element;
+      (aux, aux_0, tmp__trace) <@ polynomial__invert_ntt_montgomery (
+      param_9, (BArray1024.init_arr (W8.of_int 255)));
+      result_4 <- aux;
       b_result_1 <- aux_0;
       trace_reconstruct_signer_commitment <-
       (trace_reconstruct_signer_commitment ++ tmp__trace);
       trace_reconstruct_signer_commitment <-
       (trace_reconstruct_signer_commitment ++
       [(Assert, (BArray1024.is_init b_result_1 0 1024))]);
-      commitment_element <- result_6;
+      commitment_element <- result_4;
       trace_reconstruct_signer_commitment <-
       (trace_reconstruct_signer_commitment ++
       [(Assert,
        ((0 <= ((i * 256) * 4)) /\ ((((i * 256) * 4) + 1024) <= 8192)))]);
       b_hints_element <- (SBArray8192_1024.get_sub32 b_hints (i * 256));
       hints_element <- (SBArray8192_1024.get_sub32 hints (i * 256));
-      param_13 <- commitment_element;
+      param_11 <- commitment_element;
       b_param_0 <- b_hints_element;
-      param_12 <- hints_element;
-      (aux, aux_0, tmp__trace) <@ polynomial__use_hints (param_13,
-      (BArray1024.init_arr (W8.of_int 255)), param_12, b_param_0);
-      result_7 <- aux;
+      param_10 <- hints_element;
+      (aux, aux_0, tmp__trace) <@ polynomial__use_hints (param_11,
+      (BArray1024.init_arr (W8.of_int 255)), param_10, b_param_0);
+      result_5 <- aux;
       b_result_0 <- aux_0;
       trace_reconstruct_signer_commitment <-
       (trace_reconstruct_signer_commitment ++ tmp__trace);
       trace_reconstruct_signer_commitment <-
       (trace_reconstruct_signer_commitment ++
       [(Assert, (BArray1024.is_init b_result_0 0 1024))]);
-      commitment_element <- result_7;
+      commitment_element <- result_5;
       trace_reconstruct_signer_commitment <-
       (trace_reconstruct_signer_commitment ++
       [(Assert,
@@ -57413,15 +57983,15 @@ module M = {
       i <- (i + 1);
     }
     b_param <- b_commitment;
-    param_14 <- commitment;
-    (result_8, b_result, tmp__trace) <@ commitment____encode (param_14,
+    param_12 <- commitment;
+    (result_6, b_result, tmp__trace) <@ commitment____encode (param_12,
     b_param);
     trace_reconstruct_signer_commitment <-
     (trace_reconstruct_signer_commitment ++ tmp__trace);
     trace_reconstruct_signer_commitment <-
     (trace_reconstruct_signer_commitment ++
     [(Assert, (BArray1024.is_init b_result 0 1024))]);
-    commitment_encoded <- result_8;
+    commitment_encoded <- result_6;
     b_commitment_encoded <- (BArray1024.init_arr (W8.of_int 255));
     return (commitment_encoded, b_commitment_encoded,
            trace_reconstruct_signer_commitment);
@@ -58223,6 +58793,18 @@ op montgomery_multiply_and_reduce_spec _lhs _rhs =
    hoare [M.montgomery_multiply_and_reduce :
    (((_rhs = rhs) /\ (_lhs = lhs)) /\ true) ==> (true /\ (valid res.`2))].
 
+op montgomery_multiply_by_zeta_lanes_spec _lhs _zetas _zetas_high _zetas_qinv _zetas_qinv_high =
+   hoare [M.montgomery_multiply_by_zeta_lanes :
+   (((_zetas_qinv_high = zetas_qinv_high) /\
+    ((_zetas_qinv = zetas_qinv) /\
+    ((_zetas_high = zetas_high) /\ ((_zetas = zetas) /\ (_lhs = lhs))))) /\
+   true) ==> (true /\ (valid res.`2))].
+
+op montgomery_multiply_by_zeta_spec _lhs _zetas _zetas_qinv =
+   hoare [M.montgomery_multiply_by_zeta :
+   (((_zetas_qinv = zetas_qinv) /\ ((_zetas = zetas) /\ (_lhs = lhs))) /\
+   true) ==> (true /\ (valid res.`2))].
+
 op polynomial__pointwise_montgomery_multiply_and_reduce_spec _product _b_product _lhs _b_lhs _rhs _b_rhs =
    hoare [M.polynomial__pointwise_montgomery_multiply_and_reduce :
    (((_b_rhs = b_rhs) /\
@@ -58239,31 +58821,37 @@ op polynomial__conditionally_add_modulus_spec _polynomial _b_polynomial =
    (BArray1024.is_init _b_polynomial 0 1024)) ==>
    ((BArray1024.is_init res.`2 0 1024) /\ (valid res.`3))].
 
-op polynomial__reduce32_spec _polynomial _b_polynomial =
-   hoare [M.polynomial__reduce32 :
-   (((_b_polynomial = b_polynomial) /\ (_polynomial = polynomial)) /\
-   (BArray1024.is_init _b_polynomial 0 1024)) ==>
-   ((BArray1024.is_init res.`2 0 1024) /\ (valid res.`3))].
-
-op polynomial____ct_butterfly_spec _a _b _zetas =
+op polynomial____ct_butterfly_spec _a _b _zetas _zetas_qinv =
    hoare [M.polynomial____ct_butterfly :
-   (((_zetas = zetas) /\ ((_b = b) /\ (_a = a))) /\ true) ==>
-   (true /\ (valid res.`3))].
+   (((_zetas_qinv = zetas_qinv) /\
+    ((_zetas = zetas) /\ ((_b = b) /\ (_a = a)))) /\
+   true) ==> (true /\ (valid res.`3))].
 
-op polynomial____ct_butterfly_8_spec _lhs _rhs _zetas =
+op polynomial____ct_butterfly_8_spec _lhs _rhs _zetas _zetas_qinv =
    hoare [M.polynomial____ct_butterfly_8 :
-   (((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs))) /\ true) ==>
-   (true /\ (valid res.`3))].
+   (((_zetas_qinv = zetas_qinv) /\
+    ((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs)))) /\
+   true) ==> (true /\ (valid res.`3))].
 
-op polynomial____ct_butterfly_4_spec _lhs _rhs _zetas =
+op polynomial____ct_butterfly_4_lanes_spec _lhs _rhs _zetas _zetas_high _zetas_qinv _zetas_qinv_high =
+   hoare [M.polynomial____ct_butterfly_4_lanes :
+   (((_zetas_qinv_high = zetas_qinv_high) /\
+    ((_zetas_qinv = zetas_qinv) /\
+    ((_zetas_high = zetas_high) /\
+    ((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs)))))) /\
+   true) ==> (true /\ (valid res.`3))].
+
+op polynomial____ct_butterfly_4_spec _lhs _rhs _zetas _zetas_qinv =
    hoare [M.polynomial____ct_butterfly_4 :
-   (((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs))) /\ true) ==>
-   (true /\ (valid res.`3))].
+   (((_zetas_qinv = zetas_qinv) /\
+    ((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs)))) /\
+   true) ==> (true /\ (valid res.`3))].
 
-op polynomial____ct_butterfly_2_spec _lhs _rhs _zetas =
+op polynomial____ct_butterfly_2_spec _lhs _rhs _zetas _zetas_qinv =
    hoare [M.polynomial____ct_butterfly_2 :
-   (((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs))) /\ true) ==>
-   (true /\ (valid res.`3))].
+   (((_zetas_qinv = zetas_qinv) /\
+    ((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs)))) /\
+   true) ==> (true /\ (valid res.`3))].
 
 op polynomial____ntt_layers_7_6_5_spec _polynomial _b_polynomial _j =
    hoare [M.polynomial____ntt_layers_7_6_5 :
@@ -58291,34 +58879,45 @@ op polynomial__ntt_spec _polynomial _b_polynomial =
    (BArray1024.is_init _b_polynomial 0 1024)) ==>
    ((BArray1024.is_init res.`2 0 1024) /\ (valid res.`3))].
 
-op polynomial____gs_butterfly_spec _a _b _zetas =
+op polynomial____gs_butterfly_spec _a _b _zetas _zetas_qinv =
    hoare [M.polynomial____gs_butterfly :
-   (((_zetas = zetas) /\ ((_b = b) /\ (_a = a))) /\ true) ==>
-   (true /\ (valid res.`3))].
+   (((_zetas_qinv = zetas_qinv) /\
+    ((_zetas = zetas) /\ ((_b = b) /\ (_a = a)))) /\
+   true) ==> (true /\ (valid res.`3))].
 
-op polynomial____gs_butterfly_4_spec _lhs _rhs _zetas =
+op polynomial____gs_butterfly_4_lanes_spec _lhs _rhs _zetas _zetas_high _zetas_qinv _zetas_qinv_high =
+   hoare [M.polynomial____gs_butterfly_4_lanes :
+   (((_zetas_qinv_high = zetas_qinv_high) /\
+    ((_zetas_qinv = zetas_qinv) /\
+    ((_zetas_high = zetas_high) /\
+    ((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs)))))) /\
+   true) ==> (true /\ (valid res.`3))].
+
+op polynomial____gs_butterfly_4_spec _lhs _rhs _zetas _zetas_qinv =
    hoare [M.polynomial____gs_butterfly_4 :
-   (((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs))) /\ true) ==>
-   (true /\ (valid res.`3))].
+   (((_zetas_qinv = zetas_qinv) /\
+    ((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs)))) /\
+   true) ==> (true /\ (valid res.`3))].
 
-op polynomial____gs_butterfly_2_spec _lhs _rhs _zetas =
+op polynomial____gs_butterfly_2_spec _lhs _rhs _zetas _zetas_qinv =
    hoare [M.polynomial____gs_butterfly_2 :
-   (((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs))) /\ true) ==>
-   (true /\ (valid res.`3))].
+   (((_zetas_qinv = zetas_qinv) /\
+    ((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs)))) /\
+   true) ==> (true /\ (valid res.`3))].
 
-op polynomial____gs_butterfly_8_spec _lhs _rhs _zetas =
+op polynomial____gs_butterfly_8_spec _lhs _rhs _zetas _zetas_qinv =
    hoare [M.polynomial____gs_butterfly_8 :
-   (((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs))) /\ true) ==>
-   (true /\ (valid res.`3))].
+   (((_zetas_qinv = zetas_qinv) /\
+    ((_zetas = zetas) /\ ((_rhs = rhs) /\ (_lhs = lhs)))) /\
+   true) ==> (true /\ (valid res.`3))].
 
-op polynomial____gs_butterfly_scaled_spec _a _b _zetas_f _f =
+op polynomial____gs_butterfly_scaled_spec _a _b _zetas_f _zetas_f_qinv _f _f_qinv =
    hoare [M.polynomial____gs_butterfly_scaled :
-   (((_f = f) /\ ((_zetas_f = zetas_f) /\ ((_b = b) /\ (_a = a)))) /\ true) ==>
-   (true /\ (valid res.`3))].
-
-op polynomial____broadcast_zeta_spec _zeta =
-   hoare [M.polynomial____broadcast_zeta :
-   ((_zeta = zeta_0) /\ true) ==> (true /\ (valid res.`2))].
+   (((_f_qinv = f_qinv) /\
+    ((_f = f) /\
+    ((_zetas_f_qinv = zetas_f_qinv) /\
+    ((_zetas_f = zetas_f) /\ ((_b = b) /\ (_a = a)))))) /\
+   true) ==> (true /\ (valid res.`3))].
 
 op polynomial____invert_ntt_layers_0_to_4_spec _polynomial _b_polynomial _g =
    hoare [M.polynomial____invert_ntt_layers_0_to_4 :
@@ -66805,9 +67404,11 @@ op shake256_squeezeblock4x_spec _state _b_state _h0 _b_h0 _h1 _b_h1 _h2 _b_h2 _h
     (BArray136.is_init res.`10 0 136)) /\
    (valid res.`11))].
 
-op matrix_A____bytestream_to_potential_coefficients_spec _bytestream =
+op matrix_A____bytestream_to_potential_coefficients_spec _bytestream _byte_shuffle _coefficient_mask =
    hoare [M.matrix_A____bytestream_to_potential_coefficients :
-   ((_bytestream = bytestream) /\ true) ==> (true /\ (valid res.`2))].
+   (((_coefficient_mask = coefficient_mask) /\
+    ((_byte_shuffle = byte_shuffle) /\ (_bytestream = bytestream))) /\
+   true) ==> (true /\ (valid res.`2))].
 
 op matrix_A__rejection_sample_multiple_blocks_spec _polynomial _b_polynomial _randombytes _b_randombytes =
    hoare [M.matrix_A__rejection_sample_multiple_blocks :
@@ -66923,8 +67524,8 @@ op polynomial__add_spec _sum_pointer _b_sum_pointer _lhs_pointer _b_lhs_pointer 
    (BArray1024.is_init _b_rhs_pointer 0 (4 * 256)))) ==>
    ((BArray1024.is_init res.`2 0 (4 * 256)) /\ (valid res.`3))].
 
-op polynomial__subtract_spec _difference_pointer _b_difference_pointer _lhs_pointer _b_lhs_pointer _rhs_pointer _b_rhs_pointer =
-   hoare [M.polynomial__subtract :
+op polynomial__subtract_to_intt_range_spec _difference_pointer _b_difference_pointer _lhs_pointer _b_lhs_pointer _rhs_pointer _b_rhs_pointer =
+   hoare [M.polynomial__subtract_to_intt_range :
    (((_b_rhs_pointer = b_rhs_pointer) /\
     ((_rhs_pointer = rhs_pointer) /\
     ((_b_lhs_pointer = b_lhs_pointer) /\
@@ -67015,12 +67616,6 @@ op row_vector____check_infinity_norm_spec _vector _b_vector _threshold =
    (((_threshold = threshold) /\
     ((_b_vector = b_vector) /\ (_vector = vector))) /\
    (BArray7168.is_init _b_vector 0 7168)) ==> (true /\ (valid res.`2))].
-
-op column_vector__reduce32_spec _vector _b_vector =
-   hoare [M.column_vector__reduce32 :
-   (((_b_vector = b_vector) /\ (_vector = vector)) /\
-   (BArray8192.is_init _b_vector 0 8192)) ==>
-   ((BArray8192.is_init res.`2 0 8192) /\ (valid res.`3))].
 
 op column_vector__invert_ntt_montgomery_spec _vector _b_vector =
    hoare [M.column_vector__invert_ntt_montgomery :
@@ -67207,29 +67802,29 @@ op s2____decode_spec _s2 _b_s2 _encoded _b_encoded =
    (BArray768.is_init _b_encoded 0 (8 * 96))) ==>
    ((BArray8192.is_init res.`2 0 (4 * (8 * 256))) /\ (valid res.`3))].
 
-op error_4x____bytestream_to_coefficients_spec _bytestream =
+op error_4x____bytestream_to_coefficients_spec _bytestream _nibble_mask =
    hoare [M.error_4x____bytestream_to_coefficients :
-   ((_bytestream = bytestream) /\ true) ==> (true /\ (valid res.`2))].
-
-op error_4x____reduce_coefficients_spec _coefficients =
-   hoare [M.error_4x____reduce_coefficients :
-   ((_coefficients = coefficients) /\ true) ==> (true /\ (valid res.`2))].
+   (((_nibble_mask = nibble_mask) /\ (_bytestream = bytestream)) /\ true) ==>
+   (true /\ (valid res.`2))].
 
 op error_4x____reduce_coefficient_spec _coefficient =
    hoare [M.error_4x____reduce_coefficient :
    ((_coefficient = coefficient) /\ true) ==> (true /\ (valid res.`2))].
 
-op error_4x____write_out_8_coefficients_spec _error _b_error _bytes_filled _good_overall _coefficient_block =
+op error_4x____write_out_8_coefficients_spec _error _b_error _bytes_filled _good_overall _coefficient_block _shuffle_table_pointer _b_shuffle_table_pointer =
    hoare [M.error_4x____write_out_8_coefficients :
-   (((_coefficient_block = coefficient_block) /\
+   (((_b_shuffle_table_pointer = b_shuffle_table_pointer) /\
+    ((_shuffle_table_pointer = shuffle_table_pointer) /\
+    ((_coefficient_block = coefficient_block) /\
     ((_good_overall = good_overall) /\
     ((_bytes_filled = bytes_filled) /\
-    ((_b_error = b_error) /\ (_error = error))))) /\
+    ((_b_error = b_error) /\ (_error = error))))))) /\
    (true /\
    (true /\
    (true /\
    (((W64.to_uint (W64.of_int 4)) <> 0) /\
-   (((BArray1024.is_init _b_error 0 (W64.to_uint _bytes_filled)) /\
+   ((((BArray1024.is_init _b_error 0 (W64.to_uint _bytes_filled)) /\
+     (BArray2048.is_init _b_shuffle_table_pointer 0 2048)) /\
     (_bytes_filled \ule (W64.of_int ((4 * 256) - 32)))) /\
    ((_bytes_filled \umod (W64.of_int 4)) = (W64.of_int 0)))))))) ==>
    ((true /\
@@ -67240,6 +67835,31 @@ op error_4x____write_out_8_coefficients_spec _error _b_error _bytes_filled _good
      (res.`3 \ule (W64.of_int (4 * 256)))) /\
     ((res.`3 \umod (W64.of_int 4)) = (W64.of_int 0))))))) /\
    (valid res.`5))].
+
+op error_4x____write_out_32_coefficients_spec _error _b_error _bytes_filled _good_overall _coefficients _shuffle_table_pointer _b_shuffle_table_pointer =
+   hoare [M.error_4x____write_out_32_coefficients :
+   (((_b_shuffle_table_pointer = b_shuffle_table_pointer) /\
+    ((_shuffle_table_pointer = shuffle_table_pointer) /\
+    ((_coefficients = coefficients) /\
+    ((_good_overall = good_overall) /\
+    ((_bytes_filled = bytes_filled) /\
+    ((_b_error = b_error) /\ (_error = error))))))) /\
+   (true /\
+   (true /\
+   (true /\
+   (((W64.to_uint (W64.of_int 4)) <> 0) /\
+   ((((BArray1024.is_init _b_error 0 (W64.to_uint _bytes_filled)) /\
+     (BArray2048.is_init _b_shuffle_table_pointer 0 2048)) /\
+    (_bytes_filled \ule (W64.of_int ((4 * 256) - (4 * 32))))) /\
+   ((_bytes_filled \umod (W64.of_int 4)) = (W64.of_int 0)))))))) ==>
+   ((true /\
+    (true /\
+    (true /\
+    (((W64.to_uint (W64.of_int 4)) <> 0) /\
+    (((BArray1024.is_init res.`2 0 (W64.to_uint res.`3)) /\
+     (res.`3 \ule (W64.of_int (4 * 256)))) /\
+    ((res.`3 \umod (W64.of_int 4)) = (W64.of_int 0))))))) /\
+   (valid res.`4))].
 
 op error_4x__rejection_sample_multiple_blocks_spec _error _b_error _randombytes _b_randombytes =
    hoare [M.error_4x__rejection_sample_multiple_blocks :

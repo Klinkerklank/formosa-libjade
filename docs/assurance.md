@@ -22,9 +22,10 @@ The known-answer tests of `bench/vectors/` run against the assembly of every
 parameter set (`bench/tools/import_kat.py` downloads them at a fixed version):
 
 - the NIST ACVP vectors, the ML-KEM encapsulation and decapsulation key checks
-  included (for SLH-DSA: key generation, deterministic and randomised signing, and
+  included, for SLH-DSA key generation, deterministic and randomised signing, and
   verification, except the vectors with a signature of the wrong length, which the
-  fixed-size API cannot take);
+  fixed-size API cannot take, and for SHA-3 the tests with a byte-aligned message,
+  run through the one-shot, incremental and 4-way functions of JKCP;
 - the KAT files of
   [post-quantum-cryptography/KAT](https://github.com/post-quantum-cryptography/KAT):
   ML-DSA key generation and hedged signing; ML-KEM key generation, encapsulation and
@@ -37,7 +38,9 @@ the exact size of the arguments (`bench/memcheck.c`): memcheck reports any acces
 outside the arguments, and the driver checks that the outputs are fully initialised.
 The inputs cover the paths of the API: decapsulation of a valid and of a modified
 ciphertext, the key checks, signing and verification with messages and contexts of
-several lengths, and verification of a modified signature.
+several lengths, and verification of a modified signature; for SHA-3, inputs and
+outputs of lengths around the rates, empty ones included, through the one-shot,
+incremental and 4-way functions, whose outputs must agree.
 
 ## High assurance
 
@@ -125,6 +128,14 @@ exported function, masks the values that could leak during misspeculation.
 annotations of the exported functions state which arguments are secret. Both checks
 run with `--doit`: secret values (for SCT, transient ones too) only reach
 instructions of Intel's data operand independent timing (DOIT) list.
+
+### Stack zeroization
+
+Every entry point of ML-KEM and ML-DSA erases the stack it used before it returns,
+so that no intermediate value of the computation stays in memory after the call.
+The compiler inserts the erasure (attribute `stackzero` of the exported functions:
+a loop of 256-bit stores, followed by a speculation barrier). The SLH-DSA entry
+points do not erase their stack yet.
 
 ### ProvSec
 

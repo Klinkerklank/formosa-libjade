@@ -11,8 +11,8 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array16
  Array24 Array25 Array28 Array32 Array64 Array66 Array128 Array136 Array168
  Array256 Array272 Array320 Array416 Array512 Array680 Array848 Array2048
  WArray2 WArray16 WArray32 WArray64 WArray66 WArray128 WArray136 WArray168
- WArray200 WArray224 WArray256 WArray272 WArray320 WArray416 WArray800
- WArray848 WArray1024 WArray2048.
+ WArray200 WArray224 WArray272 WArray320 WArray416 WArray800 WArray848
+ WArray1024 WArray2048.
 require import MldsaConstants.
 require LayoutT.
 
@@ -151,48 +151,35 @@ module M = {
   }
   proc error_polynomial__decode_eta4 (decoded:W32.t Array256.t,
                                       encoded:W8.t Array_eta_enc.t) : W32.t Array256.t = {
+    var inc:int;
     var temp:W64.t;
     var mask:W256.t;
     var eta_0:W256.t;
-    var decoding_shuffles:W256.t;
     var shifts:W256.t;
+    var i:int;
     var coefficients:W256.t;
-    var bytes:W128.t;
-    var input_offset:int;
-    var output_offset:int;
-    var byte_group:int;
     temp <- (W64.of_int ((1 `<<` 4) - 1));
     mask <- (zeroextu256 (VMOV_64 temp));
     mask <- (VPBROADCAST_8u32 (truncateu32 mask));
     temp <- (W64.of_int P.Eta);
     eta_0 <- (zeroextu256 (VMOV_64 temp));
     eta_0 <- (VPBROADCAST_8u32 (truncateu32 eta_0));
-    decoding_shuffles <- error_polynomial__DECODING_SHUFFLES;
-    shifts <- error_polynomial__SHIFTS;
-    coefficients <- (set0_256);
-    input_offset <- 0;
-    output_offset <- 0;
-    while ((input_offset < eta_enc)) {
-      bytes <-
-      (get128_direct (WArray_eta_enc.init8 (fun i => encoded.[i])) input_offset);
-      byte_group <- 0;
-      while ((byte_group < 4)) {
-        coefficients <- (VINSERTI128 coefficients bytes (W8.of_int 0));
-        coefficients <- (VINSERTI128 coefficients bytes (W8.of_int 1));
-        coefficients <- (VPSHUFB_256 coefficients decoding_shuffles);
-        coefficients <- (VPSRLV_8u32 coefficients shifts);
-        coefficients <- (VPAND_256 coefficients mask);
-        coefficients <- (VPSUB_8u32 eta_0 coefficients);
-        decoded <-
-        (Array256.init
-        (WArray1024.get32
-        (WArray1024.set256_direct (WArray1024.init32 (fun i => decoded.[i]))
-        output_offset coefficients)));
-        output_offset <- (output_offset + 32);
-        bytes <- (VPSRLDQ_128 bytes (W8.of_int 4));
-        byte_group <- (byte_group + 1);
-      }
-      input_offset <- (input_offset + 16);
+    shifts <- error_polynomial__ETA4_DECODING_SHIFTS;
+    inc <- (256 %/ 8);
+    i <- 0;
+    while ((i < inc)) {
+      coefficients <-
+      (VPBROADCAST_8u32
+      (get32_direct (WArray_eta_enc.init8 (fun i_0 => encoded.[i_0])) (4 * i)));
+      coefficients <- (VPSRLV_8u32 coefficients shifts);
+      coefficients <- (VPAND_256 coefficients mask);
+      coefficients <- (VPSUB_8u32 eta_0 coefficients);
+      decoded <-
+      (Array256.init
+      (WArray1024.get32
+      (WArray1024.set256_direct
+      (WArray1024.init32 (fun i_0 => decoded.[i_0])) (32 * i) coefficients)));
+      i <- (i + 1);
     }
     return decoded;
   }
@@ -375,70 +362,50 @@ module M = {
   }
   proc error_polynomial__decode_eta2 (polynomial:W32.t Array256.t,
                                       encoded:W8.t Array_eta_enc.t) : W32.t Array256.t = {
-    var eTA_BITS_MASK:int;
-    var t0:W32.t;
-    var t1:W32.t;
-    var t2:W32.t;
-    var temp:W32.t;
-    var coefficient:W32.t;
-    var input_offset:int;
-    var out_offset:int;
-    eTA_BITS_MASK <- ((1 `<<` 3) - 1);
-    input_offset <- 0;
-    out_offset <- 0;
-    while ((input_offset < eta_enc)) {
-      t0 <- (zeroextu32 encoded.[(input_offset + 0)]);
-      t1 <- (zeroextu32 encoded.[(input_offset + 1)]);
-      t2 <- (zeroextu32 encoded.[(input_offset + 2)]);
-      temp <- t0;
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int P.Eta);
-      coefficient <- (coefficient - temp);
-      polynomial.[out_offset] <- coefficient;
-      temp <- t0;
-      temp <- (temp `>>` (W8.of_int 3));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int P.Eta);
-      coefficient <- (coefficient - temp);
-      polynomial.[(out_offset + 1)] <- coefficient;
-      temp <- (t0 `>>` (W8.of_int 6));
-      temp <- (LEA_32 (((W32.of_int 4) * t1) + temp));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int P.Eta);
-      coefficient <- (coefficient - temp);
-      polynomial.[(out_offset + 2)] <- coefficient;
-      temp <- t1;
-      temp <- (temp `>>` (W8.of_int 1));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int P.Eta);
-      coefficient <- (coefficient - temp);
-      polynomial.[(out_offset + 3)] <- coefficient;
-      temp <- t1;
-      temp <- (temp `>>` (W8.of_int 4));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int P.Eta);
-      coefficient <- (coefficient - temp);
-      polynomial.[(out_offset + 4)] <- coefficient;
-      temp <- (t1 `>>` (W8.of_int 7));
-      temp <- (LEA_32 (((W32.of_int 2) * t2) + temp));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int P.Eta);
-      coefficient <- (coefficient - temp);
-      polynomial.[(out_offset + 5)] <- coefficient;
-      temp <- t2;
-      temp <- (temp `>>` (W8.of_int 2));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int P.Eta);
-      coefficient <- (coefficient - temp);
-      polynomial.[(out_offset + 6)] <- coefficient;
-      temp <- (t2 `>>` (W8.of_int 5));
-      temp <- (temp `&` (W32.of_int eTA_BITS_MASK));
-      coefficient <- (W32.of_int P.Eta);
-      coefficient <- (coefficient - temp);
-      polynomial.[(out_offset + 7)] <- coefficient;
-      out_offset <- (out_offset + 8);
-      input_offset <- (input_offset + 3);
+    var inc:int;
+    var temp:W64.t;
+    var mask:W256.t;
+    var eta_0:W256.t;
+    var shifts:W256.t;
+    var i:int;
+    var coefficients:W256.t;
+    temp <- (W64.of_int ((1 `<<` 3) - 1));
+    mask <- (zeroextu256 (VMOV_64 temp));
+    mask <- (VPBROADCAST_8u32 (truncateu32 mask));
+    temp <- (W64.of_int P.Eta);
+    eta_0 <- (zeroextu256 (VMOV_64 temp));
+    eta_0 <- (VPBROADCAST_8u32 (truncateu32 eta_0));
+    shifts <- error_polynomial__ETA2_DECODING_SHIFTS.[0];
+    inc <- ((256 %/ 8) - 1);
+    i <- 0;
+    while ((i < inc)) {
+      coefficients <-
+      (VPBROADCAST_8u32
+      (get32_direct (WArray_eta_enc.init8 (fun i_0 => encoded.[i_0])) (3 * i)));
+      coefficients <- (VPSRLV_8u32 coefficients shifts);
+      coefficients <- (VPAND_256 coefficients mask);
+      coefficients <- (VPSUB_8u32 eta_0 coefficients);
+      polynomial <-
+      (Array256.init
+      (WArray1024.get32
+      (WArray1024.set256_direct
+      (WArray1024.init32 (fun i_0 => polynomial.[i_0])) (32 * i) coefficients
+      )));
+      i <- (i + 1);
     }
+    shifts <- error_polynomial__ETA2_DECODING_SHIFTS.[1];
+    coefficients <-
+    (VPBROADCAST_8u32
+    (get32_direct (WArray_eta_enc.init8 (fun i_0 => encoded.[i_0])) (eta_enc - 4)));
+    coefficients <- (VPSRLV_8u32 coefficients shifts);
+    coefficients <- (VPAND_256 coefficients mask);
+    coefficients <- (VPSUB_8u32 eta_0 coefficients);
+    polynomial <-
+    (Array256.init
+    (WArray1024.get32
+    (WArray1024.set256_direct
+    (WArray1024.init32 (fun i_0 => polynomial.[i_0])) ((4 * 256) - 32)
+    coefficients)));
     return polynomial;
   }
   proc error_polynomial__encode (encoded:W8.t Array_eta_enc.t,
@@ -1442,6 +1409,35 @@ module M = {
     product_low <- (VPBLEND_8u32 product_low product_high (W8.of_int 170));
     return product_low;
   }
+  proc montgomery_multiply_by_zeta_lanes (lhs:W256.t, zetas:W256.t,
+                                          zetas_high:W256.t,
+                                          zetas_qinv:W256.t,
+                                          zetas_qinv_high:W256.t) : W256.t = {
+    var product_low:W256.t;
+    var lhs_high:W256.t;
+    var product_high:W256.t;
+    var t_low:W256.t;
+    var t_high:W256.t;
+    lhs_high <- (VMOVSHDUP_256 lhs);
+    product_low <- (VPMUL_256 lhs zetas);
+    product_high <- (VPMUL_256 lhs_high zetas_high);
+    t_low <- (VPMUL_256 lhs zetas_qinv);
+    t_high <- (VPMUL_256 lhs_high zetas_qinv_high);
+    t_low <- (VPMUL_256 t_low mODULUS_VECTOR);
+    t_high <- (VPMUL_256 t_high mODULUS_VECTOR);
+    product_low <- (VPSUB_4u64 product_low t_low);
+    product_high <- (VPSUB_4u64 product_high t_high);
+    product_low <- (VMOVSHDUP_256 product_low);
+    product_low <- (VPBLEND_8u32 product_low product_high (W8.of_int 170));
+    return product_low;
+  }
+  proc montgomery_multiply_by_zeta (lhs:W256.t, zetas:W256.t,
+                                    zetas_qinv:W256.t) : W256.t = {
+    var r:W256.t;
+    r <@ montgomery_multiply_by_zeta_lanes (lhs, zetas, zetas, zetas_qinv,
+    zetas_qinv);
+    return r;
+  }
   proc polynomial__pointwise_montgomery_multiply_and_reduce (product:W32.t Array256.t,
                                                              lhs:W32.t Array256.t,
                                                              rhs:W32.t Array256.t) : 
@@ -1505,55 +1501,34 @@ module M = {
     }
     return polynomial;
   }
-  proc polynomial__reduce32 (polynomial:W32.t Array256.t) : W32.t Array256.t = {
-    var two_pow_22:W256.t;
-    var modulus:W256.t;
-    var a:W256.t;
+  proc polynomial____ct_butterfly (a:W256.t, b:W256.t, zetas:W256.t,
+                                   zetas_qinv:W256.t) : W256.t * W256.t = {
     var t:W256.t;
-    var offset:int;
-    two_pow_22 <- tWO_POW_22_VECTOR;
-    modulus <- mODULUS_VECTOR;
-    offset <- 0;
-    while ((offset < ((256 * 32) %/ 8))) {
-      a <-
-      (get256_direct (WArray1024.init32 (fun i => polynomial.[i])) offset);
-      t <- (VPADD_8u32 a two_pow_22);
-      t <- (VPSRA_8u32 t (W128.of_int 23));
-      t <- (VPMULL_8u32 t modulus);
-      a <- (VPSUB_8u32 a t);
-      polynomial <-
-      (Array256.init
-      (WArray1024.get32
-      (WArray1024.set256_direct (WArray1024.init32 (fun i => polynomial.[i]))
-      offset a)));
-      offset <- (offset + 32);
-    }
-    return polynomial;
-  }
-  proc polynomial____ct_butterfly (a:W256.t, b:W256.t, zetas:W256.t) : 
-  W256.t * W256.t = {
-    var t:W256.t;
-    t <@ montgomery_multiply_and_reduce (b, zetas);
+    t <@ montgomery_multiply_by_zeta (b, zetas, zetas_qinv);
     b <- (VPSUB_8u32 a t);
     a <- (VPADD_8u32 a t);
     return (a, b);
   }
-  proc polynomial____ct_butterfly_8 (lhs:W256.t, rhs:W256.t, zetas:W256.t) : 
-  W256.t * W256.t = {
+  proc polynomial____ct_butterfly_8 (lhs:W256.t, rhs:W256.t, zetas:W256.t,
+                                     zetas_qinv:W256.t) : W256.t * W256.t = {
     var summands:W256.t;
     var zeta_products:W256.t;
     var add_terms:W256.t;
     var sub_terms:W256.t;
     summands <- (VPERM2I128 lhs rhs (W8.of_int 32));
     zeta_products <- (VPERM2I128 lhs rhs (W8.of_int 49));
-    zeta_products <@ montgomery_multiply_and_reduce (zeta_products, zetas);
+    zeta_products <@ montgomery_multiply_by_zeta (zeta_products, zetas,
+    zetas_qinv);
     add_terms <- (VPADD_8u32 summands zeta_products);
     sub_terms <- (VPSUB_8u32 summands zeta_products);
     lhs <- (VPERM2I128 add_terms sub_terms (W8.of_int 32));
     rhs <- (VPERM2I128 add_terms sub_terms (W8.of_int 49));
     return (lhs, rhs);
   }
-  proc polynomial____ct_butterfly_4 (lhs:W256.t, rhs:W256.t, zetas:W256.t) : 
+  proc polynomial____ct_butterfly_4_lanes (lhs:W256.t, rhs:W256.t,
+                                           zetas:W256.t, zetas_high:W256.t,
+                                           zetas_qinv:W256.t,
+                                           zetas_qinv_high:W256.t) : 
   W256.t * W256.t = {
     var summands:W256.t;
     var zeta_products:W256.t;
@@ -1561,19 +1536,31 @@ module M = {
     var sub_terms:W256.t;
     summands <- (VPUNPCKL_4u64 lhs rhs);
     zeta_products <- (VPUNPCKH_4u64 lhs rhs);
-    zeta_products <@ montgomery_multiply_and_reduce (zeta_products, zetas);
+    zeta_products <@ montgomery_multiply_by_zeta_lanes (zeta_products, 
+    zetas, zetas_high, zetas_qinv, zetas_qinv_high);
     add_terms <- (VPADD_8u32 summands zeta_products);
     sub_terms <- (VPSUB_8u32 summands zeta_products);
     lhs <- (VPUNPCKL_4u64 add_terms sub_terms);
     rhs <- (VPUNPCKH_4u64 add_terms sub_terms);
     return (lhs, rhs);
   }
-  proc polynomial____ct_butterfly_2 (lhs:W256.t, rhs:W256.t, zetas:W256.t) : 
-  W256.t * W256.t = {
+  proc polynomial____ct_butterfly_4 (lhs:W256.t, rhs:W256.t, zetas:W256.t,
+                                     zetas_qinv:W256.t) : W256.t * W256.t = {
     
+    (lhs, rhs) <@ polynomial____ct_butterfly_4_lanes (lhs, rhs, zetas, 
+    zetas, zetas_qinv, zetas_qinv);
+    return (lhs, rhs);
+  }
+  proc polynomial____ct_butterfly_2 (lhs:W256.t, rhs:W256.t, zetas:W256.t,
+                                     zetas_qinv:W256.t) : W256.t * W256.t = {
+    var zetas_high:W256.t;
+    var zetas_qinv_high:W256.t;
     lhs <- (VPSHUFD_256 lhs (W8.of_int 216));
     rhs <- (VPSHUFD_256 rhs (W8.of_int 216));
-    (lhs, rhs) <@ polynomial____ct_butterfly_4 (lhs, rhs, zetas);
+    zetas_high <- (VMOVSHDUP_256 zetas);
+    zetas_qinv_high <- (VMOVSHDUP_256 zetas_qinv);
+    (lhs, rhs) <@ polynomial____ct_butterfly_4_lanes (lhs, rhs, zetas,
+    zetas_high, zetas_qinv, zetas_qinv_high);
     lhs <- (VPSHUFD_256 lhs (W8.of_int 216));
     rhs <- (VPSHUFD_256 rhs (W8.of_int 216));
     return (lhs, rhs);
@@ -1588,8 +1575,8 @@ module M = {
     var r5:W256.t;
     var r6:W256.t;
     var r7:W256.t;
-    var zeta_0:W64.t;
     var zetas:W256.t;
+    var zetas_qinv:W256.t;
     r0 <-
     (get256_direct (WArray1024.init32 (fun i => polynomial.[i]))
     (32 * (j + 0)));
@@ -1614,31 +1601,32 @@ module M = {
     r7 <-
     (get256_direct (WArray1024.init32 (fun i => polynomial.[i]))
     (32 * (j + 28)));
-    zeta_0 <- (W64.of_int 25847);
-    zetas <- (zeroextu256 (VMOV_64 zeta_0));
-    zetas <- (VPBROADCAST_8u32 (truncateu32 zetas));
-    (r0, r4) <@ polynomial____ct_butterfly (r0, r4, zetas);
-    (r1, r5) <@ polynomial____ct_butterfly (r1, r5, zetas);
-    (r2, r6) <@ polynomial____ct_butterfly (r2, r6, zetas);
-    (r3, r7) <@ polynomial____ct_butterfly (r3, r7, zetas);
-    zeta_0 <- (W64.of_int (- 2608894));
-    zetas <- (zeroextu256 (VMOV_64 zeta_0));
-    zetas <- (VPBROADCAST_8u32 (truncateu32 zetas));
-    (r0, r2) <@ polynomial____ct_butterfly (r0, r2, zetas);
-    (r1, r3) <@ polynomial____ct_butterfly (r1, r3, zetas);
-    zeta_0 <- (W64.of_int (- 518909));
-    zetas <- (zeroextu256 (VMOV_64 zeta_0));
-    zetas <- (VPBROADCAST_8u32 (truncateu32 zetas));
-    (r4, r6) <@ polynomial____ct_butterfly (r4, r6, zetas);
-    (r5, r7) <@ polynomial____ct_butterfly (r5, r7, zetas);
+    zetas <- (VPBROADCAST_8u32 lAYERS_7_6_ZETAS.[0]);
+    zetas_qinv <- (VPBROADCAST_8u32 lAYERS_7_6_ZETAS.[1]);
+    (r0, r4) <@ polynomial____ct_butterfly (r0, r4, zetas, zetas_qinv);
+    (r1, r5) <@ polynomial____ct_butterfly (r1, r5, zetas, zetas_qinv);
+    (r2, r6) <@ polynomial____ct_butterfly (r2, r6, zetas, zetas_qinv);
+    (r3, r7) <@ polynomial____ct_butterfly (r3, r7, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 lAYERS_7_6_ZETAS.[2]);
+    zetas_qinv <- (VPBROADCAST_8u32 lAYERS_7_6_ZETAS.[3]);
+    (r0, r2) <@ polynomial____ct_butterfly (r0, r2, zetas, zetas_qinv);
+    (r1, r3) <@ polynomial____ct_butterfly (r1, r3, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 lAYERS_7_6_ZETAS.[4]);
+    zetas_qinv <- (VPBROADCAST_8u32 lAYERS_7_6_ZETAS.[5]);
+    (r4, r6) <@ polynomial____ct_butterfly (r4, r6, zetas, zetas_qinv);
+    (r5, r7) <@ polynomial____ct_butterfly (r5, r7, zetas, zetas_qinv);
     zetas <- lAYER_5_ZETAS.[0];
-    (r0, r1) <@ polynomial____ct_butterfly (r0, r1, zetas);
+    zetas_qinv <- lAYER_5_ZETAS_QINV.[0];
+    (r0, r1) <@ polynomial____ct_butterfly (r0, r1, zetas, zetas_qinv);
     zetas <- lAYER_5_ZETAS.[1];
-    (r2, r3) <@ polynomial____ct_butterfly (r2, r3, zetas);
+    zetas_qinv <- lAYER_5_ZETAS_QINV.[1];
+    (r2, r3) <@ polynomial____ct_butterfly (r2, r3, zetas, zetas_qinv);
     zetas <- lAYER_5_ZETAS.[2];
-    (r4, r5) <@ polynomial____ct_butterfly (r4, r5, zetas);
+    zetas_qinv <- lAYER_5_ZETAS_QINV.[2];
+    (r4, r5) <@ polynomial____ct_butterfly (r4, r5, zetas, zetas_qinv);
     zetas <- lAYER_5_ZETAS.[3];
-    (r6, r7) <@ polynomial____ct_butterfly (r6, r7, zetas);
+    zetas_qinv <- lAYER_5_ZETAS_QINV.[3];
+    (r6, r7) <@ polynomial____ct_butterfly (r6, r7, zetas, zetas_qinv);
     polynomial <-
     (Array256.init
     (WArray1024.get32
@@ -1692,6 +1680,7 @@ module M = {
     var r6:W256.t;
     var r7:W256.t;
     var zetas:W256.t;
+    var zetas_qinv:W256.t;
     r0 <-
     (get256_direct (WArray1024.init32 (fun i => polynomial.[i]))
     (32 * ((8 * g) + 0)));
@@ -1717,43 +1706,61 @@ module M = {
     (get256_direct (WArray1024.init32 (fun i => polynomial.[i]))
     (32 * ((8 * g) + 7)));
     zetas <- lAYER_4_ZETAS.[(2 * g)];
-    (r0, r2) <@ polynomial____ct_butterfly (r0, r2, zetas);
-    (r1, r3) <@ polynomial____ct_butterfly (r1, r3, zetas);
+    zetas_qinv <- lAYER_4_ZETAS_QINV.[(2 * g)];
+    (r0, r2) <@ polynomial____ct_butterfly (r0, r2, zetas, zetas_qinv);
+    (r1, r3) <@ polynomial____ct_butterfly (r1, r3, zetas, zetas_qinv);
     zetas <- lAYER_4_ZETAS.[((2 * g) + 1)];
-    (r4, r6) <@ polynomial____ct_butterfly (r4, r6, zetas);
-    (r5, r7) <@ polynomial____ct_butterfly (r5, r7, zetas);
+    zetas_qinv <- lAYER_4_ZETAS_QINV.[((2 * g) + 1)];
+    (r4, r6) <@ polynomial____ct_butterfly (r4, r6, zetas, zetas_qinv);
+    (r5, r7) <@ polynomial____ct_butterfly (r5, r7, zetas, zetas_qinv);
     zetas <- lAYER_3_ZETAS.[((4 * g) + 0)];
-    (r0, r1) <@ polynomial____ct_butterfly (r0, r1, zetas);
+    zetas_qinv <- lAYER_3_ZETAS_QINV.[((4 * g) + 0)];
+    (r0, r1) <@ polynomial____ct_butterfly (r0, r1, zetas, zetas_qinv);
     zetas <- lAYER_3_ZETAS.[((4 * g) + 1)];
-    (r2, r3) <@ polynomial____ct_butterfly (r2, r3, zetas);
+    zetas_qinv <- lAYER_3_ZETAS_QINV.[((4 * g) + 1)];
+    (r2, r3) <@ polynomial____ct_butterfly (r2, r3, zetas, zetas_qinv);
     zetas <- lAYER_3_ZETAS.[((4 * g) + 2)];
-    (r4, r5) <@ polynomial____ct_butterfly (r4, r5, zetas);
+    zetas_qinv <- lAYER_3_ZETAS_QINV.[((4 * g) + 2)];
+    (r4, r5) <@ polynomial____ct_butterfly (r4, r5, zetas, zetas_qinv);
     zetas <- lAYER_3_ZETAS.[((4 * g) + 3)];
-    (r6, r7) <@ polynomial____ct_butterfly (r6, r7, zetas);
+    zetas_qinv <- lAYER_3_ZETAS_QINV.[((4 * g) + 3)];
+    (r6, r7) <@ polynomial____ct_butterfly (r6, r7, zetas, zetas_qinv);
     zetas <- lAYER_2_ZETAS.[((4 * g) + 0)];
-    (r0, r1) <@ polynomial____ct_butterfly_8 (r0, r1, zetas);
+    zetas_qinv <- lAYER_2_ZETAS_QINV.[((4 * g) + 0)];
+    (r0, r1) <@ polynomial____ct_butterfly_8 (r0, r1, zetas, zetas_qinv);
     zetas <- lAYER_2_ZETAS.[((4 * g) + 1)];
-    (r2, r3) <@ polynomial____ct_butterfly_8 (r2, r3, zetas);
+    zetas_qinv <- lAYER_2_ZETAS_QINV.[((4 * g) + 1)];
+    (r2, r3) <@ polynomial____ct_butterfly_8 (r2, r3, zetas, zetas_qinv);
     zetas <- lAYER_2_ZETAS.[((4 * g) + 2)];
-    (r4, r5) <@ polynomial____ct_butterfly_8 (r4, r5, zetas);
+    zetas_qinv <- lAYER_2_ZETAS_QINV.[((4 * g) + 2)];
+    (r4, r5) <@ polynomial____ct_butterfly_8 (r4, r5, zetas, zetas_qinv);
     zetas <- lAYER_2_ZETAS.[((4 * g) + 3)];
-    (r6, r7) <@ polynomial____ct_butterfly_8 (r6, r7, zetas);
+    zetas_qinv <- lAYER_2_ZETAS_QINV.[((4 * g) + 3)];
+    (r6, r7) <@ polynomial____ct_butterfly_8 (r6, r7, zetas, zetas_qinv);
     zetas <- lAYER_1_ZETAS.[((4 * g) + 0)];
-    (r0, r1) <@ polynomial____ct_butterfly_4 (r0, r1, zetas);
+    zetas_qinv <- lAYER_1_ZETAS_QINV.[((4 * g) + 0)];
+    (r0, r1) <@ polynomial____ct_butterfly_4 (r0, r1, zetas, zetas_qinv);
     zetas <- lAYER_1_ZETAS.[((4 * g) + 1)];
-    (r2, r3) <@ polynomial____ct_butterfly_4 (r2, r3, zetas);
+    zetas_qinv <- lAYER_1_ZETAS_QINV.[((4 * g) + 1)];
+    (r2, r3) <@ polynomial____ct_butterfly_4 (r2, r3, zetas, zetas_qinv);
     zetas <- lAYER_1_ZETAS.[((4 * g) + 2)];
-    (r4, r5) <@ polynomial____ct_butterfly_4 (r4, r5, zetas);
+    zetas_qinv <- lAYER_1_ZETAS_QINV.[((4 * g) + 2)];
+    (r4, r5) <@ polynomial____ct_butterfly_4 (r4, r5, zetas, zetas_qinv);
     zetas <- lAYER_1_ZETAS.[((4 * g) + 3)];
-    (r6, r7) <@ polynomial____ct_butterfly_4 (r6, r7, zetas);
+    zetas_qinv <- lAYER_1_ZETAS_QINV.[((4 * g) + 3)];
+    (r6, r7) <@ polynomial____ct_butterfly_4 (r6, r7, zetas, zetas_qinv);
     zetas <- lAYER_0_ZETAS.[((4 * g) + 0)];
-    (r0, r1) <@ polynomial____ct_butterfly_2 (r0, r1, zetas);
+    zetas_qinv <- lAYER_0_ZETAS_QINV.[((4 * g) + 0)];
+    (r0, r1) <@ polynomial____ct_butterfly_2 (r0, r1, zetas, zetas_qinv);
     zetas <- lAYER_0_ZETAS.[((4 * g) + 1)];
-    (r2, r3) <@ polynomial____ct_butterfly_2 (r2, r3, zetas);
+    zetas_qinv <- lAYER_0_ZETAS_QINV.[((4 * g) + 1)];
+    (r2, r3) <@ polynomial____ct_butterfly_2 (r2, r3, zetas, zetas_qinv);
     zetas <- lAYER_0_ZETAS.[((4 * g) + 2)];
-    (r4, r5) <@ polynomial____ct_butterfly_2 (r4, r5, zetas);
+    zetas_qinv <- lAYER_0_ZETAS_QINV.[((4 * g) + 2)];
+    (r4, r5) <@ polynomial____ct_butterfly_2 (r4, r5, zetas, zetas_qinv);
     zetas <- lAYER_0_ZETAS.[((4 * g) + 3)];
-    (r6, r7) <@ polynomial____ct_butterfly_2 (r6, r7, zetas);
+    zetas_qinv <- lAYER_0_ZETAS_QINV.[((4 * g) + 3)];
+    (r6, r7) <@ polynomial____ct_butterfly_2 (r6, r7, zetas, zetas_qinv);
     polynomial <-
     (Array256.init
     (WArray1024.get32
@@ -1810,15 +1817,18 @@ module M = {
     }
     return polynomial;
   }
-  proc polynomial____gs_butterfly (a:W256.t, b:W256.t, zetas:W256.t) : 
-  W256.t * W256.t = {
+  proc polynomial____gs_butterfly (a:W256.t, b:W256.t, zetas:W256.t,
+                                   zetas_qinv:W256.t) : W256.t * W256.t = {
     var b_minus_a:W256.t;
     b_minus_a <- (VPSUB_8u32 b a);
     a <- (VPADD_8u32 a b);
-    b <@ montgomery_multiply_and_reduce (b_minus_a, zetas);
+    b <@ montgomery_multiply_by_zeta (b_minus_a, zetas, zetas_qinv);
     return (a, b);
   }
-  proc polynomial____gs_butterfly_4 (lhs:W256.t, rhs:W256.t, zetas:W256.t) : 
+  proc polynomial____gs_butterfly_4_lanes (lhs:W256.t, rhs:W256.t,
+                                           zetas:W256.t, zetas_high:W256.t,
+                                           zetas_qinv:W256.t,
+                                           zetas_qinv_high:W256.t) : 
   W256.t * W256.t = {
     var low_values:W256.t;
     var high_values:W256.t;
@@ -1828,23 +1838,35 @@ module M = {
     high_values <- (VPUNPCKH_4u64 lhs rhs);
     differences <- (VPSUB_8u32 high_values low_values);
     sums <- (VPADD_8u32 high_values low_values);
-    differences <@ montgomery_multiply_and_reduce (differences, zetas);
+    differences <@ montgomery_multiply_by_zeta_lanes (differences, zetas,
+    zetas_high, zetas_qinv, zetas_qinv_high);
     lhs <- (VPUNPCKL_4u64 sums differences);
     rhs <- (VPUNPCKH_4u64 sums differences);
     return (lhs, rhs);
   }
-  proc polynomial____gs_butterfly_2 (lhs:W256.t, rhs:W256.t, zetas:W256.t) : 
-  W256.t * W256.t = {
+  proc polynomial____gs_butterfly_4 (lhs:W256.t, rhs:W256.t, zetas:W256.t,
+                                     zetas_qinv:W256.t) : W256.t * W256.t = {
     
+    (lhs, rhs) <@ polynomial____gs_butterfly_4_lanes (lhs, rhs, zetas, 
+    zetas, zetas_qinv, zetas_qinv);
+    return (lhs, rhs);
+  }
+  proc polynomial____gs_butterfly_2 (lhs:W256.t, rhs:W256.t, zetas:W256.t,
+                                     zetas_qinv:W256.t) : W256.t * W256.t = {
+    var zetas_high:W256.t;
+    var zetas_qinv_high:W256.t;
     lhs <- (VPSHUFD_256 lhs (W8.of_int 216));
     rhs <- (VPSHUFD_256 rhs (W8.of_int 216));
-    (lhs, rhs) <@ polynomial____gs_butterfly_4 (lhs, rhs, zetas);
+    zetas_high <- (VMOVSHDUP_256 zetas);
+    zetas_qinv_high <- (VMOVSHDUP_256 zetas_qinv);
+    (lhs, rhs) <@ polynomial____gs_butterfly_4_lanes (lhs, rhs, zetas,
+    zetas_high, zetas_qinv, zetas_qinv_high);
     lhs <- (VPSHUFD_256 lhs (W8.of_int 216));
     rhs <- (VPSHUFD_256 rhs (W8.of_int 216));
     return (lhs, rhs);
   }
-  proc polynomial____gs_butterfly_8 (lhs:W256.t, rhs:W256.t, zetas:W256.t) : 
-  W256.t * W256.t = {
+  proc polynomial____gs_butterfly_8 (lhs:W256.t, rhs:W256.t, zetas:W256.t,
+                                     zetas_qinv:W256.t) : W256.t * W256.t = {
     var low_values:W256.t;
     var high_values:W256.t;
     var differences:W256.t;
@@ -1853,25 +1875,21 @@ module M = {
     high_values <- (VPERM2I128 lhs rhs (W8.of_int 49));
     differences <- (VPSUB_8u32 high_values low_values);
     sums <- (VPADD_8u32 high_values low_values);
-    differences <@ montgomery_multiply_and_reduce (differences, zetas);
+    differences <@ montgomery_multiply_by_zeta (differences, zetas,
+    zetas_qinv);
     lhs <- (VPERM2I128 sums differences (W8.of_int 32));
     rhs <- (VPERM2I128 sums differences (W8.of_int 49));
     return (lhs, rhs);
   }
   proc polynomial____gs_butterfly_scaled (a:W256.t, b:W256.t, zetas_f:W256.t,
-                                          f:W256.t) : W256.t * W256.t = {
+                                          zetas_f_qinv:W256.t, f:W256.t,
+                                          f_qinv:W256.t) : W256.t * W256.t = {
     var b_minus_a:W256.t;
     b_minus_a <- (VPSUB_8u32 b a);
     a <- (VPADD_8u32 a b);
-    b <@ montgomery_multiply_and_reduce (b_minus_a, zetas_f);
-    a <@ montgomery_multiply_and_reduce (a, f);
+    b <@ montgomery_multiply_by_zeta (b_minus_a, zetas_f, zetas_f_qinv);
+    a <@ montgomery_multiply_by_zeta (a, f, f_qinv);
     return (a, b);
-  }
-  proc polynomial____broadcast_zeta (zeta_0:W32.t) : W256.t = {
-    var zetas:W256.t;
-    zetas <- (zeroextu256 (VMOV_32 zeta_0));
-    zetas <- (VPBROADCAST_8u32 (truncateu32 zetas));
-    return zetas;
   }
   proc polynomial____invert_ntt_layers_0_to_4 (polynomial:W32.t Array256.t,
                                                g:int) : W32.t Array256.t = {
@@ -1884,7 +1902,7 @@ module M = {
     var r6:W256.t;
     var r7:W256.t;
     var zetas:W256.t;
-    var zeta_0:W32.t;
+    var zetas_qinv:W256.t;
     r0 <-
     (get256_direct (WArray1024.init32 (fun i => polynomial.[i]))
     (32 * ((8 * g) + 0)));
@@ -1910,49 +1928,66 @@ module M = {
     (get256_direct (WArray1024.init32 (fun i => polynomial.[i]))
     (32 * ((8 * g) + 7)));
     zetas <- zETAS_TO_INVERT_LAYER_0.[((4 * g) + 0)];
-    (r0, r1) <@ polynomial____gs_butterfly_2 (r0, r1, zetas);
+    zetas_qinv <- zETAS_TO_INVERT_LAYER_0_QINV.[((4 * g) + 0)];
+    (r0, r1) <@ polynomial____gs_butterfly_2 (r0, r1, zetas, zetas_qinv);
     zetas <- zETAS_TO_INVERT_LAYER_0.[((4 * g) + 1)];
-    (r2, r3) <@ polynomial____gs_butterfly_2 (r2, r3, zetas);
+    zetas_qinv <- zETAS_TO_INVERT_LAYER_0_QINV.[((4 * g) + 1)];
+    (r2, r3) <@ polynomial____gs_butterfly_2 (r2, r3, zetas, zetas_qinv);
     zetas <- zETAS_TO_INVERT_LAYER_0.[((4 * g) + 2)];
-    (r4, r5) <@ polynomial____gs_butterfly_2 (r4, r5, zetas);
+    zetas_qinv <- zETAS_TO_INVERT_LAYER_0_QINV.[((4 * g) + 2)];
+    (r4, r5) <@ polynomial____gs_butterfly_2 (r4, r5, zetas, zetas_qinv);
     zetas <- zETAS_TO_INVERT_LAYER_0.[((4 * g) + 3)];
-    (r6, r7) <@ polynomial____gs_butterfly_2 (r6, r7, zetas);
+    zetas_qinv <- zETAS_TO_INVERT_LAYER_0_QINV.[((4 * g) + 3)];
+    (r6, r7) <@ polynomial____gs_butterfly_2 (r6, r7, zetas, zetas_qinv);
     zetas <- zETAS_TO_INVERT_LAYER_1.[((4 * g) + 0)];
-    (r0, r1) <@ polynomial____gs_butterfly_4 (r0, r1, zetas);
+    zetas_qinv <- zETAS_TO_INVERT_LAYER_1_QINV.[((4 * g) + 0)];
+    (r0, r1) <@ polynomial____gs_butterfly_4 (r0, r1, zetas, zetas_qinv);
     zetas <- zETAS_TO_INVERT_LAYER_1.[((4 * g) + 1)];
-    (r2, r3) <@ polynomial____gs_butterfly_4 (r2, r3, zetas);
+    zetas_qinv <- zETAS_TO_INVERT_LAYER_1_QINV.[((4 * g) + 1)];
+    (r2, r3) <@ polynomial____gs_butterfly_4 (r2, r3, zetas, zetas_qinv);
     zetas <- zETAS_TO_INVERT_LAYER_1.[((4 * g) + 2)];
-    (r4, r5) <@ polynomial____gs_butterfly_4 (r4, r5, zetas);
+    zetas_qinv <- zETAS_TO_INVERT_LAYER_1_QINV.[((4 * g) + 2)];
+    (r4, r5) <@ polynomial____gs_butterfly_4 (r4, r5, zetas, zetas_qinv);
     zetas <- zETAS_TO_INVERT_LAYER_1.[((4 * g) + 3)];
-    (r6, r7) <@ polynomial____gs_butterfly_4 (r6, r7, zetas);
+    zetas_qinv <- zETAS_TO_INVERT_LAYER_1_QINV.[((4 * g) + 3)];
+    (r6, r7) <@ polynomial____gs_butterfly_4 (r6, r7, zetas, zetas_qinv);
     zetas <- zETAS_TO_INVERT_LAYER_2.[((4 * g) + 0)];
-    (r0, r1) <@ polynomial____gs_butterfly_8 (r0, r1, zetas);
+    zetas_qinv <- zETAS_TO_INVERT_LAYER_2_QINV.[((4 * g) + 0)];
+    (r0, r1) <@ polynomial____gs_butterfly_8 (r0, r1, zetas, zetas_qinv);
     zetas <- zETAS_TO_INVERT_LAYER_2.[((4 * g) + 1)];
-    (r2, r3) <@ polynomial____gs_butterfly_8 (r2, r3, zetas);
+    zetas_qinv <- zETAS_TO_INVERT_LAYER_2_QINV.[((4 * g) + 1)];
+    (r2, r3) <@ polynomial____gs_butterfly_8 (r2, r3, zetas, zetas_qinv);
     zetas <- zETAS_TO_INVERT_LAYER_2.[((4 * g) + 2)];
-    (r4, r5) <@ polynomial____gs_butterfly_8 (r4, r5, zetas);
+    zetas_qinv <- zETAS_TO_INVERT_LAYER_2_QINV.[((4 * g) + 2)];
+    (r4, r5) <@ polynomial____gs_butterfly_8 (r4, r5, zetas, zetas_qinv);
     zetas <- zETAS_TO_INVERT_LAYER_2.[((4 * g) + 3)];
-    (r6, r7) <@ polynomial____gs_butterfly_8 (r6, r7, zetas);
-    zeta_0 <- zETAS_TO_INVERT_LAYER_3.[((4 * g) + 0)];
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    (r0, r1) <@ polynomial____gs_butterfly (r0, r1, zetas);
-    zeta_0 <- zETAS_TO_INVERT_LAYER_3.[((4 * g) + 1)];
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    (r2, r3) <@ polynomial____gs_butterfly (r2, r3, zetas);
-    zeta_0 <- zETAS_TO_INVERT_LAYER_3.[((4 * g) + 2)];
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    (r4, r5) <@ polynomial____gs_butterfly (r4, r5, zetas);
-    zeta_0 <- zETAS_TO_INVERT_LAYER_3.[((4 * g) + 3)];
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    (r6, r7) <@ polynomial____gs_butterfly (r6, r7, zetas);
-    zeta_0 <- zETAS_TO_INVERT_LAYER_4.[(2 * g)];
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    (r0, r2) <@ polynomial____gs_butterfly (r0, r2, zetas);
-    (r1, r3) <@ polynomial____gs_butterfly (r1, r3, zetas);
-    zeta_0 <- zETAS_TO_INVERT_LAYER_4.[((2 * g) + 1)];
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    (r4, r6) <@ polynomial____gs_butterfly (r4, r6, zetas);
-    (r5, r7) <@ polynomial____gs_butterfly (r5, r7, zetas);
+    zetas_qinv <- zETAS_TO_INVERT_LAYER_2_QINV.[((4 * g) + 3)];
+    (r6, r7) <@ polynomial____gs_butterfly_8 (r6, r7, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_3.[((4 * g) + 0)]);
+    zetas_qinv <-
+    (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_3_QINV.[((4 * g) + 0)]);
+    (r0, r1) <@ polynomial____gs_butterfly (r0, r1, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_3.[((4 * g) + 1)]);
+    zetas_qinv <-
+    (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_3_QINV.[((4 * g) + 1)]);
+    (r2, r3) <@ polynomial____gs_butterfly (r2, r3, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_3.[((4 * g) + 2)]);
+    zetas_qinv <-
+    (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_3_QINV.[((4 * g) + 2)]);
+    (r4, r5) <@ polynomial____gs_butterfly (r4, r5, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_3.[((4 * g) + 3)]);
+    zetas_qinv <-
+    (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_3_QINV.[((4 * g) + 3)]);
+    (r6, r7) <@ polynomial____gs_butterfly (r6, r7, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_4.[(2 * g)]);
+    zetas_qinv <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_4_QINV.[(2 * g)]);
+    (r0, r2) <@ polynomial____gs_butterfly (r0, r2, zetas, zetas_qinv);
+    (r1, r3) <@ polynomial____gs_butterfly (r1, r3, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_4.[((2 * g) + 1)]);
+    zetas_qinv <-
+    (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_4_QINV.[((2 * g) + 1)]);
+    (r4, r6) <@ polynomial____gs_butterfly (r4, r6, zetas, zetas_qinv);
+    (r5, r7) <@ polynomial____gs_butterfly (r5, r7, zetas, zetas_qinv);
     polynomial <-
     (Array256.init
     (WArray1024.get32
@@ -2005,9 +2040,10 @@ module M = {
     var r5:W256.t;
     var r6:W256.t;
     var r7:W256.t;
-    var zeta_0:W32.t;
     var zetas:W256.t;
+    var zetas_qinv:W256.t;
     var scaling:W256.t;
+    var scaling_qinv:W256.t;
     r0 <-
     (get256_direct (WArray1024.init32 (fun i => polynomial.[i]))
     (32 * (j + 0)));
@@ -2032,34 +2068,38 @@ module M = {
     r7 <-
     (get256_direct (WArray1024.init32 (fun i => polynomial.[i]))
     (32 * (j + 28)));
-    zeta_0 <- zETAS_TO_INVERT_LAYER_5.[0];
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    (r0, r1) <@ polynomial____gs_butterfly (r0, r1, zetas);
-    zeta_0 <- zETAS_TO_INVERT_LAYER_5.[1];
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    (r2, r3) <@ polynomial____gs_butterfly (r2, r3, zetas);
-    zeta_0 <- zETAS_TO_INVERT_LAYER_5.[2];
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    (r4, r5) <@ polynomial____gs_butterfly (r4, r5, zetas);
-    zeta_0 <- zETAS_TO_INVERT_LAYER_5.[3];
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    (r6, r7) <@ polynomial____gs_butterfly (r6, r7, zetas);
-    zeta_0 <- zETAS_TO_INVERT_LAYER_6.[0];
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    (r0, r2) <@ polynomial____gs_butterfly (r0, r2, zetas);
-    (r1, r3) <@ polynomial____gs_butterfly (r1, r3, zetas);
-    zeta_0 <- zETAS_TO_INVERT_LAYER_6.[1];
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    (r4, r6) <@ polynomial____gs_butterfly (r4, r6, zetas);
-    (r5, r7) <@ polynomial____gs_butterfly (r5, r7, zetas);
-    zeta_0 <- (W32.of_int (- 3975713));
-    zetas <@ polynomial____broadcast_zeta (zeta_0);
-    zeta_0 <- (W32.of_int 41978);
-    scaling <@ polynomial____broadcast_zeta (zeta_0);
-    (r0, r4) <@ polynomial____gs_butterfly_scaled (r0, r4, zetas, scaling);
-    (r1, r5) <@ polynomial____gs_butterfly_scaled (r1, r5, zetas, scaling);
-    (r2, r6) <@ polynomial____gs_butterfly_scaled (r2, r6, zetas, scaling);
-    (r3, r7) <@ polynomial____gs_butterfly_scaled (r3, r7, zetas, scaling);
+    zetas <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_5.[0]);
+    zetas_qinv <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_5_QINV.[0]);
+    (r0, r1) <@ polynomial____gs_butterfly (r0, r1, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_5.[1]);
+    zetas_qinv <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_5_QINV.[1]);
+    (r2, r3) <@ polynomial____gs_butterfly (r2, r3, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_5.[2]);
+    zetas_qinv <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_5_QINV.[2]);
+    (r4, r5) <@ polynomial____gs_butterfly (r4, r5, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_5.[3]);
+    zetas_qinv <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_5_QINV.[3]);
+    (r6, r7) <@ polynomial____gs_butterfly (r6, r7, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_6.[0]);
+    zetas_qinv <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_6_QINV.[0]);
+    (r0, r2) <@ polynomial____gs_butterfly (r0, r2, zetas, zetas_qinv);
+    (r1, r3) <@ polynomial____gs_butterfly (r1, r3, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_6.[1]);
+    zetas_qinv <- (VPBROADCAST_8u32 zETAS_TO_INVERT_LAYER_6_QINV.[1]);
+    (r4, r6) <@ polynomial____gs_butterfly (r4, r6, zetas, zetas_qinv);
+    (r5, r7) <@ polynomial____gs_butterfly (r5, r7, zetas, zetas_qinv);
+    zetas <- (VPBROADCAST_8u32 iNVERSE_NTT_LAYER_7_CONSTANTS.[0]);
+    zetas_qinv <- (VPBROADCAST_8u32 iNVERSE_NTT_LAYER_7_CONSTANTS.[1]);
+    scaling <- (VPBROADCAST_8u32 iNVERSE_NTT_LAYER_7_CONSTANTS.[2]);
+    scaling_qinv <- (VPBROADCAST_8u32 iNVERSE_NTT_LAYER_7_CONSTANTS.[3]);
+    (r0, r4) <@ polynomial____gs_butterfly_scaled (r0, r4, zetas, zetas_qinv,
+    scaling, scaling_qinv);
+    (r1, r5) <@ polynomial____gs_butterfly_scaled (r1, r5, zetas, zetas_qinv,
+    scaling, scaling_qinv);
+    (r2, r6) <@ polynomial____gs_butterfly_scaled (r2, r6, zetas, zetas_qinv,
+    scaling, scaling_qinv);
+    (r3, r7) <@ polynomial____gs_butterfly_scaled (r3, r7, zetas, zetas_qinv,
+    scaling, scaling_qinv);
     polynomial <-
     (Array256.init
     (WArray1024.get32
@@ -3046,15 +3086,21 @@ module M = {
   }
   proc __stavx2_unpack (st:W64.t Array25.t, state:W256.t Array7.t) : 
   W64.t Array25.t = {
-    var t128_0:W128.t;
     var t256_0:W256.t;
     var t256_1:W256.t;
     var t256_2:W256.t;
     var t256_3:W256.t;
-    var t128_1:W128.t;
     var t256_4:W256.t;
-    t128_0 <- (truncateu128 state.[0]);
-    st.[0] <- (VMOVLPD t128_0);
+    st <-
+    (Array25.init
+    (WArray200.get64
+    (WArray200.set128_direct (WArray200.init64 (fun i => st.[i])) (0 * 8)
+    (truncateu128 state.[0]))));
+    st <-
+    (Array25.init
+    (WArray200.get64
+    (WArray200.set256_direct (WArray200.init64 (fun i => st.[i])) (3 * 8)
+    state.[2])));
     st <-
     (Array25.init
     (WArray200.get64
@@ -3120,8 +3166,6 @@ module M = {
     ((2 ^ 1) *
     ((1 %% (2 ^ 1)) + ((2 ^ 1) * ((1 %% (2 ^ 1)) + ((2 ^ 1) * 1))))))))))))))
     ));
-    t128_1 <- (VEXTRACTI128 state.[2] (W8.of_int 1));
-    st.[5] <- (VMOVLPD t128_1);
     t256_4 <-
     (VPBLEND_8u32 t256_0 t256_3
     (W8.of_int
@@ -3142,8 +3186,16 @@ module M = {
     (WArray200.get64
     (WArray200.set256_direct (WArray200.init64 (fun i => st.[i])) (6 * 8)
     t256_4)));
-    t128_0 <- (truncateu128 state.[2]);
-    st.[10] <- (VMOVLPD t128_0);
+    st <-
+    (Array25.init
+    (WArray200.get64
+    (WArray200.set128_direct (WArray200.init64 (fun i => st.[i])) (10 * 8)
+    (truncateu128 state.[2]))));
+    st <-
+    (Array25.init
+    (WArray200.get64
+    (WArray200.set256_direct (WArray200.init64 (fun i => st.[i])) (12 * 8)
+    state.[2])));
     t256_4 <-
     (VPBLEND_8u32 t256_3 t256_1
     (W8.of_int
@@ -3164,7 +3216,11 @@ module M = {
     (WArray200.get64
     (WArray200.set256_direct (WArray200.init64 (fun i => st.[i])) (11 * 8)
     t256_4)));
-    st.[15] <- (VMOVHPD t128_1);
+    st <-
+    (Array25.init
+    (WArray200.get64
+    (WArray200.set128_direct (WArray200.init64 (fun i => st.[i])) (19 * 8)
+    (truncateu128 state.[2]))));
     t256_4 <-
     (VPBLEND_8u32 t256_2 t256_0
     (W8.of_int
@@ -3185,7 +3241,6 @@ module M = {
     (WArray200.get64
     (WArray200.set256_direct (WArray200.init64 (fun i => st.[i])) (16 * 8)
     t256_4)));
-    st.[20] <- (VMOVHPD t128_0);
     t256_4 <-
     (VPBLEND_8u32 t256_1 t256_2
     (W8.of_int
@@ -8131,14 +8186,13 @@ module M = {
           (Array64.init
           (WArray64.get8
           (WArray64.set64_direct (WArray64.init8 (fun i => buf.[i]))
-          (offset + dELTA) (MOVV_64 (truncateu64 w)))));
+          (offset + dELTA) (VPEXTR_64 w (W8.of_int 0)))));
           dELTA <- (dELTA + 8);
           lEN <- (lEN - 8);
-          w <- (VPUNPCKH_2u64 w w);
+          t64 <- (VPEXTR_64 w (W8.of_int 1));
         } else {
-          
+          t64 <- (VPEXTR_64 w (W8.of_int 0));
         }
-        t64 <- (MOVV_64 (truncateu64 w));
         (buf, dELTA, lEN) <@ a64____a_ilen_write_upto8 (buf, offset, 
         dELTA, lEN, t64);
       }
@@ -8375,10 +8429,9 @@ module M = {
     if ((0 < _LEN)) {
       t128_1 <- (VEXTRACTI128 st.[2] (W8.of_int 1));
       t128_0 <- (truncateu128 st.[2]);
-      t <- (MOVV_64 (truncateu64 t128_1));
+      t <- (VPEXTR_64 t128_1 (W8.of_int 0));
       (buf, dELTA, _LEN) <@ a64____a_ilen_write_upto8 (buf, offset, dELTA,
       _LEN, t);
-      t128_1 <- (VPUNPCKH_2u64 t128_1 t128_1);
       if ((0 < _LEN)) {
         t256_0 <-
         (VPBLEND_8u32 st.[3] st.[4]
@@ -8458,10 +8511,9 @@ module M = {
         (buf, dELTA, _LEN) <@ a64____a_ilen_write_upto32 (buf, offset, 
         dELTA, _LEN, t256_4);
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 0));
           (buf, dELTA, _LEN) <@ a64____a_ilen_write_upto8 (buf, offset,
           dELTA, _LEN, t);
-          t128_0 <- (VPUNPCKH_2u64 t128_0 t128_0);
         } else {
           
         }
@@ -8487,7 +8539,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_1));
+          t <- (VPEXTR_64 t128_1 (W8.of_int 1));
           (buf, dELTA, _LEN) <@ a64____a_ilen_write_upto8 (buf, offset,
           dELTA, _LEN, t);
         } else {
@@ -8515,7 +8567,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 1));
           (buf, dELTA, _LEN) <@ a64____a_ilen_write_upto8 (buf, offset,
           dELTA, _LEN, t);
         } else {
@@ -9493,14 +9545,13 @@ module M = {
           (Array128.init
           (WArray128.get8
           (WArray128.set64_direct (WArray128.init8 (fun i => buf.[i]))
-          (offset + dELTA) (MOVV_64 (truncateu64 w)))));
+          (offset + dELTA) (VPEXTR_64 w (W8.of_int 0)))));
           dELTA <- (dELTA + 8);
           lEN <- (lEN - 8);
-          w <- (VPUNPCKH_2u64 w w);
+          t64 <- (VPEXTR_64 w (W8.of_int 1));
         } else {
-          
+          t64 <- (VPEXTR_64 w (W8.of_int 0));
         }
-        t64 <- (MOVV_64 (truncateu64 w));
         (buf, dELTA, lEN) <@ a128____a_ilen_write_upto8 (buf, offset, 
         dELTA, lEN, t64);
       }
@@ -9676,10 +9727,9 @@ module M = {
     if ((0 < _LEN)) {
       t128_1 <- (VEXTRACTI128 st.[2] (W8.of_int 1));
       t128_0 <- (truncateu128 st.[2]);
-      t <- (MOVV_64 (truncateu64 t128_1));
+      t <- (VPEXTR_64 t128_1 (W8.of_int 0));
       (buf, dELTA, _LEN) <@ a128____a_ilen_write_upto8 (buf, offset, 
       dELTA, _LEN, t);
-      t128_1 <- (VPUNPCKH_2u64 t128_1 t128_1);
       if ((0 < _LEN)) {
         t256_0 <-
         (VPBLEND_8u32 st.[3] st.[4]
@@ -9759,10 +9809,9 @@ module M = {
         (buf, dELTA, _LEN) <@ a128____a_ilen_write_upto32 (buf, offset,
         dELTA, _LEN, t256_4);
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 0));
           (buf, dELTA, _LEN) <@ a128____a_ilen_write_upto8 (buf, offset,
           dELTA, _LEN, t);
-          t128_0 <- (VPUNPCKH_2u64 t128_0 t128_0);
         } else {
           
         }
@@ -9788,7 +9837,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_1));
+          t <- (VPEXTR_64 t128_1 (W8.of_int 1));
           (buf, dELTA, _LEN) <@ a128____a_ilen_write_upto8 (buf, offset,
           dELTA, _LEN, t);
         } else {
@@ -9816,7 +9865,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 1));
           (buf, dELTA, _LEN) <@ a128____a_ilen_write_upto8 (buf, offset,
           dELTA, _LEN, t);
         } else {
@@ -10174,14 +10223,13 @@ module M = {
           (Array136.init
           (WArray136.get8
           (WArray136.set64_direct (WArray136.init8 (fun i => buf.[i]))
-          (offset + dELTA) (MOVV_64 (truncateu64 w)))));
+          (offset + dELTA) (VPEXTR_64 w (W8.of_int 0)))));
           dELTA <- (dELTA + 8);
           lEN <- (lEN - 8);
-          w <- (VPUNPCKH_2u64 w w);
+          t64 <- (VPEXTR_64 w (W8.of_int 1));
         } else {
-          
+          t64 <- (VPEXTR_64 w (W8.of_int 0));
         }
-        t64 <- (MOVV_64 (truncateu64 w));
         (buf, dELTA, lEN) <@ a136____a_ilen_write_upto8 (buf, offset, 
         dELTA, lEN, t64);
       }
@@ -10251,10 +10299,9 @@ module M = {
     if ((0 < _LEN)) {
       t128_1 <- (VEXTRACTI128 st.[2] (W8.of_int 1));
       t128_0 <- (truncateu128 st.[2]);
-      t <- (MOVV_64 (truncateu64 t128_1));
+      t <- (VPEXTR_64 t128_1 (W8.of_int 0));
       (buf, dELTA, _LEN) <@ a136____a_ilen_write_upto8 (buf, offset, 
       dELTA, _LEN, t);
-      t128_1 <- (VPUNPCKH_2u64 t128_1 t128_1);
       if ((0 < _LEN)) {
         t256_0 <-
         (VPBLEND_8u32 st.[3] st.[4]
@@ -10334,10 +10381,9 @@ module M = {
         (buf, dELTA, _LEN) <@ a136____a_ilen_write_upto32 (buf, offset,
         dELTA, _LEN, t256_4);
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 0));
           (buf, dELTA, _LEN) <@ a136____a_ilen_write_upto8 (buf, offset,
           dELTA, _LEN, t);
-          t128_0 <- (VPUNPCKH_2u64 t128_0 t128_0);
         } else {
           
         }
@@ -10363,7 +10409,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_1));
+          t <- (VPEXTR_64 t128_1 (W8.of_int 1));
           (buf, dELTA, _LEN) <@ a136____a_ilen_write_upto8 (buf, offset,
           dELTA, _LEN, t);
         } else {
@@ -10391,7 +10437,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 1));
           (buf, dELTA, _LEN) <@ a136____a_ilen_write_upto8 (buf, offset,
           dELTA, _LEN, t);
         } else {
@@ -11054,14 +11100,13 @@ module M = {
           (Array_ctilde.init
           (WArray_ctilde.get8
           (WArray_ctilde.set64_direct (WArray_ctilde.init8 (fun i => buf.[i]))
-          (offset + dELTA) (MOVV_64 (truncateu64 w)))));
+          (offset + dELTA) (VPEXTR_64 w (W8.of_int 0)))));
           dELTA <- (dELTA + 8);
           lEN <- (lEN - 8);
-          w <- (VPUNPCKH_2u64 w w);
+          t64 <- (VPEXTR_64 w (W8.of_int 1));
         } else {
-          
+          t64 <- (VPEXTR_64 w (W8.of_int 0));
         }
-        t64 <- (MOVV_64 (truncateu64 w));
         (buf, dELTA, lEN) <@ a_COMMITMENT_HASH____a_ilen_write_upto8 (
         buf, offset, dELTA, lEN, t64);
       }
@@ -11241,10 +11286,9 @@ module M = {
     if ((0 < _LEN)) {
       t128_1 <- (VEXTRACTI128 st.[2] (W8.of_int 1));
       t128_0 <- (truncateu128 st.[2]);
-      t <- (MOVV_64 (truncateu64 t128_1));
+      t <- (VPEXTR_64 t128_1 (W8.of_int 0));
       (buf, dELTA, _LEN) <@ a_COMMITMENT_HASH____a_ilen_write_upto8 (
       buf, offset, dELTA, _LEN, t);
-      t128_1 <- (VPUNPCKH_2u64 t128_1 t128_1);
       if ((0 < _LEN)) {
         t256_0 <-
         (VPBLEND_8u32 st.[3] st.[4]
@@ -11324,10 +11368,9 @@ module M = {
         (buf, dELTA, _LEN) <@ a_COMMITMENT_HASH____a_ilen_write_upto32 (
         buf, offset, dELTA, _LEN, t256_4);
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 0));
           (buf, dELTA, _LEN) <@ a_COMMITMENT_HASH____a_ilen_write_upto8 (
           buf, offset, dELTA, _LEN, t);
-          t128_0 <- (VPUNPCKH_2u64 t128_0 t128_0);
         } else {
           
         }
@@ -11353,7 +11396,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_1));
+          t <- (VPEXTR_64 t128_1 (W8.of_int 1));
           (buf, dELTA, _LEN) <@ a_COMMITMENT_HASH____a_ilen_write_upto8 (
           buf, offset, dELTA, _LEN, t);
         } else {
@@ -11381,7 +11424,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 1));
           (buf, dELTA, _LEN) <@ a_COMMITMENT_HASH____a_ilen_write_upto8 (
           buf, offset, dELTA, _LEN, t);
         } else {
@@ -12963,16 +13006,14 @@ module M = {
     offset, 136, state);
     return (state, h0, h1, h2, h3);
   }
-  proc matrix_A____bytestream_to_potential_coefficients (bytestream:W256.t) : 
+  proc matrix_A____bytestream_to_potential_coefficients (bytestream:W256.t,
+                                                         byte_shuffle:W256.t,
+                                                         coefficient_mask:W256.t) : 
   W256.t = {
     var coefficients:W256.t;
-    var constants:W256.t;
-    constants <- matrix_A__DECODING_TABLE.[0];
-    coefficients <- (VPERMD constants bytestream);
-    constants <- matrix_A__DECODING_TABLE.[1];
-    coefficients <- (VPSHUFB_256 coefficients constants);
-    constants <- matrix_A__DECODING_TABLE.[2];
-    coefficients <- (VPAND_256 coefficients constants);
+    coefficients <- (VPERMQ bytestream (W8.of_int 148));
+    coefficients <- (VPSHUFB_256 coefficients byte_shuffle);
+    coefficients <- (VPAND_256 coefficients coefficient_mask);
     return coefficients;
   }
   proc matrix_A__rejection_sample_multiple_blocks (polynomial:W32.t Array256.t,
@@ -12980,20 +13021,20 @@ module M = {
   W32.t Array256.t * W64.t = {
     var filled:W64.t;
     var ms:W64.t;
-    var shuffle_table_pointer:W8.t Array256.t;
+    var compaction_index_table:W8.t Array2048.t;
+    var lane_signs:W64.t;
     var bytes_filled:W64.t;
     var input_offset:W64.t;
     var modulus:W256.t;
+    var byte_shuffle:W256.t;
+    var coefficient_mask:W256.t;
     var condition_loop:bool;
     var potential_coefficients:W256.t;
     var compare_with_field_modulus:W256.t;
+    var good_bytes:W64.t;
     var good:W64.t;
-    var lower_coefficients:W128.t;
-    var good_lower:W64.t;
-    var shuffle_table_idx:W64.t;
-    var shuffles:W128.t;
-    var upper_coefficients:W128.t;
-    var good_upper:W64.t;
+    var permd_indices:W128.t;
+    var permd_lanes:W256.t;
     var stop_sampling:W64.t;
     var condition:bool;
     var byte0:W32.t;
@@ -13005,17 +13046,15 @@ module M = {
     var  _2:bool;
     var  _3:bool;
     var  _4:bool;
-    var  _5:bool;
-    var  _6:bool;
-    var  _7:bool;
-    var  _8:bool;
-    var  _9:bool;
-    shuffle_table_pointer <- witness;
+    compaction_index_table <- witness;
     ms <- (init_msf);
-    shuffle_table_pointer <- matrix_A__SHUFFLE_TABLE;
+    compaction_index_table <- cOMPACTION_INDEX_TABLE;
+    lane_signs <- (W64.of_int 2290649224);
     bytes_filled <- (W64.of_int 0);
     input_offset <- (W64.of_int 0);
     modulus <- mODULUS_VECTOR;
+    byte_shuffle <- matrix_A__DECODING_TABLE.[0];
+    coefficient_mask <- matrix_A__DECODING_TABLE.[1];
     condition_loop <- (input_offset \ult (W64.of_int ((256 %/ 8) * 24)));
     while (condition_loop) {
       ms <- (update_msf condition_loop ms);
@@ -13023,49 +13062,27 @@ module M = {
       (get256_direct (WArray848.init8 (fun i => randombytes.[i]))
       (W64.to_uint input_offset));
       potential_coefficients <@ matrix_A____bytestream_to_potential_coefficients (
-      potential_coefficients);
+      potential_coefficients, byte_shuffle, coefficient_mask);
       input_offset <- (input_offset + (W64.of_int 24));
       compare_with_field_modulus <-
       (VPCMPGT_8u32 modulus potential_coefficients);
-      good <@ __lane_signs (compare_with_field_modulus);
+      good_bytes <- (zeroextu64 (MOVEMASK_32u8 compare_with_field_modulus));
       (* Erased call to declassify *)
-      good <- (protect_64 good ms);
-      lower_coefficients <-
-      (VEXTRACTI128 potential_coefficients (W8.of_int 0));
-      good_lower <- good;
-      good_lower <- (good_lower `&` (W64.of_int 15));
-      shuffle_table_idx <- good_lower;
-      shuffle_table_idx <- (shuffle_table_idx `<<` (W8.of_int 4));
-      shuffles <-
-      (get128_direct (WArray256.init8 (fun i => shuffle_table_pointer.[i]))
-      (W64.to_uint shuffle_table_idx));
-      lower_coefficients <- (VPSHUFB_128 lower_coefficients shuffles);
+      good_bytes <- (protect_64 good_bytes ms);
+      good <- (PEXT_64 good_bytes lane_signs);
+      permd_indices <-
+      (zeroextu128
+      (get64_direct (WArray2048.init8 (fun i => compaction_index_table.[i]))
+      (W64.to_uint ((W64.of_int 8) * good))));
+      permd_lanes <- (VPMOVZX_8u8_8u32 (truncateu64 permd_indices));
+      potential_coefficients <- (VPERMD permd_lanes potential_coefficients);
       polynomial <-
       (Array256.init
       (WArray1024.get32
-      (WArray1024.set128_direct (WArray1024.init32 (fun i => polynomial.[i]))
-      (W64.to_uint bytes_filled) lower_coefficients)));
-      ( _0,  _1,  _2,  _3,  _4, good_lower) <- (POPCNT_64 good_lower);
-      good_lower <- (good_lower `<<` (W8.of_int 2));
-      bytes_filled <- (bytes_filled + good_lower);
-      upper_coefficients <-
-      (VEXTRACTI128 potential_coefficients (W8.of_int 1));
-      good_upper <- good;
-      good_upper <- (good_upper `>>` (W8.of_int 4));
-      shuffle_table_idx <- good_upper;
-      shuffle_table_idx <- (shuffle_table_idx `<<` (W8.of_int 4));
-      shuffles <-
-      (get128_direct (WArray256.init8 (fun i => shuffle_table_pointer.[i]))
-      (W64.to_uint shuffle_table_idx));
-      upper_coefficients <- (VPSHUFB_128 upper_coefficients shuffles);
-      polynomial <-
-      (Array256.init
-      (WArray1024.get32
-      (WArray1024.set128_direct (WArray1024.init32 (fun i => polynomial.[i]))
-      (W64.to_uint bytes_filled) upper_coefficients)));
-      ( _5,  _6,  _7,  _8,  _9, good_upper) <- (POPCNT_64 good_upper);
-      good_upper <- (good_upper `<<` (W8.of_int 2));
-      bytes_filled <- (bytes_filled + good_upper);
+      (WArray1024.set256_direct (WArray1024.init32 (fun i => polynomial.[i]))
+      (W64.to_uint bytes_filled) potential_coefficients)));
+      ( _0,  _1,  _2,  _3,  _4, good_bytes) <- (POPCNT_64 good_bytes);
+      bytes_filled <- (bytes_filled + good_bytes);
       condition_loop <- (input_offset \ult (W64.of_int ((256 %/ 8) * 24)));
     }
     ms <- (update_msf (! condition_loop) ms);
@@ -13639,13 +13656,19 @@ module M = {
     }
     return sum_pointer;
   }
-  proc polynomial__subtract (difference_pointer:W32.t Array256.t,
-                             lhs_pointer:W32.t Array256.t,
-                             rhs_pointer:W32.t Array256.t) : W32.t Array256.t = {
+  proc polynomial__subtract_to_intt_range (difference_pointer:W32.t Array256.t,
+                                           lhs_pointer:W32.t Array256.t,
+                                           rhs_pointer:W32.t Array256.t) : 
+  W32.t Array256.t = {
+    var modulus:W256.t;
+    var two_modulus:W256.t;
     var lhs:W256.t;
     var rhs:W256.t;
     var difference:W256.t;
+    var signs:W256.t;
     var offset:int;
+    modulus <- mODULUS_VECTOR;
+    two_modulus <- (VPADD_8u32 modulus modulus);
     offset <- 0;
     while ((offset < ((256 * 32) %/ 8))) {
       lhs <-
@@ -13653,6 +13676,10 @@ module M = {
       rhs <-
       (get256_direct (WArray1024.init32 (fun i => rhs_pointer.[i])) offset);
       difference <- (VPSUB_8u32 lhs rhs);
+      signs <- (VPSRA_8u32 difference (W128.of_int 31));
+      signs <- (VPAND_256 signs two_modulus);
+      difference <- (VPSUB_8u32 difference modulus);
+      difference <- (VPADD_8u32 difference signs);
       difference_pointer <-
       (Array256.init
       (WArray1024.get32
@@ -14005,24 +14032,6 @@ module M = {
       i <- (i + 1);
     }
     return result;
-  }
-  proc column_vector__reduce32 (vector:W32.t Array_kpolys.t) : W32.t Array_kpolys.t = {
-    var aux:W32.t Array256.t;
-    var i:int;
-    i <- 0;
-    while ((i < P.kvec)) {
-      aux <@ polynomial__reduce32 ((Array256.init
-                                   (fun i_0 => vector.[((i * 256) + i_0)])));
-      vector <-
-      (Array_kpolys.init
-      (fun i_0 => (if ((i * 256) <= i_0 < ((i * 256) + 256)) then aux.[
-                                                                  (i_0 -
-                                                                  (i * 256))] else 
-                  vector.[i_0]))
-      );
-      i <- (i + 1);
-    }
-    return vector;
   }
   proc column_vector__invert_ntt_montgomery (vector:W32.t Array_kpolys.t) : 
   W32.t Array_kpolys.t = {
@@ -14597,10 +14606,12 @@ module M = {
   proc signature____decode_hint (hints:W32.t Array_kpolys.t,
                                  hint_encoded:W8.t Array_hint_enc.t) : W32.t Array_kpolys.t *
                                                                 W64.t = {
+    var inc:int;
     var ill_formed_hint:W64.t;
     var ms:W64.t;
     var not_done1:bool;
-    var condition_zero:bool;
+    var zeros:W256.t;
+    var k:int;
     var true_hints_seen:W64.t;
     var condition_decreasing:bool;
     var condition_too_many:bool;
@@ -14620,9 +14631,9 @@ module M = {
     var previous_true_hints_seen:int;
     var encoded_offset:int;
     var decoded_offset:int;
+    var current_true_hints_seen:int;
     var j:int;
     var index:int;
-    var current_true_hints_seen:int;
     ms <- (init_msf);
     ill_formed_hint <- (W64.of_int 0);
     previous_true_hints_seen <- 0;
@@ -14635,17 +14646,17 @@ module M = {
       ms <- (update_msf not_done1 ms);
       decoded_offset <- encoded_offset;
       decoded_offset <- (decoded_offset `<<` 8);
-      j <- 0;
-      condition_zero <- (j < 256);
-      while (condition_zero) {
-        ms <- (update_msf condition_zero ms);
-        index <- decoded_offset;
-        index <- (index + j);
-        hints.[index] <- (W32.of_int 0);
-        j <- (j + 1);
-        condition_zero <- (j < 256);
+      zeros <- (set0_256);
+      inc <- (256 %/ 8);
+      k <- 0;
+      while ((k < inc)) {
+        hints <-
+        (Array_kpolys.init
+        (WArray_kpolys_bytes.get32
+        (WArray_kpolys_bytes.set256_direct (WArray_kpolys_bytes.init32 (fun i => hints.[i]))
+        ((4 * decoded_offset) + (32 * k)) zeros)));
+        k <- (k + 1);
       }
-      ms <- (update_msf (! condition_zero) ms);
       true_hints_seen <- (zeroextu64 hint_encoded.[(P.w_hint + encoded_offset)]);
       true_hints_seen <- (protect_64 true_hints_seen ms);
       current_true_hints_seen <- (W64.to_uint true_hints_seen);
@@ -14852,33 +14863,15 @@ module M = {
     }
     return s2;
   }
-  proc error_4x____bytestream_to_coefficients (bytestream:W128.t) : W256.t = {
+  proc error_4x____bytestream_to_coefficients (bytestream:W128.t,
+                                               nibble_mask:W256.t) : 
+  W256.t = {
     var coefficients:W256.t;
-    var temp:W64.t;
-    var mask:W256.t;
     var odd_coefficients:W256.t;
-    temp <- (W64.of_int ((1 `<<` 4) - 1));
-    mask <- (zeroextu256 (VMOV_64 temp));
-    mask <- (VPBROADCAST_32u8 (truncateu8 mask));
     coefficients <- (VPMOVZX_16u8_16u16 bytestream);
     odd_coefficients <- (VPSLL_16u16 coefficients (W128.of_int 4));
     coefficients <- (VPOR_256 coefficients odd_coefficients);
-    coefficients <- (VPAND_256 coefficients mask);
-    return coefficients;
-  }
-  proc error_4x____reduce_coefficients (coefficients:W256.t) : W256.t = {
-    var temp:W64.t;
-    var multiplier:W256.t;
-    var quotient:W256.t;
-    temp <- (W64.of_int (- 6560));
-    multiplier <- (zeroextu256 (VMOV_64 temp));
-    multiplier <- (VPBROADCAST_8u32 (truncateu32 multiplier));
-    quotient <- (VPMULHRS_16u16 coefficients multiplier);
-    temp <- (W64.of_int 5);
-    multiplier <- (zeroextu256 (VMOV_64 temp));
-    multiplier <- (VPBROADCAST_8u32 (truncateu32 multiplier));
-    quotient <- (VPMULL_16u16 quotient multiplier);
-    coefficients <- (VPADD_8u32 coefficients quotient);
+    coefficients <- (VPAND_256 coefficients nibble_mask);
     return coefficients;
   }
   proc error_4x____reduce_coefficient (coefficient:W32.t) : W32.t = {
@@ -14893,11 +14886,10 @@ module M = {
   proc error_4x____write_out_8_coefficients (error:W32.t Array256.t,
                                              bytes_filled:W64.t,
                                              good_overall:W64.t,
-                                             coefficient_block:W128.t) : 
+                                             coefficient_block:W128.t,
+                                             shuffle_table_pointer:W8.t Array2048.t) : 
   W32.t Array256.t * W64.t * W64.t = {
     var good:W64.t;
-    var shuffle_table_pointer:W8.t Array2048.t;
-    var shuffle_table_idx:W64.t;
     var shuffles:W128.t;
     var error_coefficients_128:W128.t;
     var error_coefficients:W256.t;
@@ -14906,210 +14898,217 @@ module M = {
     var  _2:bool;
     var  _3:bool;
     var  _4:bool;
-    shuffle_table_pointer <- witness;
-    good <- good_overall;
-    good <- (good `&` (W64.of_int 255));
+    good <- (zeroextu64 (truncateu8 good_overall));
     good_overall <- (good_overall `>>` (W8.of_int 8));
-    shuffle_table_pointer <- eRROR_VECTOR_SHUFFLE_TABLE;
-    shuffle_table_idx <- good;
-    shuffle_table_idx <- (shuffle_table_idx `<<` (W8.of_int 3));
     shuffles <-
     (VMOV_64
     (get64_direct (WArray2048.init8 (fun i => shuffle_table_pointer.[i]))
-    (W64.to_uint shuffle_table_idx)));
+    (W64.to_uint ((W64.of_int 8) * good))));
     error_coefficients_128 <- (VPSHUFB_128 coefficient_block shuffles);
     error_coefficients <-
     (VPMOVSX_8u8_8u32 (truncateu64 error_coefficients_128));
-    if ((P.Eta = 2)) {
-      error_coefficients <@ error_4x____reduce_coefficients (error_coefficients);
-    } else {
-      
-    }
     error <-
     (Array256.init
     (WArray1024.get32
     (WArray1024.set256_direct (WArray1024.init32 (fun i => error.[i]))
     (W64.to_uint bytes_filled) error_coefficients)));
     ( _0,  _1,  _2,  _3,  _4, good) <- (POPCNT_64 good);
-    good <- (good `<<` (W8.of_int 2));
-    bytes_filled <- (bytes_filled + good);
+    bytes_filled <- (LEA_64 (bytes_filled + ((W64.of_int 4) * good)));
     return (error, bytes_filled, good_overall);
+  }
+  proc error_4x____write_out_32_coefficients (error:W32.t Array256.t,
+                                              bytes_filled:W64.t,
+                                              good_overall:W64.t,
+                                              coefficients:W256.t,
+                                              shuffle_table_pointer:W8.t Array2048.t) : 
+  W32.t Array256.t * W64.t = {
+    var coefficient_block:W128.t;
+    var  _0:W64.t;
+    coefficient_block <- (VEXTRACTI128 coefficients (W8.of_int 0));
+    (error, bytes_filled, good_overall) <@ error_4x____write_out_8_coefficients (
+    error, bytes_filled, good_overall, coefficient_block,
+    shuffle_table_pointer);
+    coefficient_block <- (VPSRLDQ_128 coefficient_block (W8.of_int 8));
+    (error, bytes_filled, good_overall) <@ error_4x____write_out_8_coefficients (
+    error, bytes_filled, good_overall, coefficient_block,
+    shuffle_table_pointer);
+    coefficient_block <- (VEXTRACTI128 coefficients (W8.of_int 1));
+    (error, bytes_filled, good_overall) <@ error_4x____write_out_8_coefficients (
+    error, bytes_filled, good_overall, coefficient_block,
+    shuffle_table_pointer);
+    coefficient_block <- (VPSRLDQ_128 coefficient_block (W8.of_int 8));
+    (error, bytes_filled,  _0) <@ error_4x____write_out_8_coefficients (
+    error, bytes_filled, good_overall, coefficient_block,
+    shuffle_table_pointer);
+    return (error, bytes_filled);
   }
   proc error_4x__rejection_sample_multiple_blocks (error:W32.t Array256.t,
                                                    randombytes:W8.t Array272.t) : 
   W32.t Array256.t * W64.t = {
     var filled:W64.t;
     var ms:W64.t;
+    var values:W256.t;
+    var shuffle_table_pointer:W8.t Array2048.t;
     var temp:W64.t;
-    var eta_0:W256.t;
     var bound:W256.t;
+    var nibble_mask:W256.t;
     var bytes_filled:W64.t;
     var xof_offset:W64.t;
-    var stop_sampling:W64.t;
     var condition_loop:bool;
     var bytestream:W128.t;
-    var coefficients:W256.t;
+    var candidates:W256.t;
     var comparisons:W256.t;
     var good_overall:W64.t;
+    var coefficients:W256.t;
+    var slack:W64.t;
+    var room:W64.t;
     var coefficient_block:W128.t;
-    var condition:bool;
+    var candidate_index:W64.t;
     var coefficient:W32.t;
+    var shift:W32.t;
+    var accepted:W32.t;
     var  _0:W64.t;
+    shuffle_table_pointer <- witness;
     ms <- (init_msf);
-    temp <- (W64.of_int P.Eta);
-    eta_0 <- (zeroextu256 (VMOV_64 temp));
-    eta_0 <- (VPBROADCAST_32u8 (truncateu8 eta_0));
+    if ((P.Eta = 2)) {
+      values <- error_4x__ERROR_COEFFICIENTS_ETA2;
+    } else {
+      values <- error_4x__ERROR_COEFFICIENTS_ETA4;
+    }
+    shuffle_table_pointer <- cOMPACTION_INDEX_TABLE;
     temp <- (W64.of_int rej_bound);
     bound <- (zeroextu256 (VMOV_64 temp));
     bound <- (VPBROADCAST_32u8 (truncateu8 bound));
+    temp <- (W64.of_int ((1 `<<` 4) - 1));
+    nibble_mask <- (zeroextu256 (VMOV_64 temp));
+    nibble_mask <- (VPBROADCAST_32u8 (truncateu8 nibble_mask));
     bytes_filled <- (W64.of_int 0);
     xof_offset <- (W64.of_int 0);
-    stop_sampling <- (W64.of_int 0);
-    condition_loop <- (stop_sampling <> (W64.of_int 1));
+    condition_loop <- (xof_offset \ult (W64.of_int ((256 %/ 32) * 16)));
     while (condition_loop) {
       ms <- (update_msf condition_loop ms);
       bytestream <-
       (get128_direct (WArray272.init8 (fun i => randombytes.[i]))
       (W64.to_uint xof_offset));
-      coefficients <@ error_4x____bytestream_to_coefficients (bytestream);
-      comparisons <- (VPSUB_32u8 coefficients bound);
+      candidates <@ error_4x____bytestream_to_coefficients (bytestream,
+      nibble_mask);
+      comparisons <- (VPSUB_32u8 candidates bound);
       good_overall <- (zeroextu64 (MOVEMASK_32u8 comparisons));
-      coefficients <- (VPSUB_32u8 eta_0 coefficients);
-      coefficient_block <- (VEXTRACTI128 coefficients (W8.of_int 0));
       (* Erased call to declassify *)
       good_overall <- (protect_64 good_overall ms);
-      (error, bytes_filled, good_overall) <@ error_4x____write_out_8_coefficients (
-      error, bytes_filled, good_overall, coefficient_block);
+      coefficients <- (VPSHUFB_256 values candidates);
+      (error, bytes_filled) <@ error_4x____write_out_32_coefficients (
+      error, bytes_filled, good_overall, coefficients,
+      shuffle_table_pointer);
+      xof_offset <- (xof_offset + (W64.of_int 16));
+      condition_loop <- (xof_offset \ult (W64.of_int ((256 %/ 32) * 16)));
+    }
+    ms <- (update_msf (! condition_loop) ms);
+    slack <- (W64.of_int (((256 * 32) %/ 8) - (4 * 32)));
+    slack <- (slack - bytes_filled);
+    room <- (W64.of_int ((2 * 136) - 16));
+    room <- (room - xof_offset);
+    slack <- (slack `|` room);
+    condition_loop <- ((W64.of_int 0) \sle slack);
+    while (condition_loop) {
+      ms <- (update_msf condition_loop ms);
+      bytestream <-
+      (get128_direct (WArray272.init8 (fun i => randombytes.[i]))
+      (W64.to_uint xof_offset));
+      candidates <@ error_4x____bytestream_to_coefficients (bytestream,
+      nibble_mask);
+      comparisons <- (VPSUB_32u8 candidates bound);
+      good_overall <- (zeroextu64 (MOVEMASK_32u8 comparisons));
+      (* Erased call to declassify *)
+      good_overall <- (protect_64 good_overall ms);
+      coefficients <- (VPSHUFB_256 values candidates);
+      (error, bytes_filled) <@ error_4x____write_out_32_coefficients (
+      error, bytes_filled, good_overall, coefficients,
+      shuffle_table_pointer);
+      xof_offset <- (xof_offset + (W64.of_int 16));
+      slack <- (W64.of_int (((256 * 32) %/ 8) - (4 * 32)));
+      slack <- (slack - bytes_filled);
+      room <- (W64.of_int ((2 * 136) - 16));
+      room <- (room - xof_offset);
+      slack <- (slack `|` room);
+      condition_loop <- ((W64.of_int 0) \sle slack);
+    }
+    ms <- (update_msf (! condition_loop) ms);
+    slack <- (W64.of_int (((256 * 32) %/ 8) - (4 * 8)));
+    slack <- (slack - bytes_filled);
+    room <- (W64.of_int ((2 * 136) - 16));
+    room <- (room - xof_offset);
+    slack <- (slack `|` room);
+    condition_loop <- ((W64.of_int 0) \sle slack);
+    while (condition_loop) {
+      ms <- (update_msf condition_loop ms);
+      bytestream <-
+      (get128_direct (WArray272.init8 (fun i => randombytes.[i]))
+      (W64.to_uint xof_offset));
+      candidates <@ error_4x____bytestream_to_coefficients (bytestream,
+      nibble_mask);
+      comparisons <- (VPSUB_32u8 candidates bound);
+      good_overall <- (zeroextu64 (MOVEMASK_32u8 comparisons));
+      (* Erased call to declassify *)
+      good_overall <- (protect_64 good_overall ms);
+      coefficients <- (VPSHUFB_256 values candidates);
+      coefficient_block <- (VEXTRACTI128 coefficients (W8.of_int 0));
+      (error, bytes_filled,  _0) <@ error_4x____write_out_8_coefficients (
+      error, bytes_filled, good_overall, coefficient_block,
+      shuffle_table_pointer);
       xof_offset <- (xof_offset + (W64.of_int 4));
-      condition <- (bytes_filled \ult (W64.of_int (((256 * 32) %/ 8) - 32)));
-      if (condition) {
-        ms <- (update_msf condition ms);
-        coefficient_block <- (VPSRLDQ_128 coefficient_block (W8.of_int 8));
-        (error, bytes_filled, good_overall) <@ error_4x____write_out_8_coefficients (
-        error, bytes_filled, good_overall, coefficient_block);
-        xof_offset <- (xof_offset + (W64.of_int 4));
-        condition <-
-        (bytes_filled \ult (W64.of_int (((256 * 32) %/ 8) - 32)));
-        if (condition) {
-          ms <- (update_msf condition ms);
-          coefficient_block <- (VEXTRACTI128 coefficients (W8.of_int 1));
-          (error, bytes_filled, good_overall) <@ error_4x____write_out_8_coefficients (
-          error, bytes_filled, good_overall, coefficient_block);
-          xof_offset <- (xof_offset + (W64.of_int 4));
-          condition <-
-          (bytes_filled \ult (W64.of_int (((256 * 32) %/ 8) - 32)));
-          if (condition) {
-            ms <- (update_msf condition ms);
-            coefficient_block <-
-            (VPSRLDQ_128 coefficient_block (W8.of_int 8));
-            (error, bytes_filled,  _0) <@ error_4x____write_out_8_coefficients (
-            error, bytes_filled, good_overall, coefficient_block);
-            xof_offset <- (xof_offset + (W64.of_int 4));
-          } else {
-            ms <- (update_msf (! condition) ms);
-          }
-        } else {
-          ms <- (update_msf (! condition) ms);
-        }
-      } else {
-        ms <- (update_msf (! condition) ms);
-      }
-      condition <- ((W64.of_int (((256 * 32) %/ 8) - 32)) \ule bytes_filled);
-      if (condition) {
-        ms <- (update_msf condition ms);
-        stop_sampling <- (W64.of_int 1);
-      } else {
-        ms <- (update_msf (! condition) ms);
-        condition <- ((W64.of_int ((2 * 136) - 16)) \ule xof_offset);
-        if (condition) {
-          ms <- (update_msf condition ms);
-          stop_sampling <- (W64.of_int 1);
-        } else {
-          ms <- (update_msf (! condition) ms);
-        }
-      }
-      condition_loop <- (stop_sampling <> (W64.of_int 1));
+      slack <- (W64.of_int (((256 * 32) %/ 8) - (4 * 8)));
+      slack <- (slack - bytes_filled);
+      room <- (W64.of_int ((2 * 136) - 16));
+      room <- (room - xof_offset);
+      slack <- (slack `|` room);
+      condition_loop <- ((W64.of_int 0) \sle slack);
     }
     ms <- (update_msf (! condition_loop) ms);
     filled <- bytes_filled;
     filled <- (filled `>>` (W8.of_int 2));
-    condition <- (filled \ult (W64.of_int 256));
-    if (condition) {
-      ms <- (update_msf condition ms);
-      condition <- (xof_offset \ult (W64.of_int (2 * 136)));
-      if (condition) {
-        ms <- (update_msf condition ms);
-        stop_sampling <- (W64.of_int 0);
-      } else {
-        ms <- (update_msf (! condition) ms);
-      }
-    } else {
-      ms <- (update_msf (! condition) ms);
-    }
-    condition_loop <- (stop_sampling <> (W64.of_int 1));
+    candidate_index <- xof_offset;
+    candidate_index <- (candidate_index `<<` (W8.of_int 1));
+    slack <- filled;
+    slack <- (slack - (W64.of_int 256));
+    room <- candidate_index;
+    room <- (room - (W64.of_int (2 * (2 * 136))));
+    slack <- (slack `&` room);
+    condition_loop <- (slack \slt (W64.of_int 0));
     while (condition_loop) {
       ms <- (update_msf condition_loop ms);
-      coefficient <- (zeroextu32 randombytes.[(W64.to_uint xof_offset)]);
+      temp <- candidate_index;
+      temp <- (temp `>>` (W8.of_int 1));
+      coefficient <- (zeroextu32 randombytes.[(W64.to_uint temp)]);
+      shift <- (truncateu32 candidate_index);
+      shift <- (shift `&` (W32.of_int 1));
+      shift <- (shift `<<` (W8.of_int 2));
+      coefficient <- (SHRX_32 coefficient shift);
       coefficient <- (coefficient `&` (W32.of_int 15));
+      accepted <- coefficient;
+      accepted <- (accepted - (W32.of_int rej_bound));
+      accepted <- (accepted `>>` (W8.of_int 31));
       (* Erased call to declassify *)
-      coefficient <- (protect_32 coefficient ms);
-      condition <- (coefficient \ult (W32.of_int rej_bound));
-      if (condition) {
-        ms <- (update_msf condition ms);
-        if ((P.Eta = 2)) {
-          coefficient <@ error_4x____reduce_coefficient (coefficient);
-        } else {
-          
-        }
-        coefficient <- (coefficient - (W32.of_int P.Eta));
-        coefficient <- (- coefficient);
-        error.[(W64.to_uint filled)] <- coefficient;
-        filled <- (filled + (W64.of_int 1));
+      accepted <- (protect_32 accepted ms);
+      if ((P.Eta = 2)) {
+        coefficient <@ error_4x____reduce_coefficient (coefficient);
       } else {
-        ms <- (update_msf (! condition) ms);
+        
       }
-      condition <- (filled \ult (W64.of_int 256));
-      if (condition) {
-        ms <- (update_msf condition ms);
-        coefficient <- (zeroextu32 randombytes.[(W64.to_uint xof_offset)]);
-        coefficient <- (coefficient `>>` (W8.of_int 4));
-        (* Erased call to declassify *)
-        coefficient <- (protect_32 coefficient ms);
-        condition <- (coefficient \ult (W32.of_int rej_bound));
-        if (condition) {
-          ms <- (update_msf condition ms);
-          if ((P.Eta = 2)) {
-            coefficient <@ error_4x____reduce_coefficient (coefficient);
-          } else {
-            
-          }
-          coefficient <- (coefficient - (W32.of_int P.Eta));
-          coefficient <- (- coefficient);
-          error.[(W64.to_uint filled)] <- coefficient;
-          filled <- (filled + (W64.of_int 1));
-        } else {
-          ms <- (update_msf (! condition) ms);
-        }
-      } else {
-        ms <- (update_msf (! condition) ms);
-      }
-      xof_offset <- (xof_offset + (W64.of_int 1));
-      condition <- ((W64.of_int (2 * 136)) \ule xof_offset);
-      if (condition) {
-        ms <- (update_msf condition ms);
-        stop_sampling <- (W64.of_int 1);
-      } else {
-        ms <- (update_msf (! condition) ms);
-        condition <- ((W64.of_int 256) \ule filled);
-        if (condition) {
-          ms <- (update_msf condition ms);
-          stop_sampling <- (W64.of_int 1);
-        } else {
-          ms <- (update_msf (! condition) ms);
-        }
-      }
-      condition_loop <- (stop_sampling <> (W64.of_int 1));
+      coefficient <- (coefficient - (W32.of_int P.Eta));
+      coefficient <- (- coefficient);
+      error.[(W64.to_uint filled)] <- coefficient;
+      temp <- (zeroextu64 accepted);
+      filled <- (filled + temp);
+      candidate_index <- (candidate_index + (W64.of_int 1));
+      slack <- filled;
+      slack <- (slack - (W64.of_int 256));
+      room <- candidate_index;
+      room <- (room - (W64.of_int (2 * (2 * 136))));
+      slack <- (slack `&` room);
+      condition_loop <- (slack \slt (W64.of_int 0));
     }
+    ms <- (update_msf (! condition_loop) ms);
     return (error, filled);
   }
   proc error_4x__rejection_sample_one_block (error:W32.t Array256.t,
@@ -15754,7 +15753,6 @@ module M = {
     t0 <- witness;
     t1 <- witness;
     t <@ row_vector____multiply_with_matrix_A (matrix_A, s1);
-    t <@ column_vector__reduce32 (t);
     t <@ column_vector__invert_ntt_montgomery (t);
     t <@ column_vector____add (t, s2);
     t <@ column_vector____conditionally_add_modulus (t);
@@ -16608,7 +16606,6 @@ module M = {
       }
       mask_as_ntt <@ row_vector__ntt (mask_as_ntt);
       w <@ row_vector____multiply_with_matrix_A (matrix_A, mask_as_ntt);
-      w <@ column_vector__reduce32 (w);
       w <@ column_vector__invert_ntt_montgomery (w);
       (w0, w1) <@ column_vector____decompose (w);
       commitment_encoded <@ commitment____encode (w1);
@@ -16744,11 +16741,9 @@ module M = {
       c_times_t1, challenge_as_ntt, t1_element);
       commitment_element <-
       (Array256.init (fun i_0 => commitment.[((i * 256) + i_0)]));
-      commitment_element <@ polynomial__subtract (commitment_element,
+      commitment_element <@ polynomial__subtract_to_intt_range (commitment_element,
       az_element, c_times_t1);
-      commitment_element <@ polynomial__reduce32 (commitment_element);
       commitment_element <@ polynomial__invert_ntt_montgomery (commitment_element);
-      commitment_element <@ polynomial__conditionally_add_modulus (commitment_element);
       hints_element <-
       (Array256.init (fun i_0 => hints.[((i * 256) + i_0)]));
       commitment_element <@ polynomial__use_hints (commitment_element,

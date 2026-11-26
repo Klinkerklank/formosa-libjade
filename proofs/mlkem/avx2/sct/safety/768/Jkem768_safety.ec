@@ -9,18 +9,18 @@ from Jasmin require import Jcheck JSafety.
 require import
 Array1 Array2 Array4 Array5 Array6 Array7 Array8 Array16 Array24 Array25
 Array32 Array33 Array40 Array64 Array128 Array160 Array192 Array200 Array224
-Array256 Array384 Array400 Array512 Array536 Array768 Array800 Array960
-Array1024 Array1088 Array1120 Array1152 Array1184 Array1536 Array2048
-Array2144 Array2304 Array2400 Array4608 WArray16 WArray32 WArray192 WArray256
-WArray800 WArray2048 BArray1 BArray2 BArray4 BArray8 BArray16 BArray32
-BArray33 BArray40 BArray64 BArray128 BArray160 BArray192 BArray200 BArray224
-BArray256 BArray384 BArray512 BArray536 BArray800 BArray960 BArray1088
-BArray1120 BArray1152 BArray1184 BArray1536 BArray2048 BArray2144 BArray2400
-BArray4608 SBArray4_1 SBArray8_2 SBArray64_32 SBArray2400_32 SBArray128_128
-SBArray1088_128 SBArray536_200 SBArray1152_384 SBArray1536_512
-SBArray2048_512 SBArray4608_512 SBArray2144_536 SBArray1088_960
-SBArray1184_1152 SBArray2400_1152 SBArray2400_1184 SBArray4608_1536
-SBArray4608_2048.
+Array256 Array368 Array384 Array400 Array512 Array536 Array736 Array768
+Array800 Array960 Array1024 Array1088 Array1120 Array1152 Array1184 Array1536
+Array2048 Array2144 Array2304 Array2400 Array4608 WArray16 WArray32 WArray192
+WArray256 WArray800 WArray2048 BArray1 BArray2 BArray4 BArray8 BArray16
+BArray32 BArray33 BArray40 BArray64 BArray128 BArray160 BArray192 BArray200
+BArray224 BArray256 BArray384 BArray512 BArray536 BArray736 BArray800
+BArray960 BArray1088 BArray1120 BArray1152 BArray1184 BArray1536 BArray2048
+BArray2144 BArray2400 BArray4608 SBArray4_1 SBArray8_2 SBArray64_32
+SBArray2400_32 SBArray128_128 SBArray1088_128 SBArray536_200 SBArray1152_384
+SBArray1536_512 SBArray2048_512 SBArray4608_512 SBArray2144_536
+SBArray1088_960 SBArray1184_1152 SBArray2400_1152 SBArray2400_1184
+SBArray4608_1536 SBArray4608_2048.
 
 abbrev  sample_shuffle_table =
 (BArray2048.of_list8
@@ -4590,20 +4590,25 @@ module M = {
   proc __stavx2_unpack (st:BArray200.t, b_st:BArray200.t, state:BArray224.t,
                         b_state:BArray224.t) : BArray200.t * BArray200.t *
                                                trace = {
-    var t128_0:W128.t;
     var t256_0:W256.t;
     var t256_1:W256.t;
     var t256_2:W256.t;
     var t256_3:W256.t;
-    var t128_1:W128.t;
     var t256_4:W256.t;
     var trace___stavx2_unpack:trace;
     trace___stavx2_unpack <- [];
     trace___stavx2_unpack <-
     (trace___stavx2_unpack ++ [(Assert, (BArray224.is_init b_state 0 224))]);
-    t128_0 <- (truncateu128 (BArray224.get256 state 0));
-    b_st <- (BArray200.set64d b_st 0 (W64.of_int 18446744073709551615));
-    st <- (BArray200.set64 st 0 (VMOVLPD t128_0));
+    b_st <-
+    (BArray200.set128d b_st 0
+    (W128.of_int 340282366920938463463374607431768211455));
+    st <- (BArray200.set128d st 0 (truncateu128 (BArray224.get256 state 0)));
+    b_st <-
+    (BArray200.set256d b_st 24
+    (W256.of_int
+    115792089237316195423570985008687907853269984665640564039457584007913129639935
+    ));
+    st <- (BArray200.set256d st 24 (BArray224.get256 state 2));
     b_st <-
     (BArray200.set256d b_st 8
     (W256.of_int
@@ -4622,9 +4627,6 @@ module M = {
     t256_3 <-
     (VPBLEND_8u32 (BArray224.get256 state 6) (BArray224.get256 state 5)
     (W8.of_int 240));
-    t128_1 <- (VEXTRACTI128 (BArray224.get256 state 2) (W8.of_int 1));
-    b_st <- (BArray200.set64d b_st 40 (W64.of_int 18446744073709551615));
-    st <- (BArray200.set64 st 5 (VMOVLPD t128_1));
     t256_4 <- (VPBLEND_8u32 t256_0 t256_3 (W8.of_int 195));
     b_st <-
     (BArray200.set256d b_st 48
@@ -4632,9 +4634,17 @@ module M = {
     115792089237316195423570985008687907853269984665640564039457584007913129639935
     ));
     st <- (BArray200.set256d st 48 t256_4);
-    t128_0 <- (truncateu128 (BArray224.get256 state 2));
-    b_st <- (BArray200.set64d b_st 80 (W64.of_int 18446744073709551615));
-    st <- (BArray200.set64 st 10 (VMOVLPD t128_0));
+    b_st <-
+    (BArray200.set128d b_st 80
+    (W128.of_int 340282366920938463463374607431768211455));
+    st <-
+    (BArray200.set128d st 80 (truncateu128 (BArray224.get256 state 2)));
+    b_st <-
+    (BArray200.set256d b_st 96
+    (W256.of_int
+    115792089237316195423570985008687907853269984665640564039457584007913129639935
+    ));
+    st <- (BArray200.set256d st 96 (BArray224.get256 state 2));
     t256_4 <- (VPBLEND_8u32 t256_3 t256_1 (W8.of_int 195));
     b_st <-
     (BArray200.set256d b_st 88
@@ -4642,8 +4652,11 @@ module M = {
     115792089237316195423570985008687907853269984665640564039457584007913129639935
     ));
     st <- (BArray200.set256d st 88 t256_4);
-    b_st <- (BArray200.set64d b_st 120 (W64.of_int 18446744073709551615));
-    st <- (BArray200.set64 st 15 (VMOVHPD t128_1));
+    b_st <-
+    (BArray200.set128d b_st 152
+    (W128.of_int 340282366920938463463374607431768211455));
+    st <-
+    (BArray200.set128d st 152 (truncateu128 (BArray224.get256 state 2)));
     t256_4 <- (VPBLEND_8u32 t256_2 t256_0 (W8.of_int 195));
     b_st <-
     (BArray200.set256d b_st 128
@@ -4651,8 +4664,6 @@ module M = {
     115792089237316195423570985008687907853269984665640564039457584007913129639935
     ));
     st <- (BArray200.set256d st 128 t256_4);
-    b_st <- (BArray200.set64d b_st 160 (W64.of_int 18446744073709551615));
-    st <- (BArray200.set64 st 20 (VMOVHPD t128_0));
     t256_4 <- (VPBLEND_8u32 t256_1 t256_2 (W8.of_int 195));
     b_st <-
     (BArray200.set256d b_st 168
@@ -19043,14 +19054,13 @@ module M = {
           (BArray32.set64d b_buf (offset + dELTA)
           (W64.of_int 18446744073709551615));
           buf <-
-          (BArray32.set64d buf (offset + dELTA) (MOVV_64 (truncateu64 w)));
+          (BArray32.set64d buf (offset + dELTA) (VPEXTR_64 w (W8.of_int 0)));
           dELTA <- (dELTA + 8);
           lEN <- (lEN - 8);
-          w <- (VPUNPCKH_2u64 w w);
+          t64 <- (VPEXTR_64 w (W8.of_int 1));
         } else {
-          
+          t64 <- (VPEXTR_64 w (W8.of_int 0));
         }
-        t64 <- (MOVV_64 (truncateu64 w));
         b_param <- b_buf;
         param_3 <- buf;
         param_2 <- offset;
@@ -21601,7 +21611,7 @@ module M = {
     if ((0 < _LEN)) {
       t128_1 <- (VEXTRACTI128 (BArray224.get256 st 2) (W8.of_int 1));
       t128_0 <- (truncateu128 (BArray224.get256 st 2));
-      t <- (MOVV_64 (truncateu64 t128_1));
+      t <- (VPEXTR_64 t128_1 (W8.of_int 0));
       b_param_6 <- b_buf;
       param_18 <- buf;
       param_17 <- offset;
@@ -21649,7 +21659,6 @@ module M = {
       buf <- result_10;
       dELTA <- result_9;
       _LEN <- result_8;
-      t128_1 <- (VPUNPCKH_2u64 t128_1 t128_1);
       if ((0 < _LEN)) {
         t256_0 <-
         (VPBLEND_8u32 (BArray224.get256 st 3) (BArray224.get256 st 4)
@@ -21713,7 +21722,7 @@ module M = {
         dELTA <- result_12;
         _LEN <- result_11;
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 0));
           b_param_4 <- b_buf;
           param_28 <- buf;
           param_27 <- offset;
@@ -21762,7 +21771,6 @@ module M = {
           buf <- result_16;
           dELTA <- result_15;
           _LEN <- result_14;
-          t128_0 <- (VPUNPCKH_2u64 t128_0 t128_0);
         } else {
           
         }
@@ -21820,7 +21828,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_1));
+          t <- (VPEXTR_64 t128_1 (W8.of_int 1));
           b_param_2 <- b_buf;
           param_38 <- buf;
           param_37 <- offset;
@@ -21926,7 +21934,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 1));
           b_param_0 <- b_buf;
           param_48 <- buf;
           param_47 <- offset;
@@ -26341,14 +26349,13 @@ module M = {
           (BArray64.set64d b_buf (offset + dELTA)
           (W64.of_int 18446744073709551615));
           buf <-
-          (BArray64.set64d buf (offset + dELTA) (MOVV_64 (truncateu64 w)));
+          (BArray64.set64d buf (offset + dELTA) (VPEXTR_64 w (W8.of_int 0)));
           dELTA <- (dELTA + 8);
           lEN <- (lEN - 8);
-          w <- (VPUNPCKH_2u64 w w);
+          t64 <- (VPEXTR_64 w (W8.of_int 1));
         } else {
-          
+          t64 <- (VPEXTR_64 w (W8.of_int 0));
         }
-        t64 <- (MOVV_64 (truncateu64 w));
         b_param <- b_buf;
         param_3 <- buf;
         param_2 <- offset;
@@ -28899,7 +28906,7 @@ module M = {
     if ((0 < _LEN)) {
       t128_1 <- (VEXTRACTI128 (BArray224.get256 st 2) (W8.of_int 1));
       t128_0 <- (truncateu128 (BArray224.get256 st 2));
-      t <- (MOVV_64 (truncateu64 t128_1));
+      t <- (VPEXTR_64 t128_1 (W8.of_int 0));
       b_param_6 <- b_buf;
       param_18 <- buf;
       param_17 <- offset;
@@ -28947,7 +28954,6 @@ module M = {
       buf <- result_10;
       dELTA <- result_9;
       _LEN <- result_8;
-      t128_1 <- (VPUNPCKH_2u64 t128_1 t128_1);
       if ((0 < _LEN)) {
         t256_0 <-
         (VPBLEND_8u32 (BArray224.get256 st 3) (BArray224.get256 st 4)
@@ -29011,7 +29017,7 @@ module M = {
         dELTA <- result_12;
         _LEN <- result_11;
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 0));
           b_param_4 <- b_buf;
           param_28 <- buf;
           param_27 <- offset;
@@ -29060,7 +29066,6 @@ module M = {
           buf <- result_16;
           dELTA <- result_15;
           _LEN <- result_14;
-          t128_0 <- (VPUNPCKH_2u64 t128_0 t128_0);
         } else {
           
         }
@@ -29118,7 +29123,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_1));
+          t <- (VPEXTR_64 t128_1 (W8.of_int 1));
           b_param_2 <- b_buf;
           param_38 <- buf;
           param_37 <- offset;
@@ -29224,7 +29229,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 1));
           b_param_0 <- b_buf;
           param_48 <- buf;
           param_47 <- offset;
@@ -29690,14 +29695,13 @@ module M = {
           (BArray536.set64d b_buf (offset + dELTA)
           (W64.of_int 18446744073709551615));
           buf <-
-          (BArray536.set64d buf (offset + dELTA) (MOVV_64 (truncateu64 w)));
+          (BArray536.set64d buf (offset + dELTA) (VPEXTR_64 w (W8.of_int 0)));
           dELTA <- (dELTA + 8);
           lEN <- (lEN - 8);
-          w <- (VPUNPCKH_2u64 w w);
+          t64 <- (VPEXTR_64 w (W8.of_int 1));
         } else {
-          
+          t64 <- (VPEXTR_64 w (W8.of_int 0));
         }
-        t64 <- (MOVV_64 (truncateu64 w));
         b_param <- b_buf;
         param_3 <- buf;
         param_2 <- offset;
@@ -30444,7 +30448,7 @@ module M = {
     if ((0 < _LEN)) {
       t128_1 <- (VEXTRACTI128 (BArray224.get256 st 2) (W8.of_int 1));
       t128_0 <- (truncateu128 (BArray224.get256 st 2));
-      t <- (MOVV_64 (truncateu64 t128_1));
+      t <- (VPEXTR_64 t128_1 (W8.of_int 0));
       b_param_6 <- b_buf;
       param_18 <- buf;
       param_17 <- offset;
@@ -30492,7 +30496,6 @@ module M = {
       buf <- result_10;
       dELTA <- result_9;
       _LEN <- result_8;
-      t128_1 <- (VPUNPCKH_2u64 t128_1 t128_1);
       if ((0 < _LEN)) {
         t256_0 <-
         (VPBLEND_8u32 (BArray224.get256 st 3) (BArray224.get256 st 4)
@@ -30556,7 +30559,7 @@ module M = {
         dELTA <- result_12;
         _LEN <- result_11;
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 0));
           b_param_4 <- b_buf;
           param_28 <- buf;
           param_27 <- offset;
@@ -30605,7 +30608,6 @@ module M = {
           buf <- result_16;
           dELTA <- result_15;
           _LEN <- result_14;
-          t128_0 <- (VPUNPCKH_2u64 t128_0 t128_0);
         } else {
           
         }
@@ -30663,7 +30665,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_1));
+          t <- (VPEXTR_64 t128_1 (W8.of_int 1));
           b_param_2 <- b_buf;
           param_38 <- buf;
           param_37 <- offset;
@@ -30769,7 +30771,7 @@ module M = {
           
         }
         if ((0 < _LEN)) {
-          t <- (MOVV_64 (truncateu64 t128_0));
+          t <- (VPEXTR_64 t128_0 (W8.of_int 1));
           b_param_0 <- b_buf;
           param_48 <- buf;
           param_47 <- offset;
@@ -39793,207 +39795,75 @@ module M = {
     b_rp <- (BArray512.init_arr (W8.of_int 255));
     return (rp, b_rp, trace__poly_csubq);
   }
-  proc __w256_interleave_u16 (al:W256.t, ah:W256.t) : W256.t * W256.t * trace = {
-    var a0:W256.t;
-    var a1:W256.t;
-    var trace___w256_interleave_u16:trace;
-    trace___w256_interleave_u16 <- [];
-    a0 <- (VPUNPCKL_16u16 al ah);
-    a1 <- (VPUNPCKH_16u16 al ah);
-    return (a0, a1, trace___w256_interleave_u16);
-  }
-  proc __w256_deinterleave_u16 (_zero:W256.t, a0:W256.t, a1:W256.t) : 
+  proc __basemul16x (a:W256.t, b:W256.t, c:W256.t, d:W256.t, zeta_0:W256.t,
+                     zetaqinv:W256.t, qx16:W256.t, qinvx16:W256.t, sign:int) : 
   W256.t * W256.t * trace = {
-    var al:W256.t;
-    var ah:W256.t;
-    var trace___w256_deinterleave_u16:trace;
-    trace___w256_deinterleave_u16 <- [];
-    al <- (VPBLEND_16u16 a0 _zero (W8.of_int 170));
-    ah <- (VPBLEND_16u16 a1 _zero (W8.of_int 170));
-    al <- (VPACKUS_8u32 al ah);
-    a0 <- (VPSRL_8u32 a0 (W128.of_int 16));
-    a1 <- (VPSRL_8u32 a1 (W128.of_int 16));
-    ah <- (VPACKUS_8u32 a0 a1);
-    return (al, ah, trace___w256_deinterleave_u16);
-  }
-  proc __mont_red (lo:W256.t, hi:W256.t, qx16:W256.t, qinvx16:W256.t) : 
-  W256.t * trace = {
-    var m:W256.t;
-    var trace___mont_red:trace;
-    trace___mont_red <- [];
-    m <- (VPMULL_16u16 lo qinvx16);
-    m <- (VPMULH_16u16 m qx16);
-    lo <- (VPSUB_16u16 hi m);
-    return (lo, trace___mont_red);
-  }
-  proc __wmul_16u16 (x:W256.t, y:W256.t) : W256.t * W256.t * trace = {
-    var xy0:W256.t;
-    var xy1:W256.t;
-    var xyL:W256.t;
-    var xyH:W256.t;
-    var param:W256.t;
-    var param_0:W256.t;
-    var result:W256.t;
-    var result_0:W256.t;
-    var trace___wmul_16u16:trace;
-    trace___wmul_16u16 <- [];
-    xyL <- (VPMULL_16u16 x y);
-    xyH <- (VPMULH_16u16 x y);
-    param_0 <- xyL;
-    param <- xyH;
-    (result_0, result, tmp__trace) <@ __w256_interleave_u16 (param_0, param);
-    trace___wmul_16u16 <- (trace___wmul_16u16 ++ tmp__trace);
-    xy0 <- result_0;
-    xy1 <- result;
-    return (xy0, xy1, trace___wmul_16u16);
-  }
-  proc __schoolbook16x (are:W256.t, aim:W256.t, bre:W256.t, bim:W256.t,
-                        zeta_0:W256.t, zetaqinv:W256.t, qx16:W256.t,
-                        qinvx16:W256.t, sign:int) : W256.t * W256.t * trace = {
-    var x0:W256.t;
-    var y0:W256.t;
-    var zaim:W256.t;
-    var ac0:W256.t;
-    var ac1:W256.t;
-    var ad0:W256.t;
-    var ad1:W256.t;
-    var bc0:W256.t;
-    var bc1:W256.t;
-    var zbd0:W256.t;
-    var zbd1:W256.t;
-    var x1:W256.t;
-    var y1:W256.t;
-    var _zero:W256.t;
+    var r0:W256.t;
+    var s0:W256.t;
+    var dz:W256.t;
+    var alo:W256.t;
+    var blo:W256.t;
+    var r1:W256.t;
+    var s1:W256.t;
+    var t:W256.t;
     var param:W256.t;
     var param_0:W256.t;
     var param_1:W256.t;
     var param_2:W256.t;
     var result:W256.t;
-    var param_3:W256.t;
-    var param_4:W256.t;
-    var result_0:W256.t;
-    var result_1:W256.t;
-    var param_5:W256.t;
-    var param_6:W256.t;
-    var result_2:W256.t;
-    var result_3:W256.t;
-    var param_7:W256.t;
-    var param_8:W256.t;
-    var result_4:W256.t;
-    var result_5:W256.t;
-    var param_9:W256.t;
-    var param_10:W256.t;
-    var result_6:W256.t;
-    var result_7:W256.t;
-    var param_11:W256.t;
-    var param_12:W256.t;
-    var param_13:W256.t;
-    var result_8:W256.t;
-    var result_9:W256.t;
-    var param_14:W256.t;
-    var param_15:W256.t;
-    var param_16:W256.t;
-    var result_10:W256.t;
-    var result_11:W256.t;
-    var param_17:W256.t;
-    var param_18:W256.t;
-    var param_19:W256.t;
-    var param_20:W256.t;
-    var result_12:W256.t;
-    var param_21:W256.t;
-    var param_22:W256.t;
-    var param_23:W256.t;
-    var param_24:W256.t;
-    var result_13:W256.t;
-    var trace___schoolbook16x:trace;
-    trace___schoolbook16x <- [];
-    param_2 <- aim;
+    var trace___basemul16x:trace;
+    trace___basemul16x <- [];
+    param_2 <- d;
     param_1 <- zetaqinv;
     param_0 <- zeta_0;
     param <- qx16;
     (result, tmp__trace) <@ __fqmulprecomp16x (param_2, param_1, param_0,
     param);
-    trace___schoolbook16x <- (trace___schoolbook16x ++ tmp__trace);
-    zaim <- result;
-    param_4 <- are;
-    param_3 <- bre;
-    (result_1, result_0, tmp__trace) <@ __wmul_16u16 (param_4, param_3);
-    trace___schoolbook16x <- (trace___schoolbook16x ++ tmp__trace);
-    ac0 <- result_1;
-    ac1 <- result_0;
-    param_6 <- are;
-    param_5 <- bim;
-    (result_3, result_2, tmp__trace) <@ __wmul_16u16 (param_6, param_5);
-    trace___schoolbook16x <- (trace___schoolbook16x ++ tmp__trace);
-    ad0 <- result_3;
-    ad1 <- result_2;
-    param_8 <- aim;
-    param_7 <- bre;
-    (result_5, result_4, tmp__trace) <@ __wmul_16u16 (param_8, param_7);
-    trace___schoolbook16x <- (trace___schoolbook16x ++ tmp__trace);
-    bc0 <- result_5;
-    bc1 <- result_4;
-    param_10 <- zaim;
-    param_9 <- bim;
-    (result_7, result_6, tmp__trace) <@ __wmul_16u16 (param_10, param_9);
-    trace___schoolbook16x <- (trace___schoolbook16x ++ tmp__trace);
-    zbd0 <- result_7;
-    zbd1 <- result_6;
+    trace___basemul16x <- (trace___basemul16x ++ tmp__trace);
+    dz <- result;
+    alo <- (VPMULL_16u16 a qinvx16);
+    blo <- (VPMULL_16u16 b qinvx16);
+    r0 <- (VPMULL_16u16 alo c);
+    s0 <- (VPMULL_16u16 alo d);
+    r1 <- (VPMULL_16u16 blo dz);
+    s1 <- (VPMULL_16u16 blo c);
+    r0 <- (VPMULH_16u16 r0 qx16);
+    s0 <- (VPMULH_16u16 s0 qx16);
+    r1 <- (VPMULH_16u16 r1 qx16);
+    s1 <- (VPMULH_16u16 s1 qx16);
+    t <- (VPMULH_16u16 a c);
+    r0 <- (VPSUB_16u16 t r0);
+    t <- (VPMULH_16u16 a d);
+    s0 <- (VPSUB_16u16 t s0);
+    t <- (VPMULH_16u16 b dz);
+    r1 <- (VPSUB_16u16 t r1);
+    t <- (VPMULH_16u16 b c);
+    s1 <- (VPSUB_16u16 t s1);
     if ((sign = 0)) {
-      x0 <- (VPADD_8u32 ac0 zbd0);
-      x1 <- (VPADD_8u32 ac1 zbd1);
+      r0 <- (VPADD_16u16 r0 r1);
     } else {
-      x0 <- (VPSUB_8u32 ac0 zbd0);
-      x1 <- (VPSUB_8u32 ac1 zbd1);
+      r0 <- (VPSUB_16u16 r0 r1);
     }
-    y0 <- (VPADD_8u32 bc0 ad0);
-    y1 <- (VPADD_8u32 bc1 ad1);
-    _zero <- (set0_256);
-    param_13 <- _zero;
-    param_12 <- x0;
-    param_11 <- x1;
-    (result_9, result_8, tmp__trace) <@ __w256_deinterleave_u16 (param_13,
-    param_12, param_11);
-    trace___schoolbook16x <- (trace___schoolbook16x ++ tmp__trace);
-    x0 <- result_9;
-    x1 <- result_8;
-    param_16 <- _zero;
-    param_15 <- y0;
-    param_14 <- y1;
-    (result_11, result_10, tmp__trace) <@ __w256_deinterleave_u16 (param_16,
-    param_15, param_14);
-    trace___schoolbook16x <- (trace___schoolbook16x ++ tmp__trace);
-    y0 <- result_11;
-    y1 <- result_10;
-    param_20 <- x0;
-    param_19 <- x1;
-    param_18 <- qx16;
-    param_17 <- qinvx16;
-    (result_12, tmp__trace) <@ __mont_red (param_20, param_19, param_18,
-    param_17);
-    trace___schoolbook16x <- (trace___schoolbook16x ++ tmp__trace);
-    x0 <- result_12;
-    param_24 <- y0;
-    param_23 <- y1;
-    param_22 <- qx16;
-    param_21 <- qinvx16;
-    (result_13, tmp__trace) <@ __mont_red (param_24, param_23, param_22,
-    param_21);
-    trace___schoolbook16x <- (trace___schoolbook16x ++ tmp__trace);
-    y0 <- result_13;
-    return (x0, y0, trace___schoolbook16x);
+    s0 <- (VPADD_16u16 s0 s1);
+    return (r0, s0, trace___basemul16x);
   }
-  proc _poly_basemul (rp:BArray512.t, b_rp:BArray512.t, ap:BArray512.t,
-                      b_ap:BArray512.t, bp:BArray512.t, b_bp:BArray512.t) : 
-  BArray512.t * BArray512.t * trace = {
+  proc __poly_basemul_body (rp:BArray512.t, b_rp:BArray512.t, ap:BArray512.t,
+                            b_ap:BArray512.t, bp:BArray512.t,
+                            b_bp:BArray512.t, acc:int) : BArray512.t *
+                                                         BArray512.t * trace = {
     var qx16:W256.t;
     var qinvx16:W256.t;
+    var vx16:W256.t;
+    var i:int;
+    var zo:int;
     var zetaqinv:W256.t;
     var zeta_0:W256.t;
-    var are:W256.t;
-    var aim:W256.t;
-    var bre:W256.t;
-    var bim:W256.t;
+    var a:W256.t;
+    var b:W256.t;
+    var c:W256.t;
+    var d:W256.t;
+    var r:W256.t;
+    var s:W256.t;
     var param:int;
     var param_0:W256.t;
     var param_1:W256.t;
@@ -40005,342 +39875,262 @@ module M = {
     var param_7:W256.t;
     var result:W256.t;
     var result_0:W256.t;
-    var param_8:int;
+    var param_8:W256.t;
     var param_9:W256.t;
     var param_10:W256.t;
+    var result_1:W256.t;
     var param_11:W256.t;
     var param_12:W256.t;
     var param_13:W256.t;
-    var param_14:W256.t;
-    var param_15:W256.t;
-    var param_16:W256.t;
-    var result_1:W256.t;
     var result_2:W256.t;
-    var param_17:int;
-    var param_18:W256.t;
-    var param_19:W256.t;
-    var param_20:W256.t;
-    var param_21:W256.t;
-    var param_22:W256.t;
-    var param_23:W256.t;
-    var param_24:W256.t;
-    var param_25:W256.t;
-    var result_3:W256.t;
-    var result_4:W256.t;
-    var param_26:int;
-    var param_27:W256.t;
-    var param_28:W256.t;
-    var param_29:W256.t;
-    var param_30:W256.t;
-    var param_31:W256.t;
-    var param_32:W256.t;
-    var param_33:W256.t;
-    var param_34:W256.t;
-    var result_5:W256.t;
-    var result_6:W256.t;
-    var param_35:int;
-    var param_36:W256.t;
-    var param_37:W256.t;
-    var param_38:W256.t;
-    var param_39:W256.t;
-    var param_40:W256.t;
-    var param_41:W256.t;
-    var param_42:W256.t;
-    var param_43:W256.t;
-    var result_7:W256.t;
-    var result_8:W256.t;
-    var param_44:int;
-    var param_45:W256.t;
-    var param_46:W256.t;
-    var param_47:W256.t;
-    var param_48:W256.t;
-    var param_49:W256.t;
-    var param_50:W256.t;
-    var param_51:W256.t;
-    var param_52:W256.t;
-    var result_9:W256.t;
-    var result_10:W256.t;
-    var param_53:int;
-    var param_54:W256.t;
-    var param_55:W256.t;
-    var param_56:W256.t;
-    var param_57:W256.t;
-    var param_58:W256.t;
-    var param_59:W256.t;
-    var param_60:W256.t;
-    var param_61:W256.t;
-    var result_11:W256.t;
-    var result_12:W256.t;
-    var param_62:int;
-    var param_63:W256.t;
-    var param_64:W256.t;
-    var param_65:W256.t;
-    var param_66:W256.t;
-    var param_67:W256.t;
-    var param_68:W256.t;
-    var param_69:W256.t;
-    var param_70:W256.t;
-    var result_13:W256.t;
-    var result_14:W256.t;
+    var b_vx16:bool;
+    var trace___poly_basemul_body:trace;
+    trace___poly_basemul_body <- [];
+    trace___poly_basemul_body <-
+    (trace___poly_basemul_body ++
+    [(Assert,
+     (((BArray512.is_init b_ap 0 512) /\ (BArray512.is_init b_bp 0 512)) /\
+     (BArray512.is_init b_rp 0 ((acc <> 0) ? 512 : 0))))]);
+    b_vx16 <- false;
+    qx16 <- (BArray32.get256d jqx16 0);
+    qinvx16 <- (BArray32.get256d jqinvx16 0);
+    if ((acc = 2)) {
+      b_vx16 <- true;
+      vx16 <- (BArray32.get256d jvx16 0);
+    } else {
+      
+    }
+    i <- 0;
+    while ((i < 8)) {
+      zo <- ((272 + (392 * (i %/ 4))) + (64 * ((i %/ 2) %% 2)));
+      trace___poly_basemul_body <-
+      (trace___poly_basemul_body ++
+      [(Assert, ((0 <= zo) /\ ((zo + 32) <= 800)))]);
+      zetaqinv <- (BArray800.get256d jzetas_exp zo);
+      trace___poly_basemul_body <-
+      (trace___poly_basemul_body ++
+      [(Assert, ((0 <= (zo + 32)) /\ (((zo + 32) + 32) <= 800)))]);
+      zeta_0 <- (BArray800.get256d jzetas_exp (zo + 32));
+      trace___poly_basemul_body <-
+      (trace___poly_basemul_body ++
+      [(Assert, ((0 <= (32 * (2 * i))) /\ (((32 * (2 * i)) + 32) <= 512)))]);
+      a <- (BArray512.get256d ap (32 * (2 * i)));
+      trace___poly_basemul_body <-
+      (trace___poly_basemul_body ++
+      [(Assert,
+       ((0 <= (32 * ((2 * i) + 1))) /\ (((32 * ((2 * i) + 1)) + 32) <= 512)))]);
+      b <- (BArray512.get256d ap (32 * ((2 * i) + 1)));
+      trace___poly_basemul_body <-
+      (trace___poly_basemul_body ++
+      [(Assert, ((0 <= (32 * (2 * i))) /\ (((32 * (2 * i)) + 32) <= 512)))]);
+      c <- (BArray512.get256d bp (32 * (2 * i)));
+      trace___poly_basemul_body <-
+      (trace___poly_basemul_body ++
+      [(Assert,
+       ((0 <= (32 * ((2 * i) + 1))) /\ (((32 * ((2 * i) + 1)) + 32) <= 512)))]);
+      d <- (BArray512.get256d bp (32 * ((2 * i) + 1)));
+      param_7 <- a;
+      param_6 <- b;
+      param_5 <- c;
+      param_4 <- d;
+      param_3 <- zeta_0;
+      param_2 <- zetaqinv;
+      param_1 <- qx16;
+      param_0 <- qinvx16;
+      param <- (i %% 2);
+      (result_0, result, tmp__trace) <@ __basemul16x (param_7, param_6,
+      param_5, param_4, param_3, param_2, param_1, param_0, param);
+      trace___poly_basemul_body <- (trace___poly_basemul_body ++ tmp__trace);
+      r <- result_0;
+      s <- result;
+      if ((acc <> 0)) {
+        trace___poly_basemul_body <-
+        (trace___poly_basemul_body ++
+        [(Assert, ((0 <= (32 * (2 * i))) /\ (((32 * (2 * i)) + 32) <= 512)))]);
+        trace___poly_basemul_body <-
+        (trace___poly_basemul_body ++
+        [(Assert, (BArray512.is_init b_rp (32 * (2 * i)) 32))]);
+        r <- (VPADD_16u16 r (BArray512.get256d rp (32 * (2 * i))));
+        trace___poly_basemul_body <-
+        (trace___poly_basemul_body ++
+        [(Assert,
+         ((0 <= (32 * ((2 * i) + 1))) /\
+         (((32 * ((2 * i) + 1)) + 32) <= 512)))]);
+        trace___poly_basemul_body <-
+        (trace___poly_basemul_body ++
+        [(Assert, (BArray512.is_init b_rp (32 * ((2 * i) + 1)) 32))]);
+        s <- (VPADD_16u16 s (BArray512.get256d rp (32 * ((2 * i) + 1))));
+      } else {
+        
+      }
+      if ((acc = 2)) {
+        trace___poly_basemul_body <-
+        (trace___poly_basemul_body ++ [(Assert, b_vx16)]);
+        param_10 <- r;
+        param_9 <- qx16;
+        param_8 <- vx16;
+        (result_1, tmp__trace) <@ __red16x (param_10, param_9, param_8);
+        trace___poly_basemul_body <-
+        (trace___poly_basemul_body ++ tmp__trace);
+        r <- result_1;
+        param_13 <- s;
+        param_12 <- qx16;
+        param_11 <- vx16;
+        (result_2, tmp__trace) <@ __red16x (param_13, param_12, param_11);
+        trace___poly_basemul_body <-
+        (trace___poly_basemul_body ++ tmp__trace);
+        s <- result_2;
+      } else {
+        
+      }
+      trace___poly_basemul_body <-
+      (trace___poly_basemul_body ++
+      [(Assert, ((0 <= (32 * (2 * i))) /\ (((32 * (2 * i)) + 32) <= 512)))]);
+      b_rp <-
+      (BArray512.set256d b_rp (32 * (2 * i))
+      (W256.of_int
+      115792089237316195423570985008687907853269984665640564039457584007913129639935
+      ));
+      rp <- (BArray512.set256d rp (32 * (2 * i)) r);
+      trace___poly_basemul_body <-
+      (trace___poly_basemul_body ++
+      [(Assert,
+       ((0 <= (32 * ((2 * i) + 1))) /\ (((32 * ((2 * i) + 1)) + 32) <= 512)))]);
+      b_rp <-
+      (BArray512.set256d b_rp (32 * ((2 * i) + 1))
+      (W256.of_int
+      115792089237316195423570985008687907853269984665640564039457584007913129639935
+      ));
+      rp <- (BArray512.set256d rp (32 * ((2 * i) + 1)) s);
+      i <- (i + 1);
+    }
+    return (rp, b_rp, trace___poly_basemul_body);
+  }
+  proc _poly_basemul (rp:BArray512.t, b_rp:BArray512.t, ap:BArray512.t,
+                      b_ap:BArray512.t, bp:BArray512.t, b_bp:BArray512.t) : 
+  BArray512.t * BArray512.t * trace = {
+    var aux:BArray512.t;
+    var aux_0:BArray512.t;
+    var param:int;
+    var param_0:BArray512.t;
+    var param_1:BArray512.t;
+    var param_2:BArray512.t;
+    var result:BArray512.t;
+    var b_result:BArray512.t;
+    var b_param:BArray512.t;
     var trace__poly_basemul:trace;
+    b_param <- witness;
+    b_result <- witness;
+    param_0 <- witness;
+    param_1 <- witness;
+    param_2 <- witness;
+    result <- witness;
     trace__poly_basemul <- [];
     trace__poly_basemul <-
     (trace__poly_basemul ++
     [(Assert,
      ((BArray512.is_init b_ap 0 512) /\ (BArray512.is_init b_bp 0 512)))]);
-    qx16 <- (BArray32.get256d jqx16 0);
-    qinvx16 <- (BArray32.get256d jqinvx16 0);
-    zetaqinv <- (BArray800.get256d jzetas_exp 272);
-    zeta_0 <- (BArray800.get256d jzetas_exp 304);
-    are <- (BArray512.get256d ap 0);
-    aim <- (BArray512.get256d ap 32);
-    bre <- (BArray512.get256d bp 0);
-    bim <- (BArray512.get256d bp 32);
-    param_7 <- are;
-    param_6 <- aim;
-    param_5 <- bre;
-    param_4 <- bim;
-    param_3 <- zeta_0;
-    param_2 <- zetaqinv;
-    param_1 <- qx16;
-    param_0 <- qinvx16;
+    b_param <- b_rp;
+    param_2 <- rp;
+    param_1 <- ap;
+    param_0 <- bp;
     param <- 0;
-    (result_0, result, tmp__trace) <@ __schoolbook16x (param_7, param_6,
-    param_5, param_4, param_3, param_2, param_1, param_0, param);
+    (aux, aux_0, tmp__trace) <@ __poly_basemul_body (param_2, b_param,
+    param_1, (BArray512.init_arr (W8.of_int 255)), param_0,
+    (BArray512.init_arr (W8.of_int 255)), param);
+    result <- aux;
+    b_result <- aux_0;
     trace__poly_basemul <- (trace__poly_basemul ++ tmp__trace);
-    are <- result_0;
-    aim <- result;
-    b_rp <-
-    (BArray512.set256d b_rp 0
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 0 are);
-    b_rp <-
-    (BArray512.set256d b_rp 32
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 32 aim);
-    are <- (BArray512.get256d ap 64);
-    aim <- (BArray512.get256d ap 96);
-    bre <- (BArray512.get256d bp 64);
-    bim <- (BArray512.get256d bp 96);
-    param_16 <- are;
-    param_15 <- aim;
-    param_14 <- bre;
-    param_13 <- bim;
-    param_12 <- zeta_0;
-    param_11 <- zetaqinv;
-    param_10 <- qx16;
-    param_9 <- qinvx16;
-    param_8 <- 1;
-    (result_2, result_1, tmp__trace) <@ __schoolbook16x (param_16, param_15,
-    param_14, param_13, param_12, param_11, param_10, param_9, param_8);
-    trace__poly_basemul <- (trace__poly_basemul ++ tmp__trace);
-    are <- result_2;
-    aim <- result_1;
-    b_rp <-
-    (BArray512.set256d b_rp 64
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 64 are);
-    b_rp <-
-    (BArray512.set256d b_rp 96
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 96 aim);
-    zetaqinv <- (BArray800.get256d jzetas_exp 336);
-    zeta_0 <- (BArray800.get256d jzetas_exp 368);
-    are <- (BArray512.get256d ap 128);
-    aim <- (BArray512.get256d ap 160);
-    bre <- (BArray512.get256d bp 128);
-    bim <- (BArray512.get256d bp 160);
-    param_25 <- are;
-    param_24 <- aim;
-    param_23 <- bre;
-    param_22 <- bim;
-    param_21 <- zeta_0;
-    param_20 <- zetaqinv;
-    param_19 <- qx16;
-    param_18 <- qinvx16;
-    param_17 <- 0;
-    (result_4, result_3, tmp__trace) <@ __schoolbook16x (param_25, param_24,
-    param_23, param_22, param_21, param_20, param_19, param_18, param_17);
-    trace__poly_basemul <- (trace__poly_basemul ++ tmp__trace);
-    are <- result_4;
-    aim <- result_3;
-    b_rp <-
-    (BArray512.set256d b_rp 128
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 128 are);
-    b_rp <-
-    (BArray512.set256d b_rp 160
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 160 aim);
-    are <- (BArray512.get256d ap 192);
-    aim <- (BArray512.get256d ap 224);
-    bre <- (BArray512.get256d bp 192);
-    bim <- (BArray512.get256d bp 224);
-    param_34 <- are;
-    param_33 <- aim;
-    param_32 <- bre;
-    param_31 <- bim;
-    param_30 <- zeta_0;
-    param_29 <- zetaqinv;
-    param_28 <- qx16;
-    param_27 <- qinvx16;
-    param_26 <- 1;
-    (result_6, result_5, tmp__trace) <@ __schoolbook16x (param_34, param_33,
-    param_32, param_31, param_30, param_29, param_28, param_27, param_26);
-    trace__poly_basemul <- (trace__poly_basemul ++ tmp__trace);
-    are <- result_6;
-    aim <- result_5;
-    b_rp <-
-    (BArray512.set256d b_rp 192
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 192 are);
-    b_rp <-
-    (BArray512.set256d b_rp 224
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 224 aim);
-    zetaqinv <- (BArray800.get256d jzetas_exp 664);
-    zeta_0 <- (BArray800.get256d jzetas_exp 696);
-    are <- (BArray512.get256d ap 256);
-    aim <- (BArray512.get256d ap 288);
-    bre <- (BArray512.get256d bp 256);
-    bim <- (BArray512.get256d bp 288);
-    param_43 <- are;
-    param_42 <- aim;
-    param_41 <- bre;
-    param_40 <- bim;
-    param_39 <- zeta_0;
-    param_38 <- zetaqinv;
-    param_37 <- qx16;
-    param_36 <- qinvx16;
-    param_35 <- 0;
-    (result_8, result_7, tmp__trace) <@ __schoolbook16x (param_43, param_42,
-    param_41, param_40, param_39, param_38, param_37, param_36, param_35);
-    trace__poly_basemul <- (trace__poly_basemul ++ tmp__trace);
-    are <- result_8;
-    aim <- result_7;
-    b_rp <-
-    (BArray512.set256d b_rp 256
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 256 are);
-    b_rp <-
-    (BArray512.set256d b_rp 288
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 288 aim);
-    are <- (BArray512.get256d ap 320);
-    aim <- (BArray512.get256d ap 352);
-    bre <- (BArray512.get256d bp 320);
-    bim <- (BArray512.get256d bp 352);
-    param_52 <- are;
-    param_51 <- aim;
-    param_50 <- bre;
-    param_49 <- bim;
-    param_48 <- zeta_0;
-    param_47 <- zetaqinv;
-    param_46 <- qx16;
-    param_45 <- qinvx16;
-    param_44 <- 1;
-    (result_10, result_9, tmp__trace) <@ __schoolbook16x (param_52, param_51,
-    param_50, param_49, param_48, param_47, param_46, param_45, param_44);
-    trace__poly_basemul <- (trace__poly_basemul ++ tmp__trace);
-    are <- result_10;
-    aim <- result_9;
-    b_rp <-
-    (BArray512.set256d b_rp 320
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 320 are);
-    b_rp <-
-    (BArray512.set256d b_rp 352
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 352 aim);
-    zetaqinv <- (BArray800.get256d jzetas_exp 728);
-    zeta_0 <- (BArray800.get256d jzetas_exp 760);
-    are <- (BArray512.get256d ap 384);
-    aim <- (BArray512.get256d ap 416);
-    bre <- (BArray512.get256d bp 384);
-    bim <- (BArray512.get256d bp 416);
-    param_61 <- are;
-    param_60 <- aim;
-    param_59 <- bre;
-    param_58 <- bim;
-    param_57 <- zeta_0;
-    param_56 <- zetaqinv;
-    param_55 <- qx16;
-    param_54 <- qinvx16;
-    param_53 <- 0;
-    (result_12, result_11, tmp__trace) <@ __schoolbook16x (param_61,
-    param_60, param_59, param_58, param_57, param_56, param_55, param_54,
-    param_53);
-    trace__poly_basemul <- (trace__poly_basemul ++ tmp__trace);
-    are <- result_12;
-    aim <- result_11;
-    b_rp <-
-    (BArray512.set256d b_rp 384
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 384 are);
-    b_rp <-
-    (BArray512.set256d b_rp 416
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 416 aim);
-    are <- (BArray512.get256d ap 448);
-    aim <- (BArray512.get256d ap 480);
-    bre <- (BArray512.get256d bp 448);
-    bim <- (BArray512.get256d bp 480);
-    param_70 <- are;
-    param_69 <- aim;
-    param_68 <- bre;
-    param_67 <- bim;
-    param_66 <- zeta_0;
-    param_65 <- zetaqinv;
-    param_64 <- qx16;
-    param_63 <- qinvx16;
-    param_62 <- 1;
-    (result_14, result_13, tmp__trace) <@ __schoolbook16x (param_70,
-    param_69, param_68, param_67, param_66, param_65, param_64, param_63,
-    param_62);
-    trace__poly_basemul <- (trace__poly_basemul ++ tmp__trace);
-    are <- result_14;
-    aim <- result_13;
-    b_rp <-
-    (BArray512.set256d b_rp 448
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 448 are);
-    b_rp <-
-    (BArray512.set256d b_rp 480
-    (W256.of_int
-    115792089237316195423570985008687907853269984665640564039457584007913129639935
-    ));
-    rp <- (BArray512.set256d rp 480 aim);
+    trace__poly_basemul <-
+    (trace__poly_basemul ++ [(Assert, (BArray512.is_init b_result 0 512))]);
+    rp <- result;
+    b_rp <- (BArray512.init_arr (W8.of_int 255));
     return (rp, b_rp, trace__poly_basemul);
+  }
+  proc _poly_basemul_acc (rp:BArray512.t, b_rp:BArray512.t, ap:BArray512.t,
+                          b_ap:BArray512.t, bp:BArray512.t, b_bp:BArray512.t) : 
+  BArray512.t * BArray512.t * trace = {
+    var aux:BArray512.t;
+    var aux_0:BArray512.t;
+    var param:int;
+    var param_0:BArray512.t;
+    var param_1:BArray512.t;
+    var param_2:BArray512.t;
+    var result:BArray512.t;
+    var b_result:BArray512.t;
+    var trace__poly_basemul_acc:trace;
+    b_result <- witness;
+    param_0 <- witness;
+    param_1 <- witness;
+    param_2 <- witness;
+    result <- witness;
+    trace__poly_basemul_acc <- [];
+    trace__poly_basemul_acc <-
+    (trace__poly_basemul_acc ++
+    [(Assert,
+     (((BArray512.is_init b_ap 0 512) /\ (BArray512.is_init b_bp 0 512)) /\
+     (BArray512.is_init b_rp 0 512)))]);
+    param_2 <- rp;
+    param_1 <- ap;
+    param_0 <- bp;
+    param <- 1;
+    (aux, aux_0, tmp__trace) <@ __poly_basemul_body (param_2,
+    (BArray512.init_arr (W8.of_int 255)), param_1,
+    (BArray512.init_arr (W8.of_int 255)), param_0,
+    (BArray512.init_arr (W8.of_int 255)), param);
+    result <- aux;
+    b_result <- aux_0;
+    trace__poly_basemul_acc <- (trace__poly_basemul_acc ++ tmp__trace);
+    trace__poly_basemul_acc <-
+    (trace__poly_basemul_acc ++
+    [(Assert, (BArray512.is_init b_result 0 512))]);
+    rp <- result;
+    b_rp <- (BArray512.init_arr (W8.of_int 255));
+    return (rp, b_rp, trace__poly_basemul_acc);
+  }
+  proc _poly_basemul_acc_red (rp:BArray512.t, b_rp:BArray512.t,
+                              ap:BArray512.t, b_ap:BArray512.t,
+                              bp:BArray512.t, b_bp:BArray512.t) : BArray512.t *
+                                                                  BArray512.t *
+                                                                  trace = {
+    var aux:BArray512.t;
+    var aux_0:BArray512.t;
+    var param:int;
+    var param_0:BArray512.t;
+    var param_1:BArray512.t;
+    var param_2:BArray512.t;
+    var result:BArray512.t;
+    var b_result:BArray512.t;
+    var trace__poly_basemul_acc_red:trace;
+    b_result <- witness;
+    param_0 <- witness;
+    param_1 <- witness;
+    param_2 <- witness;
+    result <- witness;
+    trace__poly_basemul_acc_red <- [];
+    trace__poly_basemul_acc_red <-
+    (trace__poly_basemul_acc_red ++
+    [(Assert,
+     (((BArray512.is_init b_ap 0 512) /\ (BArray512.is_init b_bp 0 512)) /\
+     (BArray512.is_init b_rp 0 512)))]);
+    param_2 <- rp;
+    param_1 <- ap;
+    param_0 <- bp;
+    param <- 2;
+    (aux, aux_0, tmp__trace) <@ __poly_basemul_body (param_2,
+    (BArray512.init_arr (W8.of_int 255)), param_1,
+    (BArray512.init_arr (W8.of_int 255)), param_0,
+    (BArray512.init_arr (W8.of_int 255)), param);
+    result <- aux;
+    b_result <- aux_0;
+    trace__poly_basemul_acc_red <-
+    (trace__poly_basemul_acc_red ++ tmp__trace);
+    trace__poly_basemul_acc_red <-
+    (trace__poly_basemul_acc_red ++
+    [(Assert, (BArray512.is_init b_result 0 512))]);
+    rp <- result;
+    b_rp <- (BArray512.init_arr (W8.of_int 255));
+    return (rp, b_rp, trace__poly_basemul_acc_red);
   }
   proc _i_poly_frombytes (rp:BArray512.t, b_rp:BArray512.t, ap:BArray384.t,
                           b_ap:BArray384.t) : BArray512.t * BArray512.t *
@@ -43776,12 +43566,10 @@ module M = {
   }
   proc __polyvec_pointwise_acc (r:BArray512.t, b_r:BArray512.t,
                                 a:BArray1536.t, b_a:BArray1536.t,
-                                b:BArray1536.t, b_b:BArray1536.t) : BArray512.t *
-                                                                    BArray512.t *
-                                                                    trace = {
+                                b:BArray1536.t, b_b:BArray1536.t, red:int) : 
+  BArray512.t * BArray512.t * trace = {
     var aux:BArray512.t;
     var aux_0:BArray512.t;
-    var t:BArray512.t;
     var i:int;
     var param:BArray512.t;
     var param_0:BArray512.t;
@@ -43793,17 +43581,25 @@ module M = {
     var result_0:BArray512.t;
     var param_5:BArray512.t;
     var param_6:BArray512.t;
+    var param_7:BArray512.t;
     var result_1:BArray512.t;
+    var param_8:BArray512.t;
+    var param_9:BArray512.t;
+    var param_10:BArray512.t;
+    var result_2:BArray512.t;
     var b_result:BArray512.t;
-    var b_t:BArray512.t;
-    var b_result_0:BArray512.t;
     var b_param:BArray512.t;
     var b_param_0:BArray512.t;
+    var b_result_0:BArray512.t;
     var b_param_1:BArray512.t;
-    var b_result_1:BArray512.t;
     var b_param_2:BArray512.t;
+    var b_result_1:BArray512.t;
     var b_param_3:BArray512.t;
     var b_param_4:BArray512.t;
+    var b_result_2:BArray512.t;
+    var b_param_5:BArray512.t;
+    var b_param_6:BArray512.t;
+    var b_param_7:BArray512.t;
     var trace___polyvec_pointwise_acc:trace;
     b_param <- witness;
     b_param_0 <- witness;
@@ -43811,10 +43607,13 @@ module M = {
     b_param_2 <- witness;
     b_param_3 <- witness;
     b_param_4 <- witness;
+    b_param_5 <- witness;
+    b_param_6 <- witness;
+    b_param_7 <- witness;
     b_result <- witness;
     b_result_0 <- witness;
     b_result_1 <- witness;
-    b_t <- witness;
+    b_result_2 <- witness;
     param <- witness;
     param_0 <- witness;
     param_1 <- witness;
@@ -43823,34 +43622,37 @@ module M = {
     param_4 <- witness;
     param_5 <- witness;
     param_6 <- witness;
+    param_7 <- witness;
+    param_8 <- witness;
+    param_9 <- witness;
+    param_10 <- witness;
     result <- witness;
     result_0 <- witness;
     result_1 <- witness;
-    t <- witness;
+    result_2 <- witness;
     trace___polyvec_pointwise_acc <- [];
     trace___polyvec_pointwise_acc <-
     (trace___polyvec_pointwise_acc ++
     [(Assert,
      ((BArray1536.is_init b_a 0 1536) /\ (BArray1536.is_init b_b 0 1536)))]);
-    b_t <- (BArray512.init_arr (W8.of_int 0));
-    b_param_4 <- b_r;
+    b_param_7 <- b_r;
     param_1 <- r;
-    b_param_3 <- (SBArray1536_512.get_sub16 b_a 0);
+    b_param_6 <- (SBArray1536_512.get_sub16 b_a 0);
     param_0 <- (SBArray1536_512.get_sub16 a 0);
-    b_param_2 <- (SBArray1536_512.get_sub16 b_b 0);
+    b_param_5 <- (SBArray1536_512.get_sub16 b_b 0);
     param <- (SBArray1536_512.get_sub16 b 0);
-    (aux, aux_0, tmp__trace) <@ _poly_basemul (param_1, b_param_4, param_0,
-    b_param_3, param, b_param_2);
+    (aux, aux_0, tmp__trace) <@ _poly_basemul (param_1, b_param_7, param_0,
+    b_param_6, param, b_param_5);
     result <- aux;
-    b_result_1 <- aux_0;
+    b_result_2 <- aux_0;
     trace___polyvec_pointwise_acc <-
     (trace___polyvec_pointwise_acc ++ tmp__trace);
     trace___polyvec_pointwise_acc <-
     (trace___polyvec_pointwise_acc ++
-    [(Assert, (BArray512.is_init b_result_1 0 512))]);
+    [(Assert, (BArray512.is_init b_result_2 0 512))]);
     r <- result;
     i <- 1;
-    while ((i < 3)) {
+    while ((i < 2)) {
       trace___polyvec_pointwise_acc <-
       (trace___polyvec_pointwise_acc ++
       [(Assert,
@@ -43859,28 +43661,42 @@ module M = {
       (trace___polyvec_pointwise_acc ++
       [(Assert,
        ((0 <= ((256 * i) * 2)) /\ ((((256 * i) * 2) + 512) <= 1536)))]);
-      b_param_1 <- b_t;
-      param_4 <- t;
-      b_param_0 <- (SBArray1536_512.get_sub16 b_a (256 * i));
+      param_4 <- r;
+      b_param_4 <- (SBArray1536_512.get_sub16 b_a (256 * i));
       param_3 <- (SBArray1536_512.get_sub16 a (256 * i));
-      b_param <- (SBArray1536_512.get_sub16 b_b (256 * i));
+      b_param_3 <- (SBArray1536_512.get_sub16 b_b (256 * i));
       param_2 <- (SBArray1536_512.get_sub16 b (256 * i));
-      (aux, aux_0, tmp__trace) <@ _poly_basemul (param_4, b_param_1, 
-      param_3, b_param_0, param_2, b_param);
+      (aux, aux_0, tmp__trace) <@ _poly_basemul_acc (param_4,
+      (BArray512.init_arr (W8.of_int 255)), param_3, b_param_4, param_2,
+      b_param_3);
       result_0 <- aux;
-      b_result_0 <- aux_0;
+      b_result_1 <- aux_0;
       trace___polyvec_pointwise_acc <-
       (trace___polyvec_pointwise_acc ++ tmp__trace);
       trace___polyvec_pointwise_acc <-
       (trace___polyvec_pointwise_acc ++
-      [(Assert, (BArray512.is_init b_result_0 0 512))]);
-      b_t <- (BArray512.init_arr (W8.of_int 255));
-      t <- result_0;
-      param_6 <- r;
-      param_5 <- t;
-      (aux, aux_0, tmp__trace) <@ _poly_add2 (param_6,
-      (BArray512.init_arr (W8.of_int 255)), param_5,
-      (BArray512.init_arr (W8.of_int 255)));
+      [(Assert, (BArray512.is_init b_result_1 0 512))]);
+      r <- result_0;
+      i <- (i + 1);
+    }
+    i <- 2;
+    if ((red = 1)) {
+      trace___polyvec_pointwise_acc <-
+      (trace___polyvec_pointwise_acc ++
+      [(Assert,
+       ((0 <= ((256 * i) * 2)) /\ ((((256 * i) * 2) + 512) <= 1536)))]);
+      trace___polyvec_pointwise_acc <-
+      (trace___polyvec_pointwise_acc ++
+      [(Assert,
+       ((0 <= ((256 * i) * 2)) /\ ((((256 * i) * 2) + 512) <= 1536)))]);
+      param_7 <- r;
+      b_param_0 <- (SBArray1536_512.get_sub16 b_a (256 * i));
+      param_6 <- (SBArray1536_512.get_sub16 a (256 * i));
+      b_param <- (SBArray1536_512.get_sub16 b_b (256 * i));
+      param_5 <- (SBArray1536_512.get_sub16 b (256 * i));
+      (aux, aux_0, tmp__trace) <@ _poly_basemul_acc_red (param_7,
+      (BArray512.init_arr (W8.of_int 255)), param_6, b_param_0, param_5,
+      b_param);
       result_1 <- aux;
       b_result <- aux_0;
       trace___polyvec_pointwise_acc <-
@@ -43889,7 +43705,31 @@ module M = {
       (trace___polyvec_pointwise_acc ++
       [(Assert, (BArray512.is_init b_result 0 512))]);
       r <- result_1;
-      i <- (i + 1);
+    } else {
+      trace___polyvec_pointwise_acc <-
+      (trace___polyvec_pointwise_acc ++
+      [(Assert,
+       ((0 <= ((256 * i) * 2)) /\ ((((256 * i) * 2) + 512) <= 1536)))]);
+      trace___polyvec_pointwise_acc <-
+      (trace___polyvec_pointwise_acc ++
+      [(Assert,
+       ((0 <= ((256 * i) * 2)) /\ ((((256 * i) * 2) + 512) <= 1536)))]);
+      param_10 <- r;
+      b_param_2 <- (SBArray1536_512.get_sub16 b_a (256 * i));
+      param_9 <- (SBArray1536_512.get_sub16 a (256 * i));
+      b_param_1 <- (SBArray1536_512.get_sub16 b_b (256 * i));
+      param_8 <- (SBArray1536_512.get_sub16 b (256 * i));
+      (aux, aux_0, tmp__trace) <@ _poly_basemul_acc (param_10,
+      (BArray512.init_arr (W8.of_int 255)), param_9, b_param_2, param_8,
+      b_param_1);
+      result_2 <- aux;
+      b_result_0 <- aux_0;
+      trace___polyvec_pointwise_acc <-
+      (trace___polyvec_pointwise_acc ++ tmp__trace);
+      trace___polyvec_pointwise_acc <-
+      (trace___polyvec_pointwise_acc ++
+      [(Assert, (BArray512.is_init b_result_0 0 512))]);
+      r <- result_2;
     }
     b_r <- (BArray512.init_arr (W8.of_int 255));
     return (r, b_r, trace___polyvec_pointwise_acc);
@@ -44336,16 +44176,16 @@ module M = {
     b_r <- (BArray1536.init_arr (W8.of_int 255));
     return (r, b_r, trace___i_polyvec_decompress);
   }
-  proc __gen_matrix_buf_rejection_filter48 (pol:BArray512.t,
-                                            b_pol:BArray512.t, counter:W64.t,
+  proc __gen_matrix_buf_rejection_filter48 (pol:BArray736.t,
+                                            b_pol:BArray736.t, counter:W64.t,
                                             buf:BArray536.t,
                                             b_buf:BArray536.t,
                                             buf_offset:W64.t,
                                             load_shuffle:W256.t, mask:W256.t,
                                             bounds:W256.t, sst:BArray2048.t,
                                             b_sst:BArray2048.t, ones:W256.t,
-                                            ms:W64.t) : BArray512.t *
-                                                        BArray512.t * W64.t *
+                                            ms:W64.t) : BArray736.t *
+                                                        BArray736.t * W64.t *
                                                         trace = {
     var f0:W256.t;
     var f1:W256.t;
@@ -44389,8 +44229,8 @@ module M = {
      (((((((BArray536.is_init b_buf 0 536) /\
           (BArray2048.is_init b_sst 0 2048)) /\
          (0 <= (W64.to_uint counter))) /\
-        (((W64.to_uint counter) + 32) <= 256)) /\
-       (BArray512.is_init b_pol 0 ((W64.to_uint counter) * 2))) /\
+        (((W64.to_uint counter) + 32) <= 368)) /\
+       (BArray736.is_init b_pol 0 ((W64.to_uint counter) * 2))) /\
       (0 <= (W64.to_uint buf_offset))) /\
      ((((W64.to_uint buf_offset) + 24) + 32) <= 536)))]);
     trace___gen_matrix_buf_rejection_filter48 <-
@@ -44479,145 +44319,60 @@ module M = {
     (trace___gen_matrix_buf_rejection_filter48 ++
     [(Assert,
      ((0 <= (W64.to_uint ((W64.of_int 2) * counter))) /\
-     (((W64.to_uint ((W64.of_int 2) * counter)) + 16) <= 512)))]);
+     (((W64.to_uint ((W64.of_int 2) * counter)) + 16) <= 736)))]);
     b_pol <-
-    (BArray512.set128d b_pol (W64.to_uint ((W64.of_int 2) * counter))
+    (BArray736.set128d b_pol (W64.to_uint ((W64.of_int 2) * counter))
     (W128.of_int 340282366920938463463374607431768211455));
     pol <-
-    (BArray512.set128d pol (W64.to_uint ((W64.of_int 2) * counter))
+    (BArray736.set128d pol (W64.to_uint ((W64.of_int 2) * counter))
     (truncateu128 f0));
     trace___gen_matrix_buf_rejection_filter48 <-
     (trace___gen_matrix_buf_rejection_filter48 ++
     [(Assert,
      ((0 <= (W64.to_uint ((W64.of_int 2) * t0_0))) /\
-     (((W64.to_uint ((W64.of_int 2) * t0_0)) + 16) <= 512)))]);
+     (((W64.to_uint ((W64.of_int 2) * t0_0)) + 16) <= 736)))]);
     b_pol <-
-    (BArray512.set128d b_pol (W64.to_uint ((W64.of_int 2) * t0_0))
+    (BArray736.set128d b_pol (W64.to_uint ((W64.of_int 2) * t0_0))
     (W128.of_int 340282366920938463463374607431768211455));
     pol <-
-    (BArray512.set128d pol (W64.to_uint ((W64.of_int 2) * t0_0))
+    (BArray736.set128d pol (W64.to_uint ((W64.of_int 2) * t0_0))
     (VEXTRACTI128 f0 (W8.of_int 1)));
     trace___gen_matrix_buf_rejection_filter48 <-
     (trace___gen_matrix_buf_rejection_filter48 ++
     [(Assert,
      ((0 <= (W64.to_uint ((W64.of_int 2) * t0_1))) /\
-     (((W64.to_uint ((W64.of_int 2) * t0_1)) + 16) <= 512)))]);
+     (((W64.to_uint ((W64.of_int 2) * t0_1)) + 16) <= 736)))]);
     b_pol <-
-    (BArray512.set128d b_pol (W64.to_uint ((W64.of_int 2) * t0_1))
+    (BArray736.set128d b_pol (W64.to_uint ((W64.of_int 2) * t0_1))
     (W128.of_int 340282366920938463463374607431768211455));
     pol <-
-    (BArray512.set128d pol (W64.to_uint ((W64.of_int 2) * t0_1))
+    (BArray736.set128d pol (W64.to_uint ((W64.of_int 2) * t0_1))
     (truncateu128 f1));
     trace___gen_matrix_buf_rejection_filter48 <-
     (trace___gen_matrix_buf_rejection_filter48 ++
     [(Assert,
      ((0 <= (W64.to_uint ((W64.of_int 2) * t1_0))) /\
-     (((W64.to_uint ((W64.of_int 2) * t1_0)) + 16) <= 512)))]);
+     (((W64.to_uint ((W64.of_int 2) * t1_0)) + 16) <= 736)))]);
     b_pol <-
-    (BArray512.set128d b_pol (W64.to_uint ((W64.of_int 2) * t1_0))
+    (BArray736.set128d b_pol (W64.to_uint ((W64.of_int 2) * t1_0))
     (W128.of_int 340282366920938463463374607431768211455));
     pol <-
-    (BArray512.set128d pol (W64.to_uint ((W64.of_int 2) * t1_0))
+    (BArray736.set128d pol (W64.to_uint ((W64.of_int 2) * t1_0))
     (VEXTRACTI128 f1 (W8.of_int 1)));
     counter <- t1_1;
     return (pol, b_pol, counter, trace___gen_matrix_buf_rejection_filter48);
   }
-  proc __write_u128_boundchk (pol:BArray512.t, b_pol:BArray512.t, ctr:W64.t,
-                              data:W128.t, ms:W64.t) : BArray512.t *
-                                                       BArray512.t * W64.t *
-                                                       trace = {
-    var condition_8:bool;
-    var data_u64:W64.t;
-    var condition_4:bool;
-    var condition_2:bool;
-    var condition_1:bool;
-    var trace___write_u128_boundchk:trace;
-    trace___write_u128_boundchk <- [];
-    trace___write_u128_boundchk <-
-    (trace___write_u128_boundchk ++
-    [(Assert, (BArray512.is_init b_pol 0 (2 * (W64.to_uint ctr))))]);
-    condition_8 <- (ctr \ule (W64.of_int 248));
-    if (condition_8) {
-      ms <- (update_msf condition_8 ms);
-      trace___write_u128_boundchk <-
-      (trace___write_u128_boundchk ++
-      [(Assert,
-       ((0 <= (2 * (W64.to_uint ctr))) /\
-       (((2 * (W64.to_uint ctr)) + 16) <= 512)))]);
-      b_pol <-
-      (BArray512.set128d b_pol (2 * (W64.to_uint ctr))
-      (W128.of_int 340282366920938463463374607431768211455));
-      pol <- (BArray512.set128d pol (2 * (W64.to_uint ctr)) data);
-    } else {
-      ms <- (update_msf (! condition_8) ms);
-      data_u64 <- (MOVV_64 (truncateu64 data));
-      condition_4 <- (ctr \ule (W64.of_int 252));
-      if (condition_4) {
-        ms <- (update_msf condition_4 ms);
-        trace___write_u128_boundchk <-
-        (trace___write_u128_boundchk ++
-        [(Assert,
-         ((0 <= (2 * (W64.to_uint ctr))) /\
-         (((2 * (W64.to_uint ctr)) + 8) <= 512)))]);
-        b_pol <-
-        (BArray512.set64d b_pol (2 * (W64.to_uint ctr))
-        (W64.of_int 18446744073709551615));
-        pol <- (BArray512.set64d pol (2 * (W64.to_uint ctr)) data_u64);
-        data_u64 <- (VPEXTR_64 data (W8.of_int 1));
-        ctr <- (ctr + (W64.of_int 4));
-      } else {
-        ms <- (update_msf (! condition_4) ms);
-      }
-      condition_2 <- (ctr \ule (W64.of_int 254));
-      if (condition_2) {
-        ms <- (update_msf condition_2 ms);
-        trace___write_u128_boundchk <-
-        (trace___write_u128_boundchk ++
-        [(Assert,
-         ((0 <= (2 * (W64.to_uint ctr))) /\
-         (((2 * (W64.to_uint ctr)) + 4) <= 512)))]);
-        b_pol <-
-        (BArray512.set32d b_pol (2 * (W64.to_uint ctr))
-        (W32.of_int 4294967295));
-        pol <-
-        (BArray512.set32d pol (2 * (W64.to_uint ctr)) (truncateu32 data_u64));
-        data_u64 <- (data_u64 `>>` (W8.of_int 32));
-        ctr <- (ctr + (W64.of_int 2));
-      } else {
-        ms <- (update_msf (! condition_2) ms);
-      }
-      condition_1 <- (ctr \ule (W64.of_int 255));
-      if (condition_1) {
-        ms <- (update_msf condition_1 ms);
-        trace___write_u128_boundchk <-
-        (trace___write_u128_boundchk ++
-        [(Assert,
-         ((0 <= (2 * (W64.to_uint ctr))) /\
-         (((2 * (W64.to_uint ctr)) + 2) <= 512)))]);
-        b_pol <-
-        (BArray512.set16d b_pol (2 * (W64.to_uint ctr)) (W16.of_int 65535));
-        pol <-
-        (BArray512.set16d pol (2 * (W64.to_uint ctr)) (truncateu16 data_u64));
-      } else {
-        ms <- (update_msf (! condition_1) ms);
-      }
-    }
-    return (pol, b_pol, ms, trace___write_u128_boundchk);
-  }
-  proc __gen_matrix_buf_rejection_filter24 (pol:BArray512.t,
-                                            b_pol:BArray512.t, counter:W64.t,
+  proc __gen_matrix_buf_rejection_filter24 (pol:BArray736.t,
+                                            b_pol:BArray736.t, counter:W64.t,
                                             buf:BArray536.t,
                                             b_buf:BArray536.t,
                                             buf_offset:W64.t,
                                             load_shuffle:W256.t, mask:W256.t,
                                             bounds:W256.t, sst:BArray2048.t,
                                             b_sst:BArray2048.t, ones:W256.t,
-                                            ms:W64.t) : BArray512.t *
-                                                        BArray512.t * W64.t *
-                                                        W64.t * trace = {
-    var aux:BArray512.t;
-    var aux_0:BArray512.t;
-    var aux_1:W64.t;
+                                            ms:W64.t) : BArray736.t *
+                                                        BArray736.t * W64.t *
+                                                        trace = {
     var f0:W256.t;
     var g0:W256.t;
     var g1:W256.t;
@@ -44627,23 +44382,6 @@ module M = {
     var t0_1:W64.t;
     var shuffle_0_1:W128.t;
     var shuffle_t:W256.t;
-    var t128:W128.t;
-    var param:W64.t;
-    var param_0:W128.t;
-    var param_1:W64.t;
-    var param_2:BArray512.t;
-    var result:W64.t;
-    var result_0:BArray512.t;
-    var param_3:W64.t;
-    var param_4:W128.t;
-    var param_5:W64.t;
-    var param_6:BArray512.t;
-    var result_1:W64.t;
-    var result_2:BArray512.t;
-    var b_result:BArray512.t;
-    var b_param:BArray512.t;
-    var b_result_0:BArray512.t;
-    var b_param_0:BArray512.t;
     var  _0:bool;
     var  _1:bool;
     var  _2:bool;
@@ -44655,14 +44393,6 @@ module M = {
     var  _8:bool;
     var  _9:bool;
     var trace___gen_matrix_buf_rejection_filter24:trace;
-    b_param <- witness;
-    b_param_0 <- witness;
-    b_result <- witness;
-    b_result_0 <- witness;
-    param_2 <- witness;
-    param_6 <- witness;
-    result_0 <- witness;
-    result_2 <- witness;
     trace___gen_matrix_buf_rejection_filter24 <- [];
     trace___gen_matrix_buf_rejection_filter24 <-
     (trace___gen_matrix_buf_rejection_filter24 ++
@@ -44670,10 +44400,10 @@ module M = {
      (((((((BArray536.is_init b_buf 0 536) /\
           (BArray2048.is_init b_sst 0 2048)) /\
          (0 <= (W64.to_uint counter))) /\
-        ((W64.to_uint counter) < 256)) /\
-       (0 <= (W64.to_uint buf_offset))) /\
-      (((W64.to_uint buf_offset) + 32) < 536)) /\
-     (BArray512.is_init b_pol 0 ((W64.to_uint counter) * 2))))]);
+        (((W64.to_uint counter) + 16) <= 368)) /\
+       (BArray736.is_init b_pol 0 ((W64.to_uint counter) * 2))) /\
+      (0 <= (W64.to_uint buf_offset))) /\
+     (((W64.to_uint buf_offset) + 32) <= 536)))]);
     trace___gen_matrix_buf_rejection_filter24 <-
     (trace___gen_matrix_buf_rejection_filter24 ++
     [(Assert,
@@ -44717,65 +44447,44 @@ module M = {
     shuffle_t <- (VPADD_32u8 shuffle_0 ones);
     shuffle_0 <- (VPUNPCKL_32u8 shuffle_0 shuffle_t);
     f0 <- (VPSHUFB_256 f0 shuffle_0);
-    t128 <- (truncateu128 f0);
-    b_param_0 <- b_pol;
-    param_2 <- pol;
-    param_1 <- counter;
-    param_0 <- t128;
-    param <- ms;
-    (aux, aux_0, aux_1, tmp__trace) <@ __write_u128_boundchk (param_2,
-    b_param_0, param_1, param_0, param);
-    result_0 <- aux;
-    b_result_0 <- aux_0;
-    result <- aux_1;
-    trace___gen_matrix_buf_rejection_filter24 <-
-    (trace___gen_matrix_buf_rejection_filter24 ++ tmp__trace);
     trace___gen_matrix_buf_rejection_filter24 <-
     (trace___gen_matrix_buf_rejection_filter24 ++
     [(Assert,
-     (BArray512.is_init b_result_0 0 ((2 * (W64.to_uint param_1)) + 16)))]);
-    b_pol <- b_result_0;
-    pol <- result_0;
-    ms <- result;
-    t128 <- (VEXTRACTI128 f0 (W8.of_int 1));
-    b_param <- b_pol;
-    param_6 <- pol;
-    param_5 <- t0_0;
-    param_4 <- t128;
-    param_3 <- ms;
-    (aux, aux_0, aux_1, tmp__trace) <@ __write_u128_boundchk (param_6,
-    b_param, param_5, param_4, param_3);
-    result_2 <- aux;
-    b_result <- aux_0;
-    result_1 <- aux_1;
-    trace___gen_matrix_buf_rejection_filter24 <-
-    (trace___gen_matrix_buf_rejection_filter24 ++ tmp__trace);
+     ((0 <= (W64.to_uint ((W64.of_int 2) * counter))) /\
+     (((W64.to_uint ((W64.of_int 2) * counter)) + 16) <= 736)))]);
+    b_pol <-
+    (BArray736.set128d b_pol (W64.to_uint ((W64.of_int 2) * counter))
+    (W128.of_int 340282366920938463463374607431768211455));
+    pol <-
+    (BArray736.set128d pol (W64.to_uint ((W64.of_int 2) * counter))
+    (truncateu128 f0));
     trace___gen_matrix_buf_rejection_filter24 <-
     (trace___gen_matrix_buf_rejection_filter24 ++
     [(Assert,
-     (BArray512.is_init b_result 0 ((2 * (W64.to_uint param_5)) + 16)))]);
-    b_pol <- b_result;
-    pol <- result_2;
-    ms <- result_1;
+     ((0 <= (W64.to_uint ((W64.of_int 2) * t0_0))) /\
+     (((W64.to_uint ((W64.of_int 2) * t0_0)) + 16) <= 736)))]);
+    b_pol <-
+    (BArray736.set128d b_pol (W64.to_uint ((W64.of_int 2) * t0_0))
+    (W128.of_int 340282366920938463463374607431768211455));
+    pol <-
+    (BArray736.set128d pol (W64.to_uint ((W64.of_int 2) * t0_0))
+    (VEXTRACTI128 f0 (W8.of_int 1)));
     counter <- t0_1;
-    return (pol, b_pol, counter, ms,
-           trace___gen_matrix_buf_rejection_filter24);
+    return (pol, b_pol, counter, trace___gen_matrix_buf_rejection_filter24);
   }
-  proc _gen_matrix_buf_rejection (pol:BArray512.t, b_pol:BArray512.t,
+  proc _gen_matrix_buf_rejection (pol:BArray736.t, b_pol:BArray736.t,
                                   counter:W64.t, buf:BArray536.t,
-                                  b_buf:BArray536.t, buf_offset:W64.t) : 
-  BArray512.t * BArray512.t * W64.t * trace = {
-    var aux:BArray512.t;
-    var aux_0:BArray512.t;
+                                  b_buf:BArray536.t, buf_offset:W64.t,
+                                  ms:W64.t) : BArray736.t * BArray736.t *
+                                              W64.t * W64.t * trace = {
+    var aux:BArray736.t;
+    var aux_0:BArray736.t;
     var aux_1:W64.t;
-    var aux_2:W64.t;
-    var ms:W64.t;
     var load_shuffle:W256.t;
     var mask:W256.t;
     var bounds:W256.t;
     var ones:W256.t;
     var sst:BArray2048.t;
-    var saved_buf_offset:W64.t;
     var condition_loop:bool;
     var param:W64.t;
     var param_0:W256.t;
@@ -44786,9 +44495,9 @@ module M = {
     var param_5:W64.t;
     var param_6:BArray536.t;
     var param_7:W64.t;
-    var param_8:BArray512.t;
+    var param_8:BArray736.t;
     var result:W64.t;
-    var result_0:BArray512.t;
+    var result_0:BArray736.t;
     var param_9:W64.t;
     var param_10:W256.t;
     var param_11:BArray2048.t;
@@ -44798,14 +44507,13 @@ module M = {
     var param_15:W64.t;
     var param_16:BArray536.t;
     var param_17:W64.t;
-    var param_18:BArray512.t;
+    var param_18:BArray736.t;
     var result_1:W64.t;
-    var result_2:W64.t;
-    var result_3:BArray512.t;
-    var b_result:BArray512.t;
-    var b_param:BArray512.t;
-    var b_result_0:BArray512.t;
-    var b_param_0:BArray512.t;
+    var result_2:BArray736.t;
+    var b_result:BArray736.t;
+    var b_param:BArray736.t;
+    var b_result_0:BArray736.t;
+    var b_param_0:BArray736.t;
     var trace__gen_matrix_buf_rejection:trace;
     b_param <- witness;
     b_param_0 <- witness;
@@ -44818,121 +44526,92 @@ module M = {
     param_16 <- witness;
     param_18 <- witness;
     result_0 <- witness;
-    result_3 <- witness;
+    result_2 <- witness;
     sst <- witness;
     trace__gen_matrix_buf_rejection <- [];
     trace__gen_matrix_buf_rejection <-
     (trace__gen_matrix_buf_rejection ++
     [(Assert,
-     ((((((BArray536.is_init b_buf 0 536) /\ (0 <= (W64.to_uint counter))) /\
-        ((W64.to_uint counter) <= 256)) /\
-       (0 <= (W64.to_uint buf_offset))) /\
-      ((W64.to_uint buf_offset) < 536)) /\
-     (BArray512.is_init b_pol 0 ((W64.to_uint counter) * 2))))]);
-    ms <- (init_msf);
+     (((((((BArray536.is_init b_buf 0 536) /\ (0 <= (W64.to_uint counter))) /\
+         (0 <= (W64.to_uint buf_offset))) /\
+        ((W64.to_uint buf_offset) <= 480)) /\
+       (((W64.to_uint buf_offset) %% 48) = 0)) /\
+      (((3 * (W64.to_uint counter)) + (2 * (504 - (W64.to_uint buf_offset)))) <=
+      1104)) /\
+     (BArray736.is_init b_pol 0 ((W64.to_uint counter) * 2))))]);
     load_shuffle <- (BArray32.get256 sample_load_shuffle 0);
     mask <- sample_mask;
     bounds <- sample_q;
     ones <- sample_ones;
     sst <- sample_shuffle_table;
-    saved_buf_offset <- buf_offset;
-    buf_offset <- buf_offset;
-    condition_loop <- (buf_offset \ult (W64.of_int 457));
+    condition_loop <- (buf_offset \ult (W64.of_int 480));
     while (condition_loop) {
       ms <- (update_msf condition_loop ms);
-      condition_loop <- (counter \ult (W64.of_int 225));
-      if (condition_loop) {
-        ms <- (update_msf condition_loop ms);
-        b_param_0 <- b_pol;
-        param_8 <- pol;
-        param_7 <- counter;
-        param_6 <- buf;
-        param_5 <- buf_offset;
-        param_4 <- load_shuffle;
-        param_3 <- mask;
-        param_2 <- bounds;
-        param_1 <- sst;
-        param_0 <- ones;
-        param <- ms;
-        (aux, aux_0, aux_1, tmp__trace) <@ __gen_matrix_buf_rejection_filter48 (
-        param_8, b_param_0, param_7, param_6,
-        (BArray536.init_arr (W8.of_int 255)), param_5, param_4, param_3,
-        param_2, param_1, (BArray2048.init_arr (W8.of_int 255)), param_0,
-        param);
-        result_0 <- aux;
-        b_result_0 <- aux_0;
-        result <- aux_1;
-        trace__gen_matrix_buf_rejection <-
-        (trace__gen_matrix_buf_rejection ++ tmp__trace);
-        trace__gen_matrix_buf_rejection <-
-        (trace__gen_matrix_buf_rejection ++
-        [(Assert,
-         (((BArray512.is_init b_result_0 0 (2 * (W64.to_uint result))) /\
-          ((W64.to_uint param_7) <= (W64.to_uint result))) /\
-         ((W64.to_uint result) <= 256)))]);
-        b_pol <- b_result_0;
-        pol <- result_0;
-        counter <- result;
-        saved_buf_offset <- (saved_buf_offset + (W64.of_int 48));
-        buf_offset <- saved_buf_offset;
-        buf_offset <- (protect_64 buf_offset ms);
-      } else {
-        ms <- (update_msf (! condition_loop) ms);
-        buf_offset <- (W64.of_int 504);
-      }
-      condition_loop <- (buf_offset \ult (W64.of_int 457));
+      b_param_0 <- b_pol;
+      param_8 <- pol;
+      param_7 <- counter;
+      param_6 <- buf;
+      param_5 <- buf_offset;
+      param_4 <- load_shuffle;
+      param_3 <- mask;
+      param_2 <- bounds;
+      param_1 <- sst;
+      param_0 <- ones;
+      param <- ms;
+      (aux, aux_0, aux_1, tmp__trace) <@ __gen_matrix_buf_rejection_filter48 (
+      param_8, b_param_0, param_7, param_6,
+      (BArray536.init_arr (W8.of_int 255)), param_5, param_4, param_3,
+      param_2, param_1, (BArray2048.init_arr (W8.of_int 255)), param_0,
+      param);
+      result_0 <- aux;
+      b_result_0 <- aux_0;
+      result <- aux_1;
+      trace__gen_matrix_buf_rejection <-
+      (trace__gen_matrix_buf_rejection ++ tmp__trace);
+      trace__gen_matrix_buf_rejection <-
+      (trace__gen_matrix_buf_rejection ++
+      [(Assert,
+       (((BArray736.is_init b_result_0 0 (2 * (W64.to_uint result))) /\
+        ((W64.to_uint param_7) <= (W64.to_uint result))) /\
+       ((W64.to_uint result) <= ((W64.to_uint param_7) + 32))))]);
+      b_pol <- b_result_0;
+      pol <- result_0;
+      counter <- result;
+      buf_offset <- (buf_offset + (W64.of_int 48));
+      condition_loop <- (buf_offset \ult (W64.of_int 480));
     }
     ms <- (update_msf (! condition_loop) ms);
-    buf_offset <- saved_buf_offset;
-    buf_offset <- (protect_64 buf_offset ms);
-    condition_loop <- (buf_offset \ult (W64.of_int 481));
-    while (condition_loop) {
-      ms <- (update_msf condition_loop ms);
-      condition_loop <- (counter \ult (W64.of_int 256));
-      if (condition_loop) {
-        ms <- (update_msf condition_loop ms);
-        (* Erased call to spill *)
-        b_param <- b_pol;
-        param_18 <- pol;
-        param_17 <- counter;
-        param_16 <- buf;
-        param_15 <- buf_offset;
-        param_14 <- load_shuffle;
-        param_13 <- mask;
-        param_12 <- bounds;
-        param_11 <- sst;
-        param_10 <- ones;
-        param_9 <- ms;
-        (aux, aux_0, aux_1, aux_2, tmp__trace) <@ __gen_matrix_buf_rejection_filter24 (
-        param_18, b_param, param_17, param_16,
-        (BArray536.init_arr (W8.of_int 255)), param_15, param_14, param_13,
-        param_12, param_11, (BArray2048.init_arr (W8.of_int 255)), param_10,
-        param_9);
-        result_3 <- aux;
-        b_result <- aux_0;
-        result_2 <- aux_1;
-        result_1 <- aux_2;
-        trace__gen_matrix_buf_rejection <-
-        (trace__gen_matrix_buf_rejection ++ tmp__trace);
-        trace__gen_matrix_buf_rejection <-
-        (trace__gen_matrix_buf_rejection ++
-        [(Assert,
-         (((W64.of_int (W64.to_uint param_17)) \ule result_2) /\
-         (BArray512.is_init b_result 0 (2 * (W64.to_uint result_2)))))]);
-        b_pol <- b_result;
-        pol <- result_3;
-        counter <- result_2;
-        ms <- result_1;
-        (* Erased call to unspill *)
-        buf_offset <- (protect_64 buf_offset ms);
-        buf_offset <- (buf_offset + (W64.of_int 24));
-      } else {
-        ms <- (update_msf (! condition_loop) ms);
-        buf_offset <- (W64.of_int 504);
-      }
-      condition_loop <- (buf_offset \ult (W64.of_int 481));
-    }
-    return (pol, b_pol, counter, trace__gen_matrix_buf_rejection);
+    b_param <- b_pol;
+    param_18 <- pol;
+    param_17 <- counter;
+    param_16 <- buf;
+    param_15 <- buf_offset;
+    param_14 <- load_shuffle;
+    param_13 <- mask;
+    param_12 <- bounds;
+    param_11 <- sst;
+    param_10 <- ones;
+    param_9 <- ms;
+    (aux, aux_0, aux_1, tmp__trace) <@ __gen_matrix_buf_rejection_filter24 (
+    param_18, b_param, param_17, param_16,
+    (BArray536.init_arr (W8.of_int 255)), param_15, param_14, param_13,
+    param_12, param_11, (BArray2048.init_arr (W8.of_int 255)), param_10,
+    param_9);
+    result_2 <- aux;
+    b_result <- aux_0;
+    result_1 <- aux_1;
+    trace__gen_matrix_buf_rejection <-
+    (trace__gen_matrix_buf_rejection ++ tmp__trace);
+    trace__gen_matrix_buf_rejection <-
+    (trace__gen_matrix_buf_rejection ++
+    [(Assert,
+     (((BArray736.is_init b_result 0 (2 * (W64.to_uint result_1))) /\
+      ((W64.to_uint param_17) <= (W64.to_uint result_1))) /\
+     ((W64.to_uint result_1) <= ((W64.to_uint param_17) + 16))))]);
+    b_pol <- b_result;
+    pol <- result_2;
+    counter <- result_1;
+    return (pol, b_pol, counter, ms, trace__gen_matrix_buf_rejection);
   }
   proc gen_matrix_get_indexes (b:W64.t, _t:W64.t) : W64.t * trace = {
     var t:W64.t;
@@ -44956,110 +44635,165 @@ module M = {
     return (t, trace_gen_matrix_get_indexes);
   }
   proc __gen_matrix_fill_polynomial (pol:BArray512.t, b_pol:BArray512.t,
-                                     buf:BArray536.t, b_buf:BArray536.t) : 
-  BArray512.t * BArray512.t * BArray536.t * BArray536.t * trace = {
-    var aux:BArray512.t;
-    var aux_0:BArray512.t;
+                                     buf:BArray536.t, b_buf:BArray536.t,
+                                     ms:W64.t) : BArray512.t * BArray512.t *
+                                                 BArray536.t * BArray536.t *
+                                                 W64.t * trace = {
+    var aux:BArray736.t;
+    var aux_0:BArray736.t;
     var aux_1:W64.t;
-    var buf_offset:W64.t;
+    var aux_2:W64.t;
+    var samples_s:BArray736.t;
+    var samples:BArray736.t;
     var counter:W64.t;
+    var buf_offset:W64.t;
+    var more:bool;
+    var i:int;
+    var t:W256.t;
     var param:W64.t;
-    var param_0:BArray536.t;
-    var param_1:W64.t;
-    var param_2:BArray512.t;
+    var param_0:W64.t;
+    var param_1:BArray536.t;
+    var param_2:W64.t;
+    var param_3:BArray736.t;
     var result:W64.t;
-    var result_0:BArray512.t;
-    var param_3:BArray536.t;
-    var result_1:BArray536.t;
-    var param_4:W64.t;
-    var param_5:BArray536.t;
+    var result_0:W64.t;
+    var result_1:BArray736.t;
+    var param_4:BArray536.t;
+    var result_2:BArray536.t;
+    var param_5:W64.t;
     var param_6:W64.t;
-    var param_7:BArray512.t;
-    var result_2:W64.t;
-    var result_3:BArray512.t;
-    var b_result:BArray512.t;
-    var b_param:BArray512.t;
+    var param_7:BArray536.t;
+    var param_8:W64.t;
+    var param_9:BArray736.t;
+    var result_3:W64.t;
+    var result_4:W64.t;
+    var result_5:BArray736.t;
+    var b_samples:BArray736.t;
+    var b_result:BArray736.t;
+    var b_param:BArray736.t;
     var b_result_0:BArray536.t;
-    var b_result_1:BArray512.t;
-    var b_param_0:BArray512.t;
+    var b_result_1:BArray736.t;
+    var b_param_0:BArray736.t;
+    var b_samples_s:BArray736.t;
     var trace___gen_matrix_fill_polynomial:trace;
     b_param <- witness;
     b_param_0 <- witness;
     b_result <- witness;
     b_result_0 <- witness;
     b_result_1 <- witness;
-    param_0 <- witness;
-    param_2 <- witness;
+    b_samples <- witness;
+    b_samples_s <- witness;
+    param_1 <- witness;
     param_3 <- witness;
-    param_5 <- witness;
+    param_4 <- witness;
     param_7 <- witness;
-    result_0 <- witness;
+    param_9 <- witness;
     result_1 <- witness;
-    result_3 <- witness;
+    result_2 <- witness;
+    result_5 <- witness;
+    samples <- witness;
+    samples_s <- witness;
     trace___gen_matrix_fill_polynomial <- [];
     trace___gen_matrix_fill_polynomial <-
     (trace___gen_matrix_fill_polynomial ++
     [(Assert, (BArray536.is_init b_buf 0 536))]);
-    buf_offset <- (W64.of_int 0);
+    b_samples_s <- (BArray736.init_arr (W8.of_int 0));
+    (* Erased call to spill *)
+    b_samples <- b_samples_s;
+    samples <- samples_s;
     counter <- (W64.of_int 0);
-    b_param_0 <- b_pol;
-    param_2 <- pol;
-    param_1 <- counter;
-    param_0 <- buf;
-    param <- buf_offset;
-    (aux, aux_0, aux_1, tmp__trace) <@ _gen_matrix_buf_rejection (param_2,
-    b_param_0, param_1, param_0, (BArray536.init_arr (W8.of_int 255)),
-    param);
-    result_0 <- aux;
+    buf_offset <- (W64.of_int 0);
+    b_param_0 <- b_samples;
+    param_3 <- samples;
+    param_2 <- counter;
+    param_1 <- buf;
+    param_0 <- buf_offset;
+    param <- ms;
+    (aux, aux_0, aux_1, aux_2, tmp__trace) <@ _gen_matrix_buf_rejection (
+    param_3, b_param_0, param_2, param_1,
+    (BArray536.init_arr (W8.of_int 255)), param_0, param);
+    result_1 <- aux;
     b_result_1 <- aux_0;
-    result <- aux_1;
+    result_0 <- aux_1;
+    result <- aux_2;
     trace___gen_matrix_fill_polynomial <-
     (trace___gen_matrix_fill_polynomial ++ tmp__trace);
     trace___gen_matrix_fill_polynomial <-
     (trace___gen_matrix_fill_polynomial ++
     [(Assert,
-     (((W64.of_int (W64.to_uint param_1)) \ule result) /\
-     (BArray512.is_init b_result_1 0 (2 * (W64.to_uint result)))))]);
-    b_pol <- b_result_1;
-    pol <- result_0;
-    counter <- result;
-    buf_offset <- (W64.of_int 336);
-    while ((counter \ult (W64.of_int 256))) {
+     (((W64.of_int (W64.to_uint param_2)) \ule result_0) /\
+     (BArray736.is_init b_result_1 0 (2 * (W64.to_uint result_0)))))]);
+    b_samples <- b_result_1;
+    samples <- result_1;
+    counter <- result_0;
+    ms <- result;
+    more <- (counter \ult (W64.of_int 256));
+    while (more) {
       (* Erased call to spill *)
-      param_3 <- buf;
-      (result_1, b_result_0, tmp__trace) <@ _shake128_next_state (param_3,
+      param_4 <- buf;
+      (result_2, b_result_0, tmp__trace) <@ _shake128_next_state (param_4,
       (BArray536.init_arr (W8.of_int 255)));
       trace___gen_matrix_fill_polynomial <-
       (trace___gen_matrix_fill_polynomial ++ tmp__trace);
       trace___gen_matrix_fill_polynomial <-
       (trace___gen_matrix_fill_polynomial ++
       [(Assert, (BArray536.is_init b_result_0 0 536))]);
-      buf <- result_1;
+      buf <- result_2;
       (* Erased call to unspill *)
-      b_param <- b_pol;
-      param_7 <- pol;
-      param_6 <- counter;
-      param_5 <- buf;
-      param_4 <- buf_offset;
-      (aux, aux_0, aux_1, tmp__trace) <@ _gen_matrix_buf_rejection (param_7,
-      b_param, param_6, param_5, (BArray536.init_arr (W8.of_int 255)),
-      param_4);
-      result_3 <- aux;
+      ms <- (init_msf);
+      buf_offset <- (W64.of_int 336);
+      b_param <- b_samples;
+      param_9 <- samples;
+      param_8 <- counter;
+      param_7 <- buf;
+      param_6 <- buf_offset;
+      param_5 <- ms;
+      (aux, aux_0, aux_1, aux_2, tmp__trace) <@ _gen_matrix_buf_rejection (
+      param_9, b_param, param_8, param_7,
+      (BArray536.init_arr (W8.of_int 255)), param_6, param_5);
+      result_5 <- aux;
       b_result <- aux_0;
-      result_2 <- aux_1;
+      result_4 <- aux_1;
+      result_3 <- aux_2;
       trace___gen_matrix_fill_polynomial <-
       (trace___gen_matrix_fill_polynomial ++ tmp__trace);
       trace___gen_matrix_fill_polynomial <-
       (trace___gen_matrix_fill_polynomial ++
       [(Assert,
-       (((W64.of_int (W64.to_uint param_6)) \ule result_2) /\
-       (BArray512.is_init b_result 0 (2 * (W64.to_uint result_2)))))]);
-      b_pol <- b_result;
-      pol <- result_3;
-      counter <- result_2;
+       (((W64.of_int (W64.to_uint param_8)) \ule result_4) /\
+       (BArray736.is_init b_result 0 (2 * (W64.to_uint result_4)))))]);
+      b_samples <- b_result;
+      samples <- result_5;
+      counter <- result_4;
+      ms <- result_3;
+      more <- (counter \ult (W64.of_int 256));
+    }
+    ms <- (update_msf (! more) ms);
+    (* Erased call to unspill *)
+    b_pol <- b_pol;
+    pol <- (protect_ptr pol ms);
+    i <- 0;
+    while ((i < 16)) {
+      trace___gen_matrix_fill_polynomial <-
+      (trace___gen_matrix_fill_polynomial ++
+      [(Assert, ((0 <= (32 * i)) /\ (((32 * i) + 32) <= 736)))]);
+      trace___gen_matrix_fill_polynomial <-
+      (trace___gen_matrix_fill_polynomial ++
+      [(Assert, (BArray736.is_init b_samples (32 * i) 32))]);
+      t <- (BArray736.get256d samples (32 * i));
+      trace___gen_matrix_fill_polynomial <-
+      (trace___gen_matrix_fill_polynomial ++
+      [(Assert, ((0 <= (32 * i)) /\ (((32 * i) + 32) <= 512)))]);
+      b_pol <-
+      (BArray512.set256d b_pol (32 * i)
+      (W256.of_int
+      115792089237316195423570985008687907853269984665640564039457584007913129639935
+      ));
+      pol <- (BArray512.set256d pol (32 * i) t);
+      i <- (i + 1);
     }
     b_buf <- (BArray536.init_arr (W8.of_int 255));
-    return (pol, b_pol, buf, b_buf, trace___gen_matrix_fill_polynomial);
+    return (pol, b_pol, buf, b_buf, ms, trace___gen_matrix_fill_polynomial);
   }
   proc _gen_matrix_sample_four_polynomials (polx4:BArray2048.t,
                                             b_polx4:BArray2048.t,
@@ -45076,6 +44810,7 @@ module M = {
     var aux_6:BArray536.t;
     var aux:BArray800.t;
     var aux_0:BArray800.t;
+    var aux_7:W64.t;
     var indexes:BArray8.t;
     var state:BArray800.t;
     var stx4:BArray800.t;
@@ -45093,22 +44828,30 @@ module M = {
     var param_5:BArray800.t;
     var result_1:BArray2144.t;
     var result_2:BArray800.t;
-    var param_6:BArray536.t;
-    var param_7:BArray512.t;
-    var result_3:BArray536.t;
-    var result_4:BArray512.t;
-    var param_8:BArray536.t;
-    var param_9:BArray512.t;
-    var result_5:BArray536.t;
-    var result_6:BArray512.t;
+    var param_6:W64.t;
+    var param_7:BArray536.t;
+    var param_8:BArray512.t;
+    var result_3:W64.t;
+    var result_4:BArray536.t;
+    var result_5:BArray512.t;
+    var param_9:W64.t;
     var param_10:BArray536.t;
     var param_11:BArray512.t;
+    var result_6:W64.t;
     var result_7:BArray536.t;
     var result_8:BArray512.t;
-    var param_12:BArray536.t;
-    var param_13:BArray512.t;
-    var result_9:BArray536.t;
-    var result_10:BArray512.t;
+    var param_12:W64.t;
+    var param_13:BArray536.t;
+    var param_14:BArray512.t;
+    var result_9:W64.t;
+    var result_10:BArray536.t;
+    var result_11:BArray512.t;
+    var param_15:W64.t;
+    var param_16:BArray536.t;
+    var param_17:BArray512.t;
+    var result_12:W64.t;
+    var result_13:BArray536.t;
+    var result_14:BArray512.t;
     var b_pol:BArray512.t;
     var b_bufp:BArray536.t;
     var b_result:BArray536.t;
@@ -45171,26 +44914,26 @@ module M = {
     param_3 <- witness;
     param_4 <- witness;
     param_5 <- witness;
-    param_6 <- witness;
     param_7 <- witness;
     param_8 <- witness;
-    param_9 <- witness;
     param_10 <- witness;
     param_11 <- witness;
-    param_12 <- witness;
     param_13 <- witness;
+    param_14 <- witness;
+    param_16 <- witness;
+    param_17 <- witness;
     pol <- witness;
     result_0 <- witness;
     result_1 <- witness;
     result_2 <- witness;
-    result_3 <- witness;
     result_4 <- witness;
     result_5 <- witness;
-    result_6 <- witness;
     result_7 <- witness;
     result_8 <- witness;
-    result_9 <- witness;
     result_10 <- witness;
+    result_11 <- witness;
+    result_13 <- witness;
+    result_14 <- witness;
     state <- witness;
     stx4 <- witness;
     trace__gen_matrix_sample_four_polynomials <- [];
@@ -45255,15 +44998,17 @@ module M = {
     b_pol <- (SBArray2048_512.get_sub16 b_polx4 0);
     pol <- (SBArray2048_512.get_sub16 polx4 0);
     b_param_6 <- b_pol;
-    param_7 <- pol;
+    param_8 <- pol;
     b_param_5 <- b_bufp;
-    param_6 <- bufp;
-    (aux_3, aux_4, aux_5, aux_6, tmp__trace) <@ __gen_matrix_fill_polynomial (
-    param_7, b_param_6, param_6, b_param_5);
-    result_4 <- aux_3;
+    param_7 <- bufp;
+    param_6 <- ms;
+    (aux_3, aux_4, aux_5, aux_6, aux_7, tmp__trace) <@ __gen_matrix_fill_polynomial (
+    param_8, b_param_6, param_7, b_param_5, param_6);
+    result_5 <- aux_3;
     b_result_6 <- aux_4;
-    result_3 <- aux_5;
+    result_4 <- aux_5;
     b_result_5 <- aux_6;
+    result_3 <- aux_7;
     trace__gen_matrix_sample_four_polynomials <-
     (trace__gen_matrix_sample_four_polynomials ++ tmp__trace);
     trace__gen_matrix_sample_four_polynomials <-
@@ -45271,12 +45016,14 @@ module M = {
     [(Assert,
      ((BArray512.is_init b_result_6 0 512) /\
      (BArray536.is_init b_result_5 0 536)))]);
-    pol <- result_4;
-    bufp <- result_3;
+    pol <- result_5;
+    bufp <- result_4;
+    ms <- result_3;
     (* Erased call to unspill *)
-    ms <- (init_msf);
     b_buf <- (BArray2144.init_arr (W8.of_int 255));
     buf <- (protect_ptr buf ms);
+    b_polx4 <- b_polx4;
+    polx4 <- (protect_ptr polx4 ms);
     b_buf <-
     (SBArray2144_536.set_sub8 b_buf 0 (BArray536.init_arr (W8.of_int 255)));
     buf <- (SBArray2144_536.set_sub8 buf 0 bufp);
@@ -45290,15 +45037,17 @@ module M = {
     b_pol <- (SBArray2048_512.get_sub16 b_polx4 256);
     pol <- (SBArray2048_512.get_sub16 polx4 256);
     b_param_4 <- b_pol;
-    param_9 <- pol;
+    param_11 <- pol;
     b_param_3 <- b_bufp;
-    param_8 <- bufp;
-    (aux_3, aux_4, aux_5, aux_6, tmp__trace) <@ __gen_matrix_fill_polynomial (
-    param_9, b_param_4, param_8, b_param_3);
-    result_6 <- aux_3;
+    param_10 <- bufp;
+    param_9 <- ms;
+    (aux_3, aux_4, aux_5, aux_6, aux_7, tmp__trace) <@ __gen_matrix_fill_polynomial (
+    param_11, b_param_4, param_10, b_param_3, param_9);
+    result_8 <- aux_3;
     b_result_4 <- aux_4;
-    result_5 <- aux_5;
+    result_7 <- aux_5;
     b_result_3 <- aux_6;
+    result_6 <- aux_7;
     trace__gen_matrix_sample_four_polynomials <-
     (trace__gen_matrix_sample_four_polynomials ++ tmp__trace);
     trace__gen_matrix_sample_four_polynomials <-
@@ -45306,12 +45055,14 @@ module M = {
     [(Assert,
      ((BArray512.is_init b_result_4 0 512) /\
      (BArray536.is_init b_result_3 0 536)))]);
-    pol <- result_6;
-    bufp <- result_5;
+    pol <- result_8;
+    bufp <- result_7;
+    ms <- result_6;
     (* Erased call to unspill *)
-    ms <- (init_msf);
     b_buf <- b_buf;
     buf <- (protect_ptr buf ms);
+    b_polx4 <- b_polx4;
+    polx4 <- (protect_ptr polx4 ms);
     b_buf <-
     (SBArray2144_536.set_sub8 b_buf 536 (BArray536.init_arr (W8.of_int 255)));
     buf <- (SBArray2144_536.set_sub8 buf 536 bufp);
@@ -45325,15 +45076,17 @@ module M = {
     b_pol <- (SBArray2048_512.get_sub16 b_polx4 512);
     pol <- (SBArray2048_512.get_sub16 polx4 512);
     b_param_2 <- b_pol;
-    param_11 <- pol;
+    param_14 <- pol;
     b_param_1 <- b_bufp;
-    param_10 <- bufp;
-    (aux_3, aux_4, aux_5, aux_6, tmp__trace) <@ __gen_matrix_fill_polynomial (
-    param_11, b_param_2, param_10, b_param_1);
-    result_8 <- aux_3;
+    param_13 <- bufp;
+    param_12 <- ms;
+    (aux_3, aux_4, aux_5, aux_6, aux_7, tmp__trace) <@ __gen_matrix_fill_polynomial (
+    param_14, b_param_2, param_13, b_param_1, param_12);
+    result_11 <- aux_3;
     b_result_2 <- aux_4;
-    result_7 <- aux_5;
+    result_10 <- aux_5;
     b_result_1 <- aux_6;
+    result_9 <- aux_7;
     trace__gen_matrix_sample_four_polynomials <-
     (trace__gen_matrix_sample_four_polynomials ++ tmp__trace);
     trace__gen_matrix_sample_four_polynomials <-
@@ -45341,12 +45094,14 @@ module M = {
     [(Assert,
      ((BArray512.is_init b_result_2 0 512) /\
      (BArray536.is_init b_result_1 0 536)))]);
-    pol <- result_8;
-    bufp <- result_7;
+    pol <- result_11;
+    bufp <- result_10;
+    ms <- result_9;
     (* Erased call to unspill *)
-    ms <- (init_msf);
     b_buf <- b_buf;
     buf <- (protect_ptr buf ms);
+    b_polx4 <- b_polx4;
+    polx4 <- (protect_ptr polx4 ms);
     b_buf <-
     (SBArray2144_536.set_sub8 b_buf 1072 (BArray536.init_arr (W8.of_int 255))
     );
@@ -45361,15 +45116,17 @@ module M = {
     b_pol <- (SBArray2048_512.get_sub16 b_polx4 768);
     pol <- (SBArray2048_512.get_sub16 polx4 768);
     b_param_0 <- b_pol;
-    param_13 <- pol;
+    param_17 <- pol;
     b_param <- b_bufp;
-    param_12 <- bufp;
-    (aux_3, aux_4, aux_5, aux_6, tmp__trace) <@ __gen_matrix_fill_polynomial (
-    param_13, b_param_0, param_12, b_param);
-    result_10 <- aux_3;
+    param_16 <- bufp;
+    param_15 <- ms;
+    (aux_3, aux_4, aux_5, aux_6, aux_7, tmp__trace) <@ __gen_matrix_fill_polynomial (
+    param_17, b_param_0, param_16, b_param, param_15);
+    result_14 <- aux_3;
     b_result_0 <- aux_4;
-    result_9 <- aux_5;
+    result_13 <- aux_5;
     b_result <- aux_6;
+    result_12 <- aux_7;
     trace__gen_matrix_sample_four_polynomials <-
     (trace__gen_matrix_sample_four_polynomials ++ tmp__trace);
     trace__gen_matrix_sample_four_polynomials <-
@@ -45377,12 +45134,14 @@ module M = {
     [(Assert,
      ((BArray512.is_init b_result_0 0 512) /\
      (BArray536.is_init b_result 0 536)))]);
-    pol <- result_10;
-    bufp <- result_9;
+    pol <- result_14;
+    bufp <- result_13;
+    ms <- result_12;
     (* Erased call to unspill *)
-    ms <- (init_msf);
     b_buf <- b_buf;
     buf <- (protect_ptr buf ms);
+    b_polx4 <- b_polx4;
+    polx4 <- (protect_ptr polx4 ms);
     b_buf <-
     (SBArray2144_536.set_sub8 b_buf 1608 (BArray536.init_arr (W8.of_int 255))
     );
@@ -45406,6 +45165,7 @@ module M = {
     var aux_4:BArray512.t;
     var aux_1:BArray536.t;
     var aux_2:BArray536.t;
+    var aux_5:W64.t;
     var pos:BArray2.t;
     var st:BArray200.t;
     var ms:W64.t;
@@ -45417,10 +45177,12 @@ module M = {
     var param_3:BArray200.t;
     var result_0:BArray536.t;
     var result_1:BArray200.t;
-    var param_4:BArray536.t;
-    var param_5:BArray512.t;
-    var result_2:BArray536.t;
-    var result_3:BArray512.t;
+    var param_4:W64.t;
+    var param_5:BArray536.t;
+    var param_6:BArray512.t;
+    var result_2:W64.t;
+    var result_3:BArray536.t;
+    var result_4:BArray512.t;
     var b_result:BArray536.t;
     var b_result_0:BArray512.t;
     var b_param:BArray512.t;
@@ -45451,14 +45213,14 @@ module M = {
     param_1 <- witness;
     param_2 <- witness;
     param_3 <- witness;
-    param_4 <- witness;
     param_5 <- witness;
+    param_6 <- witness;
     pos <- witness;
     result <- witness;
     result_0 <- witness;
     result_1 <- witness;
-    result_2 <- witness;
     result_3 <- witness;
+    result_4 <- witness;
     st <- witness;
     trace___gen_matrix_sample_one_polynomial <- [];
     trace___gen_matrix_sample_one_polynomial <-
@@ -45506,15 +45268,19 @@ module M = {
     [(Assert, (BArray536.is_init b_result_1 0 536))]);
     buf <- result_0;
     (* Erased call to unspill *)
+    ms <- (init_msf);
     b_param <- b_pol;
-    param_5 <- pol;
-    param_4 <- buf;
-    (aux_3, aux_4, aux_1, aux_2, tmp__trace) <@ __gen_matrix_fill_polynomial (
-    param_5, b_param, param_4, (BArray536.init_arr (W8.of_int 255)));
-    result_3 <- aux_3;
+    param_6 <- pol;
+    param_5 <- buf;
+    param_4 <- ms;
+    (aux_3, aux_4, aux_1, aux_2, aux_5, tmp__trace) <@ __gen_matrix_fill_polynomial (
+    param_6, b_param, param_5, (BArray536.init_arr (W8.of_int 255)),
+    param_4);
+    result_4 <- aux_3;
     b_result_0 <- aux_4;
-    result_2 <- aux_1;
+    result_3 <- aux_1;
     b_result <- aux_2;
+    result_2 <- aux_5;
     trace___gen_matrix_sample_one_polynomial <-
     (trace___gen_matrix_sample_one_polynomial ++ tmp__trace);
     trace___gen_matrix_sample_one_polynomial <-
@@ -45522,8 +45288,8 @@ module M = {
     [(Assert,
      ((BArray512.is_init b_result_0 0 512) /\
      (BArray536.is_init b_result 0 536)))]);
-    pol <- result_3;
-    buf <- result_2;
+    pol <- result_4;
+    buf <- result_3;
     b_pol <- (BArray512.init_arr (W8.of_int 255));
     b_buf <- (BArray536.init_arr (W8.of_int 255));
     return (pol, b_pol, buf, b_buf, trace___gen_matrix_sample_one_polynomial);
@@ -45792,22 +45558,23 @@ module M = {
     var result_9:BArray1536.t;
     var param_17:BArray1536.t;
     var result_10:BArray1536.t;
-    var param_18:BArray1536.t;
+    var param_18:int;
     var param_19:BArray1536.t;
-    var param_20:BArray512.t;
-    var result_11:BArray512.t;
+    var param_20:BArray1536.t;
     var param_21:BArray512.t;
+    var result_11:BArray512.t;
+    var param_22:BArray512.t;
     var result_12:BArray512.t;
-    var param_22:BArray1536.t;
     var param_23:BArray1536.t;
-    var result_13:BArray1536.t;
     var param_24:BArray1536.t;
-    var result_14:BArray1536.t;
+    var result_13:BArray1536.t;
     var param_25:BArray1536.t;
-    var param_26:BArray1152.t;
+    var result_14:BArray1536.t;
+    var param_26:BArray1536.t;
+    var param_27:BArray1152.t;
     var result_15:BArray1152.t;
-    var param_27:BArray1536.t;
-    var param_28:BArray1152.t;
+    var param_28:BArray1536.t;
+    var param_29:BArray1152.t;
     var result_16:BArray1152.t;
     var b_publicseed:BArray32.t;
     var b_result:BArray1152.t;
@@ -45927,7 +45694,6 @@ module M = {
     param_15 <- witness;
     param_16 <- witness;
     param_17 <- witness;
-    param_18 <- witness;
     param_19 <- witness;
     param_20 <- witness;
     param_21 <- witness;
@@ -45938,6 +45704,7 @@ module M = {
     param_26 <- witness;
     param_27 <- witness;
     param_28 <- witness;
+    param_29 <- witness;
     pkpv <- witness;
     publicseed <- witness;
     result <- witness;
@@ -46165,13 +45932,14 @@ module M = {
       [(Assert,
        ((0 <= ((i * 768) * 2)) /\ ((((i * 768) * 2) + 1536) <= 4608)))]);
       b_param_4 <- (SBArray1536_512.get_sub16 b_pkpv (i * 256));
-      param_20 <- (SBArray1536_512.get_sub16 pkpv (i * 256));
+      param_21 <- (SBArray1536_512.get_sub16 pkpv (i * 256));
       b_param_3 <- (SBArray4608_1536.get_sub16 b_aa (i * 768));
-      param_19 <- (SBArray4608_1536.get_sub16 aa (i * 768));
-      param_18 <- skpv;
-      (aux_1, aux_2, tmp__trace) <@ __polyvec_pointwise_acc (param_20,
-      b_param_4, param_19, b_param_3, param_18,
-      (BArray1536.init_arr (W8.of_int 255)));
+      param_20 <- (SBArray4608_1536.get_sub16 aa (i * 768));
+      param_19 <- skpv;
+      param_18 <- 0;
+      (aux_1, aux_2, tmp__trace) <@ __polyvec_pointwise_acc (param_21,
+      b_param_4, param_20, b_param_3, param_19,
+      (BArray1536.init_arr (W8.of_int 255)), param_18);
       result_11 <- aux_1;
       b_result_4 <- aux_2;
       trace___indcpa_keypair <- (trace___indcpa_keypair ++ tmp__trace);
@@ -46191,8 +45959,8 @@ module M = {
       [(Assert,
        ((0 <= ((i * 256) * 2)) /\ ((((i * 256) * 2) + 512) <= 1536)))]);
       b_param_2 <- (SBArray1536_512.get_sub16 b_pkpv (i * 256));
-      param_21 <- (SBArray1536_512.get_sub16 pkpv (i * 256));
-      (aux_1, aux_2, tmp__trace) <@ _poly_frommont (param_21, b_param_2);
+      param_22 <- (SBArray1536_512.get_sub16 pkpv (i * 256));
+      (aux_1, aux_2, tmp__trace) <@ _poly_frommont (param_22, b_param_2);
       result_12 <- aux_1;
       b_result_3 <- aux_2;
       trace___indcpa_keypair <- (trace___indcpa_keypair ++ tmp__trace);
@@ -46206,10 +45974,10 @@ module M = {
       i <- (i + 1);
     }
     b_param_1 <- b_pkpv;
-    param_23 <- pkpv;
-    param_22 <- e;
-    (aux_9, aux_10, tmp__trace) <@ __polyvec_add2 (param_23, b_param_1,
-    param_22, (BArray1536.init_arr (W8.of_int 255)));
+    param_24 <- pkpv;
+    param_23 <- e;
+    (aux_9, aux_10, tmp__trace) <@ __polyvec_add2 (param_24, b_param_1,
+    param_23, (BArray1536.init_arr (W8.of_int 255)));
     result_13 <- aux_9;
     b_result_2 <- aux_10;
     trace___indcpa_keypair <- (trace___indcpa_keypair ++ tmp__trace);
@@ -46217,8 +45985,8 @@ module M = {
     (trace___indcpa_keypair ++
     [(Assert, (BArray1536.is_init b_result_2 0 1536))]);
     pkpv <- result_13;
-    param_24 <- pkpv;
-    (aux_9, aux_10, tmp__trace) <@ __polyvec_reduce (param_24,
+    param_25 <- pkpv;
+    (aux_9, aux_10, tmp__trace) <@ __polyvec_reduce (param_25,
     (BArray1536.init_arr (W8.of_int 255)));
     result_14 <- aux_9;
     b_result_1 <- aux_10;
@@ -46230,20 +45998,20 @@ module M = {
     (* Erased call to unspill *)
     ms <- (init_msf);
     b_param_0 <- b_sk;
-    param_26 <- sk;
-    param_25 <- skpv;
-    (result_15, b_result_0, tmp__trace) <@ __i_polyvec_tobytes (param_26,
-    b_param_0, param_25, (BArray1536.init_arr (W8.of_int 255)));
+    param_27 <- sk;
+    param_26 <- skpv;
+    (result_15, b_result_0, tmp__trace) <@ __i_polyvec_tobytes (param_27,
+    b_param_0, param_26, (BArray1536.init_arr (W8.of_int 255)));
     trace___indcpa_keypair <- (trace___indcpa_keypair ++ tmp__trace);
     trace___indcpa_keypair <-
     (trace___indcpa_keypair ++
     [(Assert, (BArray1152.is_init b_result_0 0 1152))]);
     sk <- result_15;
     b_param <- (SBArray1184_1152.get_sub8 b_pk 0);
-    param_28 <- (SBArray1184_1152.get_sub8 pk 0);
-    param_27 <- pkpv;
-    (result_16, b_result, tmp__trace) <@ __i_polyvec_tobytes (param_28,
-    b_param, param_27, (BArray1536.init_arr (W8.of_int 255)));
+    param_29 <- (SBArray1184_1152.get_sub8 pk 0);
+    param_28 <- pkpv;
+    (result_16, b_result, tmp__trace) <@ __i_polyvec_tobytes (param_29,
+    b_param, param_28, (BArray1536.init_arr (W8.of_int 255)));
     trace___indcpa_keypair <- (trace___indcpa_keypair ++ tmp__trace);
     trace___indcpa_keypair <-
     (trace___indcpa_keypair ++
@@ -46335,36 +46103,38 @@ module M = {
     var result_9:BArray512.t;
     var param_17:BArray1536.t;
     var result_10:BArray1536.t;
-    var param_18:BArray1536.t;
+    var param_18:int;
     var param_19:BArray1536.t;
-    var param_20:BArray512.t;
+    var param_20:BArray1536.t;
+    var param_21:BArray512.t;
     var result_11:BArray512.t;
-    var param_21:BArray1536.t;
-    var param_22:BArray1536.t;
-    var param_23:BArray512.t;
-    var result_12:BArray512.t;
+    var param_22:int;
+    var param_23:BArray1536.t;
     var param_24:BArray1536.t;
-    var result_13:BArray1536.t;
     var param_25:BArray512.t;
-    var result_14:BArray512.t;
+    var result_12:BArray512.t;
     var param_26:BArray1536.t;
-    var param_27:BArray1536.t;
+    var result_13:BArray1536.t;
+    var param_27:BArray512.t;
+    var result_14:BArray512.t;
+    var param_28:BArray1536.t;
+    var param_29:BArray1536.t;
     var result_15:BArray1536.t;
-    var param_28:BArray512.t;
-    var param_29:BArray512.t;
-    var result_16:BArray512.t;
     var param_30:BArray512.t;
     var param_31:BArray512.t;
-    var result_17:BArray512.t;
-    var param_32:BArray1536.t;
-    var result_18:BArray1536.t;
+    var result_16:BArray512.t;
+    var param_32:BArray512.t;
     var param_33:BArray512.t;
-    var result_19:BArray512.t;
+    var result_17:BArray512.t;
     var param_34:BArray1536.t;
-    var param_35:BArray960.t;
+    var result_18:BArray1536.t;
+    var param_35:BArray512.t;
+    var result_19:BArray512.t;
+    var param_36:BArray1536.t;
+    var param_37:BArray960.t;
     var result_20:BArray960.t;
-    var param_36:BArray512.t;
-    var param_37:BArray128.t;
+    var param_38:BArray512.t;
+    var param_39:BArray128.t;
     var result_21:BArray512.t;
     var result_22:BArray128.t;
     var b_v:BArray512.t;
@@ -46493,11 +46263,9 @@ module M = {
     param_15 <- witness;
     param_16 <- witness;
     param_17 <- witness;
-    param_18 <- witness;
     param_19 <- witness;
     param_20 <- witness;
     param_21 <- witness;
-    param_22 <- witness;
     param_23 <- witness;
     param_24 <- witness;
     param_25 <- witness;
@@ -46513,6 +46281,8 @@ module M = {
     param_35 <- witness;
     param_36 <- witness;
     param_37 <- witness;
+    param_38 <- witness;
+    param_39 <- witness;
     pkpv <- witness;
     publicseed <- witness;
     result <- witness;
@@ -46722,13 +46492,14 @@ module M = {
       [(Assert,
        ((0 <= ((w * 768) * 2)) /\ ((((w * 768) * 2) + 1536) <= 4608)))]);
       b_param_5 <- (SBArray1536_512.get_sub16 b_bp (w * 256));
-      param_20 <- (SBArray1536_512.get_sub16 bp (w * 256));
+      param_21 <- (SBArray1536_512.get_sub16 bp (w * 256));
       b_param_4 <- (SBArray4608_1536.get_sub16 b_aat (w * 768));
-      param_19 <- (SBArray4608_1536.get_sub16 aat (w * 768));
-      param_18 <- sp_0;
-      (aux_1, aux_2, tmp__trace) <@ __polyvec_pointwise_acc (param_20,
-      b_param_5, param_19, b_param_4, param_18,
-      (BArray1536.init_arr (W8.of_int 255)));
+      param_20 <- (SBArray4608_1536.get_sub16 aat (w * 768));
+      param_19 <- sp_0;
+      param_18 <- 1;
+      (aux_1, aux_2, tmp__trace) <@ __polyvec_pointwise_acc (param_21,
+      b_param_5, param_20, b_param_4, param_19,
+      (BArray1536.init_arr (W8.of_int 255)), param_18);
       result_11 <- aux_1;
       b_result_10 <- aux_2;
       trace___indcpa_enc <- (trace___indcpa_enc ++ tmp__trace);
@@ -46742,12 +46513,13 @@ module M = {
       w <- (w + 1);
     }
     b_param_3 <- b_v;
-    param_23 <- v;
-    param_22 <- pkpv;
-    param_21 <- sp_0;
-    (aux_1, aux_2, tmp__trace) <@ __polyvec_pointwise_acc (param_23,
-    b_param_3, param_22, (BArray1536.init_arr (W8.of_int 255)), param_21,
-    (BArray1536.init_arr (W8.of_int 255)));
+    param_25 <- v;
+    param_24 <- pkpv;
+    param_23 <- sp_0;
+    param_22 <- 1;
+    (aux_1, aux_2, tmp__trace) <@ __polyvec_pointwise_acc (param_25,
+    b_param_3, param_24, (BArray1536.init_arr (W8.of_int 255)), param_23,
+    (BArray1536.init_arr (W8.of_int 255)), param_22);
     result_12 <- aux_1;
     b_result_9 <- aux_2;
     trace___indcpa_enc <- (trace___indcpa_enc ++ tmp__trace);
@@ -46755,8 +46527,8 @@ module M = {
     (trace___indcpa_enc ++ [(Assert, (BArray512.is_init b_result_9 0 512))]);
     v <- result_12;
     b_param_2 <- b_bp;
-    param_24 <- bp;
-    (aux, aux_0, tmp__trace) <@ __polyvec_invntt (param_24, b_param_2);
+    param_26 <- bp;
+    (aux, aux_0, tmp__trace) <@ __polyvec_invntt (param_26, b_param_2);
     result_13 <- aux;
     b_result_8 <- aux_0;
     trace___indcpa_enc <- (trace___indcpa_enc ++ tmp__trace);
@@ -46764,8 +46536,8 @@ module M = {
     (trace___indcpa_enc ++
     [(Assert, (BArray1536.is_init b_result_8 0 1536))]);
     bp <- result_13;
-    param_25 <- v;
-    (aux_1, aux_2, tmp__trace) <@ _poly_invntt (param_25,
+    param_27 <- v;
+    (aux_1, aux_2, tmp__trace) <@ _poly_invntt (param_27,
     (BArray512.init_arr (W8.of_int 255)));
     result_14 <- aux_1;
     b_result_7 <- aux_2;
@@ -46773,11 +46545,11 @@ module M = {
     trace___indcpa_enc <-
     (trace___indcpa_enc ++ [(Assert, (BArray512.is_init b_result_7 0 512))]);
     v <- result_14;
-    param_27 <- bp;
+    param_29 <- bp;
     b_param_1 <- b_ep;
-    param_26 <- ep;
-    (aux, aux_0, tmp__trace) <@ __polyvec_add2 (param_27,
-    (BArray1536.init_arr (W8.of_int 255)), param_26, b_param_1);
+    param_28 <- ep;
+    (aux, aux_0, tmp__trace) <@ __polyvec_add2 (param_29,
+    (BArray1536.init_arr (W8.of_int 255)), param_28, b_param_1);
     result_15 <- aux;
     b_result_6 <- aux_0;
     trace___indcpa_enc <- (trace___indcpa_enc ++ tmp__trace);
@@ -46785,10 +46557,10 @@ module M = {
     (trace___indcpa_enc ++
     [(Assert, (BArray1536.is_init b_result_6 0 1536))]);
     bp <- result_15;
-    param_29 <- v;
-    param_28 <- epp;
-    (aux_1, aux_2, tmp__trace) <@ _poly_add2 (param_29,
-    (BArray512.init_arr (W8.of_int 255)), param_28,
+    param_31 <- v;
+    param_30 <- epp;
+    (aux_1, aux_2, tmp__trace) <@ _poly_add2 (param_31,
+    (BArray512.init_arr (W8.of_int 255)), param_30,
     (BArray512.init_arr (W8.of_int 255)));
     result_16 <- aux_1;
     b_result_5 <- aux_2;
@@ -46796,10 +46568,10 @@ module M = {
     trace___indcpa_enc <-
     (trace___indcpa_enc ++ [(Assert, (BArray512.is_init b_result_5 0 512))]);
     v <- result_16;
-    param_31 <- v;
-    param_30 <- k;
-    (aux_1, aux_2, tmp__trace) <@ _poly_add2 (param_31,
-    (BArray512.init_arr (W8.of_int 255)), param_30,
+    param_33 <- v;
+    param_32 <- k;
+    (aux_1, aux_2, tmp__trace) <@ _poly_add2 (param_33,
+    (BArray512.init_arr (W8.of_int 255)), param_32,
     (BArray512.init_arr (W8.of_int 255)));
     result_17 <- aux_1;
     b_result_4 <- aux_2;
@@ -46807,8 +46579,8 @@ module M = {
     trace___indcpa_enc <-
     (trace___indcpa_enc ++ [(Assert, (BArray512.is_init b_result_4 0 512))]);
     v <- result_17;
-    param_32 <- bp;
-    (aux, aux_0, tmp__trace) <@ __polyvec_reduce (param_32,
+    param_34 <- bp;
+    (aux, aux_0, tmp__trace) <@ __polyvec_reduce (param_34,
     (BArray1536.init_arr (W8.of_int 255)));
     result_18 <- aux;
     b_result_3 <- aux_0;
@@ -46817,8 +46589,8 @@ module M = {
     (trace___indcpa_enc ++
     [(Assert, (BArray1536.is_init b_result_3 0 1536))]);
     bp <- result_18;
-    param_33 <- v;
-    (aux_1, aux_2, tmp__trace) <@ __poly_reduce (param_33,
+    param_35 <- v;
+    (aux_1, aux_2, tmp__trace) <@ __poly_reduce (param_35,
     (BArray512.init_arr (W8.of_int 255)));
     result_19 <- aux_1;
     b_result_2 <- aux_2;
@@ -46829,10 +46601,10 @@ module M = {
     (* Erased call to unspill *)
     ms <- (init_msf);
     b_param_0 <- (SBArray1088_960.get_sub8 b_ct 0);
-    param_35 <- (SBArray1088_960.get_sub8 ct 0);
-    param_34 <- bp;
-    (result_20, b_result_1, tmp__trace) <@ __i_polyvec_compress (param_35,
-    b_param_0, param_34, (BArray1536.init_arr (W8.of_int 255)));
+    param_37 <- (SBArray1088_960.get_sub8 ct 0);
+    param_36 <- bp;
+    (result_20, b_result_1, tmp__trace) <@ __i_polyvec_compress (param_37,
+    b_param_0, param_36, (BArray1536.init_arr (W8.of_int 255)));
     trace___indcpa_enc <- (trace___indcpa_enc ++ tmp__trace);
     trace___indcpa_enc <-
     (trace___indcpa_enc ++ [(Assert, (BArray960.is_init b_result_1 0 960))]);
@@ -46840,10 +46612,10 @@ module M = {
     (SBArray1088_960.set_sub8 b_ct 0 (BArray960.init_arr (W8.of_int 255)));
     ct <- (SBArray1088_960.set_sub8 ct 0 result_20);
     b_param <- (SBArray1088_128.get_sub8 b_ct 960);
-    param_37 <- (SBArray1088_128.get_sub8 ct 960);
-    param_36 <- v;
-    (aux_11, aux_12, aux_1, aux_2, tmp__trace) <@ _i_poly_compress (param_37,
-    b_param, param_36, (BArray512.init_arr (W8.of_int 255)));
+    param_39 <- (SBArray1088_128.get_sub8 ct 960);
+    param_38 <- v;
+    (aux_11, aux_12, aux_1, aux_2, tmp__trace) <@ _i_poly_compress (param_39,
+    b_param, param_38, (BArray512.init_arr (W8.of_int 255)));
     result_22 <- aux_11;
     b_result_0 <- aux_12;
     result_21 <- aux_1;
@@ -46883,20 +46655,21 @@ module M = {
     var result_1:BArray1536.t;
     var param_4:BArray1536.t;
     var result_2:BArray1536.t;
-    var param_5:BArray1536.t;
+    var param_5:int;
     var param_6:BArray1536.t;
-    var param_7:BArray512.t;
-    var result_3:BArray512.t;
+    var param_7:BArray1536.t;
     var param_8:BArray512.t;
-    var result_4:BArray512.t;
+    var result_3:BArray512.t;
     var param_9:BArray512.t;
+    var result_4:BArray512.t;
     var param_10:BArray512.t;
     var param_11:BArray512.t;
-    var result_5:BArray512.t;
     var param_12:BArray512.t;
-    var result_6:BArray512.t;
+    var result_5:BArray512.t;
     var param_13:BArray512.t;
-    var param_14:BArray32.t;
+    var result_6:BArray512.t;
+    var param_14:BArray512.t;
+    var param_15:BArray32.t;
     var result_7:BArray512.t;
     var result_8:BArray32.t;
     var b_mp:BArray512.t;
@@ -46948,7 +46721,6 @@ module M = {
     param_2 <- witness;
     param_3 <- witness;
     param_4 <- witness;
-    param_5 <- witness;
     param_6 <- witness;
     param_7 <- witness;
     param_8 <- witness;
@@ -46958,6 +46730,7 @@ module M = {
     param_12 <- witness;
     param_13 <- witness;
     param_14 <- witness;
+    param_15 <- witness;
     result <- witness;
     result_0 <- witness;
     result_1 <- witness;
@@ -47025,20 +46798,21 @@ module M = {
     [(Assert, (BArray1536.is_init b_result_5 0 1536))]);
     bp <- result_2;
     b_param_1 <- b_t;
-    param_7 <- t;
-    param_6 <- skpv;
-    param_5 <- bp;
-    (aux_1, aux_2, tmp__trace) <@ __polyvec_pointwise_acc (param_7,
-    b_param_1, param_6, (BArray1536.init_arr (W8.of_int 255)), param_5,
-    (BArray1536.init_arr (W8.of_int 255)));
+    param_8 <- t;
+    param_7 <- skpv;
+    param_6 <- bp;
+    param_5 <- 1;
+    (aux_1, aux_2, tmp__trace) <@ __polyvec_pointwise_acc (param_8,
+    b_param_1, param_7, (BArray1536.init_arr (W8.of_int 255)), param_6,
+    (BArray1536.init_arr (W8.of_int 255)), param_5);
     result_3 <- aux_1;
     b_result_4 <- aux_2;
     trace___indcpa_dec <- (trace___indcpa_dec ++ tmp__trace);
     trace___indcpa_dec <-
     (trace___indcpa_dec ++ [(Assert, (BArray512.is_init b_result_4 0 512))]);
     t <- result_3;
-    param_8 <- t;
-    (aux_1, aux_2, tmp__trace) <@ _poly_invntt (param_8,
+    param_9 <- t;
+    (aux_1, aux_2, tmp__trace) <@ _poly_invntt (param_9,
     (BArray512.init_arr (W8.of_int 255)));
     result_4 <- aux_1;
     b_result_3 <- aux_2;
@@ -47047,11 +46821,11 @@ module M = {
     (trace___indcpa_dec ++ [(Assert, (BArray512.is_init b_result_3 0 512))]);
     t <- result_4;
     b_param_0 <- b_mp;
-    param_11 <- mp;
-    param_10 <- v;
-    param_9 <- t;
-    (aux_1, aux_2, tmp__trace) <@ _poly_sub (param_11, b_param_0, param_10,
-    (BArray512.init_arr (W8.of_int 255)), param_9,
+    param_12 <- mp;
+    param_11 <- v;
+    param_10 <- t;
+    (aux_1, aux_2, tmp__trace) <@ _poly_sub (param_12, b_param_0, param_11,
+    (BArray512.init_arr (W8.of_int 255)), param_10,
     (BArray512.init_arr (W8.of_int 255)));
     result_5 <- aux_1;
     b_result_2 <- aux_2;
@@ -47059,8 +46833,8 @@ module M = {
     trace___indcpa_dec <-
     (trace___indcpa_dec ++ [(Assert, (BArray512.is_init b_result_2 0 512))]);
     mp <- result_5;
-    param_12 <- mp;
-    (aux_1, aux_2, tmp__trace) <@ __poly_reduce (param_12,
+    param_13 <- mp;
+    (aux_1, aux_2, tmp__trace) <@ __poly_reduce (param_13,
     (BArray512.init_arr (W8.of_int 255)));
     result_6 <- aux_1;
     b_result_1 <- aux_2;
@@ -47069,10 +46843,10 @@ module M = {
     (trace___indcpa_dec ++ [(Assert, (BArray512.is_init b_result_1 0 512))]);
     mp <- result_6;
     b_param <- b_msgp;
-    param_14 <- msgp;
-    param_13 <- mp;
-    (aux_3, aux_4, aux_1, aux_2, tmp__trace) <@ _i_poly_tomsg (param_14,
-    b_param, param_13, (BArray512.init_arr (W8.of_int 255)));
+    param_15 <- msgp;
+    param_14 <- mp;
+    (aux_3, aux_4, aux_1, aux_2, tmp__trace) <@ _i_poly_tomsg (param_15,
+    b_param, param_14, (BArray512.init_arr (W8.of_int 255)));
     result_8 <- aux_3;
     b_result_0 <- aux_4;
     result_7 <- aux_1;
@@ -55148,33 +54922,26 @@ op _poly_csubq_spec _rp _b_rp =
    (((_b_rp = b_rp) /\ (_rp = rp)) /\ (BArray512.is_init _b_rp 0 512)) ==>
    ((BArray512.is_init res.`2 0 512) /\ (valid res.`3))].
 
-op __w256_interleave_u16_spec _al _ah =
-   hoare [M.__w256_interleave_u16 :
-   (((_ah = ah) /\ (_al = al)) /\ true) ==> (true /\ (valid res.`3))].
-
-op __w256_deinterleave_u16_spec __zero _a0 _a1 =
-   hoare [M.__w256_deinterleave_u16 :
-   (((_a1 = a1) /\ ((_a0 = a0) /\ (__zero = _zero))) /\ true) ==>
-   (true /\ (valid res.`3))].
-
-op __mont_red_spec _lo _hi _qx16 _qinvx16 =
-   hoare [M.__mont_red :
-   (((_qinvx16 = qinvx16) /\ ((_qx16 = qx16) /\ ((_hi = hi) /\ (_lo = lo)))) /\
-   true) ==> (true /\ (valid res.`2))].
-
-op __wmul_16u16_spec _x _y =
-   hoare [M.__wmul_16u16 :
-   (((_y = y) /\ (_x = x)) /\ true) ==> (true /\ (valid res.`3))].
-
-op __schoolbook16x_spec _are _aim _bre _bim _zeta _zetaqinv _qx16 _qinvx16 _sign =
-   hoare [M.__schoolbook16x :
+op __basemul16x_spec _a _b _c _d _zeta _zetaqinv _qx16 _qinvx16 _sign =
+   hoare [M.__basemul16x :
    (((_sign = sign) /\
     ((_qinvx16 = qinvx16) /\
     ((_qx16 = qx16) /\
     ((_zetaqinv = zetaqinv) /\
-    ((_zeta = zeta_0) /\
-    ((_bim = bim) /\ ((_bre = bre) /\ ((_aim = aim) /\ (_are = are))))))))) /\
+    ((_zeta = zeta_0) /\ ((_d = d) /\ ((_c = c) /\ ((_b = b) /\ (_a = a))))))))) /\
    true) ==> (true /\ (valid res.`3))].
+
+op __poly_basemul_body_spec _rp _b_rp _ap _b_ap _bp _b_bp _acc =
+   hoare [M.__poly_basemul_body :
+   (((_acc = acc) /\
+    ((_b_bp = b_bp) /\
+    ((_bp = bp) /\
+    ((_b_ap = b_ap) /\ ((_ap = ap) /\ ((_b_rp = b_rp) /\ (_rp = rp))))))) /\
+   (true /\
+   (((BArray512.is_init _b_ap 0 (32 * 16)) /\
+    (BArray512.is_init _b_bp 0 (32 * 16))) /\
+   (BArray512.is_init _b_rp 0 ((_acc <> 0) ? (32 * 16) : 0))))) ==>
+   ((BArray512.is_init res.`2 0 (32 * 16)) /\ (valid res.`3))].
 
 op _poly_basemul_spec _rp _b_rp _ap _b_ap _bp _b_bp =
    hoare [M._poly_basemul :
@@ -55183,6 +54950,26 @@ op _poly_basemul_spec _rp _b_rp _ap _b_ap _bp _b_bp =
     ((_b_ap = b_ap) /\ ((_ap = ap) /\ ((_b_rp = b_rp) /\ (_rp = rp)))))) /\
    ((BArray512.is_init _b_ap 0 (32 * 16)) /\
    (BArray512.is_init _b_bp 0 (32 * 16)))) ==>
+   ((BArray512.is_init res.`2 0 (32 * 16)) /\ (valid res.`3))].
+
+op _poly_basemul_acc_spec _rp _b_rp _ap _b_ap _bp _b_bp =
+   hoare [M._poly_basemul_acc :
+   (((_b_bp = b_bp) /\
+    ((_bp = bp) /\
+    ((_b_ap = b_ap) /\ ((_ap = ap) /\ ((_b_rp = b_rp) /\ (_rp = rp)))))) /\
+   (((BArray512.is_init _b_ap 0 (32 * 16)) /\
+    (BArray512.is_init _b_bp 0 (32 * 16))) /\
+   (BArray512.is_init _b_rp 0 (32 * 16)))) ==>
+   ((BArray512.is_init res.`2 0 (32 * 16)) /\ (valid res.`3))].
+
+op _poly_basemul_acc_red_spec _rp _b_rp _ap _b_ap _bp _b_bp =
+   hoare [M._poly_basemul_acc_red :
+   (((_b_bp = b_bp) /\
+    ((_bp = bp) /\
+    ((_b_ap = b_ap) /\ ((_ap = ap) /\ ((_b_rp = b_rp) /\ (_rp = rp)))))) /\
+   (((BArray512.is_init _b_ap 0 (32 * 16)) /\
+    (BArray512.is_init _b_bp 0 (32 * 16))) /\
+   (BArray512.is_init _b_rp 0 (32 * 16)))) ==>
    ((BArray512.is_init res.`2 0 (32 * 16)) /\ (valid res.`3))].
 
 op _i_poly_frombytes_spec _rp _b_rp _ap _b_ap =
@@ -55336,10 +55123,11 @@ op __i_polyvec_tobytes_spec _r _b_r _a _b_a =
    (BArray1536.is_init _b_a 0 (2 * (3 * 256)))) ==>
    ((BArray1152.is_init res.`2 0 (3 * 384)) /\ (valid res.`3))].
 
-op __polyvec_pointwise_acc_spec _r _b_r _a _b_a _b _b_b =
+op __polyvec_pointwise_acc_spec _r _b_r _a _b_a _b _b_b _red =
    hoare [M.__polyvec_pointwise_acc :
-   (((_b_b = b_b) /\
-    ((_b = b) /\ ((_b_a = b_a) /\ ((_a = a) /\ ((_b_r = b_r) /\ (_r = r)))))) /\
+   (((_red = red) /\
+    ((_b_b = b_b) /\
+    ((_b = b) /\ ((_b_a = b_a) /\ ((_a = a) /\ ((_b_r = b_r) /\ (_r = r))))))) /\
    ((BArray1536.is_init _b_a 0 ((3 * 256) * 2)) /\
    (BArray1536.is_init _b_b 0 ((3 * 256) * 2)))) ==>
    ((BArray512.is_init res.`2 0 (256 * 2)) /\ (valid res.`3))].
@@ -55417,25 +55205,18 @@ op __gen_matrix_buf_rejection_filter48_spec _pol _b_pol _counter _buf _b_buf _bu
    (((((((BArray536.is_init _b_buf 0 536) /\
         (BArray2048.is_init _b_sst 0 2048)) /\
        (0 <= (W64.to_uint _counter))) /\
-      (((W64.to_uint _counter) + 32) <= 256)) /\
-     (BArray512.is_init _b_pol 0 ((W64.to_uint _counter) * 2))) /\
+      (((W64.to_uint _counter) + 32) <= (256 + ((168 %/ 3) * 2)))) /\
+     (BArray736.is_init _b_pol 0 ((W64.to_uint _counter) * 2))) /\
     (0 <= (W64.to_uint _buf_offset))) /\
    ((((W64.to_uint _buf_offset) + 24) + 32) <= 536)))))))) ==>
    ((true /\
     (true /\
     (true /\
     (true /\
-    (((BArray512.is_init res.`2 0 (2 * (W64.to_uint res.`3))) /\
+    (true /\
+    (((BArray736.is_init res.`2 0 (2 * (W64.to_uint res.`3))) /\
      ((W64.to_uint _counter) <= (W64.to_uint res.`3))) /\
-    ((W64.to_uint res.`3) <= 256)))))) /\
-   (valid res.`4))].
-
-op __write_u128_boundchk_spec _pol _b_pol _ctr _data _ms =
-   hoare [M.__write_u128_boundchk :
-   (((_ms = ms) /\
-    ((_data = data) /\ ((_ctr = ctr) /\ ((_b_pol = b_pol) /\ (_pol = pol))))) /\
-   (true /\ (BArray512.is_init _b_pol 0 (2 * (W64.to_uint _ctr))))) ==>
-   ((true /\ (BArray512.is_init res.`2 0 ((2 * (W64.to_uint _ctr)) + 16))) /\
+    ((W64.to_uint res.`3) <= ((W64.to_uint _counter) + 32)))))))) /\
    (valid res.`4))].
 
 op __gen_matrix_buf_rejection_filter24_spec _pol _b_pol _counter _buf _b_buf _buf_offset _load_shuffle _mask _bounds _sst _b_sst _ones _ms =
@@ -55459,39 +55240,48 @@ op __gen_matrix_buf_rejection_filter24_spec _pol _b_pol _counter _buf _b_buf _bu
    (((((((BArray536.is_init _b_buf 0 536) /\
         (BArray2048.is_init _b_sst 0 2048)) /\
        (0 <= (W64.to_uint _counter))) /\
-      ((W64.to_uint _counter) < 256)) /\
-     (0 <= (W64.to_uint _buf_offset))) /\
-    (((W64.to_uint _buf_offset) + 32) < 536)) /\
-   (BArray512.is_init _b_pol 0 ((W64.to_uint _counter) * 2))))))))) ==>
+      (((W64.to_uint _counter) + 16) <= (256 + ((168 %/ 3) * 2)))) /\
+     (BArray736.is_init _b_pol 0 ((W64.to_uint _counter) * 2))) /\
+    (0 <= (W64.to_uint _buf_offset))) /\
+   (((W64.to_uint _buf_offset) + 32) <= 536)))))))) ==>
    ((true /\
     (true /\
     (true /\
-    (((W64.of_int (W64.to_uint _counter)) \ule res.`3) /\
-    (BArray512.is_init res.`2 0 (2 * (W64.to_uint res.`3))))))) /\
-   (valid res.`5))].
+    (true /\
+    (true /\
+    (((BArray736.is_init res.`2 0 (2 * (W64.to_uint res.`3))) /\
+     ((W64.to_uint _counter) <= (W64.to_uint res.`3))) /\
+    ((W64.to_uint res.`3) <= ((W64.to_uint _counter) + 16)))))))) /\
+   (valid res.`4))].
 
-op _gen_matrix_buf_rejection_spec _pol _b_pol _counter _buf _b_buf _buf_offset =
+op _gen_matrix_buf_rejection_spec _pol _b_pol _counter _buf _b_buf _buf_offset _ms =
    hoare [M._gen_matrix_buf_rejection :
-   (((_buf_offset = buf_offset) /\
+   (((_ms = ms) /\
+    ((_buf_offset = buf_offset) /\
     ((_b_buf = b_buf) /\
     ((_buf = buf) /\
-    ((_counter = counter) /\ ((_b_pol = b_pol) /\ (_pol = pol)))))) /\
+    ((_counter = counter) /\ ((_b_pol = b_pol) /\ (_pol = pol))))))) /\
    (true /\
    (true /\
    (true /\
    (true /\
    (true /\
-   ((((((BArray536.is_init _b_buf 0 536) /\ (0 <= (W64.to_uint _counter))) /\
-      ((W64.to_uint _counter) <= 256)) /\
-     (0 <= (W64.to_uint _buf_offset))) /\
-    ((W64.to_uint _buf_offset) < 536)) /\
-   (BArray512.is_init _b_pol 0 ((W64.to_uint _counter) * 2))))))))) ==>
+   (true /\
+   (true /\
+   (((((((BArray536.is_init _b_buf 0 536) /\ (0 <= (W64.to_uint _counter))) /\
+       (0 <= (W64.to_uint _buf_offset))) /\
+      ((W64.to_uint _buf_offset) <= ((3 * 168) - 24))) /\
+     (((W64.to_uint _buf_offset) %% 48) = 0)) /\
+    (((3 * (W64.to_uint _counter)) +
+     (2 * ((3 * 168) - (W64.to_uint _buf_offset)))) <=
+    (3 * (256 + ((168 %/ 3) * 2))))) /\
+   (BArray736.is_init _b_pol 0 ((W64.to_uint _counter) * 2))))))))))) ==>
    ((true /\
     (true /\
     (true /\
     (((W64.of_int (W64.to_uint _counter)) \ule res.`3) /\
-    (BArray512.is_init res.`2 0 (2 * (W64.to_uint res.`3))))))) /\
-   (valid res.`4))].
+    (BArray736.is_init res.`2 0 (2 * (W64.to_uint res.`3))))))) /\
+   (valid res.`5))].
 
 op gen_matrix_get_indexes_spec _b __t =
    hoare [M.gen_matrix_get_indexes :
@@ -55504,14 +55294,15 @@ op gen_matrix_get_indexes_spec _b __t =
    ((_b + (__t `<<` (W8.of_int (3 + 1)))) \ule
    (W64.of_int ((1 `<<` (3 + 2)) - 8))))))))) ==> (true /\ (valid res.`2))].
 
-op __gen_matrix_fill_polynomial_spec _pol _b_pol _buf _b_buf =
+op __gen_matrix_fill_polynomial_spec _pol _b_pol _buf _b_buf _ms =
    hoare [M.__gen_matrix_fill_polynomial :
-   (((_b_buf = b_buf) /\
-    ((_buf = buf) /\ ((_b_pol = b_pol) /\ (_pol = pol)))) /\
+   (((_ms = ms) /\
+    ((_b_buf = b_buf) /\
+    ((_buf = buf) /\ ((_b_pol = b_pol) /\ (_pol = pol))))) /\
    (BArray536.is_init _b_buf 0 536)) ==>
    (((BArray512.is_init res.`2 0 (256 * 2)) /\
     (BArray536.is_init res.`4 0 536)) /\
-   (valid res.`5))].
+   (valid res.`6))].
 
 op _gen_matrix_sample_four_polynomials_spec _polx4 _b_polx4 _buf _b_buf _rho _b_rho _pos_entry _transposed =
    hoare [M._gen_matrix_sample_four_polynomials :

@@ -21,7 +21,7 @@ require import Jkem1024_safety ByteArrayInit.
 
 require import BArray1 BArray2 BArray4 BArray8 BArray16 BArray32 BArray33 BArray40
   BArray64 BArray128 BArray160 BArray192 BArray200 BArray224 BArray256 BArray384 BArray512
-  BArray536 BArray800 BArray1410 BArray1536 BArray1568 BArray1600 BArray2048 BArray2144
+  BArray536 BArray736 BArray800 BArray1410 BArray1536 BArray1568 BArray1600 BArray2048 BArray2144
   BArray3168 BArray8192.
 require import SBArray4_1 SBArray8_2 SBArray64_32 SBArray128_128 SBArray536_200
   SBArray1536_384 SBArray1568_160 SBArray1568_1410 SBArray1568_1536 SBArray2048_512
@@ -45,6 +45,7 @@ clone ByteArrayInit as BI256 with theory A <- BArray256.
 clone ByteArrayInit as BI384 with theory A <- BArray384.
 clone ByteArrayInit as BI512 with theory A <- BArray512.
 clone ByteArrayInit as BI536 with theory A <- BArray536.
+clone ByteArrayInit as BI736 with theory A <- BArray736.
 clone ByteArrayInit as BI800 with theory A <- BArray800.
 clone ByteArrayInit as BI1410 with theory A <- BArray1410.
 clone ByteArrayInit as BI1536 with theory A <- BArray1536.
@@ -607,61 +608,43 @@ auto; ecall (__csubq_proof param_0 param).
 by auto => /> *.
 qed.
 
-lemma __w256_interleave_u16_proof _al _ah :
-      (__w256_interleave_u16_spec _al _ah).
+lemma __basemul16x_proof _a _b _c _d _zeta _zetaqinv _qx16 _qinvx16 _sign :
+      (__basemul16x_spec _a _b _c _d _zeta _zetaqinv _qx16 _qinvx16 _sign).
 proof.
 hint +safety.
-rewrite /__w256_interleave_u16_spec; proc.
-conseq (_ : _ ==> valid trace___w256_interleave_u16).
-by auto => /> *.
-qed.
-
-lemma __w256_deinterleave_u16_proof __zero _a0 _a1 :
-      (__w256_deinterleave_u16_spec __zero _a0 _a1).
-proof.
-hint +safety.
-rewrite /__w256_deinterleave_u16_spec; proc.
-conseq (_ : _ ==> valid trace___w256_deinterleave_u16).
-by auto => /> *.
-qed.
-
-lemma __mont_red_proof _lo _hi _qx16 _qinvx16 :
-      (__mont_red_spec _lo _hi _qx16 _qinvx16).
-proof.
-hint +safety.
-rewrite /__mont_red_spec; proc.
-conseq (_ : _ ==> valid trace___mont_red).
-by auto => /> *.
-qed.
-
-lemma __wmul_16u16_proof _x _y : (__wmul_16u16_spec _x _y).
-proof.
-hint +safety.
-rewrite /__wmul_16u16_spec; proc.
-conseq (_ : _ ==> valid trace___wmul_16u16).
-auto; ecall (__w256_interleave_u16_proof param_0 param).
-by auto => /> *.
-qed.
-
-lemma __schoolbook16x_proof _are _aim _bre _bim _zeta _zetaqinv _qx16 _qinvx16 _sign :
-      (__schoolbook16x_spec _are _aim _bre _bim _zeta _zetaqinv _qx16
-      _qinvx16 _sign).
-proof.
-hint +safety.
-rewrite /__schoolbook16x_spec; proc.
-auto; ecall (__mont_red_proof param_24 param_23 param_22 param_21).
-auto; ecall (__mont_red_proof param_20 param_19 param_18 param_17).
-auto; ecall (__w256_deinterleave_u16_proof param_16 param_15 param_14).
-auto; ecall (__w256_deinterleave_u16_proof param_13 param_12 param_11).
-(* the if on sign leaves a side goal to this ecall *)
-auto; ecall (__wmul_16u16_proof param_10 param_9).
-auto; ecall (__wmul_16u16_proof param_8 param_7).
-auto; ecall (__wmul_16u16_proof param_6 param_5).
-auto; ecall (__wmul_16u16_proof param_4 param_3).
+rewrite /__basemul16x_spec; proc.
+conseq (_ : _ ==> valid trace___basemul16x).
 auto; ecall (__fqmulprecomp16x_proof param_2 param_1 param_0 param).
 by auto => /> *.
-move=> &hr /> h r0 v0 r1 v1 r2 v2 r3 v3 r4 v4; have := h r0 v0.
-by case: (sign{hr} = 0) => _ /= /(_ r1 v1 r2 v2 r3 v3 r4 v4) /#.
+qed.
+
+lemma __poly_basemul_body_proof _rp _b_rp _ap _b_ap _bp _b_bp _acc :
+      (__poly_basemul_body_spec _rp _b_rp _ap _b_ap _bp _b_bp _acc).
+proof.
+hint +safety.
+rewrite /__poly_basemul_body_spec; proc; auto.
+(* a store initialises its block of the destination, which is initialised
+   from the start when it is read *)
+while (valid trace___poly_basemul_body /\ 0 <= i <= 8 /\
+       BArray512.is_init b_rp 0 (64 * i) /\
+       (acc <> 0 => BArray512.is_init b_rp 0 512) /\ (acc = 2 => b_vx16)).
++ seq > ^if : (#pre).
+  - auto; ecall (__basemul16x_proof param_7 param_6 param_5 param_4 param_3 param_2 param_1
+      param_0 param).
+    auto => &hr /> hv ge0i le8i hi hacc hvx lt8i r0 hr0.
+    by split=> h; do! split; try smt(); apply (BI512.is_init_sub b_rp{hr} 0 512) => //; smt().
+  seq 1 : (#pre).
+  - if; last by auto.
+    auto; ecall (__red16x_proof param_13 param_12 param_11).
+    auto; ecall (__red16x_proof param_10 param_9 param_8).
+    by auto => &hr /> *.
+  auto => &hr /> hv ge0i le8i hi hacc hvx lt8i.
+  do! split; 1..6: smt().
+  + by do 2! (apply BI512.is_init_set256d_grow => /=; last smt()); smt().
+  by move=> /hacc h; do 2! apply BI512.is_init_set256d_mono.
+auto => &hr />; rewrite BI512.is_init_if /= => ha hb hr.
+move=> _; split; first smt().
+by move=> b i0 tr ge8 _ ge0 le8 h _; have <- // : 64 * i0 = 512 by smt().
 qed.
 
 lemma _poly_basemul_proof _rp _b_rp _ap _b_ap _bp _b_bp :
@@ -669,20 +652,28 @@ lemma _poly_basemul_proof _rp _b_rp _ap _b_ap _bp _b_bp :
 proof.
 hint +safety.
 rewrite /_poly_basemul_spec; proc.
-conseq (_ :
-     b_ap = BArray512.init_arr (W8.of_int 255)
-  /\ b_bp = BArray512.init_arr (W8.of_int 255)
-  ==> BArray512.is_init b_rp 0 (32 * 16)
-   /\ valid trace__poly_basemul).
-+ by move=> &hr />; rewrite -!(BI512.is_init_full _ 512) //.
-auto; ecall (__schoolbook16x_proof param_70 param_69 param_68 param_67 param_66 param_65 param_64 param_63 param_62).
-auto; ecall (__schoolbook16x_proof param_61 param_60 param_59 param_58 param_57 param_56 param_55 param_54 param_53).
-auto; ecall (__schoolbook16x_proof param_52 param_51 param_50 param_49 param_48 param_47 param_46 param_45 param_44).
-auto; ecall (__schoolbook16x_proof param_43 param_42 param_41 param_40 param_39 param_38 param_37 param_36 param_35).
-auto; ecall (__schoolbook16x_proof param_34 param_33 param_32 param_31 param_30 param_29 param_28 param_27 param_26).
-auto; ecall (__schoolbook16x_proof param_25 param_24 param_23 param_22 param_21 param_20 param_19 param_18 param_17).
-auto; ecall (__schoolbook16x_proof param_16 param_15 param_14 param_13 param_12 param_11 param_10 param_9 param_8).
-auto; ecall (__schoolbook16x_proof param_7 param_6 param_5 param_4 param_3 param_2 param_1 param_0 param).
+auto; ecall (__poly_basemul_body_proof param_2 b_param param_1
+  (BArray512.init_arr (W8.of_int 255)) param_0 (BArray512.init_arr (W8.of_int 255)) param).
+by auto => /> *.
+qed.
+
+lemma _poly_basemul_acc_proof _rp _b_rp _ap _b_ap _bp _b_bp :
+      (_poly_basemul_acc_spec _rp _b_rp _ap _b_ap _bp _b_bp).
+proof.
+hint +safety.
+rewrite /_poly_basemul_acc_spec; proc.
+auto; ecall (__poly_basemul_body_proof param_2 (BArray512.init_arr (W8.of_int 255)) param_1
+  (BArray512.init_arr (W8.of_int 255)) param_0 (BArray512.init_arr (W8.of_int 255)) param).
+by auto => /> *.
+qed.
+
+lemma _poly_basemul_acc_red_proof _rp _b_rp _ap _b_ap _bp _b_bp :
+      (_poly_basemul_acc_red_spec _rp _b_rp _ap _b_ap _bp _b_bp).
+proof.
+hint +safety.
+rewrite /_poly_basemul_acc_red_spec; proc.
+auto; ecall (__poly_basemul_body_proof param_2 (BArray512.init_arr (W8.of_int 255)) param_1
+  (BArray512.init_arr (W8.of_int 255)) param_0 (BArray512.init_arr (W8.of_int 255)) param).
 by auto => /> *.
 qed.
 
@@ -1267,8 +1258,8 @@ auto; ecall (_i_poly_tobytes_proof param_0 b_param_0 param b_param).
 by auto => /> *.
 qed.
 
-lemma __polyvec_pointwise_acc_proof _r _b_r _a _b_a _b _b_b :
-      (__polyvec_pointwise_acc_spec _r _b_r _a _b_a _b _b_b).
+lemma __polyvec_pointwise_acc_proof _r _b_r _a _b_a _b _b_b _red :
+      (__polyvec_pointwise_acc_spec _r _b_r _a _b_a _b _b_b _red).
 proof.
 hint +safety.
 rewrite /__polyvec_pointwise_acc_spec; proc.
@@ -1278,15 +1269,25 @@ conseq (_ :
   ==> BArray512.is_init b_r 0 (256 * 2)
    /\ valid trace___polyvec_pointwise_acc).
 + by move=> &hr />; rewrite -!(BI2048.is_init_full _ 2048) //.
-unroll for ^while.
-auto; ecall (_poly_add2_proof param_6 ((BArray512.init_arr (W8.of_int 255))) param_5 ((BArray512.init_arr (W8.of_int 255)))).
-auto; ecall (_poly_basemul_proof param_4 b_param_1 param_3 b_param_0 param_2 b_param).
-auto; ecall (_poly_add2_proof param_6 ((BArray512.init_arr (W8.of_int 255))) param_5 ((BArray512.init_arr (W8.of_int 255)))).
-auto; ecall (_poly_basemul_proof param_4 b_param_1 param_3 b_param_0 param_2 b_param).
-auto; ecall (_poly_add2_proof param_6 ((BArray512.init_arr (W8.of_int 255))) param_5 ((BArray512.init_arr (W8.of_int 255)))).
-auto; ecall (_poly_basemul_proof param_4 b_param_1 param_3 b_param_0 param_2 b_param).
-auto; ecall (_poly_basemul_proof param_1 b_param_4 param_0 b_param_3 param b_param_2).
-by auto => /> *.
+seq < ^if : (valid trace___polyvec_pointwise_acc /\ i = 3 /\
+             b_a = BArray2048.init_arr (W8.of_int 255) /\
+             b_b = BArray2048.init_arr (W8.of_int 255)).
+- wp; while (valid trace___polyvec_pointwise_acc /\ 1 <= i <= 3 /\
+             b_a = BArray2048.init_arr (W8.of_int 255) /\
+             b_b = BArray2048.init_arr (W8.of_int 255)).
+  + auto; ecall (_poly_basemul_acc_proof param_4 (BArray512.init_arr (W8.of_int 255)) param_3
+      b_param_4 param_2 b_param_3).
+    auto => &hr /> *.
+    by rewrite SBI2048_512.get_sub_init_arr 1,2:/# /= /#.
+  auto; ecall (_poly_basemul_proof param_1 b_param_7 param_0 b_param_6 param b_param_5).
+  by auto => &hr /> * /#.
+wp; if.
+- auto; ecall (_poly_basemul_acc_red_proof param_7 (BArray512.init_arr (W8.of_int 255)) param_6
+    b_param_0 param_5 b_param).
+  by auto => &hr /> *.
+auto; ecall (_poly_basemul_acc_proof param_10 (BArray512.init_arr (W8.of_int 255)) param_9
+  b_param_2 param_8 b_param_1).
+by auto => &hr /> *.
 qed.
 
 lemma _i_poly_compress_dv5_proof _rp _b_rp _a _b_a :
@@ -1455,106 +1456,86 @@ move => *. split. split; smt().
 split; smt(). 
 qed.
 
-lemma __write_u128_boundchk_proof _pol _b_pol _ctr _data _ms :
-      (__write_u128_boundchk_spec _pol _b_pol _ctr _data _ms).
-proof.
-hint +safety.
-  rewrite /__write_u128_boundchk_spec .
-  proc. sp 3.
-  if. auto.  move => &m /> ?. rewrite  W64.uleE /=. rewrite /is_init /= => *. smt(W64.to_uint_cmp). 
-  auto. move => &m /> ?. rewrite !uleE /is_init /valid /= => /> *. 
-  split. move => *. rewrite !to_uintD_small /=; smt().
-  move => *. split. move => *. rewrite !to_uintD_small /=; smt().
-  move => *. smt().
-qed .
-
 lemma __gen_matrix_buf_rejection_filter24_proof _pol _b_pol _counter _buf _b_buf _buf_offset _load_shuffle _mask _bounds _sst _b_sst _ones _ms :
-      (__gen_matrix_buf_rejection_filter24_spec _pol _b_pol _counter 
-      _buf _b_buf _buf_offset _load_shuffle _mask _bounds _sst _b_sst 
+      (__gen_matrix_buf_rejection_filter24_spec _pol _b_pol _counter
+      _buf _b_buf _buf_offset _load_shuffle _mask _bounds _sst _b_sst
       _ones _ms).
 proof.
 hint +safety.
 rewrite /__gen_matrix_buf_rejection_filter24_spec .
-  proc. auto. ecall (__write_u128_boundchk_proof param_6 b_param param_5 param_4 param_3). auto.
-  ecall (__write_u128_boundchk_proof param_2 b_param_0 param_1 param_0 param). auto. rewrite /valid  => /> . 
-  have H : forall w,0<= count idfun (W64.w2bits (W64.of_int (W64.to_uint w %% 256))) <= 8.
-  + move => w; rewrite count_ge0 /=. 
-    rewrite w2bitsE (: 64 = 8 + 56) 1://  mkseq_add // count_cat /=.
-    have  ->/= : count idfun (mkseq (fun (i : int) => (W64.of_int (to_uint w %% 256)).[8 + i]) 56) = 0 ; last  by smt(size_mkseq count_ge0 count_size).
-    rewrite /mkseq count_map /preim /idfun /=;apply count_pred0_eq_in => x; rewrite mem_iota  /= => *.
-    rewrite get_to_uint /= (: (0 <= 8 + x < 64)) 1:/# /=.
-    rewrite of_uintK /= (modz_small _ 18446744073709551616); 1:smt().
-    have /= ? : 2^8 <=  2 ^ (8 + x) <= 2^64; last by smt(). 
-    split; 1: by  apply StdOrder.IntOrder.ler_weexpn2l; smt(). 
-    move => ?.  by have  := StdOrder.IntOrder.ler_weexpn2l 2 _ (8+x) 64 _;  smt(). 
-  have H' : forall w',0<= count idfun (W64.w2bits (W64.of_int (W32.to_uint w' %% 256))) <= 8.
-  + move => w'; rewrite count_ge0 /=.   rewrite w2bitsE (: 64 = 8 + 56) 1://  mkseq_add // count_cat /=.
-    have  ->/= : count idfun (mkseq (fun (i : int) => (W64.of_int (to_uint w' %% 256)).[8 + i]) 56) = 0 ; last  by smt(size_mkseq count_ge0 count_size).
-    rewrite /mkseq count_map /preim /idfun /=;apply count_pred0_eq_in => x; rewrite mem_iota  /= => *.
-    rewrite get_to_uint /= (: (0 <= 8 + x < 64)) 1:/# /=.
-    rewrite of_uintK /= (modz_small _ 18446744073709551616); 1:smt().
-    have /= ? : 2^8 <=  2 ^ (8 + x) <= 2^64; last by smt().
-    split; 1: by  apply StdOrder.IntOrder.ler_weexpn2l; smt(). 
-    move => ?.  by have  := StdOrder.IntOrder.ler_weexpn2l 2 _ (8+x) 64 _;  smt(). 
-  pose w := ((Jslh.SLH64.protect_64 _)). 
-  have H255 : 255 = 2^8 - 1 by auto.
-  rewrite H255 !and_mod //=.
-  rewrite / POPCNT_64 /rflags_of_popcnt /flags_w /=. rewrite uleE /=. have h: W32.modulus < 18446744073709551616. by auto.
-  move => *.
-  have h2 : forall w, 0 <=to_uint(W64.of_int (count idfun (w2bits (W64.of_int (W64.to_uint (w) %% 256))))) <=8. move => ?. rewrite !to_uintK_small; smt().
-  rewrite !to_uintD_small /=;1..4: smt(to_uintK).
-  pose c1 := to_uint
-        (W64.of_int (count idfun (w2bits (W64.of_int (to_uint (w _ms) %% 256))))).  
-  pose c2 := to_uint (W64.of_int (count idfun (w2bits (W64.of_int (to_uint (w _ms `>>` W8.of_int 16) %% 256))))).
-  split.  smt(). rewrite /is_init /=.
-  move => *.  split. smt().
-  move => *. split. split; smt().
-  split. smt().
-  split. rewrite W64.to_uintK_small /=; smt(). 
-  split. rewrite W64.to_uintK_small /=; smt(). 
-  by rewrite W64.of_uintK; smt(modz_cmp).
+proc.
+auto => /> *.
+have H : forall w,0<= count idfun (W64.w2bits (W64.of_int (W64.to_uint w %% 256))) <= 8.
++ move => w; rewrite count_ge0 /=.
+  rewrite w2bitsE (: 64 = 8 + 56) 1://  mkseq_add // count_cat /=.
+  have  ->/= : count idfun (mkseq (fun (i : int) => (W64.of_int (to_uint w %% 256)).[8 + i]) 56) = 0 ; last  by smt(size_mkseq count_ge0 count_size).
+  rewrite /mkseq count_map /preim /idfun /=;apply count_pred0_eq_in => x; rewrite mem_iota  /= => *.
+  rewrite get_to_uint /= (: (0 <= 8 + x < 64)) 1:/# /=.
+  rewrite of_uintK /= (modz_small _ 18446744073709551616); 1:smt().
+  have /= ? : 2^8 <=  2 ^ (8 + x) <= 2^64; last by smt().
+  split; 1: by  apply StdOrder.IntOrder.ler_weexpn2l; smt().
+  move => ?.
+  by have  := StdOrder.IntOrder.ler_weexpn2l 2 _ (8+x) 64 _;  smt().
+pose w := ((Jslh.SLH64.protect_64 _)).
+have H255 : 255 = 2^8 - 1 by auto.
+rewrite H255 !and_mod //=.
+rewrite / POPCNT_64 /rflags_of_popcnt /flags_w /=.
+have h : forall w, 0 <= to_uint (W64.of_int (count idfun
+           (w2bits (W64.of_int (W64.to_uint (w) %% 256))))) <= 8.
++ by move => ?; rewrite !to_uintK_small; smt().
+(* the numbers of coefficients kept in the two halves *)
+have hc4 := h (w _ms).
+have hc2 := h (w _ms `>>` W8.of_int 16).
+move: hc4 hc2.
+pose C4 := W64.of_int (count idfun (w2bits (W64.of_int (to_uint (w _ms) %% 256)))).
+pose C2 := W64.of_int (count idfun
+             (w2bits (W64.of_int (to_uint (w _ms `>>` W8.of_int 16) %% 256)))).
+move=> hc4 hc2.
+have e1 : to_uint (C4 + _counter) = to_uint C4 + to_uint _counter.
++ by rewrite to_uintD_small 1:/#.
+have e2 : to_uint (C2 + (C4 + _counter)) = to_uint C2 + to_uint C4 + to_uint _counter.
++ by rewrite to_uintD_small e1 /#.
+have e3 : to_uint (W64.of_int 2 * _counter) = 2 * to_uint _counter.
++ by rewrite to_uintM_small /= /#.
+have e4 : to_uint (W64.of_int 2 * (C4 + _counter)) = 2 * (to_uint C4 + to_uint _counter).
++ by rewrite to_uintM_small /= e1 /#.
+rewrite e2 e3 e4 /=.
+have hm : forall x, 0 <= to_uint (W64.of_int (x %% 256)) < 256.
++ by move=> x; rewrite of_uintK; smt().
+have hm1 := hm (to_uint (w _ms)).
+have hm2 := hm (to_uint (w _ms `>>` W8.of_int 16)).
+split; 2: smt().
+split; 2: smt().
+split; 2: smt().
+apply BI736.is_init_set128d_grow; 2: smt().
+by apply BI736.is_init_set128d_grow => /=; smt().
 qed.
 
-lemma _gen_matrix_buf_rejection_proof _pol _b_pol _counter _buf _b_buf _buf_offset :
-      (_gen_matrix_buf_rejection_spec _pol _b_pol _counter _buf _b_buf _buf_offset).
+lemma _gen_matrix_buf_rejection_proof _pol _b_pol _counter _buf _b_buf _buf_offset _ms :
+      (_gen_matrix_buf_rejection_spec _pol _b_pol _counter _buf _b_buf _buf_offset _ms).
 proof.
 hint +safety.
 rewrite /_gen_matrix_buf_rejection_spec; proc; auto.
+ecall (__gen_matrix_buf_rejection_filter24_proof param_18 b_param param_17 param_16
+  (BArray536.init_arr (W8.of_int 255)) param_15 param_14 param_13 param_12 param_11
+  (BArray2048.init_arr (W8.of_int 255)) param_10 param_9).
+auto.
+(* the bound on the counter leaves room for the candidates still to filter *)
 while (valid trace__gen_matrix_buf_rejection /\ 0 <= W64.to_uint counter /\
-       BArray512.is_init b_pol 0 (2 * W64.to_uint counter) /\
-       (condition_loop => W64.to_uint buf_offset < 481) /\
-       W64.to_uint _counter <= W64.to_uint counter).
-+ auto; sp; if.
-  + auto; ecall (__gen_matrix_buf_rejection_filter24_proof param_18 b_param param_17 param_16
-      (BArray536.init_arr (W8.of_int 255)) param_15 param_14 param_13 param_12 param_11
-      (BArray2048.init_arr (W8.of_int 255)) param_10 param_9).
-    auto => &hr /> *.
-    have ? : W64.to_uint counter{hr} < 256.
-    + by have := W64.ultE counter{hr} (W64.of_int 256); rewrite W64.of_uintK /= /#.
-    split; first smt(W64.to_uint_cmp).
-    move=> *; do! split;
-      [smt(W64.to_uint_cmp) | by rewrite W64.ultE W64.of_uintK /= | smt(W64.uleE)].
-  by auto => /> *.
-wp.
-while (valid trace__gen_matrix_buf_rejection /\ 0 <= W64.to_uint counter /\
-       W64.to_uint counter <= 256 /\ W64.to_uint _counter <= W64.to_uint counter /\
-       BArray512.is_init b_pol 0 (2 * W64.to_uint counter) /\
-       (W64.to_uint counter < 225 => saved_buf_offset = buf_offset) /\
-       (condition_loop => W64.to_uint buf_offset < 457)).
-+ auto; sp; if.
-  + auto; ecall (__gen_matrix_buf_rejection_filter48_proof param_8 b_param_0 param_7 param_6
-      (BArray536.init_arr (W8.of_int 255)) param_5 param_4 param_3 param_2 param_1
-      (BArray2048.init_arr (W8.of_int 255)) param_0 param).
-    auto => &hr /> *.
-    have ? : W64.to_uint counter{hr} < 225.
-    + by have := W64.ultE counter{hr} (W64.of_int 225); rewrite W64.of_uintK /= /#.
-    split; first smt(W64.to_uint_cmp).
-    move=> *; do! split; [smt(W64.to_uint_cmp) | smt() | by rewrite W64.ultE W64.of_uintK /=].
+       W64.to_uint _counter <= W64.to_uint counter /\
+       BArray736.is_init b_pol 0 (2 * W64.to_uint counter) /\
+       W64.to_uint buf_offset %% 48 = 0 /\ W64.to_uint buf_offset <= 480 /\
+       3 * W64.to_uint counter + 2 * (504 - W64.to_uint buf_offset) <= 1104 /\
+       (condition_loop <=> W64.to_uint buf_offset < 480)).
++ auto; ecall (__gen_matrix_buf_rejection_filter48_proof param_8 b_param_0 param_7 param_6
+    (BArray536.init_arr (W8.of_int 255)) param_5 param_4 param_3 param_2 param_1
+    (BArray2048.init_arr (W8.of_int 255)) param_0 param).
   auto => &hr /> *.
-  by have := W64.ultE counter{hr} (W64.of_int 225); rewrite W64.of_uintK /= /#.
+  split; first smt(W64.to_uint_cmp).
+  by move=> *; rewrite W64.ultE W64.to_uintD_small /= 1:/#; smt().
 auto => &hr /> *.
-split; first by split; [smt() | rewrite W64.ultE W64.of_uintK /=].
-move=> *; split; first by rewrite W64.ultE W64.of_uintK /=.
+split; first by rewrite W64.ultE /= /#.
+move=> *; split; first smt().
 by move=> *; rewrite W64.uleE /#.
 qed.
 
@@ -1567,29 +1548,39 @@ proc; auto => &hr />.
 rewrite !W64.uleE /(`<<`) /= => h1 h2; smt(W64.to_uint_cmp).
 qed.
 
-lemma __gen_matrix_fill_polynomial_proof _pol _b_pol _buf _b_buf :
-      (__gen_matrix_fill_polynomial_spec _pol _b_pol _buf _b_buf).
+lemma __gen_matrix_fill_polynomial_proof _pol _b_pol _buf _b_buf _ms :
+      (__gen_matrix_fill_polynomial_spec _pol _b_pol _buf _b_buf _ms).
 proof.
 hint +safety.
 rewrite /__gen_matrix_fill_polynomial_spec; proc; auto.
-while (valid trace___gen_matrix_fill_polynomial /\ 0 <= W64.to_uint counter /\
-       W64.to_uint buf_offset = 336 /\
-       BArray512.is_init b_pol 0 (W64.to_uint counter * 2) /\
-       BArray536.is_init b_buf 0 536).
-+ auto; ecall (_gen_matrix_buf_rejection_proof param_7 b_param param_6 param_5
-    (BArray536.init_arr (W8.of_int 255)) param_4).
-  auto; ecall (_shake128_next_state_proof param_3 (BArray536.init_arr (W8.of_int 255))).
-  auto => &hr /> *.
-  have ? : W64.to_uint counter{hr} < 256.
-  + by have := W64.ultE counter{hr} (W64.of_int 256); rewrite W64.of_uintK /= /#.
+(* the copy: the first 256 samples are initialised *)
+while (valid trace___gen_matrix_fill_polynomial /\ 0 <= i <= 16 /\
+       BArray736.is_init b_samples 0 512 /\
+       BArray512.is_init b_pol 0 (32 * i)).
++ auto => &hr /> *.
+  split; first by do! split; 1,2,4,5: smt();
+    apply (BI736.is_init_sub b_samples{hr} 0 512) => // /#.
   split; first smt().
-  by move=> *; smt(W64.to_uint_cmp).
-auto; ecall (_gen_matrix_buf_rejection_proof param_2 b_param_0 param_1 param_0
-  (BArray536.init_arr (W8.of_int 255)) param).
+  by apply BI512.is_init_set256d_grow => /=; smt().
+auto.
+while (valid trace___gen_matrix_fill_polynomial /\ 0 <= W64.to_uint counter /\
+       BArray736.is_init b_samples 0 (2 * W64.to_uint counter) /\
+       (more <=> W64.to_uint counter < 256)).
++ auto; ecall (_gen_matrix_buf_rejection_proof param_9 b_param param_8 param_7
+    (BArray536.init_arr (W8.of_int 255)) param_6 param_5).
+  auto; ecall (_shake128_next_state_proof param_4 (BArray536.init_arr (W8.of_int 255))).
+  auto => &hr /> *.
+  split; first smt().
+  by move=> *; rewrite W64.ultE /=; smt(W64.to_uint_cmp).
+auto; ecall (_gen_matrix_buf_rejection_proof param_3 b_param_0 param_2 param_1
+  (BArray536.init_arr (W8.of_int 255)) param_0 param).
 auto => /> *.
-split; first smt(W64.to_uint_cmp).
-move=> b c t; rewrite W64.ultE W64.of_uintK /= => *.
-by apply (BI512.is_init_sub b 0 (W64.to_uint c * 2) 0 512) => // /#.
+split; first by rewrite W64.ultE /=; smt(W64.to_uint_cmp).
+move=> bs c m tr *; split.
++ by apply (BI736.is_init_sub bs 0 (2 * W64.to_uint c)) => // /#.
+move=> bp i0 tr1 h1 h2 h3 h4 h5 h6.
+have e : i0 = 16 by smt().
+by move: h6; rewrite e.
 qed.
 
 lemma _gen_matrix_sample_four_polynomials_proof _polx4 _b_polx4 _buf _b_buf _rho _b_rho _pos_entry _transposed :
@@ -1605,10 +1596,10 @@ conseq (_ :
   ==> BArray2048.is_init b_polx4 0 2048
    /\ valid trace__gen_matrix_sample_four_polynomials).
 + by move=> &hr />; rewrite -!(BI32.is_init_full _ 32) //.
-auto; ecall (__gen_matrix_fill_polynomial_proof param_13 b_param_0 param_12 b_param).
-auto; ecall (__gen_matrix_fill_polynomial_proof param_11 b_param_2 param_10 b_param_1).
-auto; ecall (__gen_matrix_fill_polynomial_proof param_9 b_param_4 param_8 b_param_3).
-auto; ecall (__gen_matrix_fill_polynomial_proof param_7 b_param_6 param_6 b_param_5).
+auto; ecall (__gen_matrix_fill_polynomial_proof param_17 b_param_0 param_16 b_param param_15).
+auto; ecall (__gen_matrix_fill_polynomial_proof param_14 b_param_2 param_13 b_param_1 param_12).
+auto; ecall (__gen_matrix_fill_polynomial_proof param_11 b_param_4 param_10 b_param_3 param_9).
+auto; ecall (__gen_matrix_fill_polynomial_proof param_8 b_param_6 param_7 b_param_5 param_6).
 auto; ecall (_shake128x4_squeeze3blocks_proof param_5 ((BArray800.init_arr (W8.of_int 255))) param_4 b_param_7).
 auto; ecall (_shake128x4_absorb_A32_A2_proof param_3 b_param_9 param_2 ((BArray32.init_arr (W8.of_int 255))) param_1 b_param_8).
 auto; ecall (gen_matrix_get_indexes_proof param_0 param).
@@ -1672,18 +1663,18 @@ conseq (_ :
 + by move=> &hr />; rewrite -!(BI32.is_init_full _ 32) //.
 + by move=> />.
 do 4! (unroll for ^while).
-auto; ecall (__i_polyvec_tobytes_proof param_28 b_param param_27 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (__i_polyvec_tobytes_proof param_26 b_param_0 param_25 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (__polyvec_reduce_proof param_24 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (__polyvec_add2_proof param_23 b_param_1 param_22 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (_poly_frommont_proof param_21 b_param_2).
-auto; ecall (__polyvec_pointwise_acc_proof param_20 b_param_4 param_19 b_param_3 param_18 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (_poly_frommont_proof param_21 b_param_2).
-auto; ecall (__polyvec_pointwise_acc_proof param_20 b_param_4 param_19 b_param_3 param_18 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (_poly_frommont_proof param_21 b_param_2).
-auto; ecall (__polyvec_pointwise_acc_proof param_20 b_param_4 param_19 b_param_3 param_18 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (_poly_frommont_proof param_21 b_param_2).
-auto; ecall (__polyvec_pointwise_acc_proof param_20 b_param_4 param_19 b_param_3 param_18 ((BArray2048.init_arr (W8.of_int 255)))).
+auto; ecall (__i_polyvec_tobytes_proof param_29 b_param param_28 (BArray2048.init_arr (W8.of_int 255))).
+auto; ecall (__i_polyvec_tobytes_proof param_27 b_param_0 param_26 (BArray2048.init_arr (W8.of_int 255))).
+auto; ecall (__polyvec_reduce_proof param_25 (BArray2048.init_arr (W8.of_int 255))).
+auto; ecall (__polyvec_add2_proof param_24 b_param_1 param_23 (BArray2048.init_arr (W8.of_int 255))).
+auto; ecall (_poly_frommont_proof param_22 b_param_2).
+auto; ecall (__polyvec_pointwise_acc_proof param_21 b_param_4 param_20 b_param_3 param_19 (BArray2048.init_arr (W8.of_int 255)) param_18).
+auto; ecall (_poly_frommont_proof param_22 b_param_2).
+auto; ecall (__polyvec_pointwise_acc_proof param_21 b_param_4 param_20 b_param_3 param_19 (BArray2048.init_arr (W8.of_int 255)) param_18).
+auto; ecall (_poly_frommont_proof param_22 b_param_2).
+auto; ecall (__polyvec_pointwise_acc_proof param_21 b_param_4 param_20 b_param_3 param_19 (BArray2048.init_arr (W8.of_int 255)) param_18).
+auto; ecall (_poly_frommont_proof param_22 b_param_2).
+auto; ecall (__polyvec_pointwise_acc_proof param_21 b_param_4 param_20 b_param_3 param_19 (BArray2048.init_arr (W8.of_int 255)) param_18).
 auto; ecall (__polyvec_ntt_proof param_17 b_param_5).
 auto; ecall (__polyvec_ntt_proof param_16 b_param_6).
 auto; ecall (_poly_getnoise_eta1_4x_proof param_15 b_param_11 param_14 b_param_10 param_13 b_param_9 param_12 b_param_8 param_11 b_param_7 param_10).
@@ -1707,26 +1698,26 @@ conseq (_ :
    /\ valid trace___indcpa_enc).
 + by move=> &hr />; rewrite -!(BI32.is_init_full _ 32) // -!(BI1568.is_init_full _ 1568) //.
 do 2! (unroll for ^while).
-auto; ecall (_i_poly_compress_proof param_40 b_param param_39 ((BArray512.init_arr (W8.of_int 255)))).
-auto; ecall (__i_polyvec_compress_proof param_38 b_param_0 param_37 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (__poly_reduce_proof param_36 ((BArray512.init_arr (W8.of_int 255)))).
-auto; ecall (__polyvec_reduce_proof param_35 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (_poly_add2_proof param_34 ((BArray512.init_arr (W8.of_int 255))) param_33 ((BArray512.init_arr (W8.of_int 255)))).
-auto; ecall (_poly_add2_proof param_32 ((BArray512.init_arr (W8.of_int 255))) param_31 ((BArray512.init_arr (W8.of_int 255)))).
-auto; ecall (__polyvec_add2_proof param_30 ((BArray2048.init_arr (W8.of_int 255))) param_29 b_param_1).
-auto; ecall (_poly_invntt_proof param_28 ((BArray512.init_arr (W8.of_int 255)))).
-auto; ecall (__polyvec_invntt_proof param_27 b_param_2).
-auto; ecall (__polyvec_pointwise_acc_proof param_26 b_param_3 param_25 ((BArray2048.init_arr (W8.of_int 255))) param_24 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (__polyvec_pointwise_acc_proof param_23 b_param_5 param_22 b_param_4 param_21 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (__polyvec_pointwise_acc_proof param_23 b_param_5 param_22 b_param_4 param_21 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (__polyvec_pointwise_acc_proof param_23 b_param_5 param_22 b_param_4 param_21 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (__polyvec_pointwise_acc_proof param_23 b_param_5 param_22 b_param_4 param_21 ((BArray2048.init_arr (W8.of_int 255)))).
+auto; ecall (_i_poly_compress_proof param_42 b_param param_41 (BArray512.init_arr (W8.of_int 255))).
+auto; ecall (__i_polyvec_compress_proof param_40 b_param_0 param_39 (BArray2048.init_arr (W8.of_int 255))).
+auto; ecall (__poly_reduce_proof param_38 (BArray512.init_arr (W8.of_int 255))).
+auto; ecall (__polyvec_reduce_proof param_37 (BArray2048.init_arr (W8.of_int 255))).
+auto; ecall (_poly_add2_proof param_36 (BArray512.init_arr (W8.of_int 255)) param_35 (BArray512.init_arr (W8.of_int 255))).
+auto; ecall (_poly_add2_proof param_34 (BArray512.init_arr (W8.of_int 255)) param_33 (BArray512.init_arr (W8.of_int 255))).
+auto; ecall (__polyvec_add2_proof param_32 (BArray2048.init_arr (W8.of_int 255)) param_31 b_param_1).
+auto; ecall (_poly_invntt_proof param_30 (BArray512.init_arr (W8.of_int 255))).
+auto; ecall (__polyvec_invntt_proof param_29 b_param_2).
+auto; ecall (__polyvec_pointwise_acc_proof param_28 b_param_3 param_27 (BArray2048.init_arr (W8.of_int 255)) param_26 (BArray2048.init_arr (W8.of_int 255)) param_25).
+auto; ecall (__polyvec_pointwise_acc_proof param_24 b_param_5 param_23 b_param_4 param_22 (BArray2048.init_arr (W8.of_int 255)) param_21).
+auto; ecall (__polyvec_pointwise_acc_proof param_24 b_param_5 param_23 b_param_4 param_22 (BArray2048.init_arr (W8.of_int 255)) param_21).
+auto; ecall (__polyvec_pointwise_acc_proof param_24 b_param_5 param_23 b_param_4 param_22 (BArray2048.init_arr (W8.of_int 255)) param_21).
+auto; ecall (__polyvec_pointwise_acc_proof param_24 b_param_5 param_23 b_param_4 param_22 (BArray2048.init_arr (W8.of_int 255)) param_21).
 auto; ecall (__polyvec_ntt_proof param_20 b_param_6).
-auto; ecall (_poly_getnoise_eta2_proof param_19 b_param_7 param_18 ((BArray32.init_arr (W8.of_int 255))) param_17).
-auto; ecall (_poly_getnoise_eta1_4x_proof param_16 b_param_11 param_15 b_param_10 param_14 b_param_9 param_13 b_param_8 param_12 ((BArray32.init_arr (W8.of_int 255))) param_11).
-auto; ecall (_poly_getnoise_eta1_4x_proof param_10 b_param_15 param_9 b_param_14 param_8 b_param_13 param_7 b_param_12 param_6 ((BArray32.init_arr (W8.of_int 255))) param_5).
+auto; ecall (_poly_getnoise_eta2_proof param_19 b_param_7 param_18 (BArray32.init_arr (W8.of_int 255)) param_17).
+auto; ecall (_poly_getnoise_eta1_4x_proof param_16 b_param_11 param_15 b_param_10 param_14 b_param_9 param_13 b_param_8 param_12 (BArray32.init_arr (W8.of_int 255)) param_11).
+auto; ecall (_poly_getnoise_eta1_4x_proof param_10 b_param_15 param_9 b_param_14 param_8 b_param_13 param_7 b_param_12 param_6 (BArray32.init_arr (W8.of_int 255)) param_5).
 auto; ecall (_gen_matrix_avx2_proof param_4 b_param_17 param_3 b_param_16 param_2).
-auto; ecall (_i_poly_frommsg_proof param_1 b_param_18 param_0 ((BArray32.init_arr (W8.of_int 255)))).
+auto; ecall (_i_poly_frommsg_proof param_1 b_param_18 param_0 (BArray32.init_arr (W8.of_int 255))).
 auto; ecall (__i_polyvec_frombytes_proof param b_param_19).
 by auto => /> *.
 qed.
@@ -1742,15 +1733,15 @@ conseq (_ :
   ==> BArray32.is_init b_msgp 0 32
    /\ valid trace___indcpa_dec).
 + by move=> &hr />; rewrite -!(BI1536.is_init_full _ 1536) // -!(BI1568.is_init_full _ 1568) //.
-auto; ecall (_i_poly_tomsg_proof param_14 b_param param_13 ((BArray512.init_arr (W8.of_int 255)))).
-auto; ecall (__poly_reduce_proof param_12 ((BArray512.init_arr (W8.of_int 255)))).
-auto; ecall (_poly_sub_proof param_11 b_param_0 param_10 ((BArray512.init_arr (W8.of_int 255))) param_9 ((BArray512.init_arr (W8.of_int 255)))).
-auto; ecall (_poly_invntt_proof param_8 ((BArray512.init_arr (W8.of_int 255)))).
-auto; ecall (__polyvec_pointwise_acc_proof param_7 b_param_1 param_6 ((BArray2048.init_arr (W8.of_int 255))) param_5 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (__polyvec_ntt_proof param_4 ((BArray2048.init_arr (W8.of_int 255)))).
-auto; ecall (__i_polyvec_frombytes_proof param_3 ((BArray1536.init_arr (W8.of_int 255)))).
+auto; ecall (_i_poly_tomsg_proof param_15 b_param param_14 (BArray512.init_arr (W8.of_int 255))).
+auto; ecall (__poly_reduce_proof param_13 (BArray512.init_arr (W8.of_int 255))).
+auto; ecall (_poly_sub_proof param_12 b_param_0 param_11 (BArray512.init_arr (W8.of_int 255)) param_10 (BArray512.init_arr (W8.of_int 255))).
+auto; ecall (_poly_invntt_proof param_9 (BArray512.init_arr (W8.of_int 255))).
+auto; ecall (__polyvec_pointwise_acc_proof param_8 b_param_1 param_7 (BArray2048.init_arr (W8.of_int 255)) param_6 (BArray2048.init_arr (W8.of_int 255)) param_5).
+auto; ecall (__polyvec_ntt_proof param_4 (BArray2048.init_arr (W8.of_int 255))).
+auto; ecall (__i_polyvec_frombytes_proof param_3 (BArray1536.init_arr (W8.of_int 255))).
 auto; ecall (_i_poly_decompress_proof param_2 b_param_3 param_1 b_param_2).
-auto; ecall (__i_polyvec_decompress_proof param_0 b_param_4 param ((BArray1568.init_arr (W8.of_int 255)))).
+auto; ecall (__i_polyvec_decompress_proof param_0 b_param_4 param (BArray1568.init_arr (W8.of_int 255))).
 by auto => /> *.
 qed.
 
