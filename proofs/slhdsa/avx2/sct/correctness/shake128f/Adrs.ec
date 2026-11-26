@@ -108,6 +108,31 @@ have [-> ->] : (4 * k + j) %/ 4 = k /\ (4 * k + j) %% 4 = j by smt().
 by case: ho => [|[|[|]]] ->; smt(W8u8.get_zero W4u8.get_zero).
 qed.
 
+(* A 64-bit copy at byte offset o from a into b, read back as 32-bit
+   words, copies the two words o/4 and o/4 + 1. *)
+lemma copy64 (b a : W32.t Array8.t) (o : int) :
+  o = 0 \/ o = 8 \/ o = 16 \/ o = 24 =>
+  Array8.init (fun i => WArray32.get32
+    (WArray32.set64_direct (WArray32.init32 (fun j => b.[j])) o
+       (WArray32.get64_direct (WArray32.init32 (fun j => a.[j])) o)) i)
+  = b.[o %/ 4 <- a.[o %/ 4]].[o %/ 4 + 1 <- a.[o %/ 4 + 1]].
+proof.
+move=> ho.
+apply Array8.tP => k hk.
+rewrite initiE //= !get_setE //; 1,2: smt().
+apply W4u8.wordP => j hj.
+rewrite WArray32.get32E W4u8.pack4bE // W4u8.Pack.initiE //=.
+rewrite /WArray32.set64_direct WArray32.initiE 1:/# /=.
+have [h1 h2] : (4 * k + j) %/ 4 = k /\ (4 * k + j) %% 4 = j by smt().
+case: (o <= 4 * k + j < o + 8) => hin /=.
++ rewrite WArray32.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.
+  rewrite /WArray32.init32 WArray32.initiE 1:/# /=.
+  have -> : o + (4 * k + j - o) = 4 * k + j by ring.
+  by rewrite h1 h2; case: ho => [|[|[|]]] ho; smt().
+rewrite /WArray32.init32 WArray32.initiE 1:/# /= h1 h2.
+by case: ho => [|[|[|]]] ho; smt().
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* The all-zero address: toByte(0, 32)                                *)
 
@@ -129,6 +154,28 @@ qed.
 lemma __adrs_init_ph :
   phoare [M.__adrs_init : true ==> adrs_bytes res = toByte 0 32] = 1%r
   by conseq __adrs_init_ll __adrs_init_correct.
+
+(* ------------------------------------------------------------------ *)
+(* Copying an address                                                 *)
+
+lemma __adrs_clone_ll : islossless M.__adrs_clone.
+proof. by proc; unroll for 2; auto. qed.
+
+lemma __adrs_clone_correct (_a : W32.t Array8.t) :
+  hoare [M.__adrs_clone : adrs = _a ==> res = _a].
+proof.
+proc.
+unroll for 2.
+auto.
+move=> &hr ->.
+rewrite (copy64 _ _a 0) // (copy64 _ _a 8) // (copy64 _ _a 16) // (copy64 _ _a 24) //=.
+apply Array8.tP => k hk.
+by rewrite !get_setE //; smt().
+qed.
+
+lemma __adrs_clone_ph (_a : W32.t Array8.t) :
+  phoare [M.__adrs_clone : adrs = _a ==> res = _a] = 1%r
+  by conseq __adrs_clone_ll (__adrs_clone_correct _a).
 
 (* ------------------------------------------------------------------ *)
 (* setLayerAddress                                                    *)
