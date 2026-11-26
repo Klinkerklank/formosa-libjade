@@ -98,6 +98,7 @@ extract-correctness:
 	done
 	python3 mldsa/avx2/sct/correctness/extraction/generalize.py
 	python3 mlkem/avx2/sct/correctness/extraction/generalize.py
+	python3 slhdsa/avx2/sct/correctness/extraction/generalize.py
 
 # ML-DSA and ML-KEM: the exported functions, whose contracts are the
 # `#[safety = ...]` annotations of the sources

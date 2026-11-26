@@ -15,6 +15,7 @@ rdirs = Spec:spec
 rdirs = spec
 
 rdirs = avx2/sct/correctness/extraction
+rdirs = avx2/sct/correctness/common
 
 rdirs = CryptoSpecs:../fips202/spec
 rdirs = ../fips180/spec
