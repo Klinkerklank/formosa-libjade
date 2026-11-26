@@ -1,0 +1,56 @@
+(*
+ * Correctness of the ADRS functions of SLH-DSA-SHAKE-128f against the
+ * address operators of FIPS205_Address.
+ *
+ * author: Dennis op 't Roodt 2026-11-26 (d.n.e.o.t.roodt@tue.nl)
+ *)
+
+require import AllCore List.
+from Jasmin require import JModel_x86.
+require import Array8.
+require import Bytes FIPS180_SHA2 FIPS205_Encoding FIPS205_Address FIPS205_Address_Props.
+require import Slhdsashake128f.
+
+(* ------------------------------------------------------------------ *)
+(* The representation of an address                                   *)
+
+(* The implementation keeps ADRS as eight 32-bit words and byte-swaps
+   them only when it hashes the address (__adrs_to_bytes). The
+   specification's address is the 32-byte string: word i, big-endian, is
+   bytes 4i .. 4i+3. *)
+op adrs_bytes (a : W32.t Array8.t) : bytes = flatten (map w32_be (to_list a)).
+
+(* toByte(x, 4) of FIPS 205 is the big-endian encoding of a 32-bit word. *)
+lemma toByte_w32 (w : W32.t) : toByte (W32.to_uint w) 4 = w32_be w.
+proof.
+rewrite toByteE // /be_bytes /w32_be.
+rewrite /mkseq -iotaredE /=.
+by rewrite !W4u8.bits8_div.
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* setLayerAddress                                                    *)
+
+lemma __adrs_set_layer_addr_ll : islossless M.__adrs_set_layer_addr.
+proof. by proc; auto. qed.
+
+lemma __adrs_set_layer_addr_correct (_a : W32.t Array8.t) (_l : W32.t) :
+  hoare [M.__adrs_set_layer_addr :
+           adrs = _a /\ layer = _l
+           ==>
+           adrs_bytes res = setLayerAddress (adrs_bytes _a) (W32.to_uint _l)].
+proof.
+proc.
+auto.
+move=> &hr [-> ->].
+rewrite /adrs_bytes /setLayerAddress toByte_w32.
+rewrite /to_list /mkseq -iotaredE /=.
+by rewrite !get_setE.
+qed.
+
+lemma __adrs_set_layer_addr_ph (_a : W32.t Array8.t) (_l : W32.t) :
+  phoare [M.__adrs_set_layer_addr :
+           adrs = _a /\ layer = _l
+           ==>
+           adrs_bytes res = setLayerAddress (adrs_bytes _a) (W32.to_uint _l)] = 1%r
+  by conseq __adrs_set_layer_addr_ll (__adrs_set_layer_addr_correct _a _l).
