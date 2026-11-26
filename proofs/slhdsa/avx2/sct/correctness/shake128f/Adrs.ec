@@ -28,6 +28,24 @@ rewrite /mkseq -iotaredE /=.
 by rewrite !W4u8.bits8_div.
 qed.
 
+(* toInt(X, 4) of FIPS 205 reads the four big-endian bytes of a word back
+   as its value. *)
+lemma toInt_w32 (w : W32.t) : toInt (w32_be w) 4 = W32.to_uint w.
+proof.
+rewrite -toByte_w32 toInt_toByte // modz_small //.
+by move: (W32.to_uint_cmp w) => /= /#.
+qed.
+
+(* Bytes 4k .. 4k+3 of an address are word k, big-endian. *)
+lemma adrs_bytes_slice (a : W32.t Array8.t) (k : int) :
+  0 <= k < 8 => slice (adrs_bytes a) (4 * k) (4 * k + 4) = w32_be a.[k].
+proof.
+move=> hk.
+have : k = 0 \/ k = 1 \/ k = 2 \/ k = 3 \/ k = 4 \/ k = 5 \/ k = 6 \/ k = 7 by smt().
+rewrite /adrs_bytes /to_list /mkseq -iotaredE /=.
+by move=> [|[|[|[|[|[|[|]]]]]]] ->; rewrite /w32_be /=.
+qed.
+
 (* A big-endian encoding in m + n bytes is the encoding of the high part
    in m bytes followed by the encoding of x in n bytes. *)
 lemma be_bytes_cat (m n x : int) :
@@ -256,3 +274,53 @@ lemma __adrs_set_tree_index_ph (_a : W32.t Array8.t) (_i : W32.t) :
            ==>
            adrs_bytes res = setTreeIndex (adrs_bytes _a) (W32.to_uint _i)] = 1%r
   by conseq __adrs_set_tree_index_ll (__adrs_set_tree_index_correct _a _i).
+
+(* ------------------------------------------------------------------ *)
+(* getKeyPairAddress                                                  *)
+
+lemma __adrs_get_key_pair_addr_ll : islossless M.__adrs_get_key_pair_addr.
+proof. by proc; auto. qed.
+
+lemma __adrs_get_key_pair_addr_correct (_a : W32.t Array8.t) :
+  hoare [M.__adrs_get_key_pair_addr :
+           adrs = _a
+           ==>
+           W32.to_uint res = getKeyPairAddress (adrs_bytes _a)].
+proof.
+proc.
+auto.
+move=> &hr ->.
+by rewrite /getKeyPairAddress (adrs_bytes_slice _a 5) // toInt_w32.
+qed.
+
+lemma __adrs_get_key_pair_addr_ph (_a : W32.t Array8.t) :
+  phoare [M.__adrs_get_key_pair_addr :
+           adrs = _a
+           ==>
+           W32.to_uint res = getKeyPairAddress (adrs_bytes _a)] = 1%r
+  by conseq __adrs_get_key_pair_addr_ll (__adrs_get_key_pair_addr_correct _a).
+
+(* ------------------------------------------------------------------ *)
+(* getTreeIndex                                                       *)
+
+lemma __adrs_get_tree_index_ll : islossless M.__adrs_get_tree_index.
+proof. by proc; auto. qed.
+
+lemma __adrs_get_tree_index_correct (_a : W32.t Array8.t) :
+  hoare [M.__adrs_get_tree_index :
+           adrs = _a
+           ==>
+           W32.to_uint res = getTreeIndex (adrs_bytes _a)].
+proof.
+proc.
+auto.
+move=> &hr ->.
+by rewrite /getTreeIndex (adrs_bytes_slice _a 7) // toInt_w32.
+qed.
+
+lemma __adrs_get_tree_index_ph (_a : W32.t Array8.t) :
+  phoare [M.__adrs_get_tree_index :
+           adrs = _a
+           ==>
+           W32.to_uint res = getTreeIndex (adrs_bytes _a)] = 1%r
+  by conseq __adrs_get_tree_index_ll (__adrs_get_tree_index_correct _a).
