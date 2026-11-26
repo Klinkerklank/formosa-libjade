@@ -7,7 +7,7 @@
 	.type	slh_dsa_shake256s_verify, %function
 slh_dsa_shake256s_verify:
 	movq	%rsp, %rax
-	leaq	-56(%rsp), %rsp
+	leaq	-64(%rsp), %rsp
 	andq	$-32, %rsp
 	movq	%rbx, (%rsp)
 	movq	%rbp, 8(%rsp)
@@ -42,11 +42,22 @@ slh_dsa_shake256s_verify:
 	movq	32(%rsp), %r14
 	movq	40(%rsp), %r15
 	movq	48(%rsp), %rsp
+	movq	%rsp, %rsi
+	vpxor	%ymm2, %ymm2, %ymm2
+	andq	$-32, %rsp
+	subq	$7616, %rsp
+	movq	$7616, %rdi
+.Lslh_dsa_shake256s_verify$4:
+	subq	$32, %rdi
+	vmovdqu	%ymm2, (%rsp,%rdi)
+	jne 	.Lslh_dsa_shake256s_verify$4
+	movq	%rsi, %rsp
+	lfence
 	ret
 	.type	slh_dsa_shake256s_sign, %function
 slh_dsa_shake256s_sign:
 	movq	%rsp, %rax
-	leaq	-56(%rsp), %rsp
+	leaq	-64(%rsp), %rsp
 	andq	$-32, %rsp
 	movq	%rbx, (%rsp)
 	movq	%rbp, 8(%rsp)
@@ -81,11 +92,22 @@ slh_dsa_shake256s_sign:
 	movq	32(%rsp), %r14
 	movq	40(%rsp), %r15
 	movq	48(%rsp), %rsp
+	movq	%rsp, %rsi
+	vpxor	%ymm2, %ymm2, %ymm2
+	andq	$-32, %rsp
+	subq	$1050560, %rsp
+	movq	$1050560, %rdi
+.Lslh_dsa_shake256s_sign$4:
+	subq	$32, %rdi
+	vmovdqu	%ymm2, (%rsp,%rdi)
+	jne 	.Lslh_dsa_shake256s_sign$4
+	movq	%rsi, %rsp
+	lfence
 	ret
 	.type	slh_dsa_shake256s_keygen, %function
 slh_dsa_shake256s_keygen:
 	movq	%rsp, %rax
-	leaq	-8(%rsp), %rsp
+	leaq	-32(%rsp), %rsp
 	andq	$-32, %rsp
 	movq	%rax, (%rsp)
 	movq	%rdi, %rax
@@ -97,6 +119,17 @@ slh_dsa_shake256s_keygen:
 .Lslh_dsa_shake256s_keygen$1:
 	leaq	88(%rsp), %rsp
 	movq	(%rsp), %rsp
+	movq	%rsp, %rsi
+	vpxor	%ymm2, %ymm2, %ymm2
+	andq	$-32, %rsp
+	subq	$26912, %rsp
+	movq	$26912, %rdi
+.Lslh_dsa_shake256s_keygen$2:
+	subq	$32, %rdi
+	vmovdqu	%ymm2, (%rsp,%rdi)
+	jne 	.Lslh_dsa_shake256s_keygen$2
+	movq	%rsi, %rsp
+	lfence
 	ret
 .Lslh_verify_internal_$1:
 	leaq	88(%rsp), %r10

@@ -131,11 +131,10 @@ instructions of Intel's data operand independent timing (DOIT) list.
 
 ### Stack zeroization
 
-Every entry point of ML-KEM and ML-DSA erases the stack it used before it returns,
-so that no intermediate value of the computation stays in memory after the call.
-The compiler inserts the erasure (attribute `stackzero` of the exported functions:
-a loop of 256-bit stores, followed by a speculation barrier). The SLH-DSA entry
-points do not erase their stack yet.
+Every entry point erases the stack it used before it returns, so that no
+intermediate value of the computation stays in memory after the call. The compiler
+inserts the erasure (attribute `stackzero` of the exported functions: a loop of
+256-bit stores, followed by a speculation barrier).
 
 ### ProvSec
 

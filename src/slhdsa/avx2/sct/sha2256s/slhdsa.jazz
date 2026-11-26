@@ -18,6 +18,7 @@ from Common require "slhdsa.jinc"                                // SLH-DSA algo
        {ptr: transient, val: secret} ->
        {ptr: transient, val: transient} *
        {ptr: transient, val: secret}"]
+#[stackzero=loopSCT, stackzerosize=u256]
 export fn slh_dsa_sha2256s_keygen(
     reg ptr u8[SPX_PKBYTES] verification_key, // output: public key (PK.seed, PK.root)
     reg ptr u8[SPX_SKBYTES] signing_key,      // output: secret key (SK.seed, SK.prf, PK.seed, PK.root)
@@ -45,6 +46,7 @@ export fn slh_dsa_sha2256s_keygen(
        transient *
        {ptr: transient, val: secret} ->
        {ptr: transient, val: transient} * public"]
+#[stackzero=loopSCT, stackzerosize=u256]
 export fn slh_dsa_sha2256s_sign(
     reg ptr u8[SPX_SIG] signature,       // output: SLH-DSA signature
     reg ptr u8[SPX_SKBYTES] signing_key, // secret key (SK.seed, SK.prf, PK.seed, PK.root)
@@ -75,6 +77,7 @@ export fn slh_dsa_sha2256s_sign(
        transient *
        {ptr: transient, val: transient} ->
        public"]
+#[stackzero=loopSCT, stackzerosize=u256]
 export fn slh_dsa_sha2256s_verify(
     reg ptr u8[SPX_PKBYTES] verification_key, // public key (PK.seed, PK.root)
     reg ptr u64[2] context,                   // context pointer and context length

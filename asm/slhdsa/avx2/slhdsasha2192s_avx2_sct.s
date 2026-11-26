@@ -7,7 +7,7 @@
 	.type	slh_dsa_sha2192s_verify, %function
 slh_dsa_sha2192s_verify:
 	movq	%rsp, %rax
-	leaq	-56(%rsp), %rsp
+	leaq	-64(%rsp), %rsp
 	andq	$-32, %rsp
 	movq	%rbx, (%rsp)
 	movq	%rbp, 8(%rsp)
@@ -42,11 +42,22 @@ slh_dsa_sha2192s_verify:
 	movq	32(%rsp), %r14
 	movq	40(%rsp), %r15
 	movq	48(%rsp), %rsp
+	movq	%rsp, %rsi
+	vpxor	%ymm2, %ymm2, %ymm2
+	andq	$-32, %rsp
+	subq	$7968, %rsp
+	movq	$7968, %rdi
+.Lslh_dsa_sha2192s_verify$4:
+	subq	$32, %rdi
+	vmovdqu	%ymm2, (%rsp,%rdi)
+	jne 	.Lslh_dsa_sha2192s_verify$4
+	movq	%rsi, %rsp
+	lfence
 	ret
 	.type	slh_dsa_sha2192s_sign, %function
 slh_dsa_sha2192s_sign:
 	movq	%rsp, %rax
-	leaq	-56(%rsp), %rsp
+	leaq	-64(%rsp), %rsp
 	andq	$-32, %rsp
 	movq	%rbx, (%rsp)
 	movq	%rbp, 8(%rsp)
@@ -81,11 +92,22 @@ slh_dsa_sha2192s_sign:
 	movq	32(%rsp), %r14
 	movq	40(%rsp), %r15
 	movq	48(%rsp), %rsp
+	movq	%rsp, %rsi
+	vpxor	%ymm2, %ymm2, %ymm2
+	andq	$-32, %rsp
+	subq	$794016, %rsp
+	movq	$794016, %rdi
+.Lslh_dsa_sha2192s_sign$4:
+	subq	$32, %rdi
+	vmovdqu	%ymm2, (%rsp,%rdi)
+	jne 	.Lslh_dsa_sha2192s_sign$4
+	movq	%rsi, %rsp
+	lfence
 	ret
 	.type	slh_dsa_sha2192s_keygen, %function
 slh_dsa_sha2192s_keygen:
 	movq	%rsp, %rax
-	leaq	-56(%rsp), %rsp
+	leaq	-64(%rsp), %rsp
 	andq	$-32, %rsp
 	movq	%rbx, (%rsp)
 	movq	%rbp, 8(%rsp)
@@ -108,6 +130,17 @@ slh_dsa_sha2192s_keygen:
 	movq	32(%rsp), %r14
 	movq	40(%rsp), %r15
 	movq	48(%rsp), %rsp
+	movq	%rsp, %rsi
+	vpxor	%ymm2, %ymm2, %ymm2
+	andq	$-32, %rsp
+	subq	$43264, %rsp
+	movq	$43264, %rdi
+.Lslh_dsa_sha2192s_keygen$2:
+	subq	$32, %rdi
+	vmovdqu	%ymm2, (%rsp,%rdi)
+	jne 	.Lslh_dsa_sha2192s_keygen$2
+	movq	%rsi, %rsp
+	lfence
 	ret
 .Lslh_verify_internal_$1:
 	leaq	56(%rsp), %r9
