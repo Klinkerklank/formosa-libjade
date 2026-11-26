@@ -7,7 +7,7 @@
 
 require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
-require import Array8 WArray32.
+require import Array3 Array8 WArray32.
 require import Bytes FIPS180_SHA2 FIPS205_Encoding FIPS205_Address FIPS205_Address_Props.
 require import Slhdsashake128f.
 
@@ -26,6 +26,68 @@ proof.
 rewrite toByteE // /be_bytes /w32_be.
 rewrite /mkseq -iotaredE /=.
 by rewrite !W4u8.bits8_div.
+qed.
+
+(* A big-endian encoding in m + n bytes is the encoding of the high part
+   in m bytes followed by the encoding of x in n bytes. *)
+lemma be_bytes_cat (m n x : int) :
+  0 <= m => 0 <= n =>
+  be_bytes (m + n) x = be_bytes m (x %/ 256 ^ n) ++ be_bytes n x.
+proof.
+move=> hm hn.
+apply (eq_from_nth W8.zero).
++ by rewrite size_cat !size_be_bytes /#.
+move=> i; rewrite size_be_bytes => hi.
+rewrite nth_cat size_be_bytes /be_bytes.
+case: (i < max 0 m) => him.
++ rewrite !nth_mkseq 1,2:/# /=.
+  have -> : m + n - 1 - i = n + (m - 1 - i) by ring.
+  by rewrite exprD_nneg 1,2:/# divz_mul // StdOrder.IntOrder.expr_ge0.
+rewrite !nth_mkseq 1,2:/# /=.
+by have -> : n - 1 - (i - max 0 m) = m + n - 1 - i by smt().
+qed.
+
+(* The tree address: three 32-bit words, most significant first. *)
+op tree_int (tr : W32.t Array3.t) : int =
+  (W32.to_uint tr.[0] * 2 ^ 32 + W32.to_uint tr.[1]) * 2 ^ 32 + W32.to_uint tr.[2].
+
+lemma toByte_tree (tr : W32.t Array3.t) :
+  toByte (tree_int tr) 12 = w32_be tr.[0] ++ w32_be tr.[1] ++ w32_be tr.[2].
+proof.
+rewrite toByteE // (be_bytes_cat 8 4) // (be_bytes_cat 4 4) // -!toByteE //=.
+move: (W32.to_uint_cmp tr.[0]) => /= [b00 b01].
+move: (W32.to_uint_cmp tr.[1]) => /= [b10 b11].
+move: (W32.to_uint_cmp tr.[2]) => /= [b20 b21].
+have e2 : tree_int tr %% 4294967296 = W32.to_uint tr.[2].
++ by rewrite /tree_int /= modzMDl modz_small /#.
+have e1 : tree_int tr %/ 4294967296 %% 4294967296 = W32.to_uint tr.[1].
++ rewrite /tree_int /= divzMDl // (divz_small (W32.to_uint tr.[2])) 1:/# /=.
+  by rewrite modzMDl modz_small /#.
+have e0 : tree_int tr %/ 4294967296 %/ 4294967296 %% 4294967296 = W32.to_uint tr.[0].
++ rewrite /tree_int /= divzMDl // (divz_small (W32.to_uint tr.[2])) 1:/# /=.
+  by rewrite divzMDl // (divz_small (W32.to_uint tr.[1])) 1:/# /= modz_small /#.
+rewrite -(toByte_mod (tree_int tr %/ 4294967296 %/ 4294967296) 4) // e0 toByte_w32.
+rewrite -(toByte_mod (tree_int tr %/ 4294967296) 4) // e1 toByte_w32.
+by rewrite -(toByte_mod (tree_int tr) 4) // e2 toByte_w32.
+qed.
+
+(* A 64-bit write of zero at byte offset o, read back as 32-bit words,
+   clears the two words o/4 and o/4 + 1. *)
+lemma clear64 (a : W32.t Array8.t) (o : int) :
+  o = 16 \/ o = 24 =>
+  Array8.init (fun i => WArray32.get32
+    (WArray32.set64_direct (WArray32.init32 (fun j => a.[j])) o W64.zero) i)
+  = a.[o %/ 4 <- W32.zero].[o %/ 4 + 1 <- W32.zero].
+proof.
+move=> ho.
+apply Array8.tP => k hk.
+rewrite initiE //= !get_setE //; 1,2: smt().
+apply W4u8.wordP => j hj.
+rewrite WArray32.get32E W4u8.pack4bE // W4u8.Pack.initiE //=.
+rewrite /WArray32.set64_direct WArray32.initiE 1:/# /=.
+rewrite /WArray32.init32 WArray32.initiE 1:/# /=.
+have [-> ->] : (4 * k + j) %/ 4 = k /\ (4 * k + j) %% 4 = j by smt().
+by case: ho => ->; smt(W8u8.get_zero W4u8.get_zero).
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -54,6 +116,65 @@ lemma __adrs_set_layer_addr_ph (_a : W32.t Array8.t) (_l : W32.t) :
            ==>
            adrs_bytes res = setLayerAddress (adrs_bytes _a) (W32.to_uint _l)] = 1%r
   by conseq __adrs_set_layer_addr_ll (__adrs_set_layer_addr_correct _a _l).
+
+(* ------------------------------------------------------------------ *)
+(* setTreeAddress                                                     *)
+
+lemma __adrs_set_tree_addr_ll : islossless M.__adrs_set_tree_addr.
+proof. by proc; unroll for 2; auto. qed.
+
+lemma __adrs_set_tree_addr_correct (_a : W32.t Array8.t) (_t : W32.t Array3.t) :
+  hoare [M.__adrs_set_tree_addr :
+           adrs = _a /\ tree = _t
+           ==>
+           adrs_bytes res = setTreeAddress (adrs_bytes _a) (tree_int _t)].
+proof.
+proc.
+unroll for 2.
+auto.
+move=> &hr [-> ->].
+rewrite /adrs_bytes /setTreeAddress toByte_tree.
+rewrite /to_list /mkseq -iotaredE /=.
+by rewrite !get_setE.
+qed.
+
+lemma __adrs_set_tree_addr_ph (_a : W32.t Array8.t) (_t : W32.t Array3.t) :
+  phoare [M.__adrs_set_tree_addr :
+           adrs = _a /\ tree = _t
+           ==>
+           adrs_bytes res = setTreeAddress (adrs_bytes _a) (tree_int _t)] = 1%r
+  by conseq __adrs_set_tree_addr_ll (__adrs_set_tree_addr_correct _a _t).
+
+(* ------------------------------------------------------------------ *)
+(* setTypeAndClear                                                    *)
+
+lemma __adrs_set_type_and_clear_ll : islossless M.__adrs_set_type_and_clear.
+proof. by proc; unroll for 2; auto. qed.
+
+lemma __adrs_set_type_and_clear_correct (_a : W32.t Array8.t) (_t : int) :
+  hoare [M.__adrs_set_type_and_clear :
+           adrs = _a /\ t = _t
+           ==>
+           adrs_bytes res = setTypeAndClear (adrs_bytes _a) _t].
+proof.
+proc.
+unroll for 2.
+auto.
+move=> &hr [-> ->].
+rewrite (clear64 _a 16) // /= (clear64 _ 24) //=.
+have ht : toByte _t 4 = w32_be (W32.of_int _t).
++ rewrite -toByte_w32 W32.of_uintK -(toByte_mod _t 4) //.
+rewrite /adrs_bytes /setTypeAndClear ht toByteE // /be_bytes.
+rewrite /to_list /mkseq -iotaredE /=.
+by rewrite !get_setE //= /w32_be /= !W4u8.get_zero.
+qed.
+
+lemma __adrs_set_type_and_clear_ph (_a : W32.t Array8.t) (_t : int) :
+  phoare [M.__adrs_set_type_and_clear :
+           adrs = _a /\ t = _t
+           ==>
+           adrs_bytes res = setTypeAndClear (adrs_bytes _a) _t] = 1%r
+  by conseq __adrs_set_type_and_clear_ll (__adrs_set_type_and_clear_correct _a _t).
 
 (* ------------------------------------------------------------------ *)
 (* setKeyPairAddress                                                  *)
@@ -135,53 +256,3 @@ lemma __adrs_set_tree_index_ph (_a : W32.t Array8.t) (_i : W32.t) :
            ==>
            adrs_bytes res = setTreeIndex (adrs_bytes _a) (W32.to_uint _i)] = 1%r
   by conseq __adrs_set_tree_index_ll (__adrs_set_tree_index_correct _a _i).
-
-(* A 64-bit write of zero at byte offset o, read back as 32-bit words,
-   clears the two words o/4 and o/4 + 1. *)
-lemma clear64 (a : W32.t Array8.t) (o : int) :
-  o = 16 \/ o = 24 =>
-  Array8.init (fun i => WArray32.get32
-    (WArray32.set64_direct (WArray32.init32 (fun j => a.[j])) o W64.zero) i)
-  = a.[o %/ 4 <- W32.zero].[o %/ 4 + 1 <- W32.zero].
-proof.
-move=> ho.
-apply Array8.tP => k hk.
-rewrite initiE //= !get_setE //; 1,2: smt().
-apply W4u8.wordP => j hj.
-rewrite WArray32.get32E W4u8.pack4bE // W4u8.Pack.initiE //=.
-rewrite /WArray32.set64_direct WArray32.initiE 1:/# /=.
-rewrite /WArray32.init32 WArray32.initiE 1:/# /=.
-have [-> ->] : (4 * k + j) %/ 4 = k /\ (4 * k + j) %% 4 = j by smt().
-by case: ho => ->; smt(W8u8.get_zero W4u8.get_zero).
-qed.
-
-(* ------------------------------------------------------------------ *)
-(* setTypeAndClear                                                    *)
-
-lemma __adrs_set_type_and_clear_ll : islossless M.__adrs_set_type_and_clear.
-proof. by proc; unroll for 2; auto. qed.
-
-lemma __adrs_set_type_and_clear_correct (_a : W32.t Array8.t) (_t : int) :
-  hoare [M.__adrs_set_type_and_clear :
-           adrs = _a /\ t = _t
-           ==>
-           adrs_bytes res = setTypeAndClear (adrs_bytes _a) _t].
-proof.
-proc.
-unroll for 2.
-auto.
-move=> &hr [-> ->].
-rewrite (clear64 _a 16) // /= (clear64 _ 24) //=.
-have ht : toByte _t 4 = w32_be (W32.of_int _t).
-+ rewrite -toByte_w32 W32.of_uintK -(toByte_mod _t 4) //.
-rewrite /adrs_bytes /setTypeAndClear ht toByteE // /be_bytes.
-rewrite /to_list /mkseq -iotaredE /=.
-by rewrite !get_setE //= /w32_be /= !W4u8.get_zero.
-qed.
-
-lemma __adrs_set_type_and_clear_ph (_a : W32.t Array8.t) (_t : int) :
-  phoare [M.__adrs_set_type_and_clear :
-           adrs = _a /\ t = _t
-           ==>
-           adrs_bytes res = setTypeAndClear (adrs_bytes _a) _t] = 1%r
-  by conseq __adrs_set_type_and_clear_ll (__adrs_set_type_and_clear_correct _a _t).
