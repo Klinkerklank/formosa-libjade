@@ -60,6 +60,8 @@ KECCAK     := -I Keccak=$(SRC)/fips202
 COMMON     := -I Common=$(SRC)/mldsa/avx2/sct/common
 MLDSA_SETS := 44 65 87
 MLKEM_SETS := 512 768 1024
+SLHDSA_COMMON := -I Common=$(SRC)/slhdsa/avx2/sct/common
+SLHDSA_SETS := shake128f
 
 CORRECTNESS := $(JASMIN2EC) --array-model=old --output-array=arrays
 SAFETY      := $(JASMIN2EC_SAFETY) -m safety --array-model=barray --output-array=arrays
@@ -68,8 +70,9 @@ SAFETY      := $(JASMIN2EC_SAFETY) -m safety --array-model=barray --output-array
 
 extract: extract-correctness extract-safety
 
-# ML-DSA and ML-KEM: the internal entry points (the exported functions only
-# add the misspeculation-flag initialisation and the context-length check)
+# ML-DSA, ML-KEM and SLH-DSA: the internal entry points (the exported
+# functions only add the misspeculation-flag initialisation and the
+# context-length check)
 extract-correctness:
 	$(CORRECTNESS) $(KECCAK) fips202/extracted/toEC_keccak1600.jazz \
 	  -o fips202/extracted/Keccak1600_Jazz.ec
@@ -87,6 +90,11 @@ extract-correctness:
 	    -f __crypto_kem_dec_jazz -f __crypto_kem_check_pk_jazz \
 	    -f __crypto_kem_check_sk_jazz -f __crypto_kem_encaps_derand_jazz \
 	    -f __crypto_kem_decaps_jazz || exit 1; \
+	done
+	for s in $(SLHDSA_SETS); do \
+	  $(CORRECTNESS) $(SLHDSA_COMMON) $(KECCAK) $(SRC)/slhdsa/avx2/sct/$$s/slhdsa.jazz \
+	    -o slhdsa/avx2/sct/correctness/extraction/Slhdsa$$s.ec \
+	    -f slh_keygen_internal_ -f slh_sign_internal_ -f slh_verify_internal_ || exit 1; \
 	done
 	python3 mldsa/avx2/sct/correctness/extraction/generalize.py
 	python3 mlkem/avx2/sct/correctness/extraction/generalize.py
