@@ -61,7 +61,7 @@ COMMON     := -I Common=$(SRC)/mldsa/avx2/sct/common
 MLDSA_SETS := 44 65 87
 MLKEM_SETS := 512 768 1024
 SLHDSA_COMMON := -I Common=$(SRC)/slhdsa/avx2/sct/common
-SLHDSA_SETS := shake128f
+SLHDSA_SETS := sha2128s sha2128f sha2192s sha2192f sha2256s sha2256f shake128s shake128f shake192s shake192f shake256s shake256f
 
 CORRECTNESS := $(JASMIN2EC) --array-model=old --output-array=arrays
 SAFETY      := $(JASMIN2EC_SAFETY) -m safety --array-model=barray --output-array=arrays
