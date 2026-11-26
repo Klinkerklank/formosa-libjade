@@ -7,7 +7,7 @@
 
 require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
-require import Array3 Array8 WArray32.
+require import Array3 Array8 Array32 WArray32.
 require import Bytes FIPS180_SHA2 FIPS205_Encoding FIPS205_Address FIPS205_Address_Props.
 require import Slhdsashake128f.
 
@@ -131,6 +131,31 @@ case: (o <= 4 * k + j < o + 8) => hin /=.
   by rewrite h1 h2; case: ho => [|[|[|]]] ho; smt().
 rewrite /WArray32.init32 WArray32.initiE 1:/# /= h1 h2.
 by case: ho => [|[|[|]]] ho; smt().
+qed.
+
+(* BSWAP_32 reverses the bytes of a word. *)
+lemma bswap32_bits8 (w : W32.t) (j : int) :
+  0 <= j < 4 => BSWAP_32 w \bits8 j = w \bits8 (3 - j).
+proof.
+move=> hj.
+have : j = 0 \/ j = 1 \/ j = 2 \/ j = 3 by smt().
+by move=> [|[|[|]]] ->;
+  rewrite /BSWAP_32 /(\o) /= /W4u8.Pack.to_list /mkseq -iotaredE /= !W4u8.get_unpack8.
+qed.
+
+(* A 32-bit store at byte offset o, read back as bytes, writes the four
+   bytes of the word, least significant first, at o .. o+3. *)
+lemma store32 (b : W8.t Array32.t) (o : int) (w : W32.t) :
+  0 <= o <= 28 =>
+  Array32.init (WArray32.get8
+    (WArray32.set32_direct (WArray32.init8 (Array32."_.[_]" b)) o w))
+  = b.[o <- w \bits8 0].[o + 1 <- w \bits8 1].[o + 2 <- w \bits8 2].[o + 3 <- w \bits8 3].
+proof.
+move=> ho.
+apply Array32.tP => k hk.
+rewrite initiE //= WArray32.get8_set32_directE 1,2:/#.
+rewrite /WArray32.init8 /WArray32.get8 WArray32.initiE //= !get_setE 1..4:/#.
+smt().
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -393,3 +418,26 @@ lemma __adrs_get_tree_index_ph (_a : W32.t Array8.t) :
            ==>
            W32.to_uint res = getTreeIndex (adrs_bytes _a)] = 1%r
   by conseq __adrs_get_tree_index_ll (__adrs_get_tree_index_correct _a).
+
+(* ------------------------------------------------------------------ *)
+(* ADRS as bytes                                                      *)
+
+lemma __adrs_to_bytes_ll : islossless M.__adrs_to_bytes.
+proof. by proc; unroll for 2; auto. qed.
+
+lemma __adrs_to_bytes_correct (_a : W32.t Array8.t) :
+  hoare [M.__adrs_to_bytes : adrs = _a ==> to_list res = adrs_bytes _a].
+proof.
+proc.
+unroll for 2.
+auto.
+move=> &hr ->.
+do 8! rewrite store32 //=.
+rewrite !bswap32_bits8 //=.
+rewrite /adrs_bytes /to_list /mkseq -iotaredE /=.
+by rewrite !get_setE //= /w32_be.
+qed.
+
+lemma __adrs_to_bytes_ph (_a : W32.t Array8.t) :
+  phoare [M.__adrs_to_bytes : adrs = _a ==> to_list res = adrs_bytes _a] = 1%r
+  by conseq __adrs_to_bytes_ll (__adrs_to_bytes_correct _a).
