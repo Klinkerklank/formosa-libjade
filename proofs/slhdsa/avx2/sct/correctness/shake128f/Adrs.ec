@@ -54,3 +54,84 @@ lemma __adrs_set_layer_addr_ph (_a : W32.t Array8.t) (_l : W32.t) :
            ==>
            adrs_bytes res = setLayerAddress (adrs_bytes _a) (W32.to_uint _l)] = 1%r
   by conseq __adrs_set_layer_addr_ll (__adrs_set_layer_addr_correct _a _l).
+
+(* ------------------------------------------------------------------ *)
+(* setKeyPairAddress                                                  *)
+
+lemma __adrs_set_key_pair_addr_ll : islossless M.__adrs_set_key_pair_addr.
+proof. by proc; auto. qed.
+
+lemma __adrs_set_key_pair_addr_correct (_a : W32.t Array8.t) (_i : W32.t) :
+  hoare [M.__adrs_set_key_pair_addr :
+           adrs = _a /\ keypair = _i
+           ==>
+           adrs_bytes res = setKeyPairAddress (adrs_bytes _a) (W32.to_uint _i)].
+proof.
+proc.
+auto.
+move=> &hr [-> ->].
+rewrite /adrs_bytes /setKeyPairAddress toByte_w32.
+rewrite /to_list /mkseq -iotaredE /=.
+by rewrite !get_setE.
+qed.
+
+lemma __adrs_set_key_pair_addr_ph (_a : W32.t Array8.t) (_i : W32.t) :
+  phoare [M.__adrs_set_key_pair_addr :
+           adrs = _a /\ keypair = _i
+           ==>
+           adrs_bytes res = setKeyPairAddress (adrs_bytes _a) (W32.to_uint _i)] = 1%r
+  by conseq __adrs_set_key_pair_addr_ll (__adrs_set_key_pair_addr_correct _a _i).
+
+(* ------------------------------------------------------------------ *)
+(* setTreeHeight (setChainAddress)                                    *)
+
+lemma __adrs_set_tree_height_ll : islossless M.__adrs_set_tree_height.
+proof. by proc; auto. qed.
+
+lemma __adrs_set_tree_height_correct (_a : W32.t Array8.t) (_i : W32.t) :
+  hoare [M.__adrs_set_tree_height :
+           adrs = _a /\ height = _i
+           ==>
+           adrs_bytes res = setTreeHeight (adrs_bytes _a) (W32.to_uint _i)].
+proof.
+proc.
+auto.
+move=> &hr [-> ->].
+rewrite /adrs_bytes /setChainAddress toByte_w32.
+rewrite /to_list /mkseq -iotaredE /=.
+by rewrite !get_setE.
+qed.
+
+lemma __adrs_set_tree_height_ph (_a : W32.t Array8.t) (_i : W32.t) :
+  phoare [M.__adrs_set_tree_height :
+           adrs = _a /\ height = _i
+           ==>
+           adrs_bytes res = setTreeHeight (adrs_bytes _a) (W32.to_uint _i)] = 1%r
+  by conseq __adrs_set_tree_height_ll (__adrs_set_tree_height_correct _a _i).
+
+(* ------------------------------------------------------------------ *)
+(* setTreeIndex (setHashAddress)                                      *)
+
+lemma __adrs_set_tree_index_ll : islossless M.__adrs_set_tree_index.
+proof. by proc; auto. qed.
+
+lemma __adrs_set_tree_index_correct (_a : W32.t Array8.t) (_i : W32.t) :
+  hoare [M.__adrs_set_tree_index :
+           adrs = _a /\ treeindex = _i
+           ==>
+           adrs_bytes res = setTreeIndex (adrs_bytes _a) (W32.to_uint _i)].
+proof.
+proc.
+auto.
+move=> &hr [-> ->].
+rewrite /adrs_bytes /setHashAddress toByte_w32.
+rewrite /to_list /mkseq -iotaredE /=.
+by rewrite !get_setE.
+qed.
+
+lemma __adrs_set_tree_index_ph (_a : W32.t Array8.t) (_i : W32.t) :
+  phoare [M.__adrs_set_tree_index :
+           adrs = _a /\ treeindex = _i
+           ==>
+           adrs_bytes res = setTreeIndex (adrs_bytes _a) (W32.to_uint _i)] = 1%r
+  by conseq __adrs_set_tree_index_ll (__adrs_set_tree_index_correct _a _i).
