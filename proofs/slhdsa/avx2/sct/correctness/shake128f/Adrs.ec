@@ -92,7 +92,7 @@ qed.
 (* A 64-bit write of zero at byte offset o, read back as 32-bit words,
    clears the two words o/4 and o/4 + 1. *)
 lemma clear64 (a : W32.t Array8.t) (o : int) :
-  o = 16 \/ o = 24 =>
+  o = 0 \/ o = 8 \/ o = 16 \/ o = 24 =>
   Array8.init (fun i => WArray32.get32
     (WArray32.set64_direct (WArray32.init32 (fun j => a.[j])) o W64.zero) i)
   = a.[o %/ 4 <- W32.zero].[o %/ 4 + 1 <- W32.zero].
@@ -105,8 +105,30 @@ rewrite WArray32.get32E W4u8.pack4bE // W4u8.Pack.initiE //=.
 rewrite /WArray32.set64_direct WArray32.initiE 1:/# /=.
 rewrite /WArray32.init32 WArray32.initiE 1:/# /=.
 have [-> ->] : (4 * k + j) %/ 4 = k /\ (4 * k + j) %% 4 = j by smt().
-by case: ho => ->; smt(W8u8.get_zero W4u8.get_zero).
+by case: ho => [|[|[|]]] ->; smt(W8u8.get_zero W4u8.get_zero).
 qed.
+
+(* ------------------------------------------------------------------ *)
+(* The all-zero address: toByte(0, 32)                                *)
+
+lemma __adrs_init_ll : islossless M.__adrs_init.
+proof. by proc; unroll for 2; auto. qed.
+
+lemma __adrs_init_correct :
+  hoare [M.__adrs_init : true ==> adrs_bytes res = toByte 0 32].
+proof.
+proc.
+unroll for 2.
+auto.
+move=> &hr _.
+rewrite (clear64 _ 0) // (clear64 _ 8) // (clear64 _ 16) // (clear64 _ 24) //=.
+rewrite toByteE // /be_bytes /adrs_bytes /to_list /mkseq -iotaredE /=.
+by rewrite !get_setE //= /w32_be /= !W4u8.get_zero.
+qed.
+
+lemma __adrs_init_ph :
+  phoare [M.__adrs_init : true ==> adrs_bytes res = toByte 0 32] = 1%r
+  by conseq __adrs_init_ll __adrs_init_correct.
 
 (* ------------------------------------------------------------------ *)
 (* setLayerAddress                                                    *)
