@@ -7,10 +7,10 @@
 
 require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
-require import Array7 Array32 WArray32.
+require import Array7 Array25 Array32 WArray32.
 from JazzEC require import Keccak1600_Jazz.
 from CryptoSpecs require import FIPS202_SHA3_Spec Keccak1600_Spec.
-from Keccak require import Keccak1600_avx2 Keccak1600_fixedsizes_avx2.
+from Keccak require import Keccak1600_ref Keccakf1600 Keccak1600_avx2 Keccak1600_fixedsizes_avx2.
 require import FIPS205_Params.
 require SlhdsaShakeT.
 
@@ -94,6 +94,14 @@ clone KeccakArrayAvx2 as Avx2_KN
 (* ------------------------------------------------------------------ *)
 (* The procedures of the model are those of the FIPS 202 development  *)
 
+equiv state_init_fips202 :
+  M.__state_init ~ Keccak1600_Jazz.M.__state_init : ={arg} ==> ={res}
+by sim.
+
+equiv keccakf1600_fips202 :
+  M._keccakf1600 ~ Keccak1600_Jazz.M._keccakf1600 : ={arg} ==> ={res}
+by sim.
+
 equiv state_init_avx2_fips202 :
   M.__state_init_avx2 ~ Keccak1600_Jazz.M.__state_init_avx2 : ={arg} ==> ={res}
 by sim.
@@ -125,6 +133,58 @@ by sim.
    equivalence above and H the lemma of the FIPS 202 development, leaves
    two goals: the arguments of our call satisfy H's precondition (take the
    same arguments), and equal results carry H's postcondition over. *)
+
+(* Here we prove that __state_init always terminates. *)
+lemma __state_init_ll : islossless M.__state_init.
+proof.
+conseq state_init_fips202 state_init_ll. (* termination of the FIPS 202 procedure *)
+- by move=> &1 _; exists arg{1}.         (* call it with the same arguments *)
+by trivial.                              (* nothing to carry over *)
+qed.
+
+(* Here we prove that if __state_init terminates, its output is correct:
+   a SHAKE256 state (rate 136) that has absorbed nothing yet. *)
+lemma __state_init_correct :
+  hoare [M.__state_init : true ==> pabsorb_spec_ref 136 [] res].
+proof.
+conseq state_init_fips202 (state_init_h 136). (* the FIPS 202 specification at rate 136 *)
+- by move=> &1 _; exists arg{1}.              (* same arguments; 0 < 136 <= 200 *)
+by move=> &1 &2 ->.                           (* equal results *)
+qed.
+
+(* Here we prove the overall statement: __state_init terminates and its
+   output is correct w.r.t. the specification. *)
+lemma __state_init_ph :
+  phoare [M.__state_init : true ==> pabsorb_spec_ref 136 [] res] = 1%r.
+proof.
+by conseq __state_init_ll __state_init_correct. (* combine termination and correctness *)
+qed.
+
+(* Here we prove that _keccakf1600 always terminates. *)
+lemma _keccakf1600_ll : islossless M._keccakf1600.
+proof.
+conseq keccakf1600_fips202 keccakf1600_ll. (* termination of the FIPS 202 procedure *)
+- by move=> &1 _; exists arg{1}.           (* call it with the same arguments *)
+by trivial.                                (* nothing to carry over *)
+qed.
+
+(* Here we prove that if _keccakf1600 terminates, its output is correct:
+   the Keccak-f[1600] permutation of FIPS 202 applied to the state. *)
+lemma _keccakf1600_correct (_a : W64.t Array25.t) :
+  hoare [M._keccakf1600 : a = _a ==> res = keccak_f1600_op _a].
+proof.
+conseq keccakf1600_fips202 (keccakf1600_h _a). (* the FIPS 202 specification *)
+- by move=> &1 h; exists arg{1}.               (* same arguments: same precondition *)
+by move=> &1 &2 ->.                            (* equal results *)
+qed.
+
+(* Here we prove the overall statement: _keccakf1600 terminates and its
+   output is correct w.r.t. the specification. *)
+lemma _keccakf1600_ph (_a : W64.t Array25.t) :
+  phoare [M._keccakf1600 : a = _a ==> res = keccak_f1600_op _a] = 1%r.
+proof.
+by conseq _keccakf1600_ll (_keccakf1600_correct _a). (* combine termination and correctness *)
+qed.
 
 (* Here we prove that __state_init_avx2 always terminates. *)
 lemma __state_init_avx2_ll : islossless M.__state_init_avx2.
