@@ -8,7 +8,7 @@
 
 require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
-require import Array7 Array8 Array12 Array25 Array32 WArray32 WArray48 WArray200 WArray800.
+require import Array4 Array7 Array8 Array12 Array25 Array32 WArray32 WArray48 WArray200 WArray800.
 from CryptoSpecs require import FIPS202_SHA3_Spec Keccak1600_Spec.
 from Keccak require import Keccak1600_ref Keccak1600_avx2.
 require import Keccak1600_statebytes.
@@ -1567,6 +1567,92 @@ case: (4 * q <= 32 * i + (8 * k + b) < 4 * q + 4) => h.                  (* the 
 rewrite ifF 1:/#.                                                        (* no: the old byte ... *)
 rewrite WArray800.initiE 1:/# /=.                                        (* ... of the old state *)
 by congr; smt().                                                         (* byte 8k + b of word i *)
+qed.
+
+(* len = 2n + 3: the WOTS+ public key has (2n + 3) n bytes, at least 560,
+   so it fills the first block and more. *)
+lemma spx_len_n : spx_len = 2 * spx_n + 3.
+proof.
+rewrite /spx_len /spx_len1. (* len = (8n + 3) / 4 + 3 *)
+smt(). (* (8n + 3) / 4 = 2n *)
+qed.
+
+(* Byte b of word k of the state of a byte list L (at most 200 bytes) is
+   byte 8k + b of L, padded with zeros. *)
+lemma bytes2state_byte (L : W8.t list) (k b : int) :
+  size L <= 200 => 0 <= k < 25 => 0 <= b < 8 =>
+  (bytes2state L).[k] \bits8 b = nth W8.zero L (8 * k + b).
+proof.
+move=> hL hk hb. (* a list, a word and a byte *)
+rewrite -bytes2stbytesP. (* the state of the padded bytes of L *)
+rewrite Array25.initiE //=. (* word k, as bytes ... *)
+rewrite WArray200.get64E W8u8.pack8bE // W8u8.Pack.initiE //=. (* ... byte b of it is byte 8k + b *)
+by rewrite WArray200.get_of_list 1:/#. (* of the padded list *)
+qed.
+
+(* A 64-bit write at 64-bit position q of the four-way state: it writes
+   word q / 4 of lane q mod 4. Byte b of word i of lane k is the written
+   byte there, and unchanged elsewhere. *)
+lemma st4x_set64_byte (st : W256.t Array25.t) (q : int) (v : W64.t) (k i b : int) :
+  0 <= q < 100 => 0 <= k < 4 => 0 <= i < 25 => 0 <= b < 8 =>
+  (st4x_get (Array25.init (WArray800.get256 (WArray800.set64_direct (WArray800.init256 (fun j => st.[j])) (8 * q) v))) k).[i] \bits8 b
+  = if q %% 4 = k /\ i = q %/ 4 then v \bits8 b else (st4x_get st k).[i] \bits8 b.
+proof.
+move=> hq hk hi hb. (* a write, a lane, a word and a byte *)
+rewrite !st4x_getiE //. (* lane k of word i, before and after *)
+rewrite Array25.initiE //= !W256_bits64_bits8 //. (* byte 8k + b of 256-bit word i ... *)
+rewrite WArray800.get256E W32u8.pack32bE 1:/# W32u8.Pack.initiE 1:/# /=. (* ... is byte 32 i + 8k + b of the state *)
+rewrite WArray800.set64E WArray800.initiE 1:/# /=. (* inside the written 64 bits, or not *)
+case: (8 * q <= 32 * i + (8 * k + b) < 8 * q + 8) => h. (* the written bytes? *)
++ rewrite ifT 1:/#. (* yes: byte b of v *)
+  by congr; smt(). (* at the same position *)
+rewrite ifF 1:/#. (* no: the old byte ... *)
+rewrite WArray800.initiE 1:/# /=. (* ... of the old state *)
+by congr; smt(). (* byte 8k + b of word i *)
+qed.
+
+(* The four len n-byte WOTS+ public keys are an Array_wots_sig4: read it
+   with .[_]. *)
+import Array_wots_sig4.
+
+(* M_l of t_len_x4: the len n bytes of lane l's WOTS+ public key. *)
+op tlen_in (inp : W8.t Array_wots_sig4.t) (l : int) : W8.t list =
+  mkseq (fun i => inp.[l * (spx_len * spx_n) + i]) (spx_len * spx_n).
+
+(* ADRS_l of t_len_x4: ADRS with word 5 (key pair address) replaced by the
+   lane's kp[l]. *)
+op adrs_kp5 (a : W32.t Array8.t) (kp : W32.t Array4.t) (l : int) : W32.t Array8.t =
+  a.[5 <- kp.[l]].
+
+(* The input of a lane, for an address a: PK.seed || a || M_l. *)
+op tlen_input (pk : W8.t Array_spx_n.t) (a : W32.t Array8.t) (inp : W8.t Array_wots_sig4.t) (l : int) : W8.t list =
+  Array_spx_n.to_list pk ++ adrs_bytes a ++ tlen_in inp l.
+
+(* Byte i of the first block (the first 136 bytes) of the input: PK.seed,
+   the address, then the start of M_l. *)
+lemma tlen_first_byte (pk : W8.t Array_spx_n.t) (a : W32.t Array8.t) (inp : W8.t Array_wots_sig4.t) (l i : int) :
+  0 <= i =>
+  nth W8.zero (take 136 (tlen_input pk a inp l)) i
+  = if i < spx_n then pk.[i]
+    else if i < spx_n + 32 then nth W8.zero (adrs_bytes a) (i - spx_n)
+    else if i < 136 then inp.[l * (spx_len * spx_n) + (i - spx_n - 32)]
+    else W8.zero.
+proof.
+move=> hi. (* a byte position *)
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+have hl := spx_len_n. (* len = 2n + 3 *)
+case: (i < 136) => h136; last first. (* after the first block? *)
++ rewrite ifF 1:/# ifF 1:/# nth_out //. (* zero on both sides: past the first block ... *)
+  by rewrite size_take //; smt(size_ge0). (* ... which has at most 136 bytes *)
+rewrite nth_take // /tlen_input -!catA. (* byte i of PK.seed ++ (ADRS ++ M_l) *)
+rewrite !nth_cat Array_spx_n.size_to_list size_adrs_bytes. (* in PK.seed, the address or M_l? *)
+have -> : max 0 spx_n = spx_n by smt(). (* PK.seed has n bytes *)
+case: (i < spx_n) => h1. (* in PK.seed? *)
++ by rewrite nth_to_list_n /#. (* byte i of PK.seed *)
+case: (i - spx_n < 32) => h2. (* in the address? *)
++ smt(). (* byte i - n of the address *)
+rewrite /tlen_in nth_mkseq /=; first smt(). (* in M_l ... *)
+smt(). (* ... byte i - n - 32 *)
 qed.
 
 (* Here we prove that t_len_x4 always terminates. *)
