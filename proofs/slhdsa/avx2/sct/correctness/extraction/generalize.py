@@ -307,11 +307,14 @@ def emit_layout(fam, sets, needed, arrays, role_tuple):
     cases = "[" + "|[" * (len(rows) - 2) + "|" + "]" * (len(rows) - 1)
     for name, ecdef, _, _ in ROLES:
         if name not in needed: continue
-        unfold = " ".join("/" + d for d in closure(name))
-        if any("pow2" in ROLE[d][1] for d in closure(name)): unfold += " /pow2"
+        unfold = list(closure(name))
+        if any("pow2" in ROLE[d][1] for d in unfold): unfold.append("pow2")
         L.append("(* %s is nonnegative, for every parameter set of the family. *)\n" % name)
         L.append("lemma ge0_%s : 0 <= %s.\nproof.\n" % (name, name))
-        L.append("rewrite %s.  (* unfold %s to the fields of p *)\n" % (unfold, name))
+        for d in unfold:
+            what = "the table lookup" if d == "pow2" else (
+                   "a field of p" if ROLE[d][1].startswith("p.`") else "its definition")
+            L.append("rewrite /%s.  (* unfold %s to %s *)\n" % (d, d, what))
         L.append("case: p_family => %s ->.  (* one goal per parameter set *)\n" % cases)
         for s, r in zip(sets, rows):
             L.append("- by rewrite /%s /=; smt().  (* %s: compute *)\n" % (r, s))

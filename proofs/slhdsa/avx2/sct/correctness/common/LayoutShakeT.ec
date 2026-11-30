@@ -123,7 +123,7 @@ op fors_tree_bytes : int = (pow2 (spx_a + 1) - 1) * spx_n.
 (* spx_n is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_n : 0 <= spx_n.
 proof.
-rewrite /spx_n.                             (* unfold spx_n to the fields of p *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -135,7 +135,7 @@ qed.
 (* spx_h is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_h : 0 <= spx_h.
 proof.
-rewrite /spx_h.                             (* unfold spx_h to the fields of p *)
+rewrite /spx_h.                             (* unfold spx_h to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -147,7 +147,7 @@ qed.
 (* spx_d is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_d : 0 <= spx_d.
 proof.
-rewrite /spx_d.                             (* unfold spx_d to the fields of p *)
+rewrite /spx_d.                             (* unfold spx_d to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -159,7 +159,7 @@ qed.
 (* spx_hp is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_hp : 0 <= spx_hp.
 proof.
-rewrite /spx_hp.                            (* unfold spx_hp to the fields of p *)
+rewrite /spx_hp.                            (* unfold spx_hp to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -171,7 +171,7 @@ qed.
 (* spx_a is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_a : 0 <= spx_a.
 proof.
-rewrite /spx_a.                             (* unfold spx_a to the fields of p *)
+rewrite /spx_a.                             (* unfold spx_a to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -183,7 +183,7 @@ qed.
 (* spx_k is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_k : 0 <= spx_k.
 proof.
-rewrite /spx_k.                             (* unfold spx_k to the fields of p *)
+rewrite /spx_k.                             (* unfold spx_k to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -195,7 +195,7 @@ qed.
 (* spx_m is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_m : 0 <= spx_m.
 proof.
-rewrite /spx_m.                             (* unfold spx_m to the fields of p *)
+rewrite /spx_m.                             (* unfold spx_m to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -207,7 +207,8 @@ qed.
 (* spx_len1 is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_len1 : 0 <= spx_len1.
 proof.
-rewrite /spx_len1 /spx_n.                   (* unfold spx_len1 to the fields of p *)
+rewrite /spx_len1.                          (* unfold spx_len1 to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -219,7 +220,9 @@ qed.
 (* spx_len is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_len : 0 <= spx_len.
 proof.
-rewrite /spx_len /spx_len1 /spx_n.          (* unfold spx_len to the fields of p *)
+rewrite /spx_len.                           (* unfold spx_len to its definition *)
+rewrite /spx_len1.                          (* unfold spx_len1 to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -231,19 +234,24 @@ qed.
 (* wots_lanes is nonnegative, for every parameter set of the family. *)
 lemma ge0_wots_lanes : 0 <= wots_lanes.
 proof.
-rewrite /wots_lanes /spx_len /spx_len1 /spx_n. (* unfold wots_lanes to the fields of p *)
-case: p_family => [|[|[|[|[|]]]]] ->.          (* one goal per parameter set *)
-- by rewrite /slh_dsa_shake_128s /=; smt().    (* shake128s: compute *)
-- by rewrite /slh_dsa_shake_128f /=; smt().    (* shake128f: compute *)
-- by rewrite /slh_dsa_shake_192s /=; smt().    (* shake192s: compute *)
-- by rewrite /slh_dsa_shake_192f /=; smt().    (* shake192f: compute *)
-- by rewrite /slh_dsa_shake_256s /=; smt().    (* shake256s: compute *)
-- by rewrite /slh_dsa_shake_256f /=; smt().    (* shake256f: compute *)
+rewrite /wots_lanes.                        (* unfold wots_lanes to its definition *)
+rewrite /spx_len.                           (* unfold spx_len to its definition *)
+rewrite /spx_len1.                          (* unfold spx_len1 to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s /=; smt(). (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f /=; smt(). (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s /=; smt(). (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f /=; smt(). (* shake256f: compute *)
 qed.
 (* md_len is nonnegative, for every parameter set of the family. *)
 lemma ge0_md_len : 0 <= md_len.
 proof.
-rewrite /md_len /spx_a /spx_k.              (* unfold md_len to the fields of p *)
+rewrite /md_len.                            (* unfold md_len to its definition *)
+rewrite /spx_a.                             (* unfold spx_a to a field of p *)
+rewrite /spx_k.                             (* unfold spx_k to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -255,7 +263,9 @@ qed.
 (* idx_tree_len is nonnegative, for every parameter set of the family. *)
 lemma ge0_idx_tree_len : 0 <= idx_tree_len.
 proof.
-rewrite /idx_tree_len /spx_hp /spx_h.       (* unfold idx_tree_len to the fields of p *)
+rewrite /idx_tree_len.                      (* unfold idx_tree_len to its definition *)
+rewrite /spx_hp.                            (* unfold spx_hp to a field of p *)
+rewrite /spx_h.                             (* unfold spx_h to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -267,7 +277,8 @@ qed.
 (* idx_leaf_len is nonnegative, for every parameter set of the family. *)
 lemma ge0_idx_leaf_len : 0 <= idx_leaf_len.
 proof.
-rewrite /idx_leaf_len /spx_hp.              (* unfold idx_leaf_len to the fields of p *)
+rewrite /idx_leaf_len.                      (* unfold idx_leaf_len to its definition *)
+rewrite /spx_hp.                            (* unfold spx_hp to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -279,7 +290,8 @@ qed.
 (* seeds_bytes is nonnegative, for every parameter set of the family. *)
 lemma ge0_seeds_bytes : 0 <= seeds_bytes.
 proof.
-rewrite /seeds_bytes /spx_n.                (* unfold seeds_bytes to the fields of p *)
+rewrite /seeds_bytes.                       (* unfold seeds_bytes to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -291,7 +303,8 @@ qed.
 (* sk_bytes is nonnegative, for every parameter set of the family. *)
 lemma ge0_sk_bytes : 0 <= sk_bytes.
 proof.
-rewrite /sk_bytes /spx_n.                   (* unfold sk_bytes to the fields of p *)
+rewrite /sk_bytes.                          (* unfold sk_bytes to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -303,7 +316,8 @@ qed.
 (* lanes2_bytes is nonnegative, for every parameter set of the family. *)
 lemma ge0_lanes2_bytes : 0 <= lanes2_bytes.
 proof.
-rewrite /lanes2_bytes /spx_n.               (* unfold lanes2_bytes to the fields of p *)
+rewrite /lanes2_bytes.                      (* unfold lanes2_bytes to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -315,67 +329,93 @@ qed.
 (* wots_sig is nonnegative, for every parameter set of the family. *)
 lemma ge0_wots_sig : 0 <= wots_sig.
 proof.
-rewrite /wots_sig /spx_len /spx_len1 /spx_n. (* unfold wots_sig to the fields of p *)
-case: p_family => [|[|[|[|[|]]]]] ->.        (* one goal per parameter set *)
-- by rewrite /slh_dsa_shake_128s /=; smt().  (* shake128s: compute *)
-- by rewrite /slh_dsa_shake_128f /=; smt().  (* shake128f: compute *)
-- by rewrite /slh_dsa_shake_192s /=; smt().  (* shake192s: compute *)
-- by rewrite /slh_dsa_shake_192f /=; smt().  (* shake192f: compute *)
-- by rewrite /slh_dsa_shake_256s /=; smt().  (* shake256s: compute *)
-- by rewrite /slh_dsa_shake_256f /=; smt().  (* shake256f: compute *)
+rewrite /wots_sig.                          (* unfold wots_sig to its definition *)
+rewrite /spx_len.                           (* unfold spx_len to its definition *)
+rewrite /spx_len1.                          (* unfold spx_len1 to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s /=; smt(). (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f /=; smt(). (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s /=; smt(). (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f /=; smt(). (* shake256f: compute *)
 qed.
 (* wots_lanes_bytes is nonnegative, for every parameter set of the family. *)
 lemma ge0_wots_lanes_bytes : 0 <= wots_lanes_bytes.
 proof.
-rewrite /wots_lanes_bytes /wots_lanes /spx_len /spx_len1 /spx_n. (* unfold wots_lanes_bytes to the fields of p *)
-case: p_family => [|[|[|[|[|]]]]] ->.                            (* one goal per parameter set *)
-- by rewrite /slh_dsa_shake_128s /=; smt().                      (* shake128s: compute *)
-- by rewrite /slh_dsa_shake_128f /=; smt().                      (* shake128f: compute *)
-- by rewrite /slh_dsa_shake_192s /=; smt().                      (* shake192s: compute *)
-- by rewrite /slh_dsa_shake_192f /=; smt().                      (* shake192f: compute *)
-- by rewrite /slh_dsa_shake_256s /=; smt().                      (* shake256s: compute *)
-- by rewrite /slh_dsa_shake_256f /=; smt().                      (* shake256f: compute *)
+rewrite /wots_lanes_bytes.                  (* unfold wots_lanes_bytes to its definition *)
+rewrite /wots_lanes.                        (* unfold wots_lanes to its definition *)
+rewrite /spx_len.                           (* unfold spx_len to its definition *)
+rewrite /spx_len1.                          (* unfold spx_len1 to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s /=; smt(). (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f /=; smt(). (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s /=; smt(). (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f /=; smt(). (* shake256f: compute *)
 qed.
 (* wots_sig4 is nonnegative, for every parameter set of the family. *)
 lemma ge0_wots_sig4 : 0 <= wots_sig4.
 proof.
-rewrite /wots_sig4 /wots_sig /spx_len /spx_len1 /spx_n. (* unfold wots_sig4 to the fields of p *)
-case: p_family => [|[|[|[|[|]]]]] ->.                   (* one goal per parameter set *)
-- by rewrite /slh_dsa_shake_128s /=; smt().             (* shake128s: compute *)
-- by rewrite /slh_dsa_shake_128f /=; smt().             (* shake128f: compute *)
-- by rewrite /slh_dsa_shake_192s /=; smt().             (* shake192s: compute *)
-- by rewrite /slh_dsa_shake_192f /=; smt().             (* shake192f: compute *)
-- by rewrite /slh_dsa_shake_256s /=; smt().             (* shake256s: compute *)
-- by rewrite /slh_dsa_shake_256f /=; smt().             (* shake256f: compute *)
+rewrite /wots_sig4.                         (* unfold wots_sig4 to its definition *)
+rewrite /wots_sig.                          (* unfold wots_sig to its definition *)
+rewrite /spx_len.                           (* unfold spx_len to its definition *)
+rewrite /spx_len1.                          (* unfold spx_len1 to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s /=; smt(). (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f /=; smt(). (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s /=; smt(). (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f /=; smt(). (* shake256f: compute *)
 qed.
 (* xmss_sig is nonnegative, for every parameter set of the family. *)
 lemma ge0_xmss_sig : 0 <= xmss_sig.
 proof.
-rewrite /xmss_sig /spx_hp /wots_sig /spx_len /spx_len1 /spx_n. (* unfold xmss_sig to the fields of p *)
-case: p_family => [|[|[|[|[|]]]]] ->.                          (* one goal per parameter set *)
-- by rewrite /slh_dsa_shake_128s /=; smt().                    (* shake128s: compute *)
-- by rewrite /slh_dsa_shake_128f /=; smt().                    (* shake128f: compute *)
-- by rewrite /slh_dsa_shake_192s /=; smt().                    (* shake192s: compute *)
-- by rewrite /slh_dsa_shake_192f /=; smt().                    (* shake192f: compute *)
-- by rewrite /slh_dsa_shake_256s /=; smt().                    (* shake256s: compute *)
-- by rewrite /slh_dsa_shake_256f /=; smt().                    (* shake256f: compute *)
+rewrite /xmss_sig.                          (* unfold xmss_sig to its definition *)
+rewrite /spx_hp.                            (* unfold spx_hp to a field of p *)
+rewrite /wots_sig.                          (* unfold wots_sig to its definition *)
+rewrite /spx_len.                           (* unfold spx_len to its definition *)
+rewrite /spx_len1.                          (* unfold spx_len1 to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s /=; smt(). (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f /=; smt(). (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s /=; smt(). (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f /=; smt(). (* shake256f: compute *)
 qed.
 (* ht_sig is nonnegative, for every parameter set of the family. *)
 lemma ge0_ht_sig : 0 <= ht_sig.
 proof.
-rewrite /ht_sig /xmss_sig /spx_hp /wots_sig /spx_len /spx_len1 /spx_n /spx_d. (* unfold ht_sig to the fields of p *)
-case: p_family => [|[|[|[|[|]]]]] ->.                                         (* one goal per parameter set *)
-- by rewrite /slh_dsa_shake_128s /=; smt().                                   (* shake128s: compute *)
-- by rewrite /slh_dsa_shake_128f /=; smt().                                   (* shake128f: compute *)
-- by rewrite /slh_dsa_shake_192s /=; smt().                                   (* shake192s: compute *)
-- by rewrite /slh_dsa_shake_192f /=; smt().                                   (* shake192f: compute *)
-- by rewrite /slh_dsa_shake_256s /=; smt().                                   (* shake256s: compute *)
-- by rewrite /slh_dsa_shake_256f /=; smt().                                   (* shake256f: compute *)
+rewrite /ht_sig.                            (* unfold ht_sig to its definition *)
+rewrite /xmss_sig.                          (* unfold xmss_sig to its definition *)
+rewrite /spx_hp.                            (* unfold spx_hp to a field of p *)
+rewrite /wots_sig.                          (* unfold wots_sig to its definition *)
+rewrite /spx_len.                           (* unfold spx_len to its definition *)
+rewrite /spx_len1.                          (* unfold spx_len1 to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+rewrite /spx_d.                             (* unfold spx_d to a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s /=; smt(). (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f /=; smt(). (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s /=; smt(). (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f /=; smt(). (* shake256f: compute *)
 qed.
 (* fors_sig is nonnegative, for every parameter set of the family. *)
 lemma ge0_fors_sig : 0 <= fors_sig.
 proof.
-rewrite /fors_sig /spx_n /spx_a /spx_k.     (* unfold fors_sig to the fields of p *)
+rewrite /fors_sig.                          (* unfold fors_sig to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+rewrite /spx_a.                             (* unfold spx_a to a field of p *)
+rewrite /spx_k.                             (* unfold spx_k to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -387,19 +427,32 @@ qed.
 (* spx_sig is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_sig : 0 <= spx_sig.
 proof.
-rewrite /spx_sig /ht_sig /xmss_sig /spx_hp /wots_sig /spx_len /spx_len1 /spx_d /fors_sig /spx_a /spx_k /spx_n. (* unfold spx_sig to the fields of p *)
-case: p_family => [|[|[|[|[|]]]]] ->.                                                                          (* one goal per parameter set *)
-- by rewrite /slh_dsa_shake_128s /=; smt().                                                                    (* shake128s: compute *)
-- by rewrite /slh_dsa_shake_128f /=; smt().                                                                    (* shake128f: compute *)
-- by rewrite /slh_dsa_shake_192s /=; smt().                                                                    (* shake192s: compute *)
-- by rewrite /slh_dsa_shake_192f /=; smt().                                                                    (* shake192f: compute *)
-- by rewrite /slh_dsa_shake_256s /=; smt().                                                                    (* shake256s: compute *)
-- by rewrite /slh_dsa_shake_256f /=; smt().                                                                    (* shake256f: compute *)
+rewrite /spx_sig.                           (* unfold spx_sig to its definition *)
+rewrite /ht_sig.                            (* unfold ht_sig to its definition *)
+rewrite /xmss_sig.                          (* unfold xmss_sig to its definition *)
+rewrite /spx_hp.                            (* unfold spx_hp to a field of p *)
+rewrite /wots_sig.                          (* unfold wots_sig to its definition *)
+rewrite /spx_len.                           (* unfold spx_len to its definition *)
+rewrite /spx_len1.                          (* unfold spx_len1 to its definition *)
+rewrite /spx_d.                             (* unfold spx_d to a field of p *)
+rewrite /fors_sig.                          (* unfold fors_sig to its definition *)
+rewrite /spx_a.                             (* unfold spx_a to a field of p *)
+rewrite /spx_k.                             (* unfold spx_k to a field of p *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s /=; smt(). (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f /=; smt(). (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s /=; smt(). (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f /=; smt(). (* shake256f: compute *)
 qed.
 (* fors_roots is nonnegative, for every parameter set of the family. *)
 lemma ge0_fors_roots : 0 <= fors_roots.
 proof.
-rewrite /fors_roots /spx_n /spx_k.          (* unfold fors_roots to the fields of p *)
+rewrite /fors_roots.                        (* unfold fors_roots to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+rewrite /spx_k.                             (* unfold spx_k to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -411,7 +464,9 @@ qed.
 (* fors_kpad_bytes is nonnegative, for every parameter set of the family. *)
 lemma ge0_fors_kpad_bytes : 0 <= fors_kpad_bytes.
 proof.
-rewrite /fors_kpad_bytes /spx_n /spx_k.     (* unfold fors_kpad_bytes to the fields of p *)
+rewrite /fors_kpad_bytes.                   (* unfold fors_kpad_bytes to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+rewrite /spx_k.                             (* unfold spx_k to a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -423,7 +478,9 @@ qed.
 (* spx_t is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_t : 0 <= spx_t.
 proof.
-rewrite /spx_t /spx_a /pow2.                (* unfold spx_t to the fields of p *)
+rewrite /spx_t.                             (* unfold spx_t to its definition *)
+rewrite /spx_a.                             (* unfold spx_a to a field of p *)
+rewrite /pow2.                              (* unfold pow2 to the table lookup *)
 case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
@@ -435,26 +492,32 @@ qed.
 (* xmss_tree_bytes is nonnegative, for every parameter set of the family. *)
 lemma ge0_xmss_tree_bytes : 0 <= xmss_tree_bytes.
 proof.
-rewrite /xmss_tree_bytes /spx_n /spx_hp /pow2. (* unfold xmss_tree_bytes to the fields of p *)
-case: p_family => [|[|[|[|[|]]]]] ->.          (* one goal per parameter set *)
-- by rewrite /slh_dsa_shake_128s /=; smt().    (* shake128s: compute *)
-- by rewrite /slh_dsa_shake_128f /=; smt().    (* shake128f: compute *)
-- by rewrite /slh_dsa_shake_192s /=; smt().    (* shake192s: compute *)
-- by rewrite /slh_dsa_shake_192f /=; smt().    (* shake192f: compute *)
-- by rewrite /slh_dsa_shake_256s /=; smt().    (* shake256s: compute *)
-- by rewrite /slh_dsa_shake_256f /=; smt().    (* shake256f: compute *)
+rewrite /xmss_tree_bytes.                   (* unfold xmss_tree_bytes to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+rewrite /spx_hp.                            (* unfold spx_hp to a field of p *)
+rewrite /pow2.                              (* unfold pow2 to the table lookup *)
+case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s /=; smt(). (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f /=; smt(). (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s /=; smt(). (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f /=; smt(). (* shake256f: compute *)
 qed.
 (* fors_tree_bytes is nonnegative, for every parameter set of the family. *)
 lemma ge0_fors_tree_bytes : 0 <= fors_tree_bytes.
 proof.
-rewrite /fors_tree_bytes /spx_n /spx_a /pow2. (* unfold fors_tree_bytes to the fields of p *)
-case: p_family => [|[|[|[|[|]]]]] ->.         (* one goal per parameter set *)
-- by rewrite /slh_dsa_shake_128s /=; smt().   (* shake128s: compute *)
-- by rewrite /slh_dsa_shake_128f /=; smt().   (* shake128f: compute *)
-- by rewrite /slh_dsa_shake_192s /=; smt().   (* shake192s: compute *)
-- by rewrite /slh_dsa_shake_192f /=; smt().   (* shake192f: compute *)
-- by rewrite /slh_dsa_shake_256s /=; smt().   (* shake256s: compute *)
-- by rewrite /slh_dsa_shake_256f /=; smt().   (* shake256f: compute *)
+rewrite /fors_tree_bytes.                   (* unfold fors_tree_bytes to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+rewrite /spx_a.                             (* unfold spx_a to a field of p *)
+rewrite /pow2.                              (* unfold pow2 to the table lookup *)
+case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s /=; smt(). (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f /=; smt(). (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s /=; smt(). (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f /=; smt(). (* shake256f: compute *)
 qed.
 
 (* the array sizes are nonnegative: `max 0 size` simplifies
