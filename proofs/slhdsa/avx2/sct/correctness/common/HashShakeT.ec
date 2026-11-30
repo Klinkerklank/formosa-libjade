@@ -2151,17 +2151,17 @@ lemma block_byte (X : W8.t list) (k b : int) :
   size X < 135 => 0 <= k < 25 => 0 <= b < 8 =>
   (ABSORB1600 (W8.of_int 31) 136 X).[k] \bits8 b = blockbyte X (8 * k + b).
 proof.
-move=> hX hk hb. (* one block, a word and a byte in it *)
-rewrite absorb_one_block // /addratebit /addratebit8. (* the padded block with the rate bit *)
-rewrite Array25.initiE //=. (* word k of the state, as bytes ... *)
+move=> hX hk hb.                                               (* one block, a word and a byte in it *)
+rewrite absorb_one_block // /addratebit /addratebit8.          (* the padded block with the rate bit *)
+rewrite Array25.initiE //=.                                    (* word k of the state, as bytes ... *)
 rewrite WArray200.get64E W8u8.pack8bE // W8u8.Pack.initiE //=. (* ... byte b of it is byte 8k + b *)
-rewrite -bytes2stbytesP stwordsK. (* the bytes of the block *)
-rewrite WArray200.get_setE 1:/#. (* the rate bit at byte 135, or not *)
-rewrite !WArray200.get_of_list 1,2:/#. (* bytes of the list X ++ [0x1F] *)
-rewrite !nth_rcons /blockbyte. (* X, then 0x1F, then zeros *)
-case: (8 * k + b = 135) => h. (* byte 135? *)
-+ smt(W8.xor0w). (* zero xor 0x80 *)
-smt(). (* any other byte: the same *)
+rewrite -bytes2stbytesP stwordsK.                              (* the bytes of the block *)
+rewrite WArray200.get_setE 1:/#.                               (* the rate bit at byte 135, or not *)
+rewrite !WArray200.get_of_list 1,2:/#.                         (* bytes of the list X ++ [0x1F] *)
+rewrite !nth_rcons /blockbyte.                                 (* X, then 0x1F, then zeros *)
+case: (8 * k + b = 135) => h.                                  (* byte 135? *)
++ smt(W8.xor0w).                                               (* zero xor 0x80 *)
+smt().                                                         (* any other byte: the same *)
 qed.
 
 (* The four n-byte messages are an Array_sk_bytes: read it with .[_]. *)
@@ -2180,7 +2180,7 @@ lemma size_x4_input (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8
   size (x4_input pk a w67 inp l) = 2 * spx_n + 32.
 proof.
 rewrite /x4_input /x4_in !size_cat Array_spx_n.size_to_list size_adrs_bytes size_mkseq. (* n, 32 and n bytes *)
-smt(ge0_spx_n). (* max 0 n = n *)
+smt(ge0_spx_n).                                                                         (* max 0 n = n *)
 qed.
 
 (* Byte i of the padded block of lane l: PK.seed, ADRS_l, M_l, then the
@@ -2195,19 +2195,19 @@ lemma blockbyte_x4 (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.
     else if i = 135 then W8.of_int 128
     else W8.zero.
 proof.
-move=> hi. (* a byte position *)
-have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
-rewrite /blockbyte size_x4_input /x4_input -!catA. (* PK.seed ++ (ADRS_l ++ M_l), then the padding *)
-case: (i < 2 * spx_n + 32) => h3. (* in the input, or in the padding? *)
+move=> hi.                                                   (* a byte position *)
+have hn := spx_n_bounds.                                     (* n is 16, 24 or 32 *)
+rewrite /blockbyte size_x4_input /x4_input -!catA.           (* PK.seed ++ (ADRS_l ++ M_l), then the padding *)
+case: (i < 2 * spx_n + 32) => h3.                            (* in the input, or in the padding? *)
 - rewrite !nth_cat Array_spx_n.size_to_list size_adrs_bytes. (* in PK.seed, ADRS_l or M_l? *)
-  have -> : max 0 spx_n = spx_n by smt(). (* PK.seed has n bytes *)
-  case: (i < spx_n) => h1. (* in PK.seed, or after it? *)
-  + by rewrite nth_to_list_n /#. (* in PK.seed *)
-  case: (i - spx_n < 32) => h2. (* in ADRS_l, or after it? *)
-  + smt(). (* in ADRS_l *)
-  rewrite /x4_in nth_mkseq 1:/# /=. (* in M_l *)
-  smt(). (* the same byte of the input *)
-smt(). (* in the padding: the same on both sides *)
+  have -> : max 0 spx_n = spx_n by smt().                    (* PK.seed has n bytes *)
+  case: (i < spx_n) => h1.                                   (* in PK.seed, or after it? *)
+  + by rewrite nth_to_list_n /#.                             (* in PK.seed *)
+  case: (i - spx_n < 32) => h2.                              (* in ADRS_l, or after it? *)
+  + smt().                                                   (* in ADRS_l *)
+  rewrite /x4_in nth_mkseq 1:/# /=.                          (* in M_l *)
+  smt().                                                     (* the same byte of the input *)
+smt().                                                       (* in the padding: the same on both sides *)
 qed.
 
 (* The block lane l absorbs, before the permutation: PK.seed || ADRS_l ||
@@ -2227,10 +2227,10 @@ lemma x4_block_byte (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8
   0 <= k < 25 => 0 <= b < 8 =>
   (x4_block pk a w67 inp l).[k] \bits8 b = blockbyte (x4_input pk a w67 inp l) (8 * k + b).
 proof.
-move=> hk hb. (* a word and a byte in it *)
+move=> hk hb.                    (* a word and a byte in it *)
 rewrite /x4_block block_byte //. (* one block *)
-rewrite size_x4_input. (* of 2n + 32 bytes ... *)
-smt(spx_n_bounds). (* ... which is below 135 *)
+rewrite size_x4_input.           (* of 2n + 32 bytes ... *)
+smt(spx_n_bounds).               (* ... which is below 135 *)
 qed.
 
 (* Lane l of the PK.seed word k (k < n/8): broadcast, it is word k of the
@@ -2240,15 +2240,15 @@ lemma x4_word_pk (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t 
   VPBROADCAST_4u64 (get64_direct (WArray_spx_n.init8 (fun i => pk.[i])) (8 * k)) \bits64 l
   = (x4_block pk a w67 inp l).[k].
 proof.
-move=> hk hl. (* a word of PK.seed and a lane *)
-have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
-have h8 := spx_n_div8. (* n is a multiple of 8 *)
-rewrite VPBROADCAST_4u64_bits64 //. (* every lane holds the word *)
-apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
-rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#. (* byte 8k + b of the block ... *)
-rewrite ifT 1:/#. (* ... is in PK.seed *)
+move=> hk hl.                                                     (* a word of PK.seed and a lane *)
+have hn := spx_n_bounds.                                          (* n is 16, 24 or 32 *)
+have h8 := spx_n_div8.                                            (* n is a multiple of 8 *)
+rewrite VPBROADCAST_4u64_bits64 //.                               (* every lane holds the word *)
+apply W8u8.wordP => b hb.                                         (* compare byte by byte: byte b *)
+rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#.                  (* byte 8k + b of the block ... *)
+rewrite ifT 1:/#.                                                 (* ... is in PK.seed *)
 rewrite WArray_spx_n.get64E W8u8.pack8bE // W8u8.Pack.initiE //=. (* byte 8k + b of the read ... *)
-by rewrite /WArray_spx_n.init8 WArray_spx_n.initiE 1:/#. (* ... is byte 8k + b of PK.seed *)
+by rewrite /WArray_spx_n.init8 WArray_spx_n.initiE 1:/#.          (* ... is byte 8k + b of PK.seed *)
 qed.
 
 (* The shared ADRS word j (j < 3, ADRS words 2j, 2j + 1), byte swapped:
@@ -2258,15 +2258,15 @@ lemma x4_word_adrs (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.
   VPSHUFB_256 (get256_direct (WArray32.init32 (fun i => a.[i])) 0) thash_x4_n__THASH_X4_BSWAP32 \bits64 j
   = (x4_block pk a w67 inp l).[spx_n %/ 8 + j].
 proof.
-move=> hj hl. (* a shared ADRS word and a lane *)
-have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
-have h8 := spx_n_div8. (* n is a multiple of 8 *)
-apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
-rewrite (adrs_shared_byte a w67 j l b) //. (* byte 8j + b of ADRS_l *)
+move=> hj hl.                                    (* a shared ADRS word and a lane *)
+have hn := spx_n_bounds.                         (* n is 16, 24 or 32 *)
+have h8 := spx_n_div8.                           (* n is a multiple of 8 *)
+apply W8u8.wordP => b hb.                        (* compare byte by byte: byte b *)
+rewrite (adrs_shared_byte a w67 j l b) //.       (* byte 8j + b of ADRS_l *)
 rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#. (* byte n + 8j + b of the block ... *)
-rewrite ifF 1:/# ifT 1:/#. (* ... is in ADRS_l *)
-congr. (* at the same position *)
-smt(). (* n + 8j + b - n = 8j + b *)
+rewrite ifF 1:/# ifT 1:/#.                       (* ... is in ADRS_l *)
+congr.                                           (* at the same position *)
+smt().                                           (* n + 8j + b - n = 8j + b *)
 qed.
 
 (* The per-lane ADRS word (ADRS words 6 and 7 of each lane, from w67),
@@ -2276,15 +2276,15 @@ lemma x4_word_w67 (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t
   VPSHUFB_256 (get256_direct (WArray32.init32 (fun i => w67.[i])) 0) thash_x4_n__THASH_X4_BSWAP32 \bits64 l
   = (x4_block pk a w67 inp l).[spx_n %/ 8 + 3].
 proof.
-move=> hl. (* a lane *)
-have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
-have h8 := spx_n_div8. (* n is a multiple of 8 *)
-apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
-rewrite (adrs_lane_byte a w67 l b) //. (* byte 24 + b of ADRS_l *)
+move=> hl.                                       (* a lane *)
+have hn := spx_n_bounds.                         (* n is 16, 24 or 32 *)
+have h8 := spx_n_div8.                           (* n is a multiple of 8 *)
+apply W8u8.wordP => b hb.                        (* compare byte by byte: byte b *)
+rewrite (adrs_lane_byte a w67 l b) //.           (* byte 24 + b of ADRS_l *)
 rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#. (* byte n + 24 + b of the block ... *)
-rewrite ifF 1:/# ifT 1:/#. (* ... is in ADRS_l *)
-congr. (* at the same position *)
-smt(). (* n + 24 + b - n = 24 + b *)
+rewrite ifF 1:/# ifT 1:/#.                       (* ... is in ADRS_l *)
+congr.                                           (* at the same position *)
+smt().                                           (* n + 24 + b - n = 24 + b *)
 qed.
 
 (* Word k of M_l (k < n/8), read from the input at l n + 8k: it is word
@@ -2294,43 +2294,43 @@ lemma x4_word_in (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t 
   WArray_sk_bytes.get64_direct (WArray_sk_bytes.init8 (fun i => inp.[i])) (l * spx_n + 8 * k)
   = (x4_block pk a w67 inp l).[spx_n %/ 8 + 4 + k].
 proof.
-move=> hk hl. (* a word of M_l and a lane *)
-have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
-have h8 := spx_n_div8. (* n is a multiple of 8 *)
-apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
-rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#. (* byte n + 32 + 8k + b of the block ... *)
-rewrite ifF 1:/# ifF 1:/# ifT 1:/#. (* ... is in M_l *)
+move=> hk hl.                                                        (* a word of M_l and a lane *)
+have hn := spx_n_bounds.                                             (* n is 16, 24 or 32 *)
+have h8 := spx_n_div8.                                               (* n is a multiple of 8 *)
+apply W8u8.wordP => b hb.                                            (* compare byte by byte: byte b *)
+rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#.                     (* byte n + 32 + 8k + b of the block ... *)
+rewrite ifF 1:/# ifF 1:/# ifT 1:/#.                                  (* ... is in M_l *)
 rewrite WArray_sk_bytes.get64E W8u8.pack8bE // W8u8.Pack.initiE //=. (* byte b of the read ... *)
-rewrite /WArray_sk_bytes.init8 WArray_sk_bytes.initiE 1:/# /=. (* ... is an input byte *)
-congr. (* at the same position *)
-smt(). (* l n + 8k + b *)
+rewrite /WArray_sk_bytes.init8 WArray_sk_bytes.initiE 1:/# /=.       (* ... is an input byte *)
+congr.                                                               (* at the same position *)
+smt().                                                               (* l n + 8k + b *)
 qed.
 
 (* The padding word (2n + 32)/8 of every lane is 0x1F. *)
 lemma x4_word_pad (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (l : int) :
   (x4_block pk a w67 inp l).[(spx_n + 32 + spx_n) %/ 8] = W64.of_int 31.
 proof.
-have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+have hn := spx_n_bounds.                                                      (* n is 16, 24 or 32 *)
 have hp : (spx_n + 32 + spx_n) %/ 8 * 8 = 2 * spx_n + 32 by smt(spx_n_cases). (* the input ends at a word boundary *)
-apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
-rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#. (* byte 2n + 32 + b of the block *)
-rewrite w64_1F_byte //. (* 0x1F, then zeros *)
-case: (b = 0) => hb0. (* the first byte? *)
-+ smt(). (* byte 0: the 0x1F right after the input *)
-smt(). (* then zeros *)
+apply W8u8.wordP => b hb.                                                     (* compare byte by byte: byte b *)
+rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#.                              (* byte 2n + 32 + b of the block *)
+rewrite w64_1F_byte //.                                                       (* 0x1F, then zeros *)
+case: (b = 0) => hb0.                                                         (* the first byte? *)
++ smt().                                                                      (* byte 0: the 0x1F right after the input *)
+smt().                                                                        (* then zeros *)
 qed.
 
 (* Word 16 of every lane holds the rate bit: 0x80 in its last byte. *)
 lemma x4_word_rate (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (l : int) :
   (x4_block pk a w67 inp l).[16] = W64.of_int 9223372036854775808.
 proof.
-have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
-apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
+have hn := spx_n_bounds.                    (* n is 16, 24 or 32 *)
+apply W8u8.wordP => b hb.                   (* compare byte by byte: byte b *)
 rewrite x4_block_byte // blockbyte_x4 1:/#. (* byte 128 + b of the block *)
-rewrite w64_80_byte //. (* zeros, then 0x80 *)
-case: (b = 7) => hb7. (* the last byte? *)
-+ by rewrite hb7 /= !ifF /#. (* byte 135: the rate bit *)
-by rewrite !ifF /#. (* zeros *)
+rewrite w64_80_byte //.                     (* zeros, then 0x80 *)
+case: (b = 7) => hb7.                       (* the last byte? *)
++ by rewrite hb7 /= !ifF /#.                (* byte 135: the rate bit *)
+by rewrite !ifF /#.                         (* zeros *)
 qed.
 
 (* The other words, after the padding word and apart from word 16, are
@@ -2339,13 +2339,13 @@ lemma x4_word_zero (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.
   (spx_n + 32 + spx_n) %/ 8 < k < 25 => k <> 16 =>
   (x4_block pk a w67 inp l).[k] = W64.zero.
 proof.
-move=> hk h16. (* a word after the padding word, not word 16 *)
-have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+move=> hk h16.                                                                (* a word after the padding word, not word 16 *)
+have hn := spx_n_bounds.                                                      (* n is 16, 24 or 32 *)
 have hp : (spx_n + 32 + spx_n) %/ 8 * 8 = 2 * spx_n + 32 by smt(spx_n_cases). (* the input ends at a word boundary *)
-apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
-rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#. (* byte 8k + b of the block *)
-rewrite w64_0_byte //. (* zeros *)
-by rewrite !ifF /#. (* past the input and the 0x1F, not byte 135 *)
+apply W8u8.wordP => b hb.                                                     (* compare byte by byte: byte b *)
+rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#.                              (* byte 8k + b of the block *)
+rewrite w64_0_byte //.                                                        (* zeros *)
+by rewrite !ifF /#.                                                           (* past the input and the 0x1F, not byte 135 *)
 qed.
 
 (* Here we prove that thash_x4_n____thash_x4 (M of n bytes) always terminates. *)
@@ -2391,70 +2391,110 @@ lemma thash_x4_n____thash_x4_correct (_in : W8.t Array_sk_bytes.t) (_pk : W8.t A
              mkseq (fun i => res.[l * spx_n + i]) spx_n
              = F p (Array_spx_n.to_list _pk) (adrs_bytes (adrs_lane _a _w l)) (x4_in _in l)].
 proof.
-proc.
-have hn := spx_n_bounds.
-have h8 := spx_n_div8.
-seq 4 : (#pre /\ x4_built st pkseed adrs w67 in_0 (spx_n %/ 8)).
-+ while (#pre /\ inc = spx_n %/ 8 /\ 0 <= k <= inc /\ x4_built st pkseed adrs w67 in_0 k).
-  + auto => &hr [[hp [hinc [hk hb]]] hc].
-    split; first exact hp.
-    split; first exact hinc.
-    split; first smt().
-    move=> k' hk' l hl.
-    rewrite Array25.get_setE 1:/#.
-    case: (k' = k{hr}) => [->|hne] /=.
-    + by apply (x4_word_pk pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} l) => /#.
-    by apply hb => /#.
-  auto => &hr hp.
-  split; first smt().
-  move=> k0 st0 hc [hp' [hinc [hk hb]]].
-  have e : k0 = spx_n %/ 8 by smt().
-  by rewrite -e.
-seq 12 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ w67 = _w) /\ x4_built st pkseed adrs w67 in_0 (spx_n %/ 8 + 4)).
-+ rcondf 8; first by auto.
-  auto => &hr [hp hb].
-  have e4 : 2 ^ 2 = 4 by rewrite expr2.
-  rewrite e4 /=.
-  split; first exact hp.
-  move=> k' hk' l hl.
-  rewrite !Array25.get_setE 1..4:/#.
-  case: (k' = spx_n %/ 8 + 3) => h3 /=.
-  + rewrite h3.
-    exact (x4_word_w67 pkseed{hr} adrs{hr} w67{hr} in_0{hr} l hl).
-  case: (k' = spx_n %/ 8 + 2) => h2 /=.
-  + rewrite h2 vpermq2_lane //.
-    by rewrite (x4_word_adrs pkseed{hr} adrs{hr} w67{hr} in_0{hr} 2 l).
-  case: (k' = spx_n %/ 8 + 1) => h1 /=.
-  + rewrite h1 vpermq1_lane //.
-    by rewrite (x4_word_adrs pkseed{hr} adrs{hr} w67{hr} in_0{hr} 1 l).
-  case: (k' = spx_n %/ 8) => h0 /=.
-  + rewrite h0 vpermq0_lane //.
-    by rewrite -(x4_word_adrs pkseed{hr} adrs{hr} w67{hr} in_0{hr} 0 l).
-  by apply hb => /#.
-seq 3 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ w67 = _w) /\ x4_built st pkseed adrs w67 in_0 (spx_n %/ 8 + 4 + spx_n %/ 8)).
+proc.                                                                                                                                                          (* replace the procedure by its body *)
+have hn := spx_n_bounds.                                                                                                                                       (* n is 16, 24 or 32 *)
+have h8 := spx_n_div8.                                                                                                                                         (* n is a multiple of 8 *)
+seq 4 : (#pre /\ x4_built st pkseed adrs w67 in_0 (spx_n %/ 8)).                                                                                               (* after the PK.seed loop: words 0 .. n/8 - 1 built *)
++ while (#pre /\ inc = spx_n %/ 8 /\ 0 <= k <= inc /\ x4_built st pkseed adrs w67 in_0 k).                                                                     (* invariant: words 0 .. k - 1 built *)
+  + auto => &hr [[hp [hinc [hk hb]]] hc].                                                                                                                      (* one more word *)
+    split; first exact hp.                                                                                                                                     (* the precondition is unchanged *)
+    split; first exact hinc.                                                                                                                                   (* inc is unchanged *)
+    split; first smt().                                                                                                                                        (* k + 1 <= 25 *)
+    move=> k' hk' l hl.                                                                                                                                        (* word k', lane l *)
+    rewrite Array25.get_setE 1:/#.                                                                                                                             (* word k was just written *)
+    case: (k' = k{hr}) => [->|hne] /=.                                                                                                                         (* the new word or an earlier one *)
+    + by apply (x4_word_pk pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} l) => /#.                                                                                (* the broadcast PK.seed word *)
+    by apply hb => /#.                                                                                                                                         (* ... is unchanged *)
+  auto => &hr hp.                                                                                                                                              (* the loop entry and exit *)
+  split; first smt().                                                                                                                                          (* on entry: no word built yet *)
+  move=> k0 st0 hc [hp' [hinc [hk hb]]].                                                                                                                       (* on exit: the invariant, k0 >= n/8 *)
+  have e : k0 = spx_n %/ 8 by smt().                                                                                                                           (* so k0 = n/8 *)
+  by rewrite -e.                                                                                                                                               (* words 0 .. n/8 - 1 built *)
+seq 12 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ w67 = _w) /\ x4_built st pkseed adrs w67 in_0 (spx_n %/ 8 + 4)).                                         (* after ADRS: words n/8 .. n/8 + 3 built too *)
++ rcondf 8; first by auto.                                                                                                                                     (* KP = 0: no per-lane key pair address *)
+  auto => &hr [hp hb].                                                                                                                                         (* the loop entry and exit *)
+  have e4 : 2 ^ 2 = 4 by rewrite expr2.                                                                                                                        (* the VPERMQ immediates ... *)
+  rewrite e4 /=.                                                                                                                                               (* ... are 0, 85 and 170 *)
+  split; first exact hp.                                                                                                                                       (* the precondition is unchanged *)
+  move=> k' hk' l hl.                                                                                                                                          (* word k', lane l *)
+  rewrite !Array25.get_setE 1..4:/#.                                                                                                                           (* the four words just written *)
+  case: (k' = spx_n %/ 8 + 3) => h3 /=.                                                                                                                        (* ADRS words 6 and 7 of each lane? *)
+  + rewrite h3.                                                                                                                                                (* word n/8 + 3 *)
+    exact (x4_word_w67 pkseed{hr} adrs{hr} w67{hr} in_0{hr} l hl).                                                                                             (* is lane l's pair from w67 *)
+  case: (k' = spx_n %/ 8 + 2) => h2 /=.                                                                                                                        (* ADRS words 4 and 5? *)
+  + rewrite h2 vpermq2_lane //.                                                                                                                                (* broadcast shared word 2 *)
+    by rewrite (x4_word_adrs pkseed{hr} adrs{hr} w67{hr} in_0{hr} 2 l).                                                                                        (* is block word n/8 + 2 *)
+  case: (k' = spx_n %/ 8 + 1) => h1 /=.                                                                                                                        (* ADRS words 2 and 3? *)
+  + rewrite h1 vpermq1_lane //.                                                                                                                                (* broadcast shared word 1 *)
+    by rewrite (x4_word_adrs pkseed{hr} adrs{hr} w67{hr} in_0{hr} 1 l).                                                                                        (* is block word n/8 + 1 *)
+  case: (k' = spx_n %/ 8) => h0 /=.                                                                                                                            (* ADRS words 0 and 1? *)
+  + rewrite h0 vpermq0_lane //.                                                                                                                                (* broadcast shared word 0 *)
+    by rewrite -(x4_word_adrs pkseed{hr} adrs{hr} w67{hr} in_0{hr} 0 l).                                                                                       (* is block word n/8 *)
+  by apply hb => /#.                                                                                                                                           (* an earlier word is unchanged *)
+seq 3 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ w67 = _w) /\ x4_built st pkseed adrs w67 in_0 (spx_n %/ 8 + 4 + spx_n %/ 8)).                             (* after the M loop: words up to 2n/8 + 3 built *)
 + while ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ w67 = _w) /\ inc = spx_n %/ 8 /\ 0 <= k <= inc /\ x4_built st pkseed adrs w67 in_0 (spx_n %/ 8 + 4 + k)).
-  + auto => &hr [[hp [hinc [hk hb]]] hc].
-    split; first exact hp.
-    split; first exact hinc.
-    split; first smt().
-    move=> k' hk' l hl.
-    rewrite Array25.get_setE 1:/#.
-    case: (k' = spx_n %/ 8 + 4 + k{hr}) => hk3 /=.
-    + rewrite hk3 transpose_lane //.
-      have : l = 0 \/ l = 1 \/ l = 2 \/ l = 3 by smt().
-      case=> [->|[->|[->|->]]] /=.
-      + by rewrite -(x4_word_in pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} 0) 1:/#.
-      + by rewrite -(x4_word_in pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} 1) 1:/#.
-      + by rewrite -(x4_word_in pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} 2) 1:/#.
-      by rewrite -(x4_word_in pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} 3) 1:/#.
-    by apply hb => /#.
-  auto => &hr [hp hb].
-  split; first smt().
-  move=> k0 st0 hc [hp' [hinc [hk hb']]].
-  have e : k0 = spx_n %/ 8 by smt().
-  split; first exact hp'.
-  by move: hb'; rewrite e.
-admit.
+  + auto => &hr [[hp [hinc [hk hb]]] hc].                                                                                                                      (* one more word *)
+    split; first exact hp.                                                                                                                                     (* the precondition is unchanged *)
+    split; first exact hinc.                                                                                                                                   (* inc is unchanged *)
+    split; first smt().                                                                                                                                        (* k + 1 <= 25 *)
+    move=> k' hk' l hl.                                                                                                                                        (* word k', lane l *)
+    rewrite Array25.get_setE 1:/#.                                                                                                                             (* word k was just written *)
+    case: (k' = spx_n %/ 8 + 4 + k{hr}) => hk3 /=.                                                                                                             (* the new word or an earlier one *)
+    + rewrite hk3 transpose_lane //.                                                                                                                           (* lane l of the transpose is input word t_l *)
+      have : l = 0 \/ l = 1 \/ l = 2 \/ l = 3 by smt().                                                                                                        (* one of the four lanes *)
+      case=> [->|[->|[->|->]]] /=.                                                                                                                             (* one goal per lane *)
+      + by rewrite -(x4_word_in pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} 0) 1:/#.                                                                            (* lane 0: M_0 word k *)
+      + by rewrite -(x4_word_in pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} 1) 1:/#.                                                                            (* lane 1: M_1 word k *)
+      + by rewrite -(x4_word_in pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} 2) 1:/#.                                                                            (* lane 2: M_2 word k *)
+      by rewrite -(x4_word_in pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} 3) 1:/#.                                                                              (* lane 3: M_3 word k *)
+    by apply hb => /#.                                                                                                                                         (* ... is unchanged *)
+  auto => &hr [hp hb].                                                                                                                                         (* the loop entry and exit *)
+  split; first smt().                                                                                                                                          (* on entry: no word built yet *)
+  move=> k0 st0 hc [hp' [hinc [hk hb']]].                                                                                                                      (* on exit: the invariant, k0 >= n/8 *)
+  have e : k0 = spx_n %/ 8 by smt().                                                                                                                           (* so k0 = n/8 *)
+  split; first exact hp'.                                                                                                                                      (* the precondition holds *)
+  by move: hb'; rewrite e.                                                                                                                                     (* words 0 .. 2n/8 + 3 built *)
+seq 4 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ w67 = _w) /\ x4_built st pkseed adrs w67 in_0 25).                                                        (* after the padding and the zero fill: all 25 words built *)
++ rcondf 1; first by auto => &hr _; smt(spx_n_cases).                                                                                                          (* the 0x1F is never in word 16: the separate rate-bit word *)
+  while ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ w67 = _w) /\ v = W256.zero /\ (spx_n + 32 + spx_n) %/ 8 + 1 <= k <= 25
+         /\ forall k', 0 <= k' < 25 => (k' < k \/ k' = 16) => forall l, 0 <= l < 4 => st.[k'] \bits64 l = (x4_block pkseed adrs w67 in_0 l).[k']).
+  + auto => &hr [[hp [hv [hk hb]]] hc].                                                                                                                        (* one more word *)
+    case: (k{hr} = 16) => h16.                                                                                                                                 (* word 16 is skipped *)
+    + rewrite ifF 1:/#.                                                                                                                                        (* word 16: nothing written *)
+      split; first exact hp.                                                                                                                                   (* the precondition is unchanged *)
+      split; first exact hv.                                                                                                                                   (* v is still zero *)
+      split; first smt().                                                                                                                                      (* k + 1 <= 25 *)
+      move=> k' hk' hor l hl.                                                                                                                                  (* word k', lane l *)
+      by apply hb => /#.                                                                                                                                       (* word 16 was built before the loop *)
+    rewrite ifT 1:/#.                                                                                                                                          (* another word: zero written *)
+    split; first exact hp.                                                                                                                                     (* the precondition is unchanged *)
+    split; first exact hv.                                                                                                                                     (* v is still zero *)
+    split; first smt().                                                                                                                                        (* k + 1 <= 25 *)
+    move=> k' hk' hor l hl.                                                                                                                                    (* word k', lane l *)
+    rewrite Array25.get_setE 1:/#.                                                                                                                             (* word k was just written *)
+    case: (k' = k{hr}) => hkk /=.                                                                                                                              (* the new word or an earlier one *)
+    + rewrite hv zero_lane // hkk.                                                                                                                             (* zero in every lane ... *)
+      by rewrite (x4_word_zero pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} l) 1:/#.                                                                             (* ... as the block word *)
+    by apply hb => /#.                                                                                                                                         (* ... is unchanged *)
+  auto => &hr [hp hb].                                                                                                                                         (* the loop entry and exit *)
+  have hs : (spx_n + 32 + spx_n) %/ 8 = spx_n %/ 8 + 4 + spx_n %/ 8 by smt(spx_n_cases).                                                                       (* the padding word follows M *)
+  split.                                                                                                                                                       (* entry, then exit *)
+  + split; first exact hp.                                                                                                                                     (* the precondition holds *)
+    split; first done.                                                                                                                                         (* v is zero *)
+    split; first smt().                                                                                                                                        (* k + 1 <= 25 *)
+    move=> k' hk' hor l hl.                                                                                                                                    (* word k', lane l *)
+    rewrite !Array25.get_setE 1,2:/#.                                                                                                                          (* the 0x1F and rate-bit words just written *)
+    case: (k' = 16) => h16 /=.                                                                                                                                 (* word 16? *)
+    + by rewrite h16 pad80_lane // x4_word_rate.                                                                                                               (* the rate bit 0x80 *)
+    case: (k' = (spx_n + 32 + spx_n) %/ 8) => hp1 /=.                                                                                                          (* the padding word? *)
+    + by rewrite ifF 1:/# hp1 pad1F_lane // x4_word_pad.                                                                                                       (* the 0x1F *)
+    rewrite ifF 1:/#.                                                                                                                                          (* an earlier word ... *)
+    by apply hb => /#.                                                                                                                                         (* ... is unchanged *)
+  move=> k0 st0 hc [hp' [hv [hk hb']]].                                                                                                                        (* on exit: k0 >= 25 *)
+  split; first exact hp'.                                                                                                                                      (* the precondition holds *)
+  move=> k' hk' l hl.                                                                                                                                          (* word k', lane l *)
+  by apply hb' => /#.                                                                                                                                          (* all 25 words built *)
+admit.                                                                                                                                                         (* the permutation and the output: not proved yet *)
 qed.
 
 (* Here we prove that thash_x4_n__thash_x4 always terminates. *)

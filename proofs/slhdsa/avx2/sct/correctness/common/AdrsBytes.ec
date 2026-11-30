@@ -229,7 +229,7 @@ qed.
 (* An address has 32 bytes. *)
 lemma size_adrs_bytes (a : W32.t Array8.t) : size (adrs_bytes a) = 32.
 proof.
-rewrite /adrs_bytes (size_flatten_ctt 4). (* eight words of four bytes ... *)
+rewrite /adrs_bytes (size_flatten_ctt 4).                                   (* eight words of four bytes ... *)
 + by move=> x /mapP [y [_ ->]]; rewrite /w32_be size_rev W4u8.size_to_list. (* each word has four bytes *)
-by rewrite size_map size_to_list. (* ... and eight words *)
+by rewrite size_map size_to_list.                                           (* ... and eight words *)
 qed.
