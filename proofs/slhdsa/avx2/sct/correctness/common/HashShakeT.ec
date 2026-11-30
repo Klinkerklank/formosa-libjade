@@ -939,14 +939,14 @@ qed.
 (* m is at most one block of SHAKE256 output: 30 to 49 bytes. *)
 lemma spx_m_bounds : 0 < spx_m <= 136.
 proof.
-rewrite /spx_m. (* m is a field of p *)
+rewrite /spx_m.                       (* m is a field of p *)
 case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
-- by rewrite /slh_dsa_shake_128s. (* SHAKE-128S *)
-- by rewrite /slh_dsa_shake_128f. (* SHAKE-128F *)
-- by rewrite /slh_dsa_shake_192s. (* SHAKE-192S *)
-- by rewrite /slh_dsa_shake_192f. (* SHAKE-192F *)
-- by rewrite /slh_dsa_shake_256s. (* SHAKE-256S *)
-- by rewrite /slh_dsa_shake_256f. (* SHAKE-256F *)
+- by rewrite /slh_dsa_shake_128s.     (* SHAKE-128S *)
+- by rewrite /slh_dsa_shake_128f.     (* SHAKE-128F *)
+- by rewrite /slh_dsa_shake_192s.     (* SHAKE-192S *)
+- by rewrite /slh_dsa_shake_192f.     (* SHAKE-192F *)
+- by rewrite /slh_dsa_shake_256s.     (* SHAKE-256S *)
+- by rewrite /slh_dsa_shake_256f.     (* SHAKE-256F *)
 qed.
 
 (* SHAKE256(M, 8m) of FIPS 202 is what a squeeze of m bytes returns from a
@@ -960,12 +960,12 @@ qed.
 (* Here we prove that __shake256_consider_permute always terminates. *)
 lemma __shake256_consider_permute_ll : islossless M.__shake256_consider_permute.
 proof.
-proc. (* the body *)
-if. (* a full block or not *)
-+ wp. (* the offset reset *)
+proc.                   (* the body *)
+if.                     (* a full block or not *)
++ wp.                   (* the offset reset *)
   call _keccakf1600_ll. (* the permutation terminates *)
-  by auto. (* nothing else to run *)
-by auto. (* nothing to run *)
+  by auto.              (* nothing else to run *)
+by auto.                (* nothing to run *)
 qed.
 
 (* Here we prove that if __shake256_consider_permute terminates, its output
@@ -977,14 +977,14 @@ lemma __shake256_consider_permute_correct (_st : W64.t Array25.t) (_o : W64.t) :
            ==>
            res = if 136 <= W64.to_uint _o then (keccak_f1600_op _st, W64.of_int 0) else (_st, _o)].
 proof.
-proc. (* the body *)
-if. (* a full block or not *)
-+ wp. (* the offset reset *)
-  ecall (_keccakf1600_correct state). (* the permutation of the state *)
-  auto => &hr [[-> ->] hc] st' ->. (* the inputs, the full block, the permuted state *)
+proc.                                     (* the body *)
+if.                                       (* a full block or not *)
++ wp.                                     (* the offset reset *)
+  ecall (_keccakf1600_correct state).     (* the permutation of the state *)
+  auto => &hr [[-> ->] hc] st' ->.        (* the inputs, the full block, the permuted state *)
   by move: hc; rewrite W64.uleE /= => ->. (* 136 <= offset: the first case *)
-auto => &hr [[-> ->] hc]. (* the inputs, a block that is not full *)
-by move: hc; rewrite W64.uleE /= => ->. (* offset < 136: the second case *)
+auto => &hr [[-> ->] hc].                 (* the inputs, a block that is not full *)
+by move: hc; rewrite W64.uleE /= => ->.   (* offset < 136: the second case *)
 qed.
 
 (* Here we prove the overall statement: __shake256_consider_permute
@@ -1012,10 +1012,10 @@ lemma lazy_eager (X : W8.t list) (o : int) (st : W64.t Array25.t) :
   lazy_absorbed X o st => o < 136 => eager_absorbed X o st.
 proof.
 move=> [ho [hs [hd hst]]] hlt. (* the lazy absorption of X, and a block that is not full *)
-split; first smt(). (* 0 <= o < 136 *)
-split; first exact hs. (* o <= |X| *)
-split; first exact hd. (* whole blocks before the last o bytes *)
-exact hst. (* the same state *)
+split; first smt().            (* 0 <= o < 136 *)
+split; first exact hs.         (* o <= |X| *)
+split; first exact hd.         (* whole blocks before the last o bytes *)
+exact hst.                     (* the same state *)
 qed.
 
 (* Permuting a lazily absorbed full block absorbs it: an eager absorption
@@ -1023,20 +1023,20 @@ qed.
 lemma lazy_eager_full (X : W8.t list) (st : W64.t Array25.t) :
   lazy_absorbed X 136 st => eager_absorbed X 0 (keccak_f1600_op st).
 proof.
-move=> [ho [hs [hd hst]]]. (* the lazy absorption of X, with a full block *)
-split; first done. (* 0 <= 0 < 136 *)
-split; first smt(size_ge0). (* 0 <= |X| *)
-split. (* entry, then exit *)
-+ have -> : size X - 0 = (size X - 136) + 136 by ring. (* X is the earlier blocks and one more ... *)
-  by apply dvdzD => //; apply dvdzz. (* ... so whole blocks *)
-rewrite /= take_size drop_size bytes2state0. (* all of X is permuted; nothing remains *)
-rewrite addstateC addstate_st0. (* the state plus nothing is the state *)
+move=> [ho [hs [hd hst]]].                                                             (* the lazy absorption of X, with a full block *)
+split; first done.                                                                     (* 0 <= 0 < 136 *)
+split; first smt(size_ge0).                                                            (* 0 <= |X| *)
+split.                                                                                 (* entry, then exit *)
++ have -> : size X - 0 = (size X - 136) + 136 by ring.                                 (* X is the earlier blocks and one more ... *)
+  by apply dvdzD => //; apply dvdzz.                                                   (* ... so whole blocks *)
+rewrite /= take_size drop_size bytes2state0.                                           (* all of X is permuted; nothing remains *)
+rewrite addstateC addstate_st0.                                                        (* the state plus nothing is the state *)
 have hX : X = take (size X - 136) X ++ drop (size X - 136) X by rewrite cat_take_drop. (* X is its earlier blocks and the full block *)
-rewrite {1}hX BitEncoding.BitChunking.chunk_cat. (* the blocks of X: the earlier ones, then the full one *)
-+ by rewrite size_take 1:/#; smt(). (* the earlier part is whole blocks *)
-rewrite (chunk_size 136 (drop (size X - 136) X)) //. (* the full block is one block *)
-+ by rewrite size_drop /#. (* of 136 bytes *)
-by rewrite cats1 stateabsorb_iblocks_rcons hst /stateabsorb. (* absorbing it and permuting is the permutation of st *)
+rewrite {1}hX BitEncoding.BitChunking.chunk_cat.                                       (* the blocks of X: the earlier ones, then the full one *)
++ by rewrite size_take 1:/#; smt().                                                    (* the earlier part is whole blocks *)
+rewrite (chunk_size 136 (drop (size X - 136) X)) //.                                   (* the full block is one block *)
++ by rewrite size_drop /#.                                                             (* of 136 bytes *)
+by rewrite cats1 stateabsorb_iblocks_rcons hst /stateabsorb.                           (* absorbing it and permuting is the permutation of st *)
 qed.
 
 (* The SHAKE padding of an eagerly absorbed X: xoring the trail byte t in
@@ -1046,18 +1046,18 @@ lemma eager_pad (X : W8.t list) (o : int) (st : W64.t Array25.t) (t : W8.t) :
   eager_absorbed X o st =>
   addratebit 136 (addstate st (bytes2state (u8zeros o ++ [t]))) = ABSORB1600 t 136 X.
 proof.
-move=> [ho [hs [hd hst]]]. (* the eager absorption of X *)
-have [q hq] : exists q, size X - o = q * 136. (* the whole blocks are q blocks *)
-+ by exists ((size X - o) %/ 136); rewrite divzK. (* q = (|X| - o) / 136 *)
-have hk : size X %/ 136 * 136 = size X - o. (* so the whole blocks of X are its first |X| - o bytes *)
-+ have -> : size X = q * 136 + o by smt(). (* |X| = 136 q + o *)
-  rewrite divzMDl // divz_small 1:/#. (* (136 q + o) / 136 = q, as o < 136 *)
-  by ring. (* q * 136 = 136 q + o - o *)
-rewrite /ABSORB1600 /stateabsorb_last /stateabsorb /chunkremains. (* the FIPS 202 absorption, unfolded *)
-rewrite (chunk_take_eq 136 X) // hk. (* its blocks and its remaining bytes, split at |X| - o *)
+move=> [ho [hs [hd hst]]].                                                     (* the eager absorption of X *)
+have [q hq] : exists q, size X - o = q * 136.                                  (* the whole blocks are q blocks *)
++ by exists ((size X - o) %/ 136); rewrite divzK.                              (* q = (|X| - o) / 136 *)
+have hk : size X %/ 136 * 136 = size X - o.                                    (* so the whole blocks of X are its first |X| - o bytes *)
++ have -> : size X = q * 136 + o by smt().                                     (* |X| = 136 q + o *)
+  rewrite divzMDl // divz_small 1:/#.                                          (* (136 q + o) / 136 = q, as o < 136 *)
+  by ring.                                                                     (* q * 136 = 136 q + o - o *)
+rewrite /ABSORB1600 /stateabsorb_last /stateabsorb /chunkremains.              (* the FIPS 202 absorption, unfolded *)
+rewrite (chunk_take_eq 136 X) // hk.                                           (* its blocks and its remaining bytes, split at |X| - o *)
 rewrite hst -cats1 (bytes2state_cat (drop (size X - o) X) [t]) size_drop 1:/#. (* the remaining bytes, then t *)
-have -> : max 0 (size X - (size X - o)) = o by smt(). (* o remaining bytes before t *)
-by rewrite addstateA. (* xoring in two steps is xoring once *)
+have -> : max 0 (size X - (size X - o)) = o by smt().                          (* o remaining bytes before t *)
+by rewrite addstateA.                                                          (* xoring in two steps is xoring once *)
 qed.
 
 (* The code's xor of 0x80 into byte 135 of the state (on its byte view)
@@ -1083,13 +1083,13 @@ lemma hmsg_bytes_spec (mem : global_mem_t) (r pk root : W8.t Array_spx_n.t) (cp 
     (pure_message (memread mem (W64.to_uint cp) (W64.to_uint cl)) (memread mem (W64.to_uint mp) (W64.to_uint ml)))
   = SHAKE256 (hmsg_bytes mem r pk root cp cl mp ml) spx_m.
 proof.
-move=> hcl. (* a context of at most 255 bytes *)
-rewrite /H_msg p_shake /=. (* the SHAKE case of H_msg *)
-rewrite -/spx_m shake256E. (* FIPS205's shake256 is FIPS 202's SHAKE256 *)
-rewrite /hmsg_bytes /hmsg_prefix /pure_message. (* both inputs as concatenations *)
-rewrite !toByte1 /memread size_mkseq. (* toByte(x, 1) is the byte x; |ctx| is ctx_len *)
+move=> hcl.                                                                (* a context of at most 255 bytes *)
+rewrite /H_msg p_shake /=.                                                 (* the SHAKE case of H_msg *)
+rewrite -/spx_m shake256E.                                                 (* FIPS205's shake256 is FIPS 202's SHAKE256 *)
+rewrite /hmsg_bytes /hmsg_prefix /pure_message.                            (* both inputs as concatenations *)
+rewrite !toByte1 /memread size_mkseq.                                      (* toByte(x, 1) is the byte x; |ctx| is ctx_len *)
 have -> : max 0 (W64.to_uint cl) = W64.to_uint cl by smt(W64.to_uint_cmp). (* a length is nonnegative *)
-by rewrite -!catA. (* the same bytes, in the same order *)
+by rewrite -!catA.                                                         (* the same bytes, in the same order *)
 qed.
 (* ------------------------------------------------------------------ *)
 (* H_msg(R, PK.seed, PK.root, M') = SHAKE256(R || PK.seed || PK.root || M', 8m) *)
@@ -1321,76 +1321,217 @@ seq 3 : (#[/1:11]pre /\ lazy_absorbed ((hmsg_prefix r pkseed pkroot ctx_len ++ m
   have e : to_uint off' = to_uint msg_len{hr} by smt().                                                                                                                                                                      (* so the whole message is read *)
   split; first exact hp'.                                                                                                                                                                                                    (* the precondition holds *)
   by rewrite -e.                                                                                                                                                                                                             (* and the state has absorbed it *)
-seq 1 : (#[/1:11]pre /\ eager_absorbed (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len) (to_uint state_offset) state). (* sub-step 4: the first consider_permute leaves an eager absorption *)
-+ ecall (__shake256_consider_permute_correct state state_offset). (* permute if the block is full *)
-  auto => &hr [hp hlz] rs ->. (* the absorbed bytes, the result of the call *)
-  split; first exact hp. (* the precondition is unchanged *)
-  have [[_ ho] _] := hlz. (* the offset is at most 136 *)
-  rewrite /hmsg_bytes. (* the absorbed bytes, unfolded *)
-  case: (136 <= to_uint state_offset{hr}) => hc /=. (* a full block or not *)
-  + have hso : to_uint state_offset{hr} = 136 by smt(). (* a full block: offset 136 *)
-    move: hlz; rewrite hso => hlz. (* the lazy absorption with a full block *)
-    exact (lazy_eager_full _ _ hlz). (* permuting the full block absorbs it *)
-  apply lazy_eager; first exact hlz. (* a block that is not full ... *)
-  smt(). (* ... offset < 136 *)
+seq 1 : (#[/1:11]pre /\ eager_absorbed (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len) (to_uint state_offset) state).                                                                                  (* sub-step 4: the first consider_permute leaves an eager absorption *)
++ ecall (__shake256_consider_permute_correct state state_offset).                                                                                                                                                            (* permute if the block is full *)
+  auto => &hr [hp hlz] rs ->.                                                                                                                                                                                                (* the absorbed bytes, the result of the call *)
+  split; first exact hp.                                                                                                                                                                                                     (* the precondition is unchanged *)
+  have [[_ ho] _] := hlz.                                                                                                                                                                                                    (* the offset is at most 136 *)
+  rewrite /hmsg_bytes.                                                                                                                                                                                                       (* the absorbed bytes, unfolded *)
+  case: (136 <= to_uint state_offset{hr}) => hc /=.                                                                                                                                                                          (* a full block or not *)
+  + have hso : to_uint state_offset{hr} = 136 by smt().                                                                                                                                                                      (* a full block: offset 136 *)
+    move: hlz; rewrite hso => hlz.                                                                                                                                                                                           (* the lazy absorption with a full block *)
+    exact (lazy_eager_full _ _ hlz).                                                                                                                                                                                         (* permuting the full block absorbs it *)
+  apply lazy_eager; first exact hlz.                                                                                                                                                                                         (* a block that is not full ... *)
+  smt().                                                                                                                                                                                                                     (* ... offset < 136 *)
 seq 1 : (#[/1:11]pre /\ to_uint state_offset < 136
-         /\ addratebit 136 state = ABSORB1600 (W8.of_int 31) 136 (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len)). (* xoring in 0x1F: the SHAKE padding, but for the rate bit *)
-+ auto => &hr [hp hea]. (* the eager absorption *)
-  have [ho _] := hea. (* the offset is below 136 *)
-  split; first exact hp. (* the precondition is unchanged *)
-  split; first smt(). (* the offset is unchanged *)
-  rewrite xor_byte 1:/#. (* the code's xor is absorbing 0x1F at the offset *)
-  exact (eager_pad _ _ _ _ hea). (* with the rate bit, the FIPS 202 absorption *)
-seq 1 : (#[/1:11]pre /\ addratebit 136 state = ABSORB1600 (W8.of_int 31) 136 (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len)). (* the second consider_permute does nothing *)
-+ ecall (__shake256_consider_permute_correct state state_offset). (* permute if the block is full *)
-  auto => &hr [hp [ho ha]] rs ->. (* the padded state, the result of the call *)
-  have hc : !(136 <= to_uint state_offset{hr}) by smt(). (* the block is not full ... *)
-  rewrite hc /=. (* ... so the state is unchanged *)
-  by split. (* the precondition and the padded state *)
-seq 1 : (#[/1:11]pre /\ state = ABSORB1600 (W8.of_int 31) 136 (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len)). (* xoring in 0x80 at byte 135: the rate bit *)
-+ wp.  (* the xor of 0x80 *)
-  skip => &hr [hp ha]. (* the state, but for the rate bit *)
-  split; first exact hp. (* the precondition is unchanged *)
-  by rewrite xor_ratebit. (* the code's xor is the rate bit *)
-seq 1 : (#[/1:11]pre /\ state = keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len))). (* the last permutation *)
-+ ecall (_keccakf1600_correct state). (* the permutation of the state *)
-  skip => &hr [hp ha] st' ->. (* the absorbed state, its permutation *)
-  split; first exact hp. (* the precondition is unchanged *)
-  by rewrite ha. (* the permutation of the FIPS 202 absorption *)
+         /\ addratebit 136 state = ABSORB1600 (W8.of_int 31) 136 (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len)).                                                                                     (* xoring in 0x1F: the SHAKE padding, but for the rate bit *)
++ auto => &hr [hp hea].                                                                                                                                                                                                      (* the eager absorption *)
+  have [ho _] := hea.                                                                                                                                                                                                        (* the offset is below 136 *)
+  split; first exact hp.                                                                                                                                                                                                     (* the precondition is unchanged *)
+  split; first smt().                                                                                                                                                                                                        (* the offset is unchanged *)
+  rewrite xor_byte 1:/#.                                                                                                                                                                                                     (* the code's xor is absorbing 0x1F at the offset *)
+  exact (eager_pad _ _ _ _ hea).                                                                                                                                                                                             (* with the rate bit, the FIPS 202 absorption *)
+seq 1 : (#[/1:11]pre /\ addratebit 136 state = ABSORB1600 (W8.of_int 31) 136 (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len)).                                                                         (* the second consider_permute does nothing *)
++ ecall (__shake256_consider_permute_correct state state_offset).                                                                                                                                                            (* permute if the block is full *)
+  auto => &hr [hp [ho ha]] rs ->.                                                                                                                                                                                            (* the padded state, the result of the call *)
+  have hc : !(136 <= to_uint state_offset{hr}) by smt().                                                                                                                                                                     (* the block is not full ... *)
+  rewrite hc /=.                                                                                                                                                                                                             (* ... so the state is unchanged *)
+  by split.                                                                                                                                                                                                                  (* the precondition and the padded state *)
+seq 1 : (#[/1:11]pre /\ state = ABSORB1600 (W8.of_int 31) 136 (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len)).                                                                                        (* xoring in 0x80 at byte 135: the rate bit *)
++ wp.                                                                                                                                                                                                                        (* the xor of 0x80 *)
+  skip => &hr [hp ha].                                                                                                                                                                                                       (* the state, but for the rate bit *)
+  split; first exact hp.                                                                                                                                                                                                     (* the precondition is unchanged *)
+  by rewrite xor_ratebit.                                                                                                                                                                                                    (* the code's xor is the rate bit *)
+seq 1 : (#[/1:11]pre /\ state = keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len))).                                                                      (* the last permutation *)
++ ecall (_keccakf1600_correct state).                                                                                                                                                                                        (* the permutation of the state *)
+  skip => &hr [hp ha] st' ->.                                                                                                                                                                                                (* the absorbed state, its permutation *)
+  split; first exact hp.                                                                                                                                                                                                     (* the precondition is unchanged *)
+  by rewrite ha.                                                                                                                                                                                                             (* the permutation of the FIPS 202 absorption *)
 while (#[/1:11]pre /\ state = keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len)) /\ 0 <= i <= spx_m
-       /\ forall j, 0 <= j < i => out.[j] = nth W8.zero (SQUEEZE1600 136 spx_m (ABSORB1600 (W8.of_int 31) 136 (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len))) j). (* the output loop: the first i bytes of the squeeze *)
-+ auto => &hr [[hp [hst [hi hout]]] hc]. (* one more output byte *)
-  have hm := spx_m_bounds. (* m <= 136: one block *)
-  split; first exact hp. (* the precondition is unchanged *)
-  split; first exact hst. (* the state is unchanged *)
-  split; first smt(). (* 0 <= i + 1 <= m *)
-  move=> j hj. (* byte j of the output *)
-  rewrite Array_spx_m.get_setE 1:/#. (* byte i was just written *)
-  case: (j = i{hr}) => [->|hne]. (* the new byte or an earlier one *)
-  + rewrite nth_SQUEEZE1600 1:/# 1:/#. (* byte i of the squeeze is byte i of the permuted state *)
-    rewrite divz_small 1:/# modz_small 1:/# /=. (* inside the first block *)
-    rewrite /st_i iter1 -hst. (* that is the state after one permutation *)
-    by rewrite /WArray200.get8. (* the code reads that byte *)
-  by apply hout; smt(). (* an earlier byte is unchanged *)
-auto => &hr [hp hst]. (* before the output loop *)
-have hm := spx_m_bounds. (* m <= 136: one block *)
-split. (* entry, then exit *)
-+ split; first exact hp. (* the precondition holds *)
-  split; first exact hst. (* the permuted state *)
-  split; first smt(). (* 0 <= 0 <= m *)
-  smt(). (* no bytes written yet *)
-move=> i0 out0 hc [hp' [hst' [hi hout]]]. (* after the output loop *)
-move: hp' => [hmem [hr_ [hpk [hroot [hcp [hcl [hmp [hml [hcl255 _]]]]]]]]]. (* the unchanged inputs *)
-move: hout; rewrite hmem hr_ hpk hroot hcp hcl hmp hml => hout. (* the squeeze of the inputs *)
-split; first done. (* memory is unchanged *)
-rewrite (hmsg_bytes_spec _mem _r _pk _root _cp _cl _mp _ml hcl255). (* sub-step 5: H_msg is SHAKE256 of the absorbed bytes ... *)
-rewrite -shake_squeeze_m. (* ... which is the squeeze of their absorption *)
-apply (eq_from_nth W8.zero). (* compare the bytes ... *)
-+ by rewrite Array_spx_m.size_to_list size_SQUEEZE1600 // /#. (* ... both m of them ... *)
-move=> j; rewrite Array_spx_m.size_to_list => hj. (* ... one by one: byte j *)
-rewrite -hout 1:/#. (* the loop wrote byte j of the squeeze *)
-rewrite (nth_change_dfl witness); first by rewrite Array_spx_m.size_to_list /#. (* the default element does not matter *)
-exact Array_spx_m.get_to_list. (* nth of to_list is the array read *)
+       /\ forall j, 0 <= j < i => out.[j] = nth W8.zero (SQUEEZE1600 136 spx_m (ABSORB1600 (W8.of_int 31) 136 (hmsg_bytes Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len))) j).                                    (* the output loop: the first i bytes of the squeeze *)
++ auto => &hr [[hp [hst [hi hout]]] hc].                                                                                                                                                                                     (* one more output byte *)
+  have hm := spx_m_bounds.                                                                                                                                                                                                   (* m <= 136: one block *)
+  split; first exact hp.                                                                                                                                                                                                     (* the precondition is unchanged *)
+  split; first exact hst.                                                                                                                                                                                                    (* the state is unchanged *)
+  split; first smt().                                                                                                                                                                                                        (* 0 <= i + 1 <= m *)
+  move=> j hj.                                                                                                                                                                                                               (* byte j of the output *)
+  rewrite Array_spx_m.get_setE 1:/#.                                                                                                                                                                                         (* byte i was just written *)
+  case: (j = i{hr}) => [->|hne].                                                                                                                                                                                             (* the new byte or an earlier one *)
+  + rewrite nth_SQUEEZE1600 1:/# 1:/#.                                                                                                                                                                                       (* byte i of the squeeze is byte i of the permuted state *)
+    rewrite divz_small 1:/# modz_small 1:/# /=.                                                                                                                                                                              (* inside the first block *)
+    rewrite /st_i iter1 -hst.                                                                                                                                                                                                (* that is the state after one permutation *)
+    by rewrite /WArray200.get8.                                                                                                                                                                                              (* the code reads that byte *)
+  by apply hout; smt().                                                                                                                                                                                                      (* an earlier byte is unchanged *)
+auto => &hr [hp hst].                                                                                                                                                                                                        (* before the output loop *)
+have hm := spx_m_bounds.                                                                                                                                                                                                     (* m <= 136: one block *)
+split.                                                                                                                                                                                                                       (* entry, then exit *)
++ split; first exact hp.                                                                                                                                                                                                     (* the precondition holds *)
+  split; first exact hst.                                                                                                                                                                                                    (* the permuted state *)
+  split; first smt().                                                                                                                                                                                                        (* 0 <= 0 <= m *)
+  smt().                                                                                                                                                                                                                     (* no bytes written yet *)
+move=> i0 out0 hc [hp' [hst' [hi hout]]].                                                                                                                                                                                    (* after the output loop *)
+move: hp' => [hmem [hr_ [hpk [hroot [hcp [hcl [hmp [hml [hcl255 _]]]]]]]]].                                                                                                                                                  (* the unchanged inputs *)
+move: hout; rewrite hmem hr_ hpk hroot hcp hcl hmp hml => hout.                                                                                                                                                              (* the squeeze of the inputs *)
+split; first done.                                                                                                                                                                                                           (* memory is unchanged *)
+rewrite (hmsg_bytes_spec _mem _r _pk _root _cp _cl _mp _ml hcl255).                                                                                                                                                          (* sub-step 5: H_msg is SHAKE256 of the absorbed bytes ... *)
+rewrite -shake_squeeze_m.                                                                                                                                                                                                    (* ... which is the squeeze of their absorption *)
+apply (eq_from_nth W8.zero).                                                                                                                                                                                                 (* compare the bytes ... *)
++ by rewrite Array_spx_m.size_to_list size_SQUEEZE1600 // /#.                                                                                                                                                                (* ... both m of them ... *)
+move=> j; rewrite Array_spx_m.size_to_list => hj.                                                                                                                                                                            (* ... one by one: byte j *)
+rewrite -hout 1:/#.                                                                                                                                                                                                          (* the loop wrote byte j of the squeeze *)
+rewrite (nth_change_dfl witness); first by rewrite Array_spx_m.size_to_list /#.                                                                                                                                              (* the default element does not matter *)
+exact Array_spx_m.get_to_list.                                                                                                                                                                                               (* nth of to_list is the array read *)
+qed.
+
+(* One more step of a loop whose 64-bit counter a is below b brings a
+   closer to b: the loop variant b - a decreases. *)
+lemma ult_variant (a b : W64.t) :
+  a \ult b => W64.to_uint b - W64.to_uint (a + W64.of_int 1) < W64.to_uint b - W64.to_uint a.
+proof.
+rewrite W64.ultE => h.                (* a < b as integers *)
+have /= hb := W64.to_uint_cmp b.      (* b is below 2^64 *)
+rewrite W64.to_uintD_small /=; smt(). (* a + 1 does not wrap around, as a < b *)
+qed.
+
+(* Here we prove that h_msg always terminates. *)
+lemma h_msg_ll : islossless M.h_msg.
+proof.
+proc.                                                          (* replace the procedure by its body *)
+seq 2 : true => //.                                            (* the state initialisation ... *)
++ call __state_init_ll.                                        (* ... calls __state_init, which terminates *)
+  by auto.                                                     (* the rest is an assignment *)
+seq 1 : true => //.                                            (* the prefix: three code paths *)
++ if.                                                          (* n = 16 *)
+  + by auto.                                                   (* straight-line code *)
+  if.                                                          (* n = 24 *)
+  + wp.                                                        (* the last two bytes and the offset *)
+    while (true) (24 - i).                                     (* PK.root: i counts up to 24 *)
+    + move=> z.                                                (* the variant before the step *)
+      by auto; smt().                                          (* one more byte, closer to 24 *)
+    wp.                                                        (* i <- 0 *)
+    while (true) (24 - i).                                     (* PK.seed: i counts up to 24 *)
+    + move=> z.                                                (* the variant before the step *)
+      by auto; smt().                                          (* one more byte, closer to 24 *)
+    wp.                                                        (* i <- 0 *)
+    while (true) (24 - i).                                     (* R: i counts up to 24 *)
+    + move=> z.                                                (* the variant before the step *)
+      by auto; smt().                                          (* one more byte, closer to 24 *)
+    by auto; smt().                                            (* the loops stop at i = 24 *)
+  if.                                                          (* n = 32 *)
+  + by auto.                                                   (* straight-line code *)
+  by auto.                                                     (* no other n: nothing to run *)
+seq 3 : true => //.                                            (* the context loop *)
++ while (true) (W64.to_uint ctx_len - W64.to_uint ctx_offset). (* ctx_offset counts up to ctx_len *)
+  + move=> z.                                                  (* the variant before the step *)
+    wp.                                                        (* the xor of the byte and the offsets *)
+    if.                                                        (* a full block or not *)
+    + wp.                                                      (* the offset reset *)
+      call _keccakf1600_ll.                                    (* the permutation terminates *)
+      by auto; smt(ult_variant).                               (* one more byte, closer to ctx_len *)
+    by auto; smt(ult_variant).                                 (* one more byte, closer to ctx_len *)
+  by auto; smt(W64.ultE).                                      (* the loop stops at ctx_offset = ctx_len *)
+seq 3 : true => //.                                            (* the message loop *)
++ while (true) (W64.to_uint msg_len - W64.to_uint msg_offset). (* msg_offset counts up to msg_len *)
+  + move=> z.                                                  (* the variant before the step *)
+    wp.                                                        (* the xor of the byte and the offsets *)
+    if.                                                        (* a full block or not *)
+    + wp.                                                      (* the offset reset *)
+      call _keccakf1600_ll.                                    (* the permutation terminates *)
+      by auto; smt(ult_variant).                               (* one more byte, closer to msg_len *)
+    by auto; smt(ult_variant).                                 (* one more byte, closer to msg_len *)
+  by auto; smt(W64.ultE).                                      (* the loop stops at msg_offset = msg_len *)
+while (true) (spx_m - i).                                      (* the output loop: i counts up to m *)
++ move=> z.                                                    (* the variant before the step *)
+  by auto; smt().                                              (* one more byte, closer to m *)
+wp.                                                            (* i <- 0 *)
+call _keccakf1600_ll.                                          (* the last permutation terminates *)
+wp.                                                            (* the xor of 0x80 *)
+call __shake256_consider_permute_ll.                           (* the second consider_permute terminates *)
+wp.                                                            (* the xor of 0x1F *)
+call __shake256_consider_permute_ll.                           (* the first consider_permute terminates *)
+by auto; smt().                                                (* the output loop stops at i = m *)
+qed.
+
+(* Here we prove the overall statement: h_msg terminates and its output is
+   correct w.r.t. the specification. *)
+lemma h_msg_ph (_mem : global_mem_t) (_r _pk _root : W8.t Array_spx_n.t)
+               (_cp _cl _mp _ml : W64.t) :
+  phoare [M.h_msg :
+           Glob.mem = _mem /\ r = _r /\ pkseed = _pk /\ pkroot = _root
+           /\ ctx_ptr = _cp /\ ctx_len = _cl /\ msg_ptr = _mp /\ msg_len = _ml
+           /\ W64.to_uint _cl <= 255
+           /\ W64.to_uint _cp + W64.to_uint _cl < W64.modulus
+           /\ W64.to_uint _mp + W64.to_uint _ml < W64.modulus
+           ==>
+           Glob.mem = _mem
+           /\ Array_spx_m.to_list res
+              = H_msg p (Array_spx_n.to_list _r) (Array_spx_n.to_list _pk) (Array_spx_n.to_list _root)
+                  (pure_message (memread _mem (W64.to_uint _cp) (W64.to_uint _cl))
+                                (memread _mem (W64.to_uint _mp) (W64.to_uint _ml)))] = 1%r.
+proof.
+by conseq h_msg_ll (h_msg_correct _mem _r _pk _root _cp _cl _mp _ml). (* combine termination and correctness *)
+qed.
+
+(* Here we prove that __H_msg always terminates. *)
+lemma __H_msg_ll : islossless M.__H_msg.
+proof.
+proc.          (* replace the procedure by its body *)
+wp.            (* step back over the copy after the call *)
+call h_msg_ll. (* h_msg terminates *)
+auto.          (* the copies before the call terminate *)
+qed.
+
+(* Here we prove that if __H_msg terminates, its output is correct: H_msg
+   of FIPS 205, as for h_msg, which it calls. *)
+lemma __H_msg_correct (_mem : global_mem_t) (_r _pk _root : W8.t Array_spx_n.t)
+                      (_cp _cl _mp _ml : W64.t) :
+  hoare [M.__H_msg :
+           Glob.mem = _mem /\ r = _r /\ pkseed = _pk /\ pkroot = _root
+           /\ ctx_ptr = _cp /\ ctx_len = _cl /\ msg_ptr = _mp /\ msg_len = _ml
+           /\ W64.to_uint _cl <= 255
+           /\ W64.to_uint _cp + W64.to_uint _cl < W64.modulus
+           /\ W64.to_uint _mp + W64.to_uint _ml < W64.modulus
+           ==>
+           Glob.mem = _mem
+           /\ Array_spx_m.to_list res
+              = H_msg p (Array_spx_n.to_list _r) (Array_spx_n.to_list _pk) (Array_spx_n.to_list _root)
+                  (pure_message (memread _mem (W64.to_uint _cp) (W64.to_uint _cl))
+                                (memread _mem (W64.to_uint _mp) (W64.to_uint _ml)))].
+proof.
+proc.                                                                           (* replace the procedure by its body *)
+wp.                                                                             (* step back over the copy after the call *)
+ecall (h_msg_correct Glob.mem r pkseed pkroot ctx_ptr ctx_len msg_ptr msg_len). (* h_msg computes H_msg *)
+auto.                                                                           (* the copies keep the arguments *)
+qed.
+
+(* Here we prove the overall statement: __H_msg terminates and its output
+   is correct w.r.t. the specification. *)
+lemma __H_msg_ph (_mem : global_mem_t) (_r _pk _root : W8.t Array_spx_n.t)
+                 (_cp _cl _mp _ml : W64.t) :
+  phoare [M.__H_msg :
+           Glob.mem = _mem /\ r = _r /\ pkseed = _pk /\ pkroot = _root
+           /\ ctx_ptr = _cp /\ ctx_len = _cl /\ msg_ptr = _mp /\ msg_len = _ml
+           /\ W64.to_uint _cl <= 255
+           /\ W64.to_uint _cp + W64.to_uint _cl < W64.modulus
+           /\ W64.to_uint _mp + W64.to_uint _ml < W64.modulus
+           ==>
+           Glob.mem = _mem
+           /\ Array_spx_m.to_list res
+              = H_msg p (Array_spx_n.to_list _r) (Array_spx_n.to_list _pk) (Array_spx_n.to_list _root)
+                  (pure_message (memread _mem (W64.to_uint _cp) (W64.to_uint _cl))
+                                (memread _mem (W64.to_uint _mp) (W64.to_uint _ml)))] = 1%r.
+proof.
+by conseq __H_msg_ll (__H_msg_correct _mem _r _pk _root _cp _cl _mp _ml). (* combine termination and correctness *)
 qed.
 
 end HashShakeT.
