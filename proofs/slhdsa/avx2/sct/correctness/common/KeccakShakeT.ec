@@ -34,6 +34,23 @@ case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_256f.     (* SHAKE-256F *)
 qed.
 
+(* len * n bytes (the WOTS+ chain values) fit the 64-bit lengths of the
+   Keccak procedures. *)
+lemma wots_sig_u64 : wots_sig < W64.modulus.
+proof.
+rewrite /wots_sig.                          (* unfold wots_sig to its definition *)
+rewrite /spx_len.                           (* unfold spx_len to its definition *)
+rewrite /spx_len1.                          (* unfold spx_len1 to its definition *)
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt(). (* SHAKE-128S *)
+- by rewrite /slh_dsa_shake_128f /=; smt(). (* SHAKE-128F *)
+- by rewrite /slh_dsa_shake_192s /=; smt(). (* SHAKE-192S *)
+- by rewrite /slh_dsa_shake_192f /=; smt(). (* SHAKE-192F *)
+- by rewrite /slh_dsa_shake_256s /=; smt(). (* SHAKE-256S *)
+- by rewrite /slh_dsa_shake_256f /=; smt(). (* SHAKE-256F *)
+qed.
+
 (* the fixed-size absorb and squeeze for n-byte buffers *)
 clone KeccakArrayAvx2 as Avx2_N
   with op _ASIZE <- spx_n, theory A <- Array_spx_n, theory WA <- WArray_spx_n
@@ -45,6 +62,12 @@ clone KeccakArrayAvx2 as Avx2_32
   with op _ASIZE <- 32, theory A <- Array32, theory WA <- WArray32
   proof _ASIZE_ge0 by done
   proof _ASIZE_u64 by done.
+
+(* the fixed-size absorb for the len * n bytes of the WOTS+ chain values *)
+clone KeccakArrayAvx2 as Avx2_LENN
+  with op _ASIZE <- wots_sig, theory A <- Array_wots_sig, theory WA <- WArray_wots_sig
+  proof _ASIZE_ge0 by exact ge0_wots_sig
+  proof _ASIZE_u64 by exact wots_sig_u64.
 
 (* ------------------------------------------------------------------ *)
 (* The procedures of the model are those of the FIPS 202 development  *)
@@ -63,6 +86,10 @@ by sim.
 
 equiv a_N_squeeze_avx2_fips202 :
   M.a_N____squeeze_avx2 ~ Avx2_N.MM.__squeeze_avx2 : ={arg} ==> ={res}
+by sim.
+
+equiv a_LENN_absorb_avx2_fips202 :
+  M.a_LENN____absorb_avx2 ~ Avx2_LENN.MM.__absorb_avx2 : ={arg} ==> ={res}
 by sim.
 
 (* ------------------------------------------------------------------ *)
@@ -179,6 +206,47 @@ lemma a_32____absorb_avx2_ph (_l : W8.t list) (_buf : W8.t Array32.t) (_tb _r8 :
                 /\ res.`2 = (size _l + 32) %% _r8] = 1%r.
 proof.
 by conseq a_32____absorb_avx2_ll (a_32____absorb_avx2_correct _l _buf _tb _r8). (* combine termination and correctness *)
+qed.
+
+(* Here we prove that a_LENN____absorb_avx2 always terminates. *)
+lemma a_LENN____absorb_avx2_ll : islossless M.a_LENN____absorb_avx2.
+proof.
+conseq a_LENN_absorb_avx2_fips202 Avx2_LENN.absorb_avx2_ll. (* termination of the FIPS 202 procedure *)
+- by move=> &1 _; exists arg{1}.                            (* call it with the same arguments *)
+by trivial.                                                 (* nothing to carry over *)
+qed.
+
+(* Here we prove that if a_LENN____absorb_avx2 terminates, its output is
+   correct: the state has absorbed the len * n bytes of buf after _l, and
+   is finished (padded with _tb) if _tb is not 0. *)
+lemma a_LENN____absorb_avx2_correct (_l : W8.t list) (_buf : W8.t Array_wots_sig.t) (_tb _r8 : int) :
+  hoare [M.a_LENN____absorb_avx2 :
+           aT = size _l %% _r8 /\ buf = _buf /\ _RATE8 = _r8 /\ _TRAILB = _tb
+           /\ pabsorb_spec_avx2 _r8 _l st /\ 0 <= _tb < 256
+           ==>
+           if _tb <> 0
+           then absorb_spec_avx2 _r8 _tb (_l ++ Array_wots_sig.to_list _buf) res.`1
+           else pabsorb_spec_avx2 _r8 (_l ++ Array_wots_sig.to_list _buf) res.`1
+                /\ res.`2 = (size _l + wots_sig) %% _r8].
+proof.
+conseq a_LENN_absorb_avx2_fips202 (Avx2_LENN.absorb_avx2_h _l _buf _tb _r8). (* the FIPS 202 specification *)
+- by move=> &1 h; exists arg{1}.                                             (* same arguments: same precondition *)
+by move=> &1 &2 ->.                                                          (* equal results *)
+qed.
+
+(* Here we prove the overall statement: a_LENN____absorb_avx2 terminates
+   and its output is correct w.r.t. the specification. *)
+lemma a_LENN____absorb_avx2_ph (_l : W8.t list) (_buf : W8.t Array_wots_sig.t) (_tb _r8 : int) :
+  phoare [M.a_LENN____absorb_avx2 :
+           aT = size _l %% _r8 /\ buf = _buf /\ _RATE8 = _r8 /\ _TRAILB = _tb
+           /\ pabsorb_spec_avx2 _r8 _l st /\ 0 <= _tb < 256
+           ==>
+           if _tb <> 0
+           then absorb_spec_avx2 _r8 _tb (_l ++ Array_wots_sig.to_list _buf) res.`1
+           else pabsorb_spec_avx2 _r8 (_l ++ Array_wots_sig.to_list _buf) res.`1
+                /\ res.`2 = (size _l + wots_sig) %% _r8] = 1%r.
+proof.
+by conseq a_LENN____absorb_avx2_ll (a_LENN____absorb_avx2_correct _l _buf _tb _r8). (* combine termination and correctness *)
 qed.
 
 (* Here we prove that a_N____squeeze_avx2 always terminates. *)
