@@ -13,7 +13,7 @@ from Keccak require import Keccak1600_ref Keccak1600_avx2.
 require import Keccak1600_statebytes.
 require import JWordList.
 require import Bytes FIPS202_Bytes FIPS205_Params FIPS205_Address FIPS205_Hash FIPS205_External.
-require import AdrsBytes.
+require import AdrsBytes ThashX4Words.
 require import Validate_Framing.
 require SlhdsaShakeT AdrsShakeT KeccakShakeT.
 
@@ -2119,12 +2119,6 @@ qed.
    and copies the first n bytes of every lane. There are three variants:
    M of n bytes (thash_x4_n), with per-lane key pair addresses
    (thash_x4_n_kp), and M of 2n bytes (thash_x4_2n). *)
-
-(* ADRS_l, the address of lane l: ADRS with its words 6 and 7 (chain and
-   hash address, or tree height and tree index) replaced by the lane's
-   pair w67[2l], w67[2l+1]. *)
-op adrs_lane (a w67 : W32.t Array8.t) (l : int) : W32.t Array8.t =
-  a.[6 <- w67.[2 * l]].[7 <- w67.[2 * l + 1]].
 
 (* An input shorter than 135 bytes is absorbed in one block: the SHAKE
    padding (0x1F after it, the rate bit at byte 135) on the zero state,

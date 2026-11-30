@@ -210,3 +210,18 @@ rewrite /WArray32.init8 /WArray32.get8 WArray32.initiE //=. (* the unchanged byt
 rewrite !get_setE 1..4:/#.                                  (* byte k of the right array, as ifs *)
 smt().                                                      (* both sides pick the same byte *)
 qed.
+
+(* Byte i of an address is byte 3 - i mod 4 of its word i / 4: the words
+   are big-endian. *)
+lemma nth_adrs_bytes (a : W32.t Array8.t) (i : int) :
+  0 <= i < 32 => nth W8.zero (adrs_bytes a) i = a.[i %/ 4] \bits8 (3 - i %% 4).
+proof.
+move=> hi.                                                           (* a byte position in the address *)
+rewrite /adrs_bytes (BitEncoding.BitChunking.nth_flatten W8.zero 4). (* in word i / 4, at byte i mod 4 *)
++ apply/List.allP => x /mapP [y [_ ->]].                             (* every word ... *)
+  by rewrite /= /w32_be size_rev W4u8.size_to_list.                  (* ... has four bytes *)
+rewrite (nth_map witness []) 1:size_to_list 1:/#.                    (* word i / 4 of the address ... *)
+rewrite get_to_list.                                                 (* ... is a.[i / 4] *)
+rewrite /w32_be nth_rev W4u8.size_to_list 1:/#.                      (* big-endian: byte 3 - i mod 4 of the word *)
+by rewrite W4u8.nth_to_list /#.                                      (* as a byte of the word *)
+qed.
