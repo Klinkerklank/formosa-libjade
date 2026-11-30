@@ -904,6 +904,33 @@ rewrite (chunk_size 136 (drop (size X - 136) X)) //.
 by rewrite cats1 stateabsorb_iblocks_rcons hst /stateabsorb.
 qed.
 
+(* The code's xor of one byte b into the state at offset o (on its byte
+   view) is the absorption of b at offset o. *)
+lemma xor_byte (st : W64.t Array25.t) (o : int) (b : W8.t) :
+  0 <= o < 200 =>
+  stwords (WArray200.set8 (WArray200.init64 (fun i => st.[i])) o
+             (WArray200.get8 (WArray200.init64 (fun i => st.[i])) o `^` b))
+  = addstate st (bytes2state (u8zeros o ++ [b])).
+proof.
+move=> ho. (* an offset inside the state *)
+rewrite -addstate_atE 1:/#. (* absorbing at offset o is xoring the bytes there *)
+rewrite /addstate_at. (* as a fill of the byte view *)
+apply stbytes_inj. (* compare the two states as bytes ... *)
+rewrite !stwordsK. (* ... which are the two byte arrays *)
+apply WArray200.tP => i hi. (* byte by byte: byte i *)
+rewrite /WArray200.set8 /WArray200.get8 WArray200.get_setE //. (* the code: byte o changed *)
+rewrite WArray200.filliE //=. (* the spec: the bytes o .. o of the list xored in *)
+smt(). (* the same byte *)
+qed.
+
+(* Reading k + 1 bytes from memory is reading k bytes, then byte k. *)
+lemma memread_rcons (m : global_mem_t) (a k : int) :
+  0 <= k => memread m a (k + 1) = rcons (memread m a k) m.[a + k].
+proof.
+move=> hk. (* a nonnegative length *)
+by rewrite /memread mkseqS. (* one more element of the sequence *)
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* H_msg(R, PK.seed, PK.root, M') = SHAKE256(R || PK.seed || PK.root || M', 8m) *)
 
@@ -1036,7 +1063,57 @@ seq 3 : (#pre                                                                   
     by rewrite (prefix32 r{hr} pkseed{hr} pkroot{hr} ctx_len{hr} h32).                                                                                (* they give the prefix (prefix32) *)
   auto => &hr [[[[hpre hst] h16] h24] h32].                                                                                                           (* no other n: the remaining case *)
   smt(spx_n_cases).                                                                                                                                   (* is impossible *)
-admit.                                                                                                                                                (* sub-steps 3 to 5 (absorb loops, padding and squeeze, spec): not proved yet *)
+seq 3 : (#[/1:11]pre /\ lazy_absorbed (hmsg_prefix r pkseed pkroot ctx_len ++ memread Glob.mem (to_uint ctx_ptr) (to_uint ctx_len)) (to_uint state_offset) state).
++ while (#[/1:11]pre /\ 0 <= to_uint ctx_offset <= to_uint ctx_len
+         /\ lazy_absorbed (hmsg_prefix r pkseed pkroot ctx_len ++ memread Glob.mem (to_uint ctx_ptr) (to_uint ctx_offset)) (to_uint state_offset) state).
+  + wp.
+    if.
+    + wp.
+      ecall (_keccakf1600_correct state).
+      auto => &hr [[[hp [hoff hlz]] hc] hle] st' ->.
+      move: hc hle; rewrite W64.ultE W64.uleE /= => hc hle.
+      have hso : to_uint state_offset{hr} = 136 by smt().
+      have hoff1 : to_uint (ctx_offset{hr} + W64.one) = to_uint ctx_offset{hr} + 1.
+      + by rewrite W64.to_uintD_small /=; smt(W64.to_uint_cmp).
+      have hadr : to_uint (ctx_ptr{hr} + ctx_offset{hr}) = to_uint ctx_ptr{hr} + to_uint ctx_offset{hr}.
+      + by rewrite W64.to_uintD_small; smt(W64.to_uint_cmp).
+      split; first exact hp.
+      split; first smt().
+      rewrite hoff1 memread_rcons 1:/# -rcons_cat.
+      rewrite xor_byte 1:// /=.
+      rewrite /loadW8 hadr.
+      by apply lazy_permute_xor; rewrite -hso.
+    auto => &hr [[[hp [hoff hlz]] hc] hle].
+    move: hc hle; rewrite W64.ultE W64.uleE /= => hc hle.
+    have hlt : to_uint state_offset{hr} < 136 by smt().
+    have hoff1 : to_uint (ctx_offset{hr} + W64.one) = to_uint ctx_offset{hr} + 1.
+    + by rewrite W64.to_uintD_small /=; smt(W64.to_uint_cmp).
+    have hso1 : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.
+    + by rewrite W64.to_uintD_small /=; smt(W64.to_uint_cmp).
+    have hadr : to_uint (ctx_ptr{hr} + ctx_offset{hr}) = to_uint ctx_ptr{hr} + to_uint ctx_offset{hr}.
+    + by rewrite W64.to_uintD_small; smt(W64.to_uint_cmp).
+    split; first exact hp.
+    split; first smt().
+    rewrite hoff1 hso1 memread_rcons 1:/# -rcons_cat.
+    rewrite xor_byte 1:/#.
+    rewrite /loadW8 hadr.
+    by apply lazy_xor.
+  auto => &hr [hp [hst hso]].
+  have hn := spx_n_bounds.
+  split.
+  + split; first exact hp.
+    have h0 : to_uint W64.zero = 0 by rewrite W64.to_uint0.
+    split; first smt(W64.to_uint_cmp).
+    rewrite h0 /= /memread /= cats0.
+    rewrite hso W64.of_uintK modz_small; first smt().
+    rewrite hst -(size_hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}).
+    by apply lazy_init; rewrite size_hmsg_prefix /#.
+  move=> off' st' so' hc [hp' [hoff' hlz']].
+  move: hc; rewrite W64.ultE => hc.
+  have e : to_uint off' = to_uint ctx_len{hr} by smt().
+  split; first exact hp'.
+  by rewrite -e.
+admit.
 qed.
 
 end HashShakeT.
