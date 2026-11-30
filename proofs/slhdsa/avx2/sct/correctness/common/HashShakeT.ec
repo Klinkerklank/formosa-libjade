@@ -58,6 +58,98 @@ by rewrite /SHAKE256 /KECCAK1600 /c512_r8 /SHAKE_DS_BYTE. (* unfold SHAKE256 to 
 qed.
 
 (* ------------------------------------------------------------------ *)
+(* The steps every hash function shares                               *)
+
+(* After PK.seed (n bytes), the next absorb continues at offset n. *)
+lemma offset_pk (pk : W8.t Array_spx_n.t) :
+  spx_n = size (Array_spx_n.to_list pk) %% 136.
+proof.
+have hn := spx_n_bounds.          (* n is 16, 24 or 32 *)
+rewrite Array_spx_n.size_to_list. (* PK.seed has n bytes *)
+smt(modz_small).                  (* n mod 136 = n *)
+qed.
+
+(* After PK.seed and ADRS (n + 32 bytes), the next absorb continues at
+   offset n + 32. *)
+lemma offset_pk_adrs (pk : W8.t Array_spx_n.t) (ab : W8.t Array32.t) :
+  spx_n + 32 = size (Array_spx_n.to_list pk ++ Array32.to_list ab) %% 136.
+proof.
+have hn := spx_n_bounds.                                        (* n is 16, 24 or 32 *)
+rewrite size_cat Array_spx_n.size_to_list Array32.size_to_list. (* n + 32 bytes so far *)
+smt(modz_small).                                                (* (n + 32) mod 136 = n + 32 *)
+qed.
+
+(* After PK.seed, ADRS and one more n-byte input (2n + 32 bytes), the next
+   absorb continues at offset 2n + 32. *)
+lemma offset_pk_adrs_n (pk m : W8.t Array_spx_n.t) (ab : W8.t Array32.t) :
+  2 * spx_n + 32
+  = size (Array_spx_n.to_list pk ++ Array32.to_list ab ++ Array_spx_n.to_list m) %% 136.
+proof.
+have hn := spx_n_bounds.                                          (* n is 16, 24 or 32 *)
+rewrite !size_cat !Array_spx_n.size_to_list Array32.size_to_list. (* 2n + 32 bytes so far *)
+smt(modz_small).                                                  (* (2n + 32) mod 136 = 2n + 32 *)
+qed.
+
+(* A state that has absorbed x with the SHAKE padding is a well-formed AVX2
+   state, as the squeeze requires. *)
+lemma absorbed_inv (x : W8.t list) (st : W256.t Array7.t) :
+  absorb_spec_avx2 136 31 x st => stavx2INV st.
+proof.
+rewrite /absorb_spec_avx2. (* st is the absorbed sponge state, in AVX2 layout *)
+move=> ->.                 (* replace st by it *)
+exact stavx2INV_from_st25. (* the layout of a sponge state is well formed *)
+qed.
+
+(* Squeezing n bytes out of a state that has absorbed x with the SHAKE
+   padding gives SHAKE256(x, 8n) of FIPS 202. *)
+lemma absorbed_squeeze (x : W8.t list) (st : W256.t Array7.t) :
+  absorb_spec_avx2 136 31 x st =>
+  Array_spx_n.to_list (Array_spx_n.of_list W8.zero (SQUEEZE1600 136 spx_n (stavx2_to_st25 st)))
+  = SHAKE256 x spx_n.
+proof.
+rewrite /absorb_spec_avx2.     (* st is the absorbed sponge state, in AVX2 layout *)
+move=> ->.                     (* replace st by it *)
+rewrite stavx2_from_st25K.     (* back to the sponge state: ABSORB1600 of x *)
+rewrite shake_squeeze.         (* squeezing it gives SHAKE256 of x *)
+rewrite Array_spx_n.of_listK.  (* the output array holds those bytes ... *)
++ have hn := spx_n_bounds.     (* ... as there are n of them *)
+  by rewrite size_SHAKE256 /#.
+by trivial.                    (* the bytes read back *)
+qed.
+
+(* F of FIPS 205, for the SHAKE sets, is SHAKE256 of FIPS 202. *)
+lemma F_shake (pk a m1 : W8.t list) : F p pk a m1 = SHAKE256 (pk ++ a ++ m1) spx_n.
+proof.
+rewrite /F p_shake /=. (* the SHAKE case of F *)
+rewrite -/spx_n.       (* p.`n is n *)
+by rewrite shake256E.  (* FIPS205's shake256 is FIPS 202's SHAKE256 *)
+qed.
+
+(* PRF of FIPS 205, for the SHAKE sets, is SHAKE256 of FIPS 202. *)
+lemma PRF_shake (pk sk a : W8.t list) : PRF p pk sk a = SHAKE256 (pk ++ a ++ sk) spx_n.
+proof.
+rewrite /PRF p_shake /=. (* the SHAKE case of PRF *)
+rewrite -/spx_n.         (* p.`n is n *)
+by rewrite shake256E.    (* FIPS205's shake256 is FIPS 202's SHAKE256 *)
+qed.
+
+(* H of FIPS 205, for the SHAKE sets, is SHAKE256 of FIPS 202. *)
+lemma H_shake (pk a m2 : W8.t list) : H p pk a m2 = SHAKE256 (pk ++ a ++ m2) spx_n.
+proof.
+rewrite /H p_shake /=. (* the SHAKE case of H *)
+rewrite -/spx_n.       (* p.`n is n *)
+by rewrite shake256E.  (* FIPS205's shake256 is FIPS 202's SHAKE256 *)
+qed.
+
+(* T_l of FIPS 205, for the SHAKE sets, is SHAKE256 of FIPS 202. *)
+lemma T_l_shake (pk a ml : W8.t list) : T_l p pk a ml = SHAKE256 (pk ++ a ++ ml) spx_n.
+proof.
+rewrite /T_l p_shake /=. (* the SHAKE case of T_l *)
+rewrite -/spx_n.         (* p.`n is n *)
+by rewrite shake256E.    (* FIPS205's shake256 is FIPS 202's SHAKE256 *)
+qed.
+
+(* ------------------------------------------------------------------ *)
 (* F(PK.seed, ADRS, M1) = SHAKE256(PK.seed || ADRS || M1, 8n)          *)
 
 (* Here we prove that f always terminates. *)
@@ -94,27 +186,15 @@ auto.                                                                           
 move=> &hr [-> [-> ->]] st0 hst0.                                                                         (* the inputs, and the empty state st0 *)
 split => // hst0'.                                                                                        (* st0 is the empty state the first absorb expects *)
 move=> [st1 a1] /= [h1 ha1] adrsb hadrsb.                                                                 (* after PK.seed: state st1; the ADRS bytes adrsb *)
-have hn := spx_n_bounds.                                                                                  (* n is 16, 24 or 32 *)
-split.                                                                                                    (* the ADRS absorb continues at offset n ... *)
-+ split => //.                                                                                            (* ... and from the state st1 *)
-  by rewrite Array_spx_n.size_to_list; smt(modz_small).                                                   (* n mod 136 = n *)
+split; first by split => //; exact offset_pk.                                                             (* the ADRS absorb continues at offset n, from st1 *)
 move=> hpre2 [st2 a2] /= [h2 ha2].                                                                        (* after ADRS: state st2 *)
-split.                                                                                                    (* the M1 absorb continues at offset n + 32 ... *)
-+ split => //.                                                                                            (* ... and from the state st2 *)
-  by rewrite size_cat Array_spx_n.size_to_list Array32.size_to_list; smt(modz_small).                     (* (n + 32) mod 136 = n + 32 *)
-move=> hpre3 [st3 a3] /= h3.                                                                              (* after M1: the finished state st3 *)
-rewrite /absorb_spec_avx2 in h3.                                                                          (* st3 is the absorbed sponge state, in AVX2 layout *)
-split.                                                                                                    (* the squeeze expects a well-formed AVX2 state: *)
-+ by rewrite h3 stavx2INV_from_st25.                                                                      (* the layout of a sponge state is *)
-move=> hinv [st4 out4] /= [hst4 ->].                                                                      (* the squeezed output *)
-rewrite h3 stavx2_from_st25K.                                                                             (* back to the sponge state: ABSORB1600 of the input *)
-rewrite shake_squeeze.                                                                                    (* squeezing it gives SHAKE256 of the input *)
-rewrite Array_spx_n.of_listK.                                                                             (* the output array holds those bytes ... *)
-+ by rewrite size_SHAKE256 /#.                                                                            (* ... as there are n of them *)
+split; first by split => //; exact offset_pk_adrs.                                                        (* the M1 absorb continues at offset n + 32, from st2 *)
+move=> hpre3 [st3 a3] /= hfin.                                                                            (* after M1: the finished state *)
+split; first exact (absorbed_inv _ _ hfin).                                                               (* the squeeze gets a well-formed state *)
+move=> hinv [stf outf] /= [hstf ->].                                                                      (* the squeezed output *)
+rewrite (absorbed_squeeze _ _ hfin).                                                                      (* it is SHAKE256 of everything absorbed *)
 rewrite hadrsb.                                                                                           (* the ADRS bytes are adrs_bytes _a *)
-rewrite /F p_shake /=.                                                                                    (* the spec's F, in its SHAKE case *)
-rewrite -/spx_n.                                                                                          (* p.`n is n *)
-by rewrite shake256E.                                                                                     (* FIPS205's shake256 is FIPS 202's SHAKE256 *)
+by rewrite F_shake.                                                                                       (* which is the spec's F *)
 qed.
 
 (* Here we prove the overall statement: f terminates and its output is
@@ -201,27 +281,15 @@ auto.                                                                           
 move=> &hr [-> [-> ->]] st0 hst0.                                                                            (* the inputs, and the empty state st0 *)
 split => // hst0'.                                                                                           (* st0 is the empty state the first absorb expects *)
 move=> [st1 a1] /= [h1 ha1] adrsb hadrsb.                                                                    (* after PK.seed: state st1; the ADRS bytes adrsb *)
-have hn := spx_n_bounds.                                                                                     (* n is 16, 24 or 32 *)
-split.                                                                                                       (* the ADRS absorb continues at offset n ... *)
-+ split => //.                                                                                               (* ... and from the state st1 *)
-  by rewrite Array_spx_n.size_to_list; smt(modz_small).                                                      (* n mod 136 = n *)
+split; first by split => //; exact offset_pk.                                                                (* the ADRS absorb continues at offset n, from st1 *)
 move=> hpre2 [st2 a2] /= [h2 ha2].                                                                           (* after ADRS: state st2 *)
-split.                                                                                                       (* the SK.seed absorb continues at offset n + 32 ... *)
-+ split => //.                                                                                               (* ... and from the state st2 *)
-  by rewrite size_cat Array_spx_n.size_to_list Array32.size_to_list; smt(modz_small).                        (* (n + 32) mod 136 = n + 32 *)
-move=> hpre3 [st3 a3] /= h3.                                                                                 (* after SK.seed: the finished state st3 *)
-rewrite /absorb_spec_avx2 in h3.                                                                             (* st3 is the absorbed sponge state, in AVX2 layout *)
-split.                                                                                                       (* the squeeze expects a well-formed AVX2 state: *)
-+ by rewrite h3 stavx2INV_from_st25.                                                                         (* the layout of a sponge state is *)
-move=> hinv [st4 out4] /= [hst4 ->].                                                                         (* the squeezed output *)
-rewrite h3 stavx2_from_st25K.                                                                                (* back to the sponge state: ABSORB1600 of the input *)
-rewrite shake_squeeze.                                                                                       (* squeezing it gives SHAKE256 of the input *)
-rewrite Array_spx_n.of_listK.                                                                                (* the output array holds those bytes ... *)
-+ by rewrite size_SHAKE256 /#.                                                                               (* ... as there are n of them *)
+split; first by split => //; exact offset_pk_adrs.                                                           (* the SK.seed absorb continues at offset n + 32, from st2 *)
+move=> hpre3 [st3 a3] /= hfin.                                                                               (* after SK.seed: the finished state *)
+split; first exact (absorbed_inv _ _ hfin).                                                                  (* the squeeze gets a well-formed state *)
+move=> hinv [stf outf] /= [hstf ->].                                                                         (* the squeezed output *)
+rewrite (absorbed_squeeze _ _ hfin).                                                                         (* it is SHAKE256 of everything absorbed *)
 rewrite hadrsb.                                                                                              (* the ADRS bytes are adrs_bytes _a *)
-rewrite /PRF p_shake /=.                                                                                     (* the spec's PRF, in its SHAKE case *)
-rewrite -/spx_n.                                                                                             (* p.`n is n *)
-by rewrite shake256E.                                                                                        (* FIPS205's shake256 is FIPS 202's SHAKE256 *)
+by rewrite PRF_shake.                                                                                        (* which is the spec's PRF *)
 qed.
 
 (* Here we prove the overall statement: pRF terminates and its output is
@@ -312,32 +380,17 @@ auto.                                                                           
 move=> &hr [-> [-> [-> ->]]] st0 hst0.                                                                                               (* the inputs, and the empty state st0 *)
 split => // hst0'.                                                                                                                   (* st0 is the empty state the first absorb expects *)
 move=> [st1 a1] /= [h1 ha1] adrsb hadrsb.                                                                                            (* after PK.seed: state st1; the ADRS bytes adrsb *)
-have hn := spx_n_bounds.                                                                                                             (* n is 16, 24 or 32 *)
-split.                                                                                                                               (* the ADRS absorb continues at offset n ... *)
-+ split => //.                                                                                                                       (* ... and from the state st1 *)
-  by rewrite Array_spx_n.size_to_list; smt(modz_small).                                                                              (* n mod 136 = n *)
+split; first by split => //; exact offset_pk.                                                                                        (* the ADRS absorb continues at offset n, from st1 *)
 move=> hpre2 [st2 a2] /= [h2 ha2].                                                                                                   (* after ADRS: state st2 *)
-split.                                                                                                                               (* the in1 absorb continues at offset n + 32 ... *)
-+ split => //.                                                                                                                       (* ... and from the state st2 *)
-  by rewrite size_cat Array_spx_n.size_to_list Array32.size_to_list; smt(modz_small).                                                (* (n + 32) mod 136 = n + 32 *)
+split; first by split => //; exact offset_pk_adrs.                                                                                   (* the in1 absorb continues at offset n + 32, from st2 *)
 move=> hpre3 [st3 a3] /= [h3 ha3].                                                                                                   (* after in1: state st3 *)
-split.                                                                                                                               (* the in2 absorb continues at offset 2n + 32 ... *)
-+ split => //.                                                                                                                       (* ... and from the state st3 *)
-  by rewrite !size_cat !Array_spx_n.size_to_list Array32.size_to_list; smt(modz_small).                                              (* (2n + 32) mod 136 = 2n + 32 *)
-move=> hpre4 [st4 a4] /= h4.                                                                                                         (* after in2: the finished state st4 *)
-rewrite /absorb_spec_avx2 in h4.                                                                                                     (* st4 is the absorbed sponge state, in AVX2 layout *)
-split.                                                                                                                               (* the squeeze expects a well-formed AVX2 state: *)
-+ by rewrite h4 stavx2INV_from_st25.                                                                                                 (* the layout of a sponge state is *)
-move=> hinv [st5 out5] /= [hst5 ->].                                                                                                 (* the squeezed output *)
-rewrite h4 stavx2_from_st25K.                                                                                                        (* back to the sponge state: ABSORB1600 of the input *)
-rewrite shake_squeeze.                                                                                                               (* squeezing it gives SHAKE256 of the input *)
-rewrite Array_spx_n.of_listK.                                                                                                        (* the output array holds those bytes ... *)
-+ by rewrite size_SHAKE256 /#.                                                                                                       (* ... as there are n of them *)
+split; first by split => //; exact offset_pk_adrs_n.                                                                                 (* the in2 absorb continues at offset 2n + 32, from st3 *)
+move=> hpre4 [st4 a4] /= hfin.                                                                                                       (* after in2: the finished state *)
+split; first exact (absorbed_inv _ _ hfin).                                                                                          (* the squeeze gets a well-formed state *)
+move=> hinv [stf outf] /= [hstf ->].                                                                                                 (* the squeezed output *)
+rewrite (absorbed_squeeze _ _ hfin).                                                                                                 (* it is SHAKE256 of everything absorbed *)
 rewrite hadrsb.                                                                                                                      (* the ADRS bytes are adrs_bytes _a *)
-rewrite /H p_shake /=.                                                                                                               (* the spec's H, in its SHAKE case *)
-rewrite -/spx_n.                                                                                                                     (* p.`n is n *)
-rewrite shake256E.                                                                                                                   (* FIPS205's shake256 is FIPS 202's SHAKE256 *)
-by rewrite !catA.                                                                                                                    (* the same bytes, grouped the same way *)
+by rewrite H_shake !catA.                                                                                                            (* which is the spec's H, grouped the same way *)
 qed.
 
 (* Here we prove the overall statement: h terminates and its output is
@@ -428,27 +481,15 @@ auto.                                                                           
 move=> &hr [-> [-> ->]] st0 hst0.                                                                               (* the inputs, and the empty state st0 *)
 split => // hst0'.                                                                                              (* st0 is the empty state the first absorb expects *)
 move=> [st1 a1] /= [h1 ha1] adrsb hadrsb.                                                                       (* after PK.seed: state st1; the ADRS bytes adrsb *)
-have hn := spx_n_bounds.                                                                                        (* n is 16, 24 or 32 *)
-split.                                                                                                          (* the ADRS absorb continues at offset n ... *)
-+ split => //.                                                                                                  (* ... and from the state st1 *)
-  by rewrite Array_spx_n.size_to_list; smt(modz_small).                                                         (* n mod 136 = n *)
+split; first by split => //; exact offset_pk.                                                                   (* the ADRS absorb continues at offset n, from st1 *)
 move=> hpre2 [st2 a2] /= [h2 ha2].                                                                              (* after ADRS: state st2 *)
-split.                                                                                                          (* the chain values' absorb continues at offset n + 32 ... *)
-+ split => //.                                                                                                  (* ... and from the state st2 *)
-  by rewrite size_cat Array_spx_n.size_to_list Array32.size_to_list; smt(modz_small).                           (* (n + 32) mod 136 = n + 32 *)
-move=> hpre3 [st3 a3] /= h3.                                                                                    (* after the chain values: the finished state st3 *)
-rewrite /absorb_spec_avx2 in h3.                                                                                (* st3 is the absorbed sponge state, in AVX2 layout *)
-split.                                                                                                          (* the squeeze expects a well-formed AVX2 state: *)
-+ by rewrite h3 stavx2INV_from_st25.                                                                            (* the layout of a sponge state is *)
-move=> hinv [st4 out4] /= [hst4 ->].                                                                            (* the squeezed output *)
-rewrite h3 stavx2_from_st25K.                                                                                   (* back to the sponge state: ABSORB1600 of the input *)
-rewrite shake_squeeze.                                                                                          (* squeezing it gives SHAKE256 of the input *)
-rewrite Array_spx_n.of_listK.                                                                                   (* the output array holds those bytes ... *)
-+ by rewrite size_SHAKE256 /#.                                                                                  (* ... as there are n of them *)
+split; first by split => //; exact offset_pk_adrs.                                                              (* the chain values absorb continues at offset n + 32, from st2 *)
+move=> hpre3 [st3 a3] /= hfin.                                                                                  (* after chain values: the finished state *)
+split; first exact (absorbed_inv _ _ hfin).                                                                     (* the squeeze gets a well-formed state *)
+move=> hinv [stf outf] /= [hstf ->].                                                                            (* the squeezed output *)
+rewrite (absorbed_squeeze _ _ hfin).                                                                            (* it is SHAKE256 of everything absorbed *)
 rewrite hadrsb.                                                                                                 (* the ADRS bytes are adrs_bytes _a *)
-rewrite /T_l p_shake /=.                                                                                        (* the spec's T_l, in its SHAKE case *)
-rewrite -/spx_n.                                                                                                (* p.`n is n *)
-by rewrite shake256E.                                                                                           (* FIPS205's shake256 is FIPS 202's SHAKE256 *)
+by rewrite T_l_shake.                                                                                           (* which is the spec's T *)
 qed.
 
 (* Here we prove the overall statement: t_len terminates and its output
@@ -536,27 +577,15 @@ auto.                                                                           
 move=> &hr [-> [-> ->]] st0 hst0.                                                                            (* the inputs, and the empty state st0 *)
 split => // hst0'.                                                                                           (* st0 is the empty state the first absorb expects *)
 move=> [st1 a1] /= [h1 ha1] adrsb hadrsb.                                                                    (* after PK.seed: state st1; the ADRS bytes adrsb *)
-have hn := spx_n_bounds.                                                                                     (* n is 16, 24 or 32 *)
-split.                                                                                                       (* the ADRS absorb continues at offset n ... *)
-+ split => //.                                                                                               (* ... and from the state st1 *)
-  by rewrite Array_spx_n.size_to_list; smt(modz_small).                                                      (* n mod 136 = n *)
+split; first by split => //; exact offset_pk.                                                                (* the ADRS absorb continues at offset n, from st1 *)
 move=> hpre2 [st2 a2] /= [h2 ha2].                                                                           (* after ADRS: state st2 *)
-split.                                                                                                       (* the roots' absorb continues at offset n + 32 ... *)
-+ split => //.                                                                                               (* ... and from the state st2 *)
-  by rewrite size_cat Array_spx_n.size_to_list Array32.size_to_list; smt(modz_small).                        (* (n + 32) mod 136 = n + 32 *)
-move=> hpre3 [st3 a3] /= h3.                                                                                 (* after the roots: the finished state st3 *)
-rewrite /absorb_spec_avx2 in h3.                                                                             (* st3 is the absorbed sponge state, in AVX2 layout *)
-split.                                                                                                       (* the squeeze expects a well-formed AVX2 state: *)
-+ by rewrite h3 stavx2INV_from_st25.                                                                         (* the layout of a sponge state is *)
-move=> hinv [st4 out4] /= [hst4 ->].                                                                         (* the squeezed output *)
-rewrite h3 stavx2_from_st25K.                                                                                (* back to the sponge state: ABSORB1600 of the input *)
-rewrite shake_squeeze.                                                                                       (* squeezing it gives SHAKE256 of the input *)
-rewrite Array_spx_n.of_listK.                                                                                (* the output array holds those bytes ... *)
-+ by rewrite size_SHAKE256 /#.                                                                               (* ... as there are n of them *)
+split; first by split => //; exact offset_pk_adrs.                                                           (* the roots absorb continues at offset n + 32, from st2 *)
+move=> hpre3 [st3 a3] /= hfin.                                                                               (* after roots: the finished state *)
+split; first exact (absorbed_inv _ _ hfin).                                                                  (* the squeeze gets a well-formed state *)
+move=> hinv [stf outf] /= [hstf ->].                                                                         (* the squeezed output *)
+rewrite (absorbed_squeeze _ _ hfin).                                                                         (* it is SHAKE256 of everything absorbed *)
 rewrite hadrsb.                                                                                              (* the ADRS bytes are adrs_bytes _a *)
-rewrite /T_l p_shake /=.                                                                                     (* the spec's T_l, in its SHAKE case *)
-rewrite -/spx_n.                                                                                             (* p.`n is n *)
-by rewrite shake256E.                                                                                        (* FIPS205's shake256 is FIPS 202's SHAKE256 *)
+by rewrite T_l_shake.                                                                                        (* which is the spec's T *)
 qed.
 
 (* Here we prove the overall statement: t_k terminates and its output
