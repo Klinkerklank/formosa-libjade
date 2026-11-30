@@ -852,13 +852,13 @@ op lazy_absorbed (X : W8.t list) (o : int) (st : W64.t Array25.t) : bool =
 lemma lazy_init (P : W8.t list) :
   0 < size P <= 136 => lazy_absorbed P (size P) (stwords (WArray200.of_list P)).
 proof.
-move=> hP.
-rewrite /lazy_absorbed /=.
-split; first smt().
-split; first exact dvdz0.
-rewrite take0 BitEncoding.BitChunking.chunk_nil /stateabsorb_iblocks /= drop0.
-rewrite bytes2stbytesP.
-by rewrite addstate_st0.
+move=> hP.                                                                     (* P is at most one block *)
+rewrite /lazy_absorbed /=.                                                     (* what lazy absorption of P with o = |P| means *)
+split; first smt().                                                            (* 0 <= offset + 1 <= length *)
+split; first exact dvdz0.                                                      (* no whole block before the last |P| bytes *)
+rewrite take0 BitEncoding.BitChunking.chunk_nil /stateabsorb_iblocks /= drop0. (* nothing absorbed and permuted; the remaining bytes are P *)
+rewrite bytes2stbytesP.                                                        (* the state, padded P, is bytes2state P *)
+by rewrite addstate_st0.                                                       (* the zero state plus P is P *)
 qed.
 
 (* Absorbing one more byte b when the block is not full: xor it in at
@@ -867,17 +867,17 @@ lemma lazy_xor (X : W8.t list) (o : int) (st : W64.t Array25.t) (b : W8.t) :
   lazy_absorbed X o st => o < 136 =>
   lazy_absorbed (rcons X b) (o + 1) (addstate st (bytes2state (u8zeros o ++ [b]))).
 proof.
-move=> [ho [hs [hd hst]]] hlt.
-have e : size (rcons X b) - (o + 1) = size X - o by rewrite size_rcons; ring.
-rewrite /lazy_absorbed e.
-split; first smt().
-split; first by rewrite size_rcons /#.
-split; first exact hd.
-have hlt2 : size X - o < size X by smt().
-rewrite -cats1 take_cat drop_cat hlt2 /=.
-rewrite hst (bytes2state_cat (drop (size X - o) X) [b]) size_drop 1:/#.
-have -> : max 0 (size X - (size X - o)) = o by smt().
-by rewrite addstateA.
+move=> [ho [hs [hd hst]]] hlt.                                                (* the lazy absorption of X, and a block that is not full *)
+have e : size (rcons X b) - (o + 1) = size X - o by rewrite size_rcons; ring. (* the permuted part stays the same *)
+rewrite /lazy_absorbed e.                                                     (* what lazy absorption of X ++ [b] means *)
+split; first smt().                                                           (* 0 <= offset + 1 <= length *)
+split; first by rewrite size_rcons /#.                                        (* o + 1 <= |X| + 1 *)
+split; first exact hd.                                                        (* still whole blocks before the last bytes *)
+have hlt2 : size X - o < size X by smt().                                     (* the permuted part is shorter than X *)
+rewrite -cats1 take_cat drop_cat hlt2 /=.                                     (* the permuted part of X ++ [b] is X's; b joins the last bytes *)
+rewrite hst (bytes2state_cat (drop (size X - o) X) [b]) size_drop 1:/#.       (* absorbing the last bytes, then b *)
+have -> : max 0 (size X - (size X - o)) = o by smt().                         (* o last bytes before b *)
+by rewrite addstateA.                                                         (* xoring in two steps is xoring once *)
 qed.
 
 (* Absorbing one more byte b when the block is full: permute it first,
@@ -886,22 +886,22 @@ lemma lazy_permute_xor (X : W8.t list) (st : W64.t Array25.t) (b : W8.t) :
   lazy_absorbed X 136 st =>
   lazy_absorbed (rcons X b) 1 (addstate (keccak_f1600_op st) (bytes2state (u8zeros 0 ++ [b]))).
 proof.
-move=> [ho [hs [hd hst]]].
-have e : size (rcons X b) - 1 = size X by rewrite size_rcons; ring.
-rewrite /lazy_absorbed e.
-split; first done.
-split; first by rewrite size_rcons; smt(size_ge0).
-split.
-+ have -> : size X = (size X - 136) + 136 by ring.
-  by apply dvdzD => //; apply dvdzz.
-rewrite -cats1 take_cat drop_cat /= nseq0 /= cats0.
-congr.
-have hX : X = take (size X - 136) X ++ drop (size X - 136) X by rewrite cat_take_drop.
-rewrite {1}hX BitEncoding.BitChunking.chunk_cat.
-+ by rewrite size_take 1:/#; smt().
-rewrite (chunk_size 136 (drop (size X - 136) X)) //.
-+ by rewrite size_drop /#.
-by rewrite cats1 stateabsorb_iblocks_rcons hst /stateabsorb.
+move=> [ho [hs [hd hst]]].                                                             (* the lazy absorption of X, with a full block *)
+have e : size (rcons X b) - 1 = size X by rewrite size_rcons; ring.                    (* now all of X is permuted *)
+rewrite /lazy_absorbed e.                                                              (* what lazy absorption of X ++ [b] means *)
+split; first done.                                                                     (* 0 < 1 <= 136 *)
+split; first by rewrite size_rcons; smt(size_ge0).                                     (* 1 <= |X| + 1 *)
+split.                                                                                 (* entry, then exit *)
++ have -> : size X = (size X - 136) + 136 by ring.                                     (* X is the earlier blocks and one more ... *)
+  by apply dvdzD => //; apply dvdzz.                                                   (* ... so whole blocks *)
+rewrite -cats1 take_cat drop_cat /= nseq0 /= cats0.                                    (* the permuted part of X ++ [b] is X; the last byte is b *)
+congr.                                                                                 (* the same byte b on both sides; compare the permuted states *)
+have hX : X = take (size X - 136) X ++ drop (size X - 136) X by rewrite cat_take_drop. (* X is its earlier blocks and the full block *)
+rewrite {1}hX BitEncoding.BitChunking.chunk_cat.                                       (* the blocks of X: the earlier ones, then the full one *)
++ by rewrite size_take 1:/#; smt().                                                    (* the earlier part is whole blocks *)
+rewrite (chunk_size 136 (drop (size X - 136) X)) //.                                   (* the full block is one block *)
++ by rewrite size_drop /#.                                                             (* of 136 bytes *)
+by rewrite cats1 stateabsorb_iblocks_rcons hst /stateabsorb.                           (* absorbing it and permuting is the permutation of st *)
 qed.
 
 (* The code's xor of one byte b into the state at offset o (on its byte
@@ -912,22 +912,22 @@ lemma xor_byte (st : W64.t Array25.t) (o : int) (b : W8.t) :
              (WArray200.get8 (WArray200.init64 (fun i => st.[i])) o `^` b))
   = addstate st (bytes2state (u8zeros o ++ [b])).
 proof.
-move=> ho. (* an offset inside the state *)
-rewrite -addstate_atE 1:/#. (* absorbing at offset o is xoring the bytes there *)
-rewrite /addstate_at. (* as a fill of the byte view *)
-apply stbytes_inj. (* compare the two states as bytes ... *)
-rewrite !stwordsK. (* ... which are the two byte arrays *)
-apply WArray200.tP => i hi. (* byte by byte: byte i *)
+move=> ho.                                                     (* an offset inside the state *)
+rewrite -addstate_atE 1:/#.                                    (* absorbing at offset o is xoring the bytes there *)
+rewrite /addstate_at.                                          (* as a fill of the byte view *)
+apply stbytes_inj.                                             (* compare the two states as bytes ... *)
+rewrite !stwordsK.                                             (* ... which are the two byte arrays *)
+apply WArray200.tP => i hi.                                    (* byte by byte: byte i *)
 rewrite /WArray200.set8 /WArray200.get8 WArray200.get_setE //. (* the code: byte o changed *)
-rewrite WArray200.filliE //=. (* the spec: the bytes o .. o of the list xored in *)
-smt(). (* the same byte *)
+rewrite WArray200.filliE //=.                                  (* the spec: the bytes o .. o of the list xored in *)
+smt().                                                         (* the same byte *)
 qed.
 
 (* Reading k + 1 bytes from memory is reading k bytes, then byte k. *)
 lemma memread_rcons (m : global_mem_t) (a k : int) :
   0 <= k => memread m a (k + 1) = rcons (memread m a k) m.[a + k].
 proof.
-move=> hk. (* a nonnegative length *)
+move=> hk.                  (* a nonnegative length *)
 by rewrite /memread mkseqS. (* one more element of the sequence *)
 qed.
 
@@ -963,157 +963,203 @@ lemma h_msg_correct (_mem : global_mem_t) (_r _pk _root : W8.t Array_spx_n.t)
                   (pure_message (memread _mem (W64.to_uint _cp) (W64.to_uint _cl))
                                 (memread _mem (W64.to_uint _mp) (W64.to_uint _ml)))].
 proof.
-proc.                                                                                                                                                 (* replace the procedure by its body *)
-seq 3 : (#pre                                                                                                                                         (* after the prefix: the state holds its bytes, padded with zeros *)
-         /\ state = stwords (WArray200.of_list (hmsg_prefix r pkseed pkroot ctx_len))                                                                 (* (R, PK.seed, PK.root, 0, |ctx|) ... *)
-         /\ state_offset = W64.of_int (3 * spx_n + 2)).                                                                                               (* ... and the next byte goes to offset 3n + 2 *)
-+ seq 2 : (#pre /\ state = st0).                                                                                                                      (* after the initialisation: the zero state *)
-  + ecall (__state_init_correct).                                                                                                                     (* the initialised state has absorbed nothing *)
-    auto => &hr hpre st hst.                                                                                                                          (* the returned state st *)
-    by split => //; apply pabsorb_nil_st0.                                                                                                            (* which is the zero state *)
-  if.                                                                                                                                                 (* the code path for this n, or the next test *)
-  + auto => &hr [[hpre hst] h16].                                                                                                                     (* n = 16: three 128-bit and two byte writes *)
-    split; first exact hpre.                                                                                                                          (* the precondition is unchanged *)
-    split; last by rewrite h16.                                                                                                                       (* state_offset = 50 = 3 * 16 + 2 *)
-    rewrite !stwordsK' hst.                                                                                                                           (* read the writes back as bytes, from the zero state *)
-    by rewrite (prefix16 r{hr} pkseed{hr} pkroot{hr} ctx_len{hr} h16).                                                                                (* they give the prefix (prefix16) *)
-  if.                                                                                                                                                 (* the code path for this n, or the next test *)
-  + seq 2 : (#[/1:11]pre /\ spx_n = 24 /\ state = stwords (WArray200.of_list (take 24 (hmsg_prefix r pkseed pkroot ctx_len)))).                       (* n = 24: after the R loop, bytes 0 .. 23 of the prefix *)
-    + while (#[/1:11]pre /\ spx_n = 24 /\ 0 <= i <= 24 /\ state = stwords (WArray200.of_list (take i (hmsg_prefix r pkseed pkroot ctx_len)))).        (* invariant: the first bytes of the prefix, up to the loop's offset + i *)
-      + auto => &hr [[hp [h24 [hi hst]]] hc].                                                                                                         (* one loop iteration, from the invariant and i < 24 *)
-        rewrite hst stwordsK' /=.                                                                                                                     (* the write, on the bytes of the state *)
-        split; first exact hp.                                                                                                                        (* the precondition is unchanged *)
-        split; first exact h24.                                                                                                                       (* n is still 24 *)
-        split; first smt().                                                                                                                           (* 0 <= i + 1 <= 24 *)
-        rewrite /WArray200.set8 /=.                                                                                                                   (* a byte write *)
-        rewrite -(nth_to_list_n r{hr} i{hr}) 1:/#.                                                                                                    (* the copied byte, as a list element *)
+proc.                                                                                                                                                                                                                        (* replace the procedure by its body *)
+seq 3 : (#pre                                                                                                                                                                                                                (* after the prefix: the state holds its bytes, padded with zeros *)
+         /\ state = stwords (WArray200.of_list (hmsg_prefix r pkseed pkroot ctx_len))                                                                                                                                        (* (R, PK.seed, PK.root, 0, |ctx|) ... *)
+         /\ state_offset = W64.of_int (3 * spx_n + 2)).                                                                                                                                                                      (* ... and the next byte goes to offset 3n + 2 *)
++ seq 2 : (#pre /\ state = st0).                                                                                                                                                                                             (* after the initialisation: the zero state *)
+  + ecall (__state_init_correct).                                                                                                                                                                                            (* the initialised state has absorbed nothing *)
+    auto => &hr hpre st hst.                                                                                                                                                                                                 (* the returned state st *)
+    by split => //; apply pabsorb_nil_st0.                                                                                                                                                                                   (* which is the zero state *)
+  if.                                                                                                                                                                                                                        (* the code path for this n, or the next test *)
+  + auto => &hr [[hpre hst] h16].                                                                                                                                                                                            (* n = 16: three 128-bit and two byte writes *)
+    split; first exact hpre.                                                                                                                                                                                                 (* the precondition is unchanged *)
+    split; last by rewrite h16.                                                                                                                                                                                              (* state_offset = 50 = 3 * 16 + 2 *)
+    rewrite !stwordsK' hst.                                                                                                                                                                                                  (* read the writes back as bytes, from the zero state *)
+    by rewrite (prefix16 r{hr} pkseed{hr} pkroot{hr} ctx_len{hr} h16).                                                                                                                                                       (* they give the prefix (prefix16) *)
+  if.                                                                                                                                                                                                                        (* the code path for this n, or the next test *)
+  + seq 2 : (#[/1:11]pre /\ spx_n = 24 /\ state = stwords (WArray200.of_list (take 24 (hmsg_prefix r pkseed pkroot ctx_len)))).                                                                                              (* n = 24: after the R loop, bytes 0 .. 23 of the prefix *)
+    + while (#[/1:11]pre /\ spx_n = 24 /\ 0 <= i <= 24 /\ state = stwords (WArray200.of_list (take i (hmsg_prefix r pkseed pkroot ctx_len)))).                                                                               (* invariant: the first bytes of the prefix, up to the loop's offset + i *)
+      + auto => &hr [[hp [h24 [hi hst]]] hc].                                                                                                                                                                                (* one loop iteration, from the invariant and i < 24 *)
+        rewrite hst stwordsK' /=.                                                                                                                                                                                            (* the write, on the bytes of the state *)
+        split; first exact hp.                                                                                                                                                                                               (* the precondition is unchanged *)
+        split; first exact h24.                                                                                                                                                                                              (* n is still 24 *)
+        split; first smt().                                                                                                                                                                                                  (* 0 <= i + 1 <= 24 *)
+        rewrite /WArray200.set8 /=.                                                                                                                                                                                          (* a byte write *)
+        rewrite -(nth_to_list_n r{hr} i{hr}) 1:/#.                                                                                                                                                                           (* the copied byte, as a list element *)
         have -> : nth W8.zero (Array_spx_n.to_list r{hr}) i{hr}
-                  = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) i{hr}.                                                          (* is the prefix byte at its offset: *)
-        + by rewrite nth_hmsg_prefix 1:/# nth_to_list_n /#.                                                                                           (* the copied byte is the prefix byte at that offset *)
-        by rewrite of_list_take_step 1:/# 1:size_hmsg_prefix /#.                                                                                      (* one more prefix byte written *)
-      auto => &hr [[[hp hst] h16] h24].                                                                                                               (* the loop entry and exit *)
-      split.                                                                                                                                          (* the invariant on entry, then the loop exit *)
-      + rewrite hst take0.                                                                                                                            (* on entry: no byte copied, the zero state *)
-        split; first exact hp.                                                                                                                        (* the precondition is unchanged *)
-        split; first exact h24.                                                                                                                       (* n is still 24 *)
-        split; first done.                                                                                                                            (* 0 <= 0 <= 24 *)
-        exact st0_of_list_nil.                                                                                                                        (* the zero state is the empty prefix, padded *)
-      move=> i0 st0' hc [hp' [h24' [hi ->]]].                                                                                                         (* on exit: i0 >= 24 and the invariant *)
-      have -> : i0 = 24 by smt().                                                                                                                     (* so i0 = 24 *)
-      by split.                                                                                                                                       (* which is the next invariant *)
-    seq 2 : (#[/1:11]pre /\ spx_n = 24 /\ state = stwords (WArray200.of_list (take 48 (hmsg_prefix r pkseed pkroot ctx_len)))).                       (* after the PK.seed loop, bytes 0 .. 47 *)
-    + while (#[/1:11]pre /\ spx_n = 24 /\ 0 <= i <= 24 /\ state = stwords (WArray200.of_list (take (24 + i) (hmsg_prefix r pkseed pkroot ctx_len)))). (* invariant: the first bytes of the prefix, up to the loop's offset + i *)
-      + auto => &hr [[hp [h24 [hi hst]]] hc].                                                                                                         (* one loop iteration, from the invariant and i < 24 *)
-        rewrite hst stwordsK' /=.                                                                                                                     (* the write, on the bytes of the state *)
-        split; first exact hp.                                                                                                                        (* the precondition is unchanged *)
-        split; first exact h24.                                                                                                                       (* n is still 24 *)
-        split; first smt().                                                                                                                           (* 0 <= i + 1 <= 24 *)
-        rewrite /WArray200.set8 /=.                                                                                                                   (* a byte write *)
-        rewrite -(nth_to_list_n pkseed{hr} i{hr}) 1:/#.                                                                                               (* the copied byte, as a list element *)
+                  = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) i{hr}.                                                                                                                                 (* is the prefix byte at its offset: *)
+        + by rewrite nth_hmsg_prefix 1:/# nth_to_list_n /#.                                                                                                                                                                  (* the copied byte is the prefix byte at that offset *)
+        by rewrite of_list_take_step 1:/# 1:size_hmsg_prefix /#.                                                                                                                                                             (* one more prefix byte written *)
+      auto => &hr [[[hp hst] h16] h24].                                                                                                                                                                                      (* the loop entry and exit *)
+      split.                                                                                                                                                                                                                 (* the invariant on entry, then the loop exit *)
+      + rewrite hst take0.                                                                                                                                                                                                   (* on entry: no byte copied, the zero state *)
+        split; first exact hp.                                                                                                                                                                                               (* the precondition is unchanged *)
+        split; first exact h24.                                                                                                                                                                                              (* n is still 24 *)
+        split; first done.                                                                                                                                                                                                   (* 0 <= 0 <= 24 *)
+        exact st0_of_list_nil.                                                                                                                                                                                               (* the zero state is the empty prefix, padded *)
+      move=> i0 st0' hc [hp' [h24' [hi ->]]].                                                                                                                                                                                (* on exit: i0 >= 24 and the invariant *)
+      have -> : i0 = 24 by smt().                                                                                                                                                                                            (* so i0 = 24 *)
+      by split.                                                                                                                                                                                                              (* which is the next invariant *)
+    seq 2 : (#[/1:11]pre /\ spx_n = 24 /\ state = stwords (WArray200.of_list (take 48 (hmsg_prefix r pkseed pkroot ctx_len)))).                                                                                              (* after the PK.seed loop, bytes 0 .. 47 *)
+    + while (#[/1:11]pre /\ spx_n = 24 /\ 0 <= i <= 24 /\ state = stwords (WArray200.of_list (take (24 + i) (hmsg_prefix r pkseed pkroot ctx_len)))).                                                                        (* invariant: the first bytes of the prefix, up to the loop's offset + i *)
+      + auto => &hr [[hp [h24 [hi hst]]] hc].                                                                                                                                                                                (* one loop iteration, from the invariant and i < 24 *)
+        rewrite hst stwordsK' /=.                                                                                                                                                                                            (* the write, on the bytes of the state *)
+        split; first exact hp.                                                                                                                                                                                               (* the precondition is unchanged *)
+        split; first exact h24.                                                                                                                                                                                              (* n is still 24 *)
+        split; first smt().                                                                                                                                                                                                  (* 0 <= i + 1 <= 24 *)
+        rewrite /WArray200.set8 /=.                                                                                                                                                                                          (* a byte write *)
+        rewrite -(nth_to_list_n pkseed{hr} i{hr}) 1:/#.                                                                                                                                                                      (* the copied byte, as a list element *)
         have -> : nth W8.zero (Array_spx_n.to_list pkseed{hr}) i{hr}
-                  = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) (i{hr} + 24).                                                   (* is the prefix byte at its offset: *)
-        + by rewrite nth_hmsg_prefix 1:/# nth_to_list_n /#.                                                                                           (* the copied byte is the prefix byte at that offset *)
-        have -> : 24 + (i{hr} + 1) = (i{hr} + 24) + 1 by ring.                                                                                        (* the offset arithmetic *)
-        have -> : 24 + i{hr} = i{hr} + 24 by ring.                                                                                                    (* the offset arithmetic *)
-        by rewrite of_list_take_step 1:/# 1:size_hmsg_prefix /#.                                                                                      (* one more prefix byte written *)
-      auto => &hr [hp [h24 hst]].                                                                                                                     (* the loop entry and exit *)
-      split.                                                                                                                                          (* the invariant on entry, then the loop exit *)
-      + by rewrite hst /=.                                                                                                                            (* on entry: the bytes so far *)
-      move=> i0 st0' hc [hp' [h24' [hi ->]]].                                                                                                         (* on exit: i0 >= 24 and the invariant *)
-      have -> : i0 = 24 by smt().                                                                                                                     (* so i0 = 24 *)
-      by split.                                                                                                                                       (* which is the next invariant *)
-    seq 2 : (#[/1:11]pre /\ spx_n = 24 /\ state = stwords (WArray200.of_list (take 72 (hmsg_prefix r pkseed pkroot ctx_len)))).                       (* after the PK.root loop, bytes 0 .. 71 *)
-    + while (#[/1:11]pre /\ spx_n = 24 /\ 0 <= i <= 24 /\ state = stwords (WArray200.of_list (take (48 + i) (hmsg_prefix r pkseed pkroot ctx_len)))). (* invariant: the first bytes of the prefix, up to the loop's offset + i *)
-      + auto => &hr [[hp [h24 [hi hst]]] hc].                                                                                                         (* one loop iteration, from the invariant and i < 24 *)
-        rewrite hst stwordsK' /=.                                                                                                                     (* the write, on the bytes of the state *)
-        split; first exact hp.                                                                                                                        (* the precondition is unchanged *)
-        split; first exact h24.                                                                                                                       (* n is still 24 *)
-        split; first smt().                                                                                                                           (* 0 <= i + 1 <= 24 *)
-        rewrite /WArray200.set8 /=.                                                                                                                   (* a byte write *)
-        rewrite -(nth_to_list_n pkroot{hr} i{hr}) 1:/#.                                                                                               (* the copied byte, as a list element *)
+                  = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) (i{hr} + 24).                                                                                                                          (* is the prefix byte at its offset: *)
+        + by rewrite nth_hmsg_prefix 1:/# nth_to_list_n /#.                                                                                                                                                                  (* the copied byte is the prefix byte at that offset *)
+        have -> : 24 + (i{hr} + 1) = (i{hr} + 24) + 1 by ring.                                                                                                                                                               (* the offset arithmetic *)
+        have -> : 24 + i{hr} = i{hr} + 24 by ring.                                                                                                                                                                           (* the offset arithmetic *)
+        by rewrite of_list_take_step 1:/# 1:size_hmsg_prefix /#.                                                                                                                                                             (* one more prefix byte written *)
+      auto => &hr [hp [h24 hst]].                                                                                                                                                                                            (* the loop entry and exit *)
+      split.                                                                                                                                                                                                                 (* the invariant on entry, then the loop exit *)
+      + by rewrite hst /=.                                                                                                                                                                                                   (* on entry: the bytes so far *)
+      move=> i0 st0' hc [hp' [h24' [hi ->]]].                                                                                                                                                                                (* on exit: i0 >= 24 and the invariant *)
+      have -> : i0 = 24 by smt().                                                                                                                                                                                            (* so i0 = 24 *)
+      by split.                                                                                                                                                                                                              (* which is the next invariant *)
+    seq 2 : (#[/1:11]pre /\ spx_n = 24 /\ state = stwords (WArray200.of_list (take 72 (hmsg_prefix r pkseed pkroot ctx_len)))).                                                                                              (* after the PK.root loop, bytes 0 .. 71 *)
+    + while (#[/1:11]pre /\ spx_n = 24 /\ 0 <= i <= 24 /\ state = stwords (WArray200.of_list (take (48 + i) (hmsg_prefix r pkseed pkroot ctx_len)))).                                                                        (* invariant: the first bytes of the prefix, up to the loop's offset + i *)
+      + auto => &hr [[hp [h24 [hi hst]]] hc].                                                                                                                                                                                (* one loop iteration, from the invariant and i < 24 *)
+        rewrite hst stwordsK' /=.                                                                                                                                                                                            (* the write, on the bytes of the state *)
+        split; first exact hp.                                                                                                                                                                                               (* the precondition is unchanged *)
+        split; first exact h24.                                                                                                                                                                                              (* n is still 24 *)
+        split; first smt().                                                                                                                                                                                                  (* 0 <= i + 1 <= 24 *)
+        rewrite /WArray200.set8 /=.                                                                                                                                                                                          (* a byte write *)
+        rewrite -(nth_to_list_n pkroot{hr} i{hr}) 1:/#.                                                                                                                                                                      (* the copied byte, as a list element *)
         have -> : nth W8.zero (Array_spx_n.to_list pkroot{hr}) i{hr}
-                  = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) (i{hr} + 48).                                                   (* is the prefix byte at its offset: *)
-        + by rewrite nth_hmsg_prefix 1:/# nth_to_list_n /#.                                                                                           (* the copied byte is the prefix byte at that offset *)
-        have -> : 48 + (i{hr} + 1) = (i{hr} + 48) + 1 by ring.                                                                                        (* the offset arithmetic *)
-        have -> : 48 + i{hr} = i{hr} + 48 by ring.                                                                                                    (* the offset arithmetic *)
-        by rewrite of_list_take_step 1:/# 1:size_hmsg_prefix /#.                                                                                      (* one more prefix byte written *)
-      auto => &hr [hp [h24 hst]].                                                                                                                     (* the loop entry and exit *)
-      split.                                                                                                                                          (* the invariant on entry, then the loop exit *)
-      + by rewrite hst /=.                                                                                                                            (* on entry: the bytes so far *)
-      move=> i0 st0' hc [hp' [h24' [hi ->]]].                                                                                                         (* on exit: i0 >= 24 and the invariant *)
-      have -> : i0 = 24 by smt().                                                                                                                     (* so i0 = 24 *)
-      by split.                                                                                                                                       (* which is the next invariant *)
-    auto => &hr [hp [h24 hst]].                                                                                                                       (* the two byte writes after the loops *)
-    rewrite hst !stwordsK' /=.                                                                                                                        (* on the bytes of the state *)
-    split; first exact hp.                                                                                                                            (* the precondition is unchanged *)
-    split; last by rewrite h24.                                                                                                                       (* state_offset = 74 = 3 * 24 + 2 *)
-    rewrite /WArray200.set8 /=.                                                                                                                       (* a byte write *)
-    have h72 : W8.zero = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) 72.                                                        (* byte 72 of the prefix is 0 *)
-    + by rewrite nth_hmsg_prefix // h24.                                                                                                              (* by its definition *)
-    have h73 : truncateu8 ctx_len{hr} = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) 73.                                         (* byte 73 is the context length *)
-    + by rewrite nth_hmsg_prefix // h24.                                                                                                              (* by its definition *)
-    rewrite h72 of_list_take_step 1:/# 1:size_hmsg_prefix 1:/#.                                                                                       (* write byte 72 *)
-    rewrite h73 of_list_take_step 1:/# 1:size_hmsg_prefix 1:/#.                                                                                       (* write byte 73 *)
-    by rewrite take_oversize 1:size_hmsg_prefix 1:/#.                                                                                                 (* that is the whole 74-byte prefix *)
-  if.                                                                                                                                                 (* the code path for this n, or the next test *)
-  + auto => &hr [[[[hpre hst] h16] h24] h32].                                                                                                         (* n = 32: three 256-bit and two byte writes *)
-    split; first exact hpre.                                                                                                                          (* the precondition is unchanged *)
-    split; last by rewrite h32.                                                                                                                       (* state_offset = 98 = 3 * 32 + 2 *)
-    rewrite !stwordsK' hst.                                                                                                                           (* read the writes back as bytes, from the zero state *)
-    by rewrite (prefix32 r{hr} pkseed{hr} pkroot{hr} ctx_len{hr} h32).                                                                                (* they give the prefix (prefix32) *)
-  auto => &hr [[[[hpre hst] h16] h24] h32].                                                                                                           (* no other n: the remaining case *)
-  smt(spx_n_cases).                                                                                                                                   (* is impossible *)
-seq 3 : (#[/1:11]pre /\ lazy_absorbed (hmsg_prefix r pkseed pkroot ctx_len ++ memread Glob.mem (to_uint ctx_ptr) (to_uint ctx_len)) (to_uint state_offset) state).
+                  = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) (i{hr} + 48).                                                                                                                          (* is the prefix byte at its offset: *)
+        + by rewrite nth_hmsg_prefix 1:/# nth_to_list_n /#.                                                                                                                                                                  (* the copied byte is the prefix byte at that offset *)
+        have -> : 48 + (i{hr} + 1) = (i{hr} + 48) + 1 by ring.                                                                                                                                                               (* the offset arithmetic *)
+        have -> : 48 + i{hr} = i{hr} + 48 by ring.                                                                                                                                                                           (* the offset arithmetic *)
+        by rewrite of_list_take_step 1:/# 1:size_hmsg_prefix /#.                                                                                                                                                             (* one more prefix byte written *)
+      auto => &hr [hp [h24 hst]].                                                                                                                                                                                            (* the loop entry and exit *)
+      split.                                                                                                                                                                                                                 (* the invariant on entry, then the loop exit *)
+      + by rewrite hst /=.                                                                                                                                                                                                   (* on entry: the bytes so far *)
+      move=> i0 st0' hc [hp' [h24' [hi ->]]].                                                                                                                                                                                (* on exit: i0 >= 24 and the invariant *)
+      have -> : i0 = 24 by smt().                                                                                                                                                                                            (* so i0 = 24 *)
+      by split.                                                                                                                                                                                                              (* which is the next invariant *)
+    auto => &hr [hp [h24 hst]].                                                                                                                                                                                              (* the two byte writes after the loops *)
+    rewrite hst !stwordsK' /=.                                                                                                                                                                                               (* on the bytes of the state *)
+    split; first exact hp.                                                                                                                                                                                                   (* the precondition is unchanged *)
+    split; last by rewrite h24.                                                                                                                                                                                              (* state_offset = 74 = 3 * 24 + 2 *)
+    rewrite /WArray200.set8 /=.                                                                                                                                                                                              (* a byte write *)
+    have h72 : W8.zero = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) 72.                                                                                                                               (* byte 72 of the prefix is 0 *)
+    + by rewrite nth_hmsg_prefix // h24.                                                                                                                                                                                     (* by its definition *)
+    have h73 : truncateu8 ctx_len{hr} = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) 73.                                                                                                                (* byte 73 is the context length *)
+    + by rewrite nth_hmsg_prefix // h24.                                                                                                                                                                                     (* by its definition *)
+    rewrite h72 of_list_take_step 1:/# 1:size_hmsg_prefix 1:/#.                                                                                                                                                              (* write byte 72 *)
+    rewrite h73 of_list_take_step 1:/# 1:size_hmsg_prefix 1:/#.                                                                                                                                                              (* write byte 73 *)
+    by rewrite take_oversize 1:size_hmsg_prefix 1:/#.                                                                                                                                                                        (* that is the whole 74-byte prefix *)
+  if.                                                                                                                                                                                                                        (* the code path for this n, or the next test *)
+  + auto => &hr [[[[hpre hst] h16] h24] h32].                                                                                                                                                                                (* n = 32: three 256-bit and two byte writes *)
+    split; first exact hpre.                                                                                                                                                                                                 (* the precondition is unchanged *)
+    split; last by rewrite h32.                                                                                                                                                                                              (* state_offset = 98 = 3 * 32 + 2 *)
+    rewrite !stwordsK' hst.                                                                                                                                                                                                  (* read the writes back as bytes, from the zero state *)
+    by rewrite (prefix32 r{hr} pkseed{hr} pkroot{hr} ctx_len{hr} h32).                                                                                                                                                       (* they give the prefix (prefix32) *)
+  auto => &hr [[[[hpre hst] h16] h24] h32].                                                                                                                                                                                  (* no other n: the remaining case *)
+  smt(spx_n_cases).                                                                                                                                                                                                          (* is impossible *)
+seq 3 : (#[/1:11]pre /\ lazy_absorbed (hmsg_prefix r pkseed pkroot ctx_len ++ memread Glob.mem (to_uint ctx_ptr) (to_uint ctx_len)) (to_uint state_offset) state).                                                           (* after the context loop: prefix and context absorbed *)
 + while (#[/1:11]pre /\ 0 <= to_uint ctx_offset <= to_uint ctx_len
-         /\ lazy_absorbed (hmsg_prefix r pkseed pkroot ctx_len ++ memread Glob.mem (to_uint ctx_ptr) (to_uint ctx_offset)) (to_uint state_offset) state).
-  + wp.
-    if.
-    + wp.
-      ecall (_keccakf1600_correct state).
-      auto => &hr [[[hp [hoff hlz]] hc] hle] st' ->.
-      move: hc hle; rewrite W64.ultE W64.uleE /= => hc hle.
-      have hso : to_uint state_offset{hr} = 136 by smt().
-      have hoff1 : to_uint (ctx_offset{hr} + W64.one) = to_uint ctx_offset{hr} + 1.
-      + by rewrite W64.to_uintD_small /=; smt(W64.to_uint_cmp).
-      have hadr : to_uint (ctx_ptr{hr} + ctx_offset{hr}) = to_uint ctx_ptr{hr} + to_uint ctx_offset{hr}.
-      + by rewrite W64.to_uintD_small; smt(W64.to_uint_cmp).
-      split; first exact hp.
-      split; first smt().
-      rewrite hoff1 memread_rcons 1:/# -rcons_cat.
-      rewrite xor_byte 1:// /=.
-      rewrite /loadW8 hadr.
-      by apply lazy_permute_xor; rewrite -hso.
-    auto => &hr [[[hp [hoff hlz]] hc] hle].
-    move: hc hle; rewrite W64.ultE W64.uleE /= => hc hle.
-    have hlt : to_uint state_offset{hr} < 136 by smt().
-    have hoff1 : to_uint (ctx_offset{hr} + W64.one) = to_uint ctx_offset{hr} + 1.
-    + by rewrite W64.to_uintD_small /=; smt(W64.to_uint_cmp).
-    have hso1 : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.
-    + by rewrite W64.to_uintD_small /=; smt(W64.to_uint_cmp).
-    have hadr : to_uint (ctx_ptr{hr} + ctx_offset{hr}) = to_uint ctx_ptr{hr} + to_uint ctx_offset{hr}.
-    + by rewrite W64.to_uintD_small; smt(W64.to_uint_cmp).
-    split; first exact hp.
-    split; first smt().
-    rewrite hoff1 hso1 memread_rcons 1:/# -rcons_cat.
-    rewrite xor_byte 1:/#.
-    rewrite /loadW8 hadr.
-    by apply lazy_xor.
-  auto => &hr [hp [hst hso]].
-  have hn := spx_n_bounds.
-  split.
-  + split; first exact hp.
-    have h0 : to_uint W64.zero = 0 by rewrite W64.to_uint0.
-    split; first smt(W64.to_uint_cmp).
-    rewrite h0 /= /memread /= cats0.
-    rewrite hso W64.of_uintK modz_small; first smt().
-    rewrite hst -(size_hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}).
-    by apply lazy_init; rewrite size_hmsg_prefix /#.
-  move=> off' st' so' hc [hp' [hoff' hlz']].
-  move: hc; rewrite W64.ultE => hc.
-  have e : to_uint off' = to_uint ctx_len{hr} by smt().
-  split; first exact hp'.
-  by rewrite -e.
-admit.
+         /\ lazy_absorbed (hmsg_prefix r pkseed pkroot ctx_len ++ memread Glob.mem (to_uint ctx_ptr) (to_uint ctx_offset)) (to_uint state_offset) state).                                                                    (* invariant: the bytes read so far are lazily absorbed *)
+  + wp.                                                                                                                                                                                                                      (* yes: *)
+    if.                                                                                                                                                                                                                      (* was the block full? *)
+    + wp.                                                                                                                                                                                                                    (* yes: *)
+      ecall (_keccakf1600_correct state).                                                                                                                                                                                    (* the permutation of the state *)
+      auto => &hr [[[hp [hoff hlz]] hc] hle] st' ->.                                                                                                                                                                         (* the invariant, the loop test, the full block, the permuted state *)
+      move: hc hle; rewrite W64.ultE W64.uleE /= => hc hle.                                                                                                                                                                  (* the tests as integer comparisons *)
+      have hso : to_uint state_offset{hr} = 136 by smt().                                                                                                                                                                    (* the block is exactly full *)
+      have hoff1 : to_uint (ctx_offset{hr} + W64.one) = to_uint ctx_offset{hr} + 1.                                                                                                                                          (* the offset grows by one ... *)
+      + by rewrite W64.to_uintD_small /=; smt(W64.to_uint_cmp).                                                                                                                                                              (* no overflow *)
+      have hadr : to_uint (ctx_ptr{hr} + ctx_offset{hr}) = to_uint ctx_ptr{hr} + to_uint ctx_offset{hr}.                                                                                                                     (* the address of the byte read ... *)
+      + by rewrite W64.to_uintD_small; smt(W64.to_uint_cmp).                                                                                                                                                                 (* no overflow (precondition) *)
+      split; first exact hp.                                                                                                                                                                                                 (* the precondition is unchanged *)
+      split; first smt().                                                                                                                                                                                                    (* 0 <= offset + 1 <= length *)
+      rewrite hoff1 memread_rcons 1:/# -rcons_cat.                                                                                                                                                                           (* one more byte read: the absorbed bytes grow by it *)
+      rewrite xor_byte 1:// /=.                                                                                                                                                                                              (* the byte xored in at offset 0 *)
+      rewrite /loadW8 hadr.                                                                                                                                                                                                  (* the byte read is memory at pointer + offset *)
+      by apply lazy_permute_xor; rewrite -hso.                                                                                                                                                                               (* permute, then absorb it *)
+    auto => &hr [[[hp [hoff hlz]] hc] hle].                                                                                                                                                                                  (* no: the invariant, the loop test, a block that is not full *)
+    move: hc hle; rewrite W64.ultE W64.uleE /= => hc hle.                                                                                                                                                                    (* the tests as integer comparisons *)
+    have hlt : to_uint state_offset{hr} < 136 by smt().                                                                                                                                                                      (* room in the block *)
+    have hoff1 : to_uint (ctx_offset{hr} + W64.one) = to_uint ctx_offset{hr} + 1.                                                                                                                                            (* the offset grows by one ... *)
+    + by rewrite W64.to_uintD_small /=; smt(W64.to_uint_cmp).                                                                                                                                                                (* no overflow *)
+    have hso1 : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.                                                                                                                                         (* the state offset grows by one ... *)
+    + by rewrite W64.to_uintD_small /=; smt(W64.to_uint_cmp).                                                                                                                                                                (* no overflow *)
+    have hadr : to_uint (ctx_ptr{hr} + ctx_offset{hr}) = to_uint ctx_ptr{hr} + to_uint ctx_offset{hr}.                                                                                                                       (* the address of the byte read ... *)
+    + by rewrite W64.to_uintD_small; smt(W64.to_uint_cmp).                                                                                                                                                                   (* no overflow (precondition) *)
+    split; first exact hp.                                                                                                                                                                                                   (* the precondition is unchanged *)
+    split; first smt().                                                                                                                                                                                                      (* 0 <= offset + 1 <= length *)
+    rewrite hoff1 hso1 memread_rcons 1:/# -rcons_cat.                                                                                                                                                                        (* one more byte read and absorbed *)
+    rewrite xor_byte 1:/#.                                                                                                                                                                                                   (* the byte xored in at the offset *)
+    rewrite /loadW8 hadr.                                                                                                                                                                                                    (* the byte read is memory at pointer + offset *)
+    by apply lazy_xor.                                                                                                                                                                                                       (* absorb it *)
+  auto => &hr [hp [hst hso]].                                                                                                                                                                                                (* entering the context loop: after the prefix *)
+  have hn := spx_n_bounds.                                                                                                                                                                                                   (* n is 16, 24 or 32 *)
+  split.                                                                                                                                                                                                                     (* entry, then exit *)
+  + split; first exact hp.                                                                                                                                                                                                   (* the precondition holds *)
+    have h0 : to_uint W64.zero = 0 by rewrite W64.to_uint0.                                                                                                                                                                  (* offset 0 *)
+    split; first smt(W64.to_uint_cmp).                                                                                                                                                                                       (* 0 <= 0 <= length *)
+    rewrite h0 /= /memread /= cats0.                                                                                                                                                                                         (* nothing read yet *)
+    rewrite hso W64.of_uintK modz_small; first smt().                                                                                                                                                                        (* the offset is 3n + 2 *)
+    rewrite hst -(size_hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}).                                                                                                                                                 (* the state is the prefix, |prefix| = 3n + 2 *)
+    by apply lazy_init; rewrite size_hmsg_prefix /#.                                                                                                                                                                         (* a lazy absorption of the prefix *)
+  move=> off' st' so' hc [hp' [hoff' hlz']].                                                                                                                                                                                 (* on exit: the loop test fails, the invariant holds *)
+  move: hc; rewrite W64.ultE => hc.                                                                                                                                                                                          (* as integers *)
+  have e : to_uint off' = to_uint ctx_len{hr} by smt().                                                                                                                                                                      (* so the whole context is read *)
+  split; first exact hp'.                                                                                                                                                                                                    (* the precondition holds *)
+  by rewrite -e.                                                                                                                                                                                                             (* and the state has absorbed it *)
+seq 3 : (#[/1:11]pre /\ lazy_absorbed ((hmsg_prefix r pkseed pkroot ctx_len ++ memread Glob.mem (to_uint ctx_ptr) (to_uint ctx_len)) ++ memread Glob.mem (to_uint msg_ptr) (to_uint msg_len)) (to_uint state_offset) state). (* after the message loop: prefix, context and message absorbed *)
++ while (#[/1:11]pre /\ 0 <= to_uint msg_offset <= to_uint msg_len
+         /\ lazy_absorbed ((hmsg_prefix r pkseed pkroot ctx_len ++ memread Glob.mem (to_uint ctx_ptr) (to_uint ctx_len)) ++ memread Glob.mem (to_uint msg_ptr) (to_uint msg_offset)) (to_uint state_offset) state).          (* invariant: the bytes read so far are lazily absorbed *)
+  + wp.                                                                                                                                                                                                                      (* yes: *)
+    if.                                                                                                                                                                                                                      (* was the block full? *)
+    + wp.                                                                                                                                                                                                                    (* yes: *)
+      ecall (_keccakf1600_correct state).                                                                                                                                                                                    (* the permutation of the state *)
+      auto => &hr [[[hp [hoff hlz]] hc] hle] st' ->.                                                                                                                                                                         (* the invariant, the loop test, the full block, the permuted state *)
+      move: hc hle; rewrite W64.ultE W64.uleE /= => hc hle.                                                                                                                                                                  (* the tests as integer comparisons *)
+      have hso : to_uint state_offset{hr} = 136 by smt().                                                                                                                                                                    (* the block is exactly full *)
+      have hoff1 : to_uint (msg_offset{hr} + W64.one) = to_uint msg_offset{hr} + 1.                                                                                                                                          (* the offset grows by one ... *)
+      + by rewrite W64.to_uintD_small /=; smt(W64.to_uint_cmp).                                                                                                                                                              (* no overflow *)
+      have hadr : to_uint (msg_ptr{hr} + msg_offset{hr}) = to_uint msg_ptr{hr} + to_uint msg_offset{hr}.                                                                                                                     (* the address of the byte read ... *)
+      + by rewrite W64.to_uintD_small; smt(W64.to_uint_cmp).                                                                                                                                                                 (* no overflow (precondition) *)
+      split; first exact hp.                                                                                                                                                                                                 (* the precondition is unchanged *)
+      split; first smt().                                                                                                                                                                                                    (* 0 <= offset + 1 <= length *)
+      rewrite hoff1 memread_rcons 1:/# -rcons_cat.                                                                                                                                                                           (* one more byte read: the absorbed bytes grow by it *)
+      rewrite xor_byte 1:// /=.                                                                                                                                                                                              (* the byte xored in at offset 0 *)
+      rewrite /loadW8 hadr.                                                                                                                                                                                                  (* the byte read is memory at pointer + offset *)
+      by apply lazy_permute_xor; rewrite -hso.                                                                                                                                                                               (* permute, then absorb it *)
+    auto => &hr [[[hp [hoff hlz]] hc] hle].                                                                                                                                                                                  (* no: the invariant, the loop test, a block that is not full *)
+    move: hc hle; rewrite W64.ultE W64.uleE /= => hc hle.                                                                                                                                                                    (* the tests as integer comparisons *)
+    have hlt : to_uint state_offset{hr} < 136 by smt().                                                                                                                                                                      (* room in the block *)
+    have hoff1 : to_uint (msg_offset{hr} + W64.one) = to_uint msg_offset{hr} + 1.                                                                                                                                            (* the offset grows by one ... *)
+    + by rewrite W64.to_uintD_small /=; smt(W64.to_uint_cmp).                                                                                                                                                                (* no overflow *)
+    have hso1 : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.                                                                                                                                         (* the state offset grows by one ... *)
+    + by rewrite W64.to_uintD_small /=; smt(W64.to_uint_cmp).                                                                                                                                                                (* no overflow *)
+    have hadr : to_uint (msg_ptr{hr} + msg_offset{hr}) = to_uint msg_ptr{hr} + to_uint msg_offset{hr}.                                                                                                                       (* the address of the byte read ... *)
+    + by rewrite W64.to_uintD_small; smt(W64.to_uint_cmp).                                                                                                                                                                   (* no overflow (precondition) *)
+    split; first exact hp.                                                                                                                                                                                                   (* the precondition is unchanged *)
+    split; first smt().                                                                                                                                                                                                      (* 0 <= offset + 1 <= length *)
+    rewrite hoff1 hso1 memread_rcons 1:/# -rcons_cat.                                                                                                                                                                        (* one more byte read and absorbed *)
+    rewrite xor_byte 1:/#.                                                                                                                                                                                                   (* the byte xored in at the offset *)
+    rewrite /loadW8 hadr.                                                                                                                                                                                                    (* the byte read is memory at pointer + offset *)
+    by apply lazy_xor.                                                                                                                                                                                                       (* absorb it *)
+  auto => &hr [hp hlz].                                                                                                                                                                                                      (* entering the message loop: after the context *)
+  split.                                                                                                                                                                                                                     (* entry, then exit *)
+  + split; first exact hp.                                                                                                                                                                                                   (* the precondition holds *)
+    have h0 : to_uint W64.zero = 0 by rewrite W64.to_uint0.                                                                                                                                                                  (* offset 0 *)
+    split; first smt(W64.to_uint_cmp).                                                                                                                                                                                       (* 0 <= 0 <= length *)
+    by rewrite h0 /= /memread /= cats0.                                                                                                                                                                                      (* nothing of the message read yet *)
+  move=> off' st' so' hc [hp' [hoff' hlz']].                                                                                                                                                                                 (* on exit: the loop test fails, the invariant holds *)
+  move: hc; rewrite W64.ultE => hc.                                                                                                                                                                                          (* as integers *)
+  have e : to_uint off' = to_uint msg_len{hr} by smt().                                                                                                                                                                      (* so the whole message is read *)
+  split; first exact hp'.                                                                                                                                                                                                    (* the precondition holds *)
+  by rewrite -e.                                                                                                                                                                                                             (* and the state has absorbed it *)
+admit.                                                                                                                                                                                                                       (* sub-steps 4 and 5 (padding and squeeze, spec): not proved yet *)
 qed.
 
 end HashShakeT.
