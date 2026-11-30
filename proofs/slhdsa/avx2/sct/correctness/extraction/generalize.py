@@ -142,8 +142,40 @@ def wrap_require(names, verb="require import"):
     lines.append(line + ".")
     return "\n".join(lines) + "\n"
 
+def align_proof_comments(text):
+    """The comment layout of our proofs: in each proof (from `proof.` to
+    `qed.`), every command keeps its comment on its own line, as one line,
+    and all comments start one column after the longest command."""
+    lines, out, i = text.split("\n"), [], 0
+    while i < len(lines):
+        out.append(lines[i])
+        if lines[i].strip() != "proof.":
+            i += 1; continue
+        i += 1
+        entries = []                      # [code, comment words or None]
+        while i < len(lines) and lines[i].strip() != "qed.":
+            line = lines[i]; i += 1
+            k = line.find("(*")
+            code, com = (line, None) if k < 0 else (line[:k].rstrip(), line[k:])
+            while com is not None and "*)" not in com:   # a comment over several lines
+                com += " " + lines[i].strip(); i += 1
+            words = None if com is None else com.strip()[2:-2].split()
+            if code.strip() == "" and words is not None and entries:
+                prev = entries[-1]            # a comment alone under a command: join it
+                prev[1] = (prev[1] or []) + words
+            else:
+                entries.append([code, words])
+        width = max([len(c) for c, _ in entries if c.strip()] or [0])
+        for code, words in entries:
+            out.append(code if words is None else
+                       code.ljust(width) + " (* " + " ".join(words) + " *)")
+        if i < len(lines):
+            out.append(lines[i]); i += 1
+    return "\n".join(out)
+
 def write(name, s):
     path = os.path.join(OUT, name)
+    s = align_proof_comments(s)
     open(path, "w").write(s)
     print("wrote %s (%d bytes)" % (path, len(s)))
 
