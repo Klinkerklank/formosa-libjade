@@ -11,9 +11,10 @@ require import Array7 Array8 Array25 Array32 WArray32 WArray200.
 from CryptoSpecs require import FIPS202_SHA3_Spec Keccak1600_Spec.
 from Keccak require import Keccak1600_ref Keccak1600_avx2.
 require import Keccak1600_statebytes.
+from Keccak require import Keccak1600_avx2x4.
 require import JWordList.
 require import Bytes FIPS202_Bytes FIPS205_Params FIPS205_Address FIPS205_Hash FIPS205_External.
-require import AdrsBytes ThashX4Words.
+require import AdrsBytes ThashX4Words SlhdsaShakeConstants.
 require import Validate_Framing.
 require SlhdsaShakeT AdrsShakeT KeccakShakeT.
 
@@ -2207,6 +2208,144 @@ case: (i < 2 * spx_n + 32) => h3. (* in the input, or in the padding? *)
   rewrite /x4_in nth_mkseq 1:/# /=. (* in M_l *)
   smt(). (* the same byte of the input *)
 smt(). (* in the padding: the same on both sides *)
+qed.
+
+(* The block lane l absorbs, before the permutation: PK.seed || ADRS_l ||
+   M_l with the SHAKE padding. *)
+op x4_block (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (l : int) : W64.t Array25.t =
+  ABSORB1600 (W8.of_int 31) 136 (x4_input pk a w67 inp l).
+
+(* n is a multiple of 8: the state words of PK.seed and M_l are whole. *)
+lemma spx_n_div8 : spx_n %/ 8 * 8 = spx_n.
+proof.
+by case: spx_n_cases => [->|[->|->]]. (* 16, 24 and 32 *)
+qed.
+
+(* Byte b of word k of the block of lane l is byte 8k + b of its padded
+   input. *)
+lemma x4_block_byte (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (l k b : int) :
+  0 <= k < 25 => 0 <= b < 8 =>
+  (x4_block pk a w67 inp l).[k] \bits8 b = blockbyte (x4_input pk a w67 inp l) (8 * k + b).
+proof.
+move=> hk hb. (* a word and a byte in it *)
+rewrite /x4_block block_byte //. (* one block *)
+rewrite size_x4_input. (* of 2n + 32 bytes ... *)
+smt(spx_n_bounds). (* ... which is below 135 *)
+qed.
+
+(* Lane l of the PK.seed word k (k < n/8): broadcast, it is word k of the
+   block. *)
+lemma x4_word_pk (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (k l : int) :
+  0 <= k < spx_n %/ 8 => 0 <= l < 4 =>
+  VPBROADCAST_4u64 (get64_direct (WArray_spx_n.init8 (fun i => pk.[i])) (8 * k)) \bits64 l
+  = (x4_block pk a w67 inp l).[k].
+proof.
+move=> hk hl. (* a word of PK.seed and a lane *)
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+have h8 := spx_n_div8. (* n is a multiple of 8 *)
+rewrite VPBROADCAST_4u64_bits64 //. (* every lane holds the word *)
+apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
+rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#. (* byte 8k + b of the block ... *)
+rewrite ifT 1:/#. (* ... is in PK.seed *)
+rewrite WArray_spx_n.get64E W8u8.pack8bE // W8u8.Pack.initiE //=. (* byte 8k + b of the read ... *)
+by rewrite /WArray_spx_n.init8 WArray_spx_n.initiE 1:/#. (* ... is byte 8k + b of PK.seed *)
+qed.
+
+(* The shared ADRS word j (j < 3, ADRS words 2j, 2j + 1), byte swapped:
+   it is word n/8 + j of the block of every lane. *)
+lemma x4_word_adrs (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (j l : int) :
+  0 <= j < 3 => 0 <= l < 4 =>
+  VPSHUFB_256 (get256_direct (WArray32.init32 (fun i => a.[i])) 0) thash_x4_n__THASH_X4_BSWAP32 \bits64 j
+  = (x4_block pk a w67 inp l).[spx_n %/ 8 + j].
+proof.
+move=> hj hl. (* a shared ADRS word and a lane *)
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+have h8 := spx_n_div8. (* n is a multiple of 8 *)
+apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
+rewrite (adrs_shared_byte a w67 j l b) //. (* byte 8j + b of ADRS_l *)
+rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#. (* byte n + 8j + b of the block ... *)
+rewrite ifF 1:/# ifT 1:/#. (* ... is in ADRS_l *)
+congr. (* at the same position *)
+smt(). (* n + 8j + b - n = 8j + b *)
+qed.
+
+(* The per-lane ADRS word (ADRS words 6 and 7 of each lane, from w67),
+   byte swapped: lane l of it is word n/8 + 3 of the block of lane l. *)
+lemma x4_word_w67 (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (l : int) :
+  0 <= l < 4 =>
+  VPSHUFB_256 (get256_direct (WArray32.init32 (fun i => w67.[i])) 0) thash_x4_n__THASH_X4_BSWAP32 \bits64 l
+  = (x4_block pk a w67 inp l).[spx_n %/ 8 + 3].
+proof.
+move=> hl. (* a lane *)
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+have h8 := spx_n_div8. (* n is a multiple of 8 *)
+apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
+rewrite (adrs_lane_byte a w67 l b) //. (* byte 24 + b of ADRS_l *)
+rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#. (* byte n + 24 + b of the block ... *)
+rewrite ifF 1:/# ifT 1:/#. (* ... is in ADRS_l *)
+congr. (* at the same position *)
+smt(). (* n + 24 + b - n = 24 + b *)
+qed.
+
+(* Word k of M_l (k < n/8), read from the input at l n + 8k: it is word
+   n/8 + 4 + k of the block of lane l. *)
+lemma x4_word_in (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (k l : int) :
+  0 <= k < spx_n %/ 8 => 0 <= l < 4 =>
+  WArray_sk_bytes.get64_direct (WArray_sk_bytes.init8 (fun i => inp.[i])) (l * spx_n + 8 * k)
+  = (x4_block pk a w67 inp l).[spx_n %/ 8 + 4 + k].
+proof.
+move=> hk hl. (* a word of M_l and a lane *)
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+have h8 := spx_n_div8. (* n is a multiple of 8 *)
+apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
+rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#. (* byte n + 32 + 8k + b of the block ... *)
+rewrite ifF 1:/# ifF 1:/# ifT 1:/#. (* ... is in M_l *)
+rewrite WArray_sk_bytes.get64E W8u8.pack8bE // W8u8.Pack.initiE //=. (* byte b of the read ... *)
+rewrite /WArray_sk_bytes.init8 WArray_sk_bytes.initiE 1:/# /=. (* ... is an input byte *)
+congr. (* at the same position *)
+smt(). (* l n + 8k + b *)
+qed.
+
+(* The padding word (2n + 32)/8 of every lane is 0x1F. *)
+lemma x4_word_pad (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (l : int) :
+  (x4_block pk a w67 inp l).[(spx_n + 32 + spx_n) %/ 8] = W64.of_int 31.
+proof.
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+have hp : (spx_n + 32 + spx_n) %/ 8 * 8 = 2 * spx_n + 32 by smt(spx_n_cases). (* the input ends at a word boundary *)
+apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
+rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#. (* byte 2n + 32 + b of the block *)
+rewrite w64_1F_byte //. (* 0x1F, then zeros *)
+case: (b = 0) => hb0. (* the first byte? *)
++ smt(). (* byte 0: the 0x1F right after the input *)
+smt(). (* then zeros *)
+qed.
+
+(* Word 16 of every lane holds the rate bit: 0x80 in its last byte. *)
+lemma x4_word_rate (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (l : int) :
+  (x4_block pk a w67 inp l).[16] = W64.of_int 9223372036854775808.
+proof.
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
+rewrite x4_block_byte // blockbyte_x4 1:/#. (* byte 128 + b of the block *)
+rewrite w64_80_byte //. (* zeros, then 0x80 *)
+case: (b = 7) => hb7. (* the last byte? *)
++ by rewrite hb7 /= !ifF /#. (* byte 135: the rate bit *)
+by rewrite !ifF /#. (* zeros *)
+qed.
+
+(* The other words, after the padding word and apart from word 16, are
+   zero. *)
+lemma x4_word_zero (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (k l : int) :
+  (spx_n + 32 + spx_n) %/ 8 < k < 25 => k <> 16 =>
+  (x4_block pk a w67 inp l).[k] = W64.zero.
+proof.
+move=> hk h16. (* a word after the padding word, not word 16 *)
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+have hp : (spx_n + 32 + spx_n) %/ 8 * 8 = 2 * spx_n + 32 by smt(spx_n_cases). (* the input ends at a word boundary *)
+apply W8u8.wordP => b hb. (* compare byte by byte: byte b *)
+rewrite x4_block_byte 1:/# // blockbyte_x4 1:/#. (* byte 8k + b of the block *)
+rewrite w64_0_byte //. (* zeros *)
+by rewrite !ifF /#. (* past the input and the 0x1F, not byte 135 *)
 qed.
 
 (* Here we prove that thash_x4_n____thash_x4 (M of n bytes) always terminates. *)
