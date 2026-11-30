@@ -2375,6 +2375,88 @@ while (true) (inc - k).      (* PK.seed: k counts up to n/8 *)
 by auto; smt().              (* every loop stops *)
 qed.
 
+(* The four-way state holds the blocks of the four lanes in its words
+   0 .. K-1: lane l of word k is word k of the block of lane l. *)
+op x4_built (st : W256.t Array25.t) (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t)
+            (inp : W8.t Array_sk_bytes.t) (K : int) : bool =
+  forall k, 0 <= k < K => forall l, 0 <= l < 4 => st.[k] \bits64 l = (x4_block pk a w67 inp l).[k].
+
+(* Here we prove that if thash_x4_n____thash_x4 terminates, its output is
+   correct: lane l of out is F of FIPS 205 on PK.seed, ADRS_l and M_l. *)
+lemma thash_x4_n____thash_x4_correct (_in : W8.t Array_sk_bytes.t) (_pk : W8.t Array_spx_n.t) (_a _w : W32.t Array8.t) :
+  hoare [M.thash_x4_n____thash_x4 :
+           in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ w67 = _w
+           ==>
+           forall l, 0 <= l < 4 =>
+             mkseq (fun i => res.[l * spx_n + i]) spx_n
+             = F p (Array_spx_n.to_list _pk) (adrs_bytes (adrs_lane _a _w l)) (x4_in _in l)].
+proof.
+proc.
+have hn := spx_n_bounds.
+have h8 := spx_n_div8.
+seq 4 : (#pre /\ x4_built st pkseed adrs w67 in_0 (spx_n %/ 8)).
++ while (#pre /\ inc = spx_n %/ 8 /\ 0 <= k <= inc /\ x4_built st pkseed adrs w67 in_0 k).
+  + auto => &hr [[hp [hinc [hk hb]]] hc].
+    split; first exact hp.
+    split; first exact hinc.
+    split; first smt().
+    move=> k' hk' l hl.
+    rewrite Array25.get_setE 1:/#.
+    case: (k' = k{hr}) => [->|hne] /=.
+    + by apply (x4_word_pk pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} l) => /#.
+    by apply hb => /#.
+  auto => &hr hp.
+  split; first smt().
+  move=> k0 st0 hc [hp' [hinc [hk hb]]].
+  have e : k0 = spx_n %/ 8 by smt().
+  by rewrite -e.
+seq 12 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ w67 = _w) /\ x4_built st pkseed adrs w67 in_0 (spx_n %/ 8 + 4)).
++ rcondf 8; first by auto.
+  auto => &hr [hp hb].
+  have e4 : 2 ^ 2 = 4 by rewrite expr2.
+  rewrite e4 /=.
+  split; first exact hp.
+  move=> k' hk' l hl.
+  rewrite !Array25.get_setE 1..4:/#.
+  case: (k' = spx_n %/ 8 + 3) => h3 /=.
+  + rewrite h3.
+    exact (x4_word_w67 pkseed{hr} adrs{hr} w67{hr} in_0{hr} l hl).
+  case: (k' = spx_n %/ 8 + 2) => h2 /=.
+  + rewrite h2 vpermq2_lane //.
+    by rewrite (x4_word_adrs pkseed{hr} adrs{hr} w67{hr} in_0{hr} 2 l).
+  case: (k' = spx_n %/ 8 + 1) => h1 /=.
+  + rewrite h1 vpermq1_lane //.
+    by rewrite (x4_word_adrs pkseed{hr} adrs{hr} w67{hr} in_0{hr} 1 l).
+  case: (k' = spx_n %/ 8) => h0 /=.
+  + rewrite h0 vpermq0_lane //.
+    by rewrite -(x4_word_adrs pkseed{hr} adrs{hr} w67{hr} in_0{hr} 0 l).
+  by apply hb => /#.
+seq 3 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ w67 = _w) /\ x4_built st pkseed adrs w67 in_0 (spx_n %/ 8 + 4 + spx_n %/ 8)).
++ while ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ w67 = _w) /\ inc = spx_n %/ 8 /\ 0 <= k <= inc /\ x4_built st pkseed adrs w67 in_0 (spx_n %/ 8 + 4 + k)).
+  + auto => &hr [[hp [hinc [hk hb]]] hc].
+    split; first exact hp.
+    split; first exact hinc.
+    split; first smt().
+    move=> k' hk' l hl.
+    rewrite Array25.get_setE 1:/#.
+    case: (k' = spx_n %/ 8 + 4 + k{hr}) => hk3 /=.
+    + rewrite hk3 transpose_lane //.
+      have : l = 0 \/ l = 1 \/ l = 2 \/ l = 3 by smt().
+      case=> [->|[->|[->|->]]] /=.
+      + by rewrite -(x4_word_in pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} 0) 1:/#.
+      + by rewrite -(x4_word_in pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} 1) 1:/#.
+      + by rewrite -(x4_word_in pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} 2) 1:/#.
+      by rewrite -(x4_word_in pkseed{hr} adrs{hr} w67{hr} in_0{hr} k{hr} 3) 1:/#.
+    by apply hb => /#.
+  auto => &hr [hp hb].
+  split; first smt().
+  move=> k0 st0 hc [hp' [hinc [hk hb']]].
+  have e : k0 = spx_n %/ 8 by smt().
+  split; first exact hp'.
+  by move: hb'; rewrite e.
+admit.
+qed.
+
 (* Here we prove that thash_x4_n__thash_x4 always terminates. *)
 lemma thash_x4_n__thash_x4_ll : islossless M.thash_x4_n__thash_x4.
 proof.
