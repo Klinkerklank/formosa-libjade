@@ -2136,6 +2136,79 @@ rewrite BitEncoding.BitChunking.chunk_nil /stateabsorb_iblocks /=. (* nothing ab
 by rewrite addstate_st0.                                           (* the zero state plus the padded block is the block *)
 qed.
 
+(* Byte i of the padded one-block input X: X itself, the 0x1F right after
+   it, the rate bit 0x80 at byte 135, zeros elsewhere. *)
+op blockbyte (X : W8.t list) (i : int) : W8.t =
+  if i < size X then nth W8.zero X i
+  else if i = size X then W8.of_int 31
+  else if i = 135 then W8.of_int 128
+  else W8.zero.
+
+(* Byte b of word k of the absorbed one-block state is byte 8k + b of the
+   padded block. *)
+lemma block_byte (X : W8.t list) (k b : int) :
+  size X < 135 => 0 <= k < 25 => 0 <= b < 8 =>
+  (ABSORB1600 (W8.of_int 31) 136 X).[k] \bits8 b = blockbyte X (8 * k + b).
+proof.
+move=> hX hk hb. (* one block, a word and a byte in it *)
+rewrite absorb_one_block // /addratebit /addratebit8. (* the padded block with the rate bit *)
+rewrite Array25.initiE //=. (* word k of the state, as bytes ... *)
+rewrite WArray200.get64E W8u8.pack8bE // W8u8.Pack.initiE //=. (* ... byte b of it is byte 8k + b *)
+rewrite -bytes2stbytesP stwordsK. (* the bytes of the block *)
+rewrite WArray200.get_setE 1:/#. (* the rate bit at byte 135, or not *)
+rewrite !WArray200.get_of_list 1,2:/#. (* bytes of the list X ++ [0x1F] *)
+rewrite !nth_rcons /blockbyte. (* X, then 0x1F, then zeros *)
+case: (8 * k + b = 135) => h. (* byte 135? *)
++ smt(W8.xor0w). (* zero xor 0x80 *)
+smt(). (* any other byte: the same *)
+qed.
+
+(* The four n-byte messages are an Array_sk_bytes: read it with .[_]. *)
+import Array_sk_bytes.
+
+(* M_l, the message of lane l: n bytes of the input from offset l n. *)
+op x4_in (inp : W8.t Array_sk_bytes.t) (l : int) : W8.t list =
+  mkseq (fun i => inp.[l * spx_n + i]) spx_n.
+
+(* The input lane l hashes: PK.seed || ADRS_l || M_l. *)
+op x4_input (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (l : int) : W8.t list =
+  Array_spx_n.to_list pk ++ adrs_bytes (adrs_lane a w67 l) ++ x4_in inp l.
+
+(* The input of a lane has 2n + 32 bytes. *)
+lemma size_x4_input (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (l : int) :
+  size (x4_input pk a w67 inp l) = 2 * spx_n + 32.
+proof.
+rewrite /x4_input /x4_in !size_cat Array_spx_n.size_to_list size_adrs_bytes size_mkseq. (* n, 32 and n bytes *)
+smt(ge0_spx_n). (* max 0 n = n *)
+qed.
+
+(* Byte i of the padded block of lane l: PK.seed, ADRS_l, M_l, then the
+   padding. *)
+lemma blockbyte_x4 (pk : W8.t Array_spx_n.t) (a w67 : W32.t Array8.t) (inp : W8.t Array_sk_bytes.t) (l i : int) :
+  0 <= i =>
+  blockbyte (x4_input pk a w67 inp l) i
+  = if i < spx_n then pk.[i]
+    else if i < spx_n + 32 then nth W8.zero (adrs_bytes (adrs_lane a w67 l)) (i - spx_n)
+    else if i < 2 * spx_n + 32 then inp.[l * spx_n + (i - spx_n - 32)]
+    else if i = 2 * spx_n + 32 then W8.of_int 31
+    else if i = 135 then W8.of_int 128
+    else W8.zero.
+proof.
+move=> hi. (* a byte position *)
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+rewrite /blockbyte size_x4_input /x4_input -!catA. (* PK.seed ++ (ADRS_l ++ M_l), then the padding *)
+case: (i < 2 * spx_n + 32) => h3. (* in the input, or in the padding? *)
+- rewrite !nth_cat Array_spx_n.size_to_list size_adrs_bytes. (* in PK.seed, ADRS_l or M_l? *)
+  have -> : max 0 spx_n = spx_n by smt(). (* PK.seed has n bytes *)
+  case: (i < spx_n) => h1. (* in PK.seed, or after it? *)
+  + by rewrite nth_to_list_n /#. (* in PK.seed *)
+  case: (i - spx_n < 32) => h2. (* in ADRS_l, or after it? *)
+  + smt(). (* in ADRS_l *)
+  rewrite /x4_in nth_mkseq 1:/# /=. (* in M_l *)
+  smt(). (* the same byte of the input *)
+smt(). (* in the padding: the same on both sides *)
+qed.
+
 (* Here we prove that thash_x4_n____thash_x4 (M of n bytes) always terminates. *)
 lemma thash_x4_n____thash_x4_ll : islossless M.thash_x4_n____thash_x4.
 proof.

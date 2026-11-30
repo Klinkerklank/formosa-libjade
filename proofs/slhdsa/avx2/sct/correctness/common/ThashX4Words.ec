@@ -110,6 +110,40 @@ rewrite -iotaredE /=.                    (* the 4 concrete instances *)
 by circuit.                              (* checked bit by bit *)
 qed.
 
+
+(* The bytes of the 0x1F padding word: 0x1F, then zeros. *)
+lemma w64_1F_byte (b : int) :
+  0 <= b < 8 => W64.of_int 31 \bits8 b = if b = 0 then W8.of_int 31 else W8.zero.
+proof.
+move=> hb. (* a byte position *)
+have : b \in iota_ 0 8 by smt(mem_iota). (* one of the 8 positions *)
+move: {hb} b; apply/List.allP. (* so: all 8 positions *)
+rewrite -iotaredE /=. (* the 8 concrete instances *)
+by circuit. (* checked bit by bit *)
+qed.
+
+(* The bytes of the rate-bit word (2^63): zeros, then 0x80. *)
+lemma w64_80_byte (b : int) :
+  0 <= b < 8 => W64.of_int 9223372036854775808 \bits8 b = if b = 7 then W8.of_int 128 else W8.zero.
+proof.
+move=> hb. (* a byte position *)
+have : b \in iota_ 0 8 by smt(mem_iota). (* one of the 8 positions *)
+move: {hb} b; apply/List.allP. (* so: all 8 positions *)
+rewrite -iotaredE /=. (* the 8 concrete instances *)
+by circuit. (* checked bit by bit *)
+qed.
+
+(* The bytes of the zero word are zero. *)
+lemma w64_0_byte (b : int) :
+  0 <= b < 8 => W64.zero \bits8 b = W8.zero.
+proof.
+move=> hb. (* a byte position *)
+have : b \in iota_ 0 8 by smt(mem_iota). (* one of the 8 positions *)
+move: {hb} b; apply/List.allP. (* so: all 8 positions *)
+rewrite -iotaredE /=. (* the 8 concrete instances *)
+by circuit. (* checked bit by bit *)
+qed.
+
 (* An address (eight 32-bit words) read as one 256-bit word and byte
    swapped: byte i is byte 3 - i mod 4 of word i / 4, i.e. byte i of the
    big-endian address. *)
