@@ -7,10 +7,11 @@
 
 require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
-require import Array7 Array8 Array32 WArray32.
+require import Array7 Array8 Array25 Array32 WArray32 WArray200.
 from CryptoSpecs require import FIPS202_SHA3_Spec Keccak1600_Spec.
-from Keccak require import Keccak1600_avx2.
-require import Bytes FIPS202_Bytes FIPS205_Params FIPS205_Address FIPS205_Hash.
+from Keccak require import Keccak1600_ref Keccak1600_avx2.
+require import JWordList.
+require import Bytes FIPS202_Bytes FIPS205_Params FIPS205_Address FIPS205_Hash FIPS205_External.
 require import AdrsBytes.
 require SlhdsaShakeT AdrsShakeT KeccakShakeT.
 
@@ -19,6 +20,8 @@ abstract theory HashShakeT.
 clone import SlhdsaShakeT.SlhdsaShakeT as R.
 clone import AdrsShakeT.AdrsShakeT as AS with theory R <- R.
 clone import KeccakShakeT.KeccakShakeT as KS with theory R <- R.
+
+import Array_spx_n WArray_spx_n.
 
 (* ------------------------------------------------------------------ *)
 (* Facts about the parameter set                                      *)
@@ -634,6 +637,182 @@ lemma __T_k_ph (_pk : W8.t Array_spx_n.t) (_ml : W8.t Array_fors_roots.t) (_a : 
            = T_l p (Array_spx_n.to_list _pk) (adrs_bytes _a) (Array_fors_roots.to_list _ml)] = 1%r.
 proof.
 by conseq __T_k_ll (__T_k_correct _pk _ml _a). (* combine termination and correctness *)
+qed.
+
+(* n is one of 16, 24 and 32: the three code paths of h_msg. *)
+lemma spx_n_cases : spx_n = 16 \/ spx_n = 24 \/ spx_n = 32.
+proof.
+rewrite /spx_n.                       (* n is a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s.     (* SHAKE-128S *)
+- by rewrite /slh_dsa_shake_128f.     (* SHAKE-128F *)
+- by rewrite /slh_dsa_shake_192s.     (* SHAKE-192S *)
+- by rewrite /slh_dsa_shake_192f.     (* SHAKE-192F *)
+- by rewrite /slh_dsa_shake_256s.     (* SHAKE-256S *)
+- by rewrite /slh_dsa_shake_256f.     (* SHAKE-256F *)
+qed.
+
+(* The bytes h_msg writes into the empty state before the context: R,
+   PK.seed, PK.root, and 0 || |ctx| (the first two bytes of M'). *)
+op hmsg_prefix (r pk root : W8.t list) (cl : W64.t) : W8.t list =
+  r ++ pk ++ root ++ [W8.zero; truncateu8 cl].
+
+(* A state that has absorbed nothing is the zero state. *)
+lemma pabsorb_nil_st0 (st : W64.t Array25.t) :
+  pabsorb_spec_ref 136 [] st => st = st0.
+proof.
+rewrite /pabsorb_spec_ref.                        (* the absorbed blocks and the remaining bytes of [] *)
+move=> [_ ->].                                    (* replace st by them *)
+rewrite chunk0 //=.                               (* [] has no full blocks *)
+rewrite /stateabsorb_iblocks /= /chunkremains /=. (* nothing is absorbed, nothing remains *)
+by rewrite addstate_st0 bytes2state0.             (* the zero state plus nothing is the zero state *)
+qed.
+
+(* stwordsK of the FIPS 202 development, in the eta-expanded form in which
+   the model reads a state back as bytes. *)
+lemma stwordsK' (x : WArray200.t) : WArray200.init64 (fun i => (stwords x).[i]) = x.
+proof.
+exact (stwordsK x). (* the same statement, up to eta *)
+qed.
+
+(* Byte k of the zero state, read as bytes, is zero. *)
+lemma st0_bytes (k : int) : 0 <= k < 200 => (stbytes st0).[k] = W8.zero.
+proof.
+move=> hk.                                      (* a byte position of the state *)
+rewrite /WArray200.init64 WArray200.initiE //=. (* the byte as a byte of word k / 8 *)
+rewrite /st0 Array25.initiE 1:/# /=.            (* every word of st0 is zero *)
+by rewrite W8u8.get_zero.                       (* and every byte of the zero word is zero *)
+qed.
+
+(* Byte i of the list of an n-byte array is byte i of the array. *)
+lemma nth_to_list_n (a : W8.t Array_spx_n.t) (i : int) :
+  0 <= i < spx_n => nth W8.zero (Array_spx_n.to_list a) i = a.[i].
+proof.
+move=> hi.                                (* a position in the array *)
+rewrite (nth_change_dfl witness).         (* the default element does not matter ... *)
++ by rewrite Array_spx_n.size_to_list /#. (* ... inside the list *)
+exact Array_spx_n.get_to_list.            (* nth of to_list is the array read *)
+qed.
+
+(* Byte i of the prefix: R, PK.seed and PK.root at offsets 0, n and 2n,
+   then 0 and the context length. *)
+lemma nth_hmsg_prefix (r pk root : W8.t Array_spx_n.t) (cl : W64.t) (i : int) :
+  0 <= i =>
+  nth W8.zero (hmsg_prefix (Array_spx_n.to_list r) (Array_spx_n.to_list pk) (Array_spx_n.to_list root) cl) i
+  = if i < spx_n then r.[i]
+    else if i < 2 * spx_n then pk.[i - spx_n]
+    else if i < 3 * spx_n then root.[i - 2 * spx_n]
+    else if i = 3 * spx_n then W8.zero
+    else if i = 3 * spx_n + 1 then truncateu8 cl
+    else W8.zero.
+proof.
+move=> hi.                                   (* a position in the prefix *)
+have hn := ge0_spx_n.                        (* n is nonnegative *)
+rewrite /hmsg_prefix -!catA.                 (* R ++ (PK.seed ++ (PK.root ++ the two bytes)) *)
+rewrite nth_cat Array_spx_n.size_to_list /=. (* in R, or after it? *)
+case: (i < spx_n) => h1.
+- by rewrite nth_to_list_n /#.               (* in R *)
+rewrite nth_cat Array_spx_n.size_to_list /=. (* in PK.seed, or after it? *)
+case: (i - spx_n < spx_n) => h2.
+- by rewrite nth_to_list_n /#.               (* in PK.seed *)
+rewrite nth_cat Array_spx_n.size_to_list /=. (* in PK.root, or after it? *)
+case: (i - spx_n - spx_n < spx_n) => h3.
+- by rewrite nth_to_list_n /#.               (* in PK.root *)
+case: (i = 3 * spx_n) => h4.
+- by rewrite h4 /= /#.                       (* the byte 0 *)
+case: (i = 3 * spx_n + 1) => h5.
+- by rewrite h5 /= /#.                       (* the context length *)
+smt().                                       (* past the end: zero on both sides *)
+qed.
+
+(* Byte j of a 128-bit read at the start of a 16-byte array is byte j of
+   the array. *)
+lemma get128_bytes (a : W8.t Array_spx_n.t) (j : int) :
+  spx_n = 16 => 0 <= j < 16 =>
+  WArray_spx_n.get128 (WArray_spx_n.init8 (Array_spx_n."_.[_]" a)) 0 \bits8 j = a.[j].
+proof.
+move=> h16 hj.                                           (* a 16-byte array and a byte position in it *)
+rewrite WArray_spx_n.get128E.                            (* the read is the 16 bytes from position 0 *)
+rewrite W16u8.pack16bE //.                               (* take byte j of them *)
+rewrite W16u8.Pack.initiE //=.                           (* byte j of the byte view *)
+by rewrite /WArray_spx_n.init8 WArray_spx_n.initiE 1:/#. (* which is a.[j] *)
+qed.
+
+(* The n = 16 code path: three 128-bit writes and two byte writes into the
+   zero state give the prefix, as bytes. *)
+lemma prefix16 (r pk root : W8.t Array_spx_n.t) (cl : W64.t) :
+  spx_n = 16 =>
+  ((WArray200.set128_direct
+     (WArray200.set128_direct
+       (WArray200.set128_direct (WArray200.init64 (fun i => st0.[i])) 0
+          (WArray_spx_n.get128 (WArray_spx_n.init8 (fun i => r.[i])) 0))
+       16 (WArray_spx_n.get128 (WArray_spx_n.init8 (fun i => pk.[i])) 0))
+     32 (WArray_spx_n.get128 (WArray_spx_n.init8 (fun i => root.[i])) 0)).[48 <- W8.zero]).[49 <- truncateu8 cl]
+  = WArray200.of_list (hmsg_prefix (Array_spx_n.to_list r) (Array_spx_n.to_list pk) (Array_spx_n.to_list root) cl).
+proof.
+move=> h16.
+apply WArray200.tP => i hi.
+rewrite WArray200.get_of_list //.
+rewrite nth_hmsg_prefix 1:/#.
+rewrite !WArray200.get_setE //.
+rewrite !WArray200.set128E !WArray200.initiE //=.
+rewrite WArray200.initiE 1:/# /=.
+rewrite h16 /=.
+smt(get128_bytes st0_bytes WArray200.initiE).
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* H_msg(R, PK.seed, PK.root, M') = SHAKE256(R || PK.seed || PK.root || M', 8m) *)
+
+(* h_msg builds the message M' of pure SLH-DSA itself (Algorithm 22:
+   M' = toByte(0, 1) || toByte(|ctx|, 1) || ctx || M), reading ctx and M
+   from memory, and absorbs everything byte by byte into the 25-word
+   SHAKE256 state. The proof follows the code in five sub-steps:
+     1. this statement;
+     2. the prefix: R, PK.seed, PK.root and 0 || |ctx| written into the
+        state (three code paths, for n = 16, 24 and 32);
+     3. the absorb loops over ctx and M;
+     4. the padding, the last permutation and the m output bytes;
+     5. the connection to H_msg of the specification. *)
+
+(* Here we prove that if h_msg terminates, its output is correct: H_msg of
+   FIPS 205 on R, PK.seed, PK.root and M' of Algorithm 22, with the context
+   and the message read from memory, which h_msg leaves unchanged. *)
+lemma h_msg_correct (_mem : global_mem_t) (_r _pk _root : W8.t Array_spx_n.t)
+                    (_cp _cl _mp _ml : W64.t) :
+  hoare [M.h_msg :
+           Glob.mem = _mem /\ r = _r /\ pkseed = _pk /\ pkroot = _root
+           /\ ctx_ptr = _cp /\ ctx_len = _cl /\ msg_ptr = _mp /\ msg_len = _ml
+           /\ W64.to_uint _cl <= 255
+           /\ W64.to_uint _cp + W64.to_uint _cl < W64.modulus
+           /\ W64.to_uint _mp + W64.to_uint _ml < W64.modulus
+           ==>
+           Glob.mem = _mem
+           /\ Array_spx_m.to_list res
+              = H_msg p (Array_spx_n.to_list _r) (Array_spx_n.to_list _pk) (Array_spx_n.to_list _root)
+                  (pure_message (memread _mem (W64.to_uint _cp) (W64.to_uint _cl))
+                                (memread _mem (W64.to_uint _mp) (W64.to_uint _ml)))].
+proof.
+proc.
+seq 3 : (#pre
+         /\ state = stwords (WArray200.of_list (hmsg_prefix (Array_spx_n.to_list r) (Array_spx_n.to_list pkseed) (Array_spx_n.to_list pkroot) ctx_len))
+         /\ state_offset = W64.of_int (3 * spx_n + 2)).
++ seq 2 : (#pre /\ state = st0).
+  + ecall (__state_init_correct).
+    auto => &hr hpre st hst.
+    by split => //; apply pabsorb_nil_st0.
+  if.
+  + auto => &hr [[hpre hst] h16].
+    split; first exact hpre.
+    split; last by rewrite h16.
+    rewrite !stwordsK' hst.
+    by rewrite (prefix16 r{hr} pkseed{hr} pkroot{hr} ctx_len{hr} h16).
+  if.
+  + admit.
+  if.
+  + admit.
+  admit.
+admit.
 qed.
 
 end HashShakeT.
