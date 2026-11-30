@@ -2109,4 +2109,148 @@ proof.
 by conseq __PRF_msg_ll (__PRF_msg_correct _mem _sk _opt _cp _cl _mp _ml). (* combine termination and correctness *)
 qed.
 
+(* ------------------------------------------------------------------ *)
+(* Four tweakable hashes at once: thash_x4                            *)
+
+(* thash_x4 computes out_l = SHAKE256(PK.seed || ADRS_l || M_l, 8n) for
+   the four lanes l = 0..3 on the four-way Keccak state, in which word k
+   of lane l is the 64-bit part l of the 256-bit word k. Each input fits
+   one block, so the code builds the padded block directly, permutes once
+   and copies the first n bytes of every lane. There are three variants:
+   M of n bytes (thash_x4_n), with per-lane key pair addresses
+   (thash_x4_n_kp), and M of 2n bytes (thash_x4_2n). *)
+
+(* ADRS_l, the address of lane l: ADRS with its words 6 and 7 (chain and
+   hash address, or tree height and tree index) replaced by the lane's
+   pair w67[2l], w67[2l+1]. *)
+op adrs_lane (a w67 : W32.t Array8.t) (l : int) : W32.t Array8.t =
+  a.[6 <- w67.[2 * l]].[7 <- w67.[2 * l + 1]].
+
+(* An input shorter than 135 bytes is absorbed in one block: the SHAKE
+   padding (0x1F after it, the rate bit at byte 135) on the zero state,
+   with no permutation yet. *)
+lemma absorb_one_block (L : W8.t list) :
+  size L < 135 =>
+  ABSORB1600 (W8.of_int 31) 136 L = addratebit 136 (bytes2state (rcons L (W8.of_int 31))).
+proof.
+move=> hL.                                                         (* one block *)
+have hs := size_ge0 L.                                             (* a length is nonnegative *)
+rewrite /ABSORB1600 /stateabsorb_last /stateabsorb.                (* the FIPS 202 absorption, unfolded *)
+rewrite (chunkremains_small 136 L) 1:/#.                           (* all of L remains for the last block *)
+rewrite (chunk_take_eq 136 L) // divz_small 1:/# /= take0.         (* and no whole block comes before it *)
+rewrite BitEncoding.BitChunking.chunk_nil /stateabsorb_iblocks /=. (* nothing absorbed and permuted: the zero state *)
+by rewrite addstate_st0.                                           (* the zero state plus the padded block is the block *)
+qed.
+
+(* Here we prove that thash_x4_n____thash_x4 (M of n bytes) always terminates. *)
+lemma thash_x4_n____thash_x4_ll : islossless M.thash_x4_n____thash_x4.
+proof.
+proc.                        (* replace the procedure by its body *)
+while (true) (4 - l).        (* the output: l counts up to 4 lanes *)
++ move=> z.                  (* the variant before the step *)
+  wp.                        (* the lane counter *)
+  while (true) (inc - k).    (* the n/8 words of lane l *)
+  + move=> z'.               (* the variant before the step *)
+    by auto; smt().          (* one more word, closer to n/8 *)
+  by auto; smt().            (* the inner loop stops; one more lane *)
+wp.                          (* l <- 0 *)
+call _keccakf1600_avx2x4_ll. (* the four-way permutation terminates *)
+while (true) (25 - k).       (* zeros in the rest of the state: k counts up to 25 *)
++ move=> z.                  (* the variant before the step *)
+  by auto; smt().            (* one more word, closer to 25 *)
+wp.                          (* the padding *)
+while (true) (inc - k).      (* M: k counts up to its number of words *)
++ move=> z.                  (* the variant before the step *)
+  by auto; smt().            (* one more word *)
+wp.                          (* ADRS *)
+while (true) (inc - k).      (* PK.seed: k counts up to n/8 *)
++ move=> z.                  (* the variant before the step *)
+  by auto; smt().            (* one more word, closer to n/8 *)
+by auto; smt().              (* every loop stops *)
+qed.
+
+(* Here we prove that thash_x4_n__thash_x4 always terminates. *)
+lemma thash_x4_n__thash_x4_ll : islossless M.thash_x4_n__thash_x4.
+proof.
+proc.                              (* replace the procedure by its body *)
+by call thash_x4_n____thash_x4_ll. (* it calls thash_x4_n____thash_x4, which terminates *)
+qed.
+
+(* Here we prove that thash_x4_n_kp____thash_x4 (M of n bytes, per-lane key pair addresses) always terminates. *)
+lemma thash_x4_n_kp____thash_x4_ll : islossless M.thash_x4_n_kp____thash_x4.
+proof.
+proc.                        (* replace the procedure by its body *)
+while (true) (4 - l).        (* the output: l counts up to 4 lanes *)
++ move=> z.                  (* the variant before the step *)
+  wp.                        (* the lane counter *)
+  while (true) (inc - k).    (* the n/8 words of lane l *)
+  + move=> z'.               (* the variant before the step *)
+    by auto; smt().          (* one more word, closer to n/8 *)
+  by auto; smt().            (* the inner loop stops; one more lane *)
+wp.                          (* l <- 0 *)
+call _keccakf1600_avx2x4_ll. (* the four-way permutation terminates *)
+while (true) (25 - k).       (* zeros in the rest of the state: k counts up to 25 *)
++ move=> z.                  (* the variant before the step *)
+  by auto; smt().            (* one more word, closer to 25 *)
+wp.                          (* the padding *)
+while (true) (inc - k).      (* M: k counts up to its number of words *)
++ move=> z.                  (* the variant before the step *)
+  by auto; smt().            (* one more word *)
+wp.                          (* ADRS *)
+while (true) (inc - k).      (* PK.seed: k counts up to n/8 *)
++ move=> z.                  (* the variant before the step *)
+  by auto; smt().            (* one more word, closer to n/8 *)
+by auto; smt().              (* every loop stops *)
+qed.
+
+(* Here we prove that thash_x4_n_kp__thash_x4 always terminates. *)
+lemma thash_x4_n_kp__thash_x4_ll : islossless M.thash_x4_n_kp__thash_x4.
+proof.
+proc.                                 (* replace the procedure by its body *)
+by call thash_x4_n_kp____thash_x4_ll. (* it calls thash_x4_n_kp____thash_x4, which terminates *)
+qed.
+
+(* Here we prove that thash_x4_2n____thash_x4 (M of 2n bytes) always terminates. *)
+lemma thash_x4_2n____thash_x4_ll : islossless M.thash_x4_2n____thash_x4.
+proof.
+proc.                        (* replace the procedure by its body *)
+while (true) (4 - l).        (* the output: l counts up to 4 lanes *)
++ move=> z.                  (* the variant before the step *)
+  wp.                        (* the lane counter *)
+  while (true) (inc - k).    (* the n/8 words of lane l *)
+  + move=> z'.               (* the variant before the step *)
+    by auto; smt().          (* one more word, closer to n/8 *)
+  by auto; smt().            (* the inner loop stops; one more lane *)
+wp.                          (* l <- 0 *)
+call _keccakf1600_avx2x4_ll. (* the four-way permutation terminates *)
+while (true) (25 - k).       (* zeros in the rest of the state: k counts up to 25 *)
++ move=> z.                  (* the variant before the step *)
+  by auto; smt().            (* one more word, closer to 25 *)
+wp.                          (* the padding *)
+while (true) (inc - k).      (* M: k counts up to its number of words *)
++ move=> z.                  (* the variant before the step *)
+  by auto; smt().            (* one more word *)
+wp.                          (* ADRS *)
+while (true) (inc - k).      (* PK.seed: k counts up to n/8 *)
++ move=> z.                  (* the variant before the step *)
+  by auto; smt().            (* one more word, closer to n/8 *)
+by auto; smt().              (* every loop stops *)
+qed.
+
+(* Here we prove that thash_x4_2n__thash_x4 always terminates. *)
+lemma thash_x4_2n__thash_x4_ll : islossless M.thash_x4_2n__thash_x4.
+proof.
+proc.                               (* replace the procedure by its body *)
+by call thash_x4_2n____thash_x4_ll. (* it calls thash_x4_2n____thash_x4, which terminates *)
+qed.
+
+(* Here we prove that thash_x4_n__thash_x4_io always terminates. *)
+lemma thash_x4_n__thash_x4_io_ll : islossless M.thash_x4_n__thash_x4_io.
+proof.
+proc.                           (* replace the procedure by its body *)
+wp.                             (* the copy of the result back into io *)
+call thash_x4_n____thash_x4_ll. (* thash_x4_n____thash_x4 terminates *)
+by auto.                        (* the argument copy terminates *)
+qed.
+
 end HashShakeT.

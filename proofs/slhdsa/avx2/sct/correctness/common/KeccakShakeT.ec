@@ -11,6 +11,7 @@ require import Array7 Array25 Array32 WArray32.
 from JazzEC require import Keccak1600_Jazz.
 from CryptoSpecs require import FIPS202_SHA3_Spec Keccak1600_Spec.
 from Keccak require import Keccak1600_ref Keccakf1600 Keccak1600_avx2 Keccak1600_fixedsizes_avx2.
+from Keccak require import Keccak1600_avx2x4 Keccakf1600_avx2x4.
 require import FIPS205_Params.
 require SlhdsaShakeT.
 
@@ -126,6 +127,10 @@ equiv a_KN_absorb_avx2_fips202 :
   M.a_KN____absorb_avx2 ~ Avx2_KN.MM.__absorb_avx2 : ={arg} ==> ={res}
 by sim.
 
+equiv keccakf1600_avx2x4_fips202 :
+  M._keccakf1600_avx2x4 ~ Keccak1600_Jazz.M._keccakf1600_avx2x4 : ={arg} ==> ={res}
+by sim.
+
 (* ------------------------------------------------------------------ *)
 (* The specifications of FIPS 202, for the procedures of the model    *)
 
@@ -184,6 +189,33 @@ lemma _keccakf1600_ph (_a : W64.t Array25.t) :
   phoare [M._keccakf1600 : a = _a ==> res = keccak_f1600_op _a] = 1%r.
 proof.
 by conseq _keccakf1600_ll (_keccakf1600_correct _a). (* combine termination and correctness *)
+qed.
+
+(* Here we prove that _keccakf1600_avx2x4 always terminates. *)
+lemma _keccakf1600_avx2x4_ll : islossless M._keccakf1600_avx2x4.
+proof.
+conseq keccakf1600_avx2x4_fips202 keccakf1600_avx2x4_ll. (* termination of the FIPS 202 procedure *)
+- by move=> &1 _; exists arg{1}.                         (* call it with the same arguments *)
+by trivial.                                              (* nothing to carry over *)
+qed.
+
+(* Here we prove that if _keccakf1600_avx2x4 terminates, its output is
+   correct: the four-way state with Keccak-f[1600] of FIPS 202 applied to
+   each of its four lanes. *)
+lemma _keccakf1600_avx2x4_correct (_a : W256.t Array25.t) :
+  hoare [M._keccakf1600_avx2x4 : a = _a ==> res = st4x_map keccak_f1600_op _a].
+proof.
+conseq keccakf1600_avx2x4_fips202 (keccakf1600_avx2x4_h _a). (* the FIPS 202 specification *)
+- by move=> &1 h; exists arg{1}.                             (* same arguments: same precondition *)
+by move=> &1 &2 ->.                                          (* equal results *)
+qed.
+
+(* Here we prove the overall statement: _keccakf1600_avx2x4 terminates and
+   its output is correct w.r.t. the specification. *)
+lemma _keccakf1600_avx2x4_ph (_a : W256.t Array25.t) :
+  phoare [M._keccakf1600_avx2x4 : a = _a ==> res = st4x_map keccak_f1600_op _a] = 1%r.
+proof.
+by conseq _keccakf1600_avx2x4_ll (_keccakf1600_avx2x4_correct _a). (* combine termination and correctness *)
 qed.
 
 (* Here we prove that __state_init_avx2 always terminates. *)
