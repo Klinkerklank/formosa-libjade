@@ -24,14 +24,14 @@ clone import SlhdsaShakeT.SlhdsaShakeT as R.
 (* n bytes fit the 64-bit lengths of the Keccak procedures. *)
 lemma spx_n_u64 : spx_n < W64.modulus.
 proof.
-rewrite /spx_n.
-case: p_family => [|[|[|[|[|]]]]] ->.
-- by rewrite /slh_dsa_shake_128s.
-- by rewrite /slh_dsa_shake_128f.
-- by rewrite /slh_dsa_shake_192s.
-- by rewrite /slh_dsa_shake_192f.
-- by rewrite /slh_dsa_shake_256s.
-- by rewrite /slh_dsa_shake_256f.
+rewrite /spx_n.                       (* n is a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s.     (* SHAKE-128S: 16 < 2^64 *)
+- by rewrite /slh_dsa_shake_128f.     (* SHAKE-128F *)
+- by rewrite /slh_dsa_shake_192s.     (* SHAKE-192S *)
+- by rewrite /slh_dsa_shake_192f.     (* SHAKE-192F *)
+- by rewrite /slh_dsa_shake_256s.     (* SHAKE-256S *)
+- by rewrite /slh_dsa_shake_256f.     (* SHAKE-256F *)
 qed.
 
 (* the fixed-size absorb and squeeze for n-byte buffers *)
