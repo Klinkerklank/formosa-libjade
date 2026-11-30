@@ -14,7 +14,7 @@ require import Array1 Array7 Array22 Array32 Array39 Array47 Array64 Array67
 require SlhdsaShakeT.
 
 clone SlhdsaShakeT.SlhdsaShakeT as Slhdsashake256sI with
-  op p <- slh_dsa_shake_256s,
+  op p <= slh_dsa_shake_256s,
   theory Array_fors_kpad_bytes <= Array768,
   theory WArray_fors_kpad_bytes <= WArray768,
   theory Array_fors_roots <= Array704,

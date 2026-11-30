@@ -345,7 +345,7 @@ def emit_instance(fam, s, sym_arr, arrays):
          "require import FIPS205_Params Slhdsa%s.\n" % s, wrap_require(arrs),
          "require Slhdsa%sT.\n\n" % fam,
          "clone Slhdsa%sT.Slhdsa%sT as Slhdsa%sI with\n" % (fam, fam, s)]
-    items = ["  op p <- %s" % row(s)]
+    items = ["  op p <= %s" % row(s)]
     for kind, role in arrays:
         items.append("  theory %s_%s <= %s" % (kind, role, sym_arr[(kind, role)][s]))
     items.append("  module M <= Slhdsa%s.M" % s)

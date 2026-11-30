@@ -1,0 +1,12 @@
+(*
+ * The generic correctness theories at the parameters and model of
+ * SLH-DSA-SHAKE192F.
+ *
+ * author: Dennis op 't Roodt 2026-11-26 (d.n.e.o.t.roodt@tue.nl)
+ *)
+
+require import AllCore.
+require Slhdsashake192fI AdrsShakeT.
+
+clone AdrsShakeT.AdrsShakeT as Adrsshake192f with
+  theory R <- Slhdsashake192fI.Slhdsashake192fI.
