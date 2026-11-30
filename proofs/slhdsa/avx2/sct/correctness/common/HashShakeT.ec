@@ -10,6 +10,7 @@ from Jasmin require import JModel_x86.
 require import Array7 Array8 Array25 Array32 WArray32 WArray200.
 from CryptoSpecs require import FIPS202_SHA3_Spec Keccak1600_Spec.
 from Keccak require import Keccak1600_ref Keccak1600_avx2.
+require import Keccak1600_statebytes.
 require import JWordList.
 require import Bytes FIPS202_Bytes FIPS205_Params FIPS205_Address FIPS205_Hash FIPS205_External.
 require import AdrsBytes.
@@ -832,6 +833,75 @@ rewrite !WArray200.set256E !WArray200.initiE //=. (* the 256-bit writes, byte by
 rewrite WArray200.initiE 1:/# /=.                 (* the innermost write *)
 rewrite h32 /=.                                   (* n = 32: the offsets are numbers *)
 smt(get256_bytes st0_bytes WArray200.initiE).     (* each written byte is the array byte; the others are zero *)
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* Lazy absorption: the absorb loops of h_msg                          *)
+
+(* The state has absorbed the bytes X at rate 136, lazily: the last o
+   bytes of X (0 < o <= 136) are xored into the state but not yet
+   permuted, even when they fill the block; the bytes before them are
+   whole blocks, absorbed and permuted. *)
+op lazy_absorbed (X : W8.t list) (o : int) (st : W64.t Array25.t) : bool =
+  0 < o <= 136 /\ o <= size X /\ 136 %| (size X - o)
+  /\ st = addstate (stateabsorb_iblocks (BitEncoding.BitChunking.chunk 136 (take (size X - o) X)) st0)
+                   (bytes2state (drop (size X - o) X)).
+
+(* A state holding at most one block of bytes P, padded with zeros, has
+   absorbed them lazily. *)
+lemma lazy_init (P : W8.t list) :
+  0 < size P <= 136 => lazy_absorbed P (size P) (stwords (WArray200.of_list P)).
+proof.
+move=> hP.
+rewrite /lazy_absorbed /=.
+split; first smt().
+split; first exact dvdz0.
+rewrite take0 BitEncoding.BitChunking.chunk_nil /stateabsorb_iblocks /= drop0.
+rewrite bytes2stbytesP.
+by rewrite addstate_st0.
+qed.
+
+(* Absorbing one more byte b when the block is not full: xor it in at
+   offset o. *)
+lemma lazy_xor (X : W8.t list) (o : int) (st : W64.t Array25.t) (b : W8.t) :
+  lazy_absorbed X o st => o < 136 =>
+  lazy_absorbed (rcons X b) (o + 1) (addstate st (bytes2state (u8zeros o ++ [b]))).
+proof.
+move=> [ho [hs [hd hst]]] hlt.
+have e : size (rcons X b) - (o + 1) = size X - o by rewrite size_rcons; ring.
+rewrite /lazy_absorbed e.
+split; first smt().
+split; first by rewrite size_rcons /#.
+split; first exact hd.
+have hlt2 : size X - o < size X by smt().
+rewrite -cats1 take_cat drop_cat hlt2 /=.
+rewrite hst (bytes2state_cat (drop (size X - o) X) [b]) size_drop 1:/#.
+have -> : max 0 (size X - (size X - o)) = o by smt().
+by rewrite addstateA.
+qed.
+
+(* Absorbing one more byte b when the block is full: permute it first,
+   then xor b in at offset 0. *)
+lemma lazy_permute_xor (X : W8.t list) (st : W64.t Array25.t) (b : W8.t) :
+  lazy_absorbed X 136 st =>
+  lazy_absorbed (rcons X b) 1 (addstate (keccak_f1600_op st) (bytes2state (u8zeros 0 ++ [b]))).
+proof.
+move=> [ho [hs [hd hst]]].
+have e : size (rcons X b) - 1 = size X by rewrite size_rcons; ring.
+rewrite /lazy_absorbed e.
+split; first done.
+split; first by rewrite size_rcons; smt(size_ge0).
+split.
++ have -> : size X = (size X - 136) + 136 by ring.
+  by apply dvdzD => //; apply dvdzz.
+rewrite -cats1 take_cat drop_cat /= nseq0 /= cats0.
+congr.
+have hX : X = take (size X - 136) X ++ drop (size X - 136) X by rewrite cat_take_drop.
+rewrite {1}hX BitEncoding.BitChunking.chunk_cat.
++ by rewrite size_take 1:/#; smt().
+rewrite (chunk_size 136 (drop (size X - 136) X)) //.
++ by rewrite size_drop /#.
+by rewrite cats1 stateabsorb_iblocks_rcons hst /stateabsorb.
 qed.
 
 (* ------------------------------------------------------------------ *)
