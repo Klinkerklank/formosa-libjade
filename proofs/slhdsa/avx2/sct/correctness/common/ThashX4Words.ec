@@ -150,11 +150,11 @@ lemma w64_9F_byte (b : int) :
   0 <= b < 8 => W64.of_int 9223372036854775839 \bits8 b
                 = if b = 0 then W8.of_int 31 else if b = 7 then W8.of_int 128 else W8.zero.
 proof.
-move=> hb. (* a byte position *)
+move=> hb.                               (* a byte position *)
 have : b \in iota_ 0 8 by smt(mem_iota). (* one of the 8 positions *)
-move: {hb} b; apply/List.allP. (* so: all 8 positions *)
-rewrite -iotaredE /=. (* the 8 concrete instances *)
-by circuit. (* checked bit by bit *)
+move: {hb} b; apply/List.allP.           (* so: all 8 positions *)
+rewrite -iotaredE /=.                    (* the 8 concrete instances *)
+by circuit.                              (* checked bit by bit *)
 qed.
 
 (* The padding word 0x9F is 0x1F and the rate bit 0x80 in one word, in
@@ -162,11 +162,11 @@ qed.
 lemma pad9F_lane (l : int) :
   0 <= l < 4 => thash_x4_n__THASH_X4_PAD_9F \bits64 l = W64.of_int 9223372036854775839.
 proof.
-move=> hl. (* a lane *)
+move=> hl.                               (* a lane *)
 have : l \in iota_ 0 4 by smt(mem_iota). (* one of the 4 lanes *)
-move: {hl} l; apply/List.allP. (* so: all 4 lanes *)
-rewrite -iotaredE /=. (* the 4 concrete instances *)
-by circuit. (* checked bit by bit *)
+move: {hl} l; apply/List.allP.           (* so: all 4 lanes *)
+rewrite -iotaredE /=.                    (* the 4 concrete instances *)
+by circuit.                              (* checked bit by bit *)
 qed.
 
 (* The key pair blend (KP = 1): the low half of every lane keeps y, the
@@ -177,13 +177,13 @@ lemma kp_blend_byte (y : W256.t) (x : W128.t) (l b : int) :
   (VPBLEND_8u32 y (VPSHUFB_256 (VPBROADCAST_2u128 x) thash_x4_n__THASH_X4_KP) (W8.of_int 170) \bits64 l) \bits8 b
   = if b < 4 then (y \bits64 l) \bits8 b else x \bits8 (4 * l + 7 - b).
 proof.
-move=> hl hb. (* a lane and a byte *)
+move=> hl hb.                            (* a lane and a byte *)
 have : b \in iota_ 0 8 by smt(mem_iota). (* one of the 8 bytes *)
-move: {hb} b; apply/List.allP. (* so: all 8 bytes ... *)
+move: {hb} b; apply/List.allP.           (* so: all 8 bytes ... *)
 have : l \in iota_ 0 4 by smt(mem_iota). (* ... of one of the 4 lanes *)
-move: {hl} l; apply/List.allP. (* so: all 4 lanes *)
-rewrite -!iotaredE /=. (* the 32 concrete instances *)
-by circuit. (* checked bit by bit *)
+move: {hl} l; apply/List.allP.           (* so: all 4 lanes *)
+rewrite -!iotaredE /=.                   (* the 32 concrete instances *)
+by circuit.                              (* checked bit by bit *)
 qed.
 
 (* An address (eight 32-bit words) read as one 256-bit word and byte
@@ -255,12 +255,12 @@ lemma bswap_read_byte12 (w : W32.t Array12.t) (i : int) :
   VPSHUFB_256 (get256_direct (WArray48.init32 (fun k => w.[k])) 0) thash_x4_n__THASH_X4_BSWAP32 \bits8 i
   = w.[i %/ 4] \bits8 (3 - i %% 4).
 proof.
-move=> hi. (* a byte position *)
-rewrite bswap32_byte //. (* the swap: byte 4 (i / 4) + 3 - i mod 4 of the read *)
+move=> hi.                                                              (* a byte position *)
+rewrite bswap32_byte //.                                                (* the swap: byte 4 (i / 4) + 3 - i mod 4 of the read *)
 rewrite WArray48.get256E W32u8.pack32bE 1:/# W32u8.Pack.initiE 1:/# /=. (* the read is the first 32 bytes of the array *)
-rewrite /WArray48.init32 WArray48.initiE 1:/# /=. (* the bytes of the words, little-endian *)
-have -> : (4 * (i %/ 4) + 3 - i %% 4) %/ 4 = i %/ 4 by smt(). (* still word i / 4 ... *)
-by have -> : (4 * (i %/ 4) + 3 - i %% 4) %% 4 = 3 - i %% 4 by smt(). (* ... at byte 3 - i mod 4 *)
+rewrite /WArray48.init32 WArray48.initiE 1:/# /=.                       (* the bytes of the words, little-endian *)
+have -> : (4 * (i %/ 4) + 3 - i %% 4) %/ 4 = i %/ 4 by smt().           (* still word i / 4 ... *)
+by have -> : (4 * (i %/ 4) + 3 - i %% 4) %% 4 = 3 - i %% 4 by smt().    (* ... at byte 3 - i mod 4 *)
 qed.
 
 (* The 128-bit read of the key pair addresses w67[8 .. 11]: byte j is byte
@@ -269,11 +269,11 @@ lemma kp_read_byte (w : W32.t Array12.t) (j : int) :
   0 <= j < 16 =>
   get128_direct (WArray48.init32 (fun k => w.[k])) 32 \bits8 j = w.[8 + j %/ 4] \bits8 (j %% 4).
 proof.
-move=> hj. (* a byte position *)
+move=> hj.                                                              (* a byte position *)
 rewrite WArray48.get128E W16u8.pack16bE 1:/# W16u8.Pack.initiE 1:/# /=. (* byte 32 + j of the array *)
-rewrite /WArray48.init32 WArray48.initiE 1:/# /=. (* the bytes of the words, little-endian *)
-have -> : (32 + j) %/ 4 = 8 + j %/ 4 by smt(). (* word 8 + j / 4 ... *)
-by have -> : (32 + j) %% 4 = j %% 4 by smt(). (* ... at byte j mod 4 *)
+rewrite /WArray48.init32 WArray48.initiE 1:/# /=.                       (* the bytes of the words, little-endian *)
+have -> : (32 + j) %/ 4 = 8 + j %/ 4 by smt().                          (* word 8 + j / 4 ... *)
+by have -> : (32 + j) %% 4 = j %% 4 by smt().                           (* ... at byte j mod 4 *)
 qed.
 
 (* ADRS_l with KP = 1: ADRS with its word 5 (key pair address) replaced by
@@ -288,12 +288,12 @@ lemma adrs_shared_byte_kp (a : W32.t Array8.t) (w67 : W32.t Array12.t) (j l b : 
   (VPSHUFB_256 (get256_direct (WArray32.init32 (fun k => a.[k])) 0) thash_x4_n__THASH_X4_BSWAP32 \bits64 j) \bits8 b
   = nth W8.zero (adrs_bytes (adrs_lane_kp a w67 l)) (8 * j + b).
 proof.
-move=> hj hb. (* a shared word and a byte position in it *)
-rewrite W256_bits64_bits8 //. (* byte 8j + b of the 256-bit word *)
-rewrite bswap_read_byte 1:/#. (* is byte 3 - b mod 4 of ADRS word (8j + b) / 4 *)
-rewrite nth_adrs_bytes 1:/#. (* and so is byte 8j + b of the lane's address ... *)
+move=> hj hb.                                   (* a shared word and a byte position in it *)
+rewrite W256_bits64_bits8 //.                   (* byte 8j + b of the 256-bit word *)
+rewrite bswap_read_byte 1:/#.                   (* is byte 3 - b mod 4 of ADRS word (8j + b) / 4 *)
+rewrite nth_adrs_bytes 1:/#.                    (* and so is byte 8j + b of the lane's address ... *)
 rewrite /adrs_lane_kp !Array8.get_setE 1..3:/#. (* ... whose words below 5 are those of ADRS *)
-by rewrite !ifF 1..3:/#. (* word (8j + b) / 4 is below 4 *)
+by rewrite !ifF 1..3:/#.                        (* word (8j + b) / 4 is below 4 *)
 qed.
 
 (* The blended address word 2 (KP = 1): ADRS word 4, shared, and the
@@ -307,16 +307,16 @@ lemma adrs_kp_byte (a : W32.t Array8.t) (w67 : W32.t Array12.t) (l b : int) :
      (W8.of_int 170) \bits64 l) \bits8 b
   = nth W8.zero (adrs_bytes (adrs_lane_kp a w67 l)) (16 + b).
 proof.
-move=> hl hb. (* a lane and a byte position *)
-rewrite kp_blend_byte //. (* the low half from ADRS, the high half from w67 *)
-rewrite nth_adrs_bytes 1:/#. (* byte 16 + b of the lane's address: word 4 or 5 *)
-rewrite /adrs_lane_kp !Array8.get_setE 1..3:/#. (* its words 4 and 5 *)
-case: (b < 4) => hb4. (* ADRS word 4, or the key pair address? *)
+move=> hl hb.                                                        (* a lane and a byte position *)
+rewrite kp_blend_byte //.                                            (* the low half from ADRS, the high half from w67 *)
+rewrite nth_adrs_bytes 1:/#.                                         (* byte 16 + b of the lane's address: word 4 or 5 *)
+rewrite /adrs_lane_kp !Array8.get_setE 1..3:/#.                      (* its words 4 and 5 *)
+case: (b < 4) => hb4.                                                (* ADRS word 4, or the key pair address? *)
 + rewrite vpermq2_lane // W256_bits64_bits8 // bswap_read_byte 1:/#. (* byte 16 + b of the swapped ADRS ... *)
-  by rewrite !ifF 1..3:/#; congr; smt(). (* ... is byte 3 - b of ADRS word 4 *)
-rewrite kp_read_byte 1:/#. (* byte 4l + 7 - b of the key pair addresses *)
-rewrite ifF 1:/# ifF 1:/# ifT 1:/#. (* word 5 of the lane's address is w67[8 + l] *)
-congr; smt(). (* at byte 7 - b *)
+  by rewrite !ifF 1..3:/#; congr; smt().                             (* ... is byte 3 - b of ADRS word 4 *)
+rewrite kp_read_byte 1:/#.                                           (* byte 4l + 7 - b of the key pair addresses *)
+rewrite ifF 1:/# ifF 1:/# ifT 1:/#.                                  (* word 5 of the lane's address is w67[8 + l] *)
+congr; smt().                                                        (* at byte 7 - b *)
 qed.
 
 (* The per-lane address words 6 and 7 (KP = 1, from the 12-word w67), byte
@@ -326,12 +326,12 @@ lemma adrs_lane_byte_kp (a : W32.t Array8.t) (w67 : W32.t Array12.t) (l b : int)
   (VPSHUFB_256 (get256_direct (WArray48.init32 (fun k => w67.[k])) 0) thash_x4_n__THASH_X4_BSWAP32 \bits64 l) \bits8 b
   = nth W8.zero (adrs_bytes (adrs_lane_kp a w67 l)) (24 + b).
 proof.
-move=> hl hb. (* a lane and a byte position *)
-rewrite W256_bits64_bits8 //. (* byte 8l + b of the 256-bit word *)
-rewrite bswap_read_byte12 1:/#. (* is byte 3 - b mod 4 of w67 word 2l + b / 4 *)
-rewrite nth_adrs_bytes 1:/#. (* and byte 24 + b of the lane's address is ... *)
+move=> hl hb.                                   (* a lane and a byte position *)
+rewrite W256_bits64_bits8 //.                   (* byte 8l + b of the 256-bit word *)
+rewrite bswap_read_byte12 1:/#.                 (* is byte 3 - b mod 4 of w67 word 2l + b / 4 *)
+rewrite nth_adrs_bytes 1:/#.                    (* and byte 24 + b of the lane's address is ... *)
 rewrite /adrs_lane_kp !Array8.get_setE 1..3:/#. (* ... byte 3 - b mod 4 of its word 6 or 7 *)
-case: (b < 4) => hb4. (* word 6 or word 7? *)
-+ by rewrite ifF 1:/# ifT /#. (* word 6: w67[2l] *)
-by rewrite ifT /#. (* word 7: w67[2l + 1] *)
+case: (b < 4) => hb4.                           (* word 6 or word 7? *)
++ by rewrite ifF 1:/# ifT /#.                   (* word 6: w67[2l] *)
+by rewrite ifT /#.                              (* word 7: w67[2l + 1] *)
 qed.
