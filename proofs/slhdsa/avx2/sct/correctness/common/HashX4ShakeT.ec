@@ -1728,4 +1728,110 @@ while (true) (25 - k).                                                          
 by auto; smt(W64.ultE).                                                                                    (* every loop stops *)
 qed.
 
+
+(* The four-way state during the build of the first block: in lane l,
+   word k holds the first-block bytes for the address af l if D l k (the
+   code has written it), and zeros otherwise. *)
+op tlen_partial (st : W256.t Array25.t) (pk : W8.t Array_spx_n.t) (af : int -> W32.t Array8.t)
+                (inp : W8.t Array_wots_sig4.t) (D : int -> int -> bool) : bool =
+  forall l k b, 0 <= l < 4 => 0 <= k < 25 => 0 <= b < 8 =>
+    (st4x_get st l).[k] \bits8 b
+    = if D l k then nth W8.zero (take 136 (tlen_input pk (af l) inp l)) (8 * k + b) else W8.zero.
+
+(* The partial state stays the same when the written words D and the
+   addresses af change in a way that agrees on every byte. *)
+lemma tlen_partial_ext (st : W256.t Array25.t) (pk : W8.t Array_spx_n.t) (af1 af2 : int -> W32.t Array8.t)
+                       (inp : W8.t Array_wots_sig4.t) (D1 D2 : int -> int -> bool) :
+  tlen_partial st pk af1 inp D1 =>
+  (forall l k b, 0 <= l < 4 => 0 <= k < 25 => 0 <= b < 8 =>
+     D1 l k = D2 l k
+     /\ (D1 l k => nth W8.zero (take 136 (tlen_input pk (af1 l) inp l)) (8 * k + b)
+                   = nth W8.zero (take 136 (tlen_input pk (af2 l) inp l)) (8 * k + b))) =>
+  tlen_partial st pk af2 inp D2.
+proof.
+move=> h hD l k b hl hk hb. (* byte b of word k of lane l *)
+have -> := h l k b hl hk hb. (* as in the old partial state *)
+have [e1 e2] := hD l k b hl hk hb. (* the same written words, the same bytes *)
+by rewrite -e1; case: (D1 l k) => // /e2. (* written: the same byte; not written: zero *)
+qed.
+
+(* Here we prove that if t_len_x4 terminates, its output is correct: lane
+   l of out is T_len of FIPS 205 on PK.seed, ADRS_l (ADRS with the key pair
+   address kp[l]) and the lane's WOTS+ public key M_l. *)
+lemma t_len_x4_correct (_in : W8.t Array_wots_sig4.t) (_pk : W8.t Array_spx_n.t) (_a : W32.t Array8.t) (_kp : W32.t Array4.t) :
+  hoare [M.t_len_x4 :
+           in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp
+           ==>
+           forall l, 0 <= l < 4 =>
+             mkseq (fun i => res.[l * spx_n + i]) spx_n
+             = T_l p (Array_spx_n.to_list _pk) (adrs_bytes (adrs_kp5 _a _kp l)) (tlen_in _in l)].
+proof.
+proc. (* replace the procedure by its body *)
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+have h8 := spx_n_div8. (* n is a multiple of 8 *)
+seq 4 : (#pre /\ tlen_partial st pkseed (fun _ => adrs) in_0 (fun _ _ => false)). (* the zero state *)
++ while (#pre /\ zero = W256.zero /\ 0 <= k <= 25 /\ forall k', 0 <= k' < k => st.[k'] = W256.zero). (* invariant: words 0 .. k - 1 are zero *)
+  + auto => &hr [[hp [hz [hk hb]]] hc]. (* one more word *)
+    split; first exact hp. (* the precondition is unchanged *)
+    split; first exact hz. (* zero is unchanged *)
+    split; first smt(). (* 0 <= k + 1 <= 25 *)
+    move=> k' hk'. (* word k' *)
+    rewrite Array25.get_setE 1:/#. (* word k was just written *)
+    smt(). (* zero, or an earlier zero word *)
+  auto => &hr hp. (* the loop entry and exit *)
+  split; first smt(). (* on entry: no word yet *)
+  move=> k0 st0 hc [hp' [hz [hk hb]]]. (* on exit: all 25 words are zero *)
+  split; first exact hp'. (* the precondition holds *)
+  move=> l k b hl hk' hb'. (* byte b of word k of lane l *)
+  by rewrite st4x_getiE // hb 1:/# zero_lane // w64_0_byte. (* is zero *)
+seq 3 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp) /\ tlen_partial st pkseed (fun _ => adrs) in_0 (fun _ k' => k' < spx_n %/ 8)). (* after PK.seed: words 0 .. n/8 - 1 of every lane *)
++ while ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp) /\ inc = spx_n %/ 8 /\ 0 <= k <= inc /\ tlen_partial st pkseed (fun _ => adrs) in_0 (fun _ k' => k' < k)). (* invariant: words 0 .. k - 1 *)
+  + wp. (* the word counter *)
+    while ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp) /\ inc = spx_n %/ 8 /\ 0 <= k < inc /\ 0 <= l <= 4 /\ t = get64 (WArray_spx_n.init8 (fun i => pkseed.[i])) k
+           /\ tlen_partial st pkseed (fun _ => adrs) in_0 (fun l' k' => k' < k \/ (k' = k /\ l' < l))). (* invariant: word k of lanes 0 .. l - 1 too *)
+    + auto => &hr [[hp [hinc [hk [hl [ht hb]]]]] hc]. (* one more lane *)
+      split; first exact hp. (* the precondition is unchanged *)
+      split; first exact hinc. (* inc is unchanged *)
+      split; first exact hk. (* k is unchanged *)
+      split; first smt(). (* 0 <= l + 1 <= 4 *)
+      split; first exact ht. (* t is unchanged *)
+      move=> l' k' b hl' hk' hb'. (* byte b of word k' of lane l' *)
+      rewrite (st4x_set64_byte st{hr} (4 * k{hr} + l{hr}) t{hr} l' k' b) 1..4:/#. (* the write: word k of lane l *)
+      have e1 : (4 * k{hr} + l{hr}) %% 4 = l{hr} by smt(). (* lane l ... *)
+      have e2 : (4 * k{hr} + l{hr}) %/ 4 = k{hr} by smt(). (* ... word k *)
+      rewrite e1 e2 /=. (* written, or not? *)
+      case: (l{hr} = l' /\ k' = k{hr}) => h. (* the written word? *)
+      + rewrite ifT 1:/# tlen_first_byte 1:/# ifT 1:/#. (* a byte of PK.seed in the first block *)
+        rewrite ht WArray_spx_n.get64E W8u8.pack8bE // W8u8.Pack.initiE //=. (* byte b of the read *)
+        by rewrite /WArray_spx_n.init8 WArray_spx_n.initiE 1:/#; congr; smt(). (* is byte 8k + b of PK.seed *)
+      have -> := hb l' k' b hl' hk' hb'. (* another byte: as before the write *)
+      smt(). (* still written, or still zero *)
+    auto => &hr [[hp [hinc [hk hb]]] hc]. (* word k: entry and exit of the lane loop *)
+    split. (* entry, then exit *)
+    + split; first exact hp. (* the precondition holds *)
+      split; first exact hinc. (* inc *)
+      split; first smt(). (* k < inc *)
+      split; first smt(). (* l = 0 *)
+      split; first done. (* t is the word read *)
+      apply (tlen_partial_ext _ _ _ _ _ _ _ hb). (* no lane of word k written yet *)
+      smt(). (* the same words *)
+    move=> l0 st0 hc' [hp' [hinc' [hk' [hl [ht hb']]]]]. (* on exit: all four lanes *)
+    split; first exact hp'. (* the precondition holds *)
+    split; first exact hinc'. (* inc *)
+    split; first smt(). (* 0 <= k + 1 <= inc *)
+    apply (tlen_partial_ext _ _ _ _ _ _ _ hb'). (* word k of every lane written *)
+    smt(). (* the same words *)
+  auto => &hr [hp hb]. (* the PK.seed loop: entry and exit *)
+  split. (* entry, then exit *)
+  + split; first exact hp. (* the precondition holds *)
+    split; first done. (* inc *)
+    split; first smt(). (* k = 0 *)
+    apply (tlen_partial_ext _ _ _ _ _ _ _ hb). (* no word written yet *)
+    smt(). (* the same words *)
+  move=> k0 st0 hc [hp' [hinc [hk hb']]]. (* on exit: k0 = n/8 *)
+  split; first exact hp'. (* the precondition holds *)
+  apply (tlen_partial_ext _ _ _ _ _ _ _ hb'). (* words 0 .. n/8 - 1 written *)
+  smt(). (* the same words *)
+admit. (* the rest: not proved yet *)
+qed.
 end HashX4ShakeT.
