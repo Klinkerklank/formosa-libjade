@@ -1755,6 +1755,30 @@ have [e1 e2] := hD l k b hl hk hb. (* the same written words, the same bytes *)
 by rewrite -e1; case: (D1 l k) => // /e2. (* written: the same byte; not written: zero *)
 qed.
 
+(* ADRS_l differs from ADRS only in word 5: bytes 20 .. 23. *)
+lemma nth_adrs_kp5 (a : W32.t Array8.t) (kp : W32.t Array4.t) (l i : int) :
+  0 <= i < 32 => !(20 <= i < 24) =>
+  nth W8.zero (adrs_bytes (adrs_kp5 a kp l)) i = nth W8.zero (adrs_bytes a) i.
+proof.
+move=> hi h5. (* a byte outside word 5 *)
+rewrite !nth_adrs_bytes //. (* the bytes of words i / 4 *)
+rewrite /adrs_kp5 Array8.get_setE 1:/#. (* word 5 replaced ... *)
+by rewrite ifF 1:/#. (* ... but i / 4 is another word *)
+qed.
+
+(* The first-block bytes for ADRS_l and for ADRS agree outside bytes
+   n + 20 .. n + 23 (ADRS word 5). *)
+lemma tlen_first_kp5 (pk : W8.t Array_spx_n.t) (a : W32.t Array8.t) (kp : W32.t Array4.t) (inp : W8.t Array_wots_sig4.t) (l i : int) :
+  0 <= i => !(spx_n + 20 <= i < spx_n + 24) =>
+  nth W8.zero (take 136 (tlen_input pk (adrs_kp5 a kp l) inp l)) i
+  = nth W8.zero (take 136 (tlen_input pk a inp l)) i.
+proof.
+move=> hi h5. (* a byte outside ADRS word 5 *)
+rewrite !tlen_first_byte //. (* PK.seed, the address or M_l *)
+case: (spx_n <= i < spx_n + 32) => ha; last by smt(). (* outside the address: the same *)
+by rewrite nth_adrs_kp5 1,2:/#. (* in the address: the same byte *)
+qed.
+
 (* Here we prove that if t_len_x4 terminates, its output is correct: lane
    l of out is T_len of FIPS 205 on PK.seed, ADRS_l (ADRS with the key pair
    address kp[l]) and the lane's WOTS+ public key M_l. *)
@@ -1886,6 +1910,41 @@ seq 2 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp) /\ tlen_partial s
   split; first exact hp'. (* the precondition holds *)
   apply (tlen_partial_ext _ _ _ _ _ _ _ hb'). (* words up to n/8 + 3 written *)
   smt(). (* the same words *)
+seq 2 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp) /\ tlen_partial st pkseed (fun l' => adrs_kp5 adrs kp l') in_0 (fun _ k' => k' < spx_n %/ 8 + 4)). (* after the key pair addresses: ADRS_l in every lane *)
++ while ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp) /\ 0 <= l <= 4 /\ tlen_partial st pkseed (fun l' => if l' < l then adrs_kp5 adrs kp l' else adrs) in_0 (fun _ k' => k' < spx_n %/ 8 + 4)). (* invariant: lanes 0 .. l - 1 have their key pair address *)
+  + auto => &hr [[hp [hl hb]] hc]. (* one more lane *)
+    split; first exact hp. (* the precondition is unchanged *)
+    split; first smt(). (* 0 <= l + 1 <= 4 *)
+    move=> l' k' bb hl' hk' hbb. (* byte bb of word k' of lane l' *)
+    rewrite (st4x_set32_byte st{hr} (2 * (4 * (spx_n %/ 8 + 2) + l{hr}) + 1)) 1..4:/#. (* the write: the high half of word n/8 + 2 of lane l *)
+    have c1 : (2 * (4 * (spx_n %/ 8 + 2) + l{hr}) + 1) %/ 2 %% 4 = l{hr} by smt(). (* lane l ... *)
+    have c3 : (2 * (4 * (spx_n %/ 8 + 2) + l{hr}) + 1) %/ 8 = spx_n %/ 8 + 2 by smt(). (* ... word n/8 + 2 ... *)
+    have c5 : (2 * (4 * (spx_n %/ 8 + 2) + l{hr}) + 1) %% 2 = 1 by smt(). (* ... the high half *)
+    rewrite c1 c3 c5 /=. (* written, or not? *)
+    case: (l{hr} = l' /\ k' = spx_n %/ 8 + 2 /\ 4 <= bb < 8) => h /=. (* the written bytes? *)
+    + rewrite ifT 1:/# ifT 1:/#. (* written, with the address ADRS_l *)
+      rewrite tlen_first_byte 1:/# ifF 1:/# ifT 1:/# nth_adrs_bytes 1:/#. (* a byte of ADRS_l word 5 ... *)
+      rewrite /adrs_kp5 Array8.get_setE 1:/# ifT 1:/#. (* ... which is kp[l] *)
+      rewrite bswap32_bits8 1:/#. (* byte bb - 4 of the swapped kp[l] *)
+      by congr; [congr | ]; smt(). (* is byte 7 - bb of kp[l] *)
+    have -> := hb l' k' bb hl' hk' hbb. (* another byte: as before the write *)
+    case: (k' < spx_n %/ 8 + 4) => hk4 //. (* a written word? *)
+    case: (l' = l{hr}) => hll. (* lane l: now with ADRS_l *)
+    + rewrite ifF 1:/# ifT 1:/#. (* the old and the new address of lane l *)
+      rewrite tlen_first_kp5 1:/#; first smt(). (* agree outside ADRS word 5 *)
+      done. (* the same byte *)
+    have -> : (l' < l{hr} + 1) = (l' < l{hr}) by smt(). (* another lane: the same address *)
+    done. (* the same byte *)
+  auto => &hr [hp hb]. (* the key pair loop: entry and exit *)
+  split. (* entry, then exit *)
+  + split; first exact hp. (* the precondition holds *)
+    split; first smt(). (* l = 0 *)
+    apply (tlen_partial_ext _ _ _ _ _ _ _ hb). (* no key pair address written yet *)
+    smt(). (* the same words and addresses *)
+  move=> l0 st0 hc [hp' [hl hb']]. (* on exit: all four lanes *)
+  split; first exact hp'. (* the precondition holds *)
+  apply (tlen_partial_ext _ _ _ _ _ _ _ hb'). (* ADRS_l in every lane *)
+  smt(). (* l0 = 4 *)
 admit. (* the rest: not proved yet *)
 qed.
 end HashX4ShakeT.
