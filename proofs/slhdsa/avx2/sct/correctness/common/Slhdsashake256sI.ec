@@ -48,4 +48,4 @@ clone SlhdsaShakeT.SlhdsaShakeT as Slhdsashake256sI with
   theory Array_xmss_sig <= Array2400,
   theory Array_xmss_tree_bytes <= Array16352,
   module M <= Slhdsashake256s.M
-proof p_family by smt().
+proof p_family by smt().  (* p is this set's row, one of the family's *)

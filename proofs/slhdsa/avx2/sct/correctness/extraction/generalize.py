@@ -260,9 +260,13 @@ def emit_layout(fam, sets, needed, arrays, role_tuple):
          "axiom p_family :\n  " + " \\/\n  ".join("p = %s" % r for r in rows) + ".\n\n",
          "(* 2 ^ e for 0 <= e <= 16, as a lookup that reduces by conversion *)\n",
          "op pow2 (e : int) : int =\n  nth 0 [%s] e.\n\n" % "; ".join(str(1 << i) for i in range(17)),
+         "(* pow2 is 2 ^ e on the range of its table. *)\n",
          "lemma pow2E (e : int) : 0 <= e <= 16 => pow2 e = 2 ^ e.\n",
-         "proof.\nmove=> he.\nhave : e \\in iota_ 0 17 by rewrite mem_iota /#.\n",
-         "by rewrite -iotaredE /= => [#|] ->.\nqed.\n\n",
+         "proof.\n",
+         "move=> he.                                        (* assume 0 <= e <= 16 *)\n",
+         "have : e \\in iota_ 0 17 by rewrite mem_iota /#.  (* so e is one of 0 .. 16 *)\n",
+         "by rewrite -iotaredE /= => [#|] ->.               (* for each value: look up and compute *)\n",
+         "qed.\n\n",
          "(* the roles *)\n"]
     for name, ecdef, _, _ in ROLES:
         if name in needed:
@@ -273,9 +277,13 @@ def emit_layout(fam, sets, needed, arrays, role_tuple):
         if name not in needed: continue
         unfold = " ".join("/" + d for d in closure(name))
         if any("pow2" in ROLE[d][1] for d in closure(name)): unfold += " /pow2"
-        rowunfold = " ".join("(try rewrite /%s /=);" % r for r in rows)
-        L.append("lemma ge0_%s : 0 <= %s.\nproof.\nrewrite %s.\nby case: p_family => %s ->; %s smt().\nqed.\n"
-                 % (name, name, unfold, cases, rowunfold))
+        L.append("(* %s is nonnegative, for every parameter set of the family. *)\n" % name)
+        L.append("lemma ge0_%s : 0 <= %s.\nproof.\n" % (name, name))
+        L.append("rewrite %s.  (* unfold %s to the fields of p *)\n" % (unfold, name))
+        L.append("case: p_family => %s ->.  (* one goal per parameter set *)\n" % cases)
+        for s, r in zip(sets, rows):
+            L.append("- by rewrite /%s /=; smt().  (* %s: compute *)\n" % (r, s))
+        L.append("qed.\n")
     sized = {role for _, role in arrays}
     names = ["ge0_" + name for name, _, _, _ in ROLES if name in sized]
     lines, cur = [], "hint simplify"
@@ -350,7 +358,7 @@ def emit_instance(fam, s, sym_arr, arrays):
         items.append("  theory %s_%s <= %s" % (kind, role, sym_arr[(kind, role)][s]))
     items.append("  module M <= Slhdsa%s.M" % s)
     L.append(",\n".join(items))
-    L.append("\nproof p_family by smt().\n")
+    L.append("\nproof p_family by smt().  (* p is this set's row, one of the family's *)\n")
     write("Slhdsa%sI.ec" % s, "".join(L))
 
 def main():
