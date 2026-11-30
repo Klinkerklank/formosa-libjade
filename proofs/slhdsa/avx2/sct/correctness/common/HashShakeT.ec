@@ -116,7 +116,7 @@ rewrite stavx2_from_st25K.     (* back to the sponge state: ABSORB1600 of x *)
 rewrite shake_squeeze.         (* squeezing it gives SHAKE256 of x *)
 rewrite Array_spx_n.of_listK.  (* the output array holds those bytes ... *)
 + have hn := spx_n_bounds.     (* ... as there are n of them *)
-  by rewrite size_SHAKE256 /#.
+  by rewrite size_SHAKE256 /#. (* SHAKE256 output has the requested length *)
 by trivial.                    (* the bytes read back *)
 qed.
 
@@ -654,8 +654,9 @@ qed.
 
 (* The bytes h_msg writes into the empty state before the context: R,
    PK.seed, PK.root, and 0 || |ctx| (the first two bytes of M'). *)
-op hmsg_prefix (r pk root : W8.t list) (cl : W64.t) : W8.t list =
-  r ++ pk ++ root ++ [W8.zero; truncateu8 cl].
+op hmsg_prefix (r pk root : W8.t Array_spx_n.t) (cl : W64.t) : W8.t list =
+  Array_spx_n.to_list r ++ Array_spx_n.to_list pk ++ Array_spx_n.to_list root
+  ++ [W8.zero; truncateu8 cl].
 
 (* A state that has absorbed nothing is the zero state. *)
 lemma pabsorb_nil_st0 (st : W64.t Array25.t) :
@@ -698,7 +699,7 @@ qed.
    then 0 and the context length. *)
 lemma nth_hmsg_prefix (r pk root : W8.t Array_spx_n.t) (cl : W64.t) (i : int) :
   0 <= i =>
-  nth W8.zero (hmsg_prefix (Array_spx_n.to_list r) (Array_spx_n.to_list pk) (Array_spx_n.to_list root) cl) i
+  nth W8.zero (hmsg_prefix r pk root cl) i
   = if i < spx_n then r.[i]
     else if i < 2 * spx_n then pk.[i - spx_n]
     else if i < 3 * spx_n then root.[i - 2 * spx_n]
@@ -710,19 +711,47 @@ move=> hi.                                   (* a position in the prefix *)
 have hn := ge0_spx_n.                        (* n is nonnegative *)
 rewrite /hmsg_prefix -!catA.                 (* R ++ (PK.seed ++ (PK.root ++ the two bytes)) *)
 rewrite nth_cat Array_spx_n.size_to_list /=. (* in R, or after it? *)
-case: (i < spx_n) => h1.
+case: (i < spx_n) => h1.                     (* in R, or after it? *)
 - by rewrite nth_to_list_n /#.               (* in R *)
 rewrite nth_cat Array_spx_n.size_to_list /=. (* in PK.seed, or after it? *)
-case: (i - spx_n < spx_n) => h2.
+case: (i - spx_n < spx_n) => h2.             (* in PK.seed, or after it? *)
 - by rewrite nth_to_list_n /#.               (* in PK.seed *)
 rewrite nth_cat Array_spx_n.size_to_list /=. (* in PK.root, or after it? *)
-case: (i - spx_n - spx_n < spx_n) => h3.
+case: (i - spx_n - spx_n < spx_n) => h3.     (* in PK.root, or after it? *)
 - by rewrite nth_to_list_n /#.               (* in PK.root *)
-case: (i = 3 * spx_n) => h4.
+case: (i = 3 * spx_n) => h4.                 (* the byte 0? *)
 - by rewrite h4 /= /#.                       (* the byte 0 *)
-case: (i = 3 * spx_n + 1) => h5.
+case: (i = 3 * spx_n + 1) => h5.             (* the context length? *)
 - by rewrite h5 /= /#.                       (* the context length *)
 smt().                                       (* past the end: zero on both sides *)
+qed.
+
+(* The zero state is the state whose bytes are the empty list, padded with
+   zeros. *)
+lemma st0_of_list_nil : st0 = stwords (WArray200.of_list []).
+proof.
+apply stbytes_inj.                 (* compare the two states as bytes *)
+rewrite stwordsK.                  (* the right side as bytes is the padded empty list *)
+apply WArray200.tP => k hk.        (* byte by byte: byte k *)
+rewrite WArray200.get_of_list //=. (* byte k of the padded empty list is zero *)
+by rewrite st0_bytes.              (* and so is byte k of the zero state *)
+qed.
+
+(* Writing byte m of a list P after its first m bytes (padded with zeros)
+   gives its first m + 1 bytes: one step of a byte-copy loop. *)
+lemma of_list_take_step (P : W8.t list) (m : int) :
+  0 <= m < 200 => m < size P =>
+  (WArray200.of_list (take m P)).[m <- nth W8.zero P m] = WArray200.of_list (take (m + 1) P).
+proof.
+move=> hm hP.                      (* a position inside the state and inside P *)
+apply WArray200.tP => k hk.        (* byte by byte: byte k *)
+rewrite WArray200.get_setE //.     (* byte k after the write *)
+rewrite !WArray200.get_of_list //. (* byte k of the two padded lists *)
+case: (k = m) => [-> | hne].       (* the byte just written, or another *)
+- by rewrite /= nth_take /#.       (* byte m of the longer prefix is byte m of P *)
+case: (k < m) => hlt.              (* another byte: an earlier one ... *)
+- smt(nth_take).                   (* ... is byte k of P in both prefixes *)
+smt(nth_default size_take).        (* a later one is zero in both *)
 qed.
 
 (* Byte j of a 128-bit read at the start of a 16-byte array is byte j of
@@ -738,6 +767,15 @@ rewrite W16u8.Pack.initiE //=.                           (* byte j of the byte v
 by rewrite /WArray_spx_n.init8 WArray_spx_n.initiE 1:/#. (* which is a.[j] *)
 qed.
 
+(* The prefix has 3n + 2 bytes. *)
+lemma size_hmsg_prefix (r pk root : W8.t Array_spx_n.t) (cl : W64.t) :
+  size (hmsg_prefix r pk root cl)
+  = 3 * spx_n + 2.
+proof.
+rewrite /hmsg_prefix !size_cat !Array_spx_n.size_to_list /=. (* three times n, plus two *)
+smt(ge0_spx_n).                                              (* max 0 n = n *)
+qed.
+
 (* The n = 16 code path: three 128-bit writes and two byte writes into the
    zero state give the prefix, as bytes. *)
 lemma prefix16 (r pk root : W8.t Array_spx_n.t) (cl : W64.t) :
@@ -748,17 +786,52 @@ lemma prefix16 (r pk root : W8.t Array_spx_n.t) (cl : W64.t) :
           (WArray_spx_n.get128 (WArray_spx_n.init8 (fun i => r.[i])) 0))
        16 (WArray_spx_n.get128 (WArray_spx_n.init8 (fun i => pk.[i])) 0))
      32 (WArray_spx_n.get128 (WArray_spx_n.init8 (fun i => root.[i])) 0)).[48 <- W8.zero]).[49 <- truncateu8 cl]
-  = WArray200.of_list (hmsg_prefix (Array_spx_n.to_list r) (Array_spx_n.to_list pk) (Array_spx_n.to_list root) cl).
+  = WArray200.of_list (hmsg_prefix r pk root cl).
 proof.
-move=> h16.
-apply WArray200.tP => i hi.
-rewrite WArray200.get_of_list //.
-rewrite nth_hmsg_prefix 1:/#.
-rewrite !WArray200.get_setE //.
-rewrite !WArray200.set128E !WArray200.initiE //=.
-rewrite WArray200.initiE 1:/# /=.
-rewrite h16 /=.
-smt(get128_bytes st0_bytes WArray200.initiE).
+move=> h16.                                       (* the n = 16 code path *)
+apply WArray200.tP => i hi.                       (* compare the arrays byte by byte: byte i *)
+rewrite WArray200.get_of_list //.                 (* the right side: byte i of the prefix ... *)
+rewrite nth_hmsg_prefix 1:/#.                     (* ... by where i falls in it *)
+rewrite !WArray200.get_setE //.                   (* the left side: the two byte writes, as ifs *)
+rewrite !WArray200.set128E !WArray200.initiE //=. (* the 128-bit writes, byte by byte *)
+rewrite WArray200.initiE 1:/# /=.                 (* the innermost write *)
+rewrite h16 /=.                                   (* n = 16: the offsets are numbers *)
+smt(get128_bytes st0_bytes WArray200.initiE).     (* each written byte is the array byte; the others are zero *)
+qed.
+(* Byte j of a 256-bit read at the start of a 32-byte array is byte j of
+   the array. *)
+lemma get256_bytes (a : W8.t Array_spx_n.t) (j : int) :
+  spx_n = 32 => 0 <= j < 32 =>
+  WArray_spx_n.get256 (WArray_spx_n.init8 (Array_spx_n."_.[_]" a)) 0 \bits8 j = a.[j].
+proof.
+move=> h32 hj.                                           (* a 32-byte array and a byte position in it *)
+rewrite WArray_spx_n.get256E.                            (* the read is the 32 bytes from position 0 *)
+rewrite W32u8.pack32bE //.                               (* take byte j of them *)
+rewrite W32u8.Pack.initiE //=.                           (* byte j of the byte view *)
+by rewrite /WArray_spx_n.init8 WArray_spx_n.initiE 1:/#. (* which is a.[j] *)
+qed.
+
+(* The n = 32 code path: three 256-bit writes and two byte writes into the
+   zero state give the prefix, as bytes. *)
+lemma prefix32 (r pk root : W8.t Array_spx_n.t) (cl : W64.t) :
+  spx_n = 32 =>
+  ((WArray200.set256_direct
+     (WArray200.set256_direct
+       (WArray200.set256_direct (WArray200.init64 (fun i => st0.[i])) 0
+          (WArray_spx_n.get256 (WArray_spx_n.init8 (fun i => r.[i])) 0))
+       32 (WArray_spx_n.get256 (WArray_spx_n.init8 (fun i => pk.[i])) 0))
+     64 (WArray_spx_n.get256 (WArray_spx_n.init8 (fun i => root.[i])) 0)).[96 <- W8.zero]).[97 <- truncateu8 cl]
+  = WArray200.of_list (hmsg_prefix r pk root cl).
+proof.
+move=> h32.                                       (* the n = 32 code path *)
+apply WArray200.tP => i hi.                       (* compare the arrays byte by byte: byte i *)
+rewrite WArray200.get_of_list //.                 (* the right side: byte i of the prefix ... *)
+rewrite nth_hmsg_prefix 1:/#.                     (* ... by where i falls in it *)
+rewrite !WArray200.get_setE //.                   (* the left side: the two byte writes, as ifs *)
+rewrite !WArray200.set256E !WArray200.initiE //=. (* the 256-bit writes, byte by byte *)
+rewrite WArray200.initiE 1:/# /=.                 (* the innermost write *)
+rewrite h32 /=.                                   (* n = 32: the offsets are numbers *)
+smt(get256_bytes st0_bytes WArray200.initiE).     (* each written byte is the array byte; the others are zero *)
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -793,26 +866,107 @@ lemma h_msg_correct (_mem : global_mem_t) (_r _pk _root : W8.t Array_spx_n.t)
                   (pure_message (memread _mem (W64.to_uint _cp) (W64.to_uint _cl))
                                 (memread _mem (W64.to_uint _mp) (W64.to_uint _ml)))].
 proof.
-proc.
-seq 3 : (#pre
-         /\ state = stwords (WArray200.of_list (hmsg_prefix (Array_spx_n.to_list r) (Array_spx_n.to_list pkseed) (Array_spx_n.to_list pkroot) ctx_len))
-         /\ state_offset = W64.of_int (3 * spx_n + 2)).
-+ seq 2 : (#pre /\ state = st0).
-  + ecall (__state_init_correct).
-    auto => &hr hpre st hst.
-    by split => //; apply pabsorb_nil_st0.
-  if.
-  + auto => &hr [[hpre hst] h16].
-    split; first exact hpre.
-    split; last by rewrite h16.
-    rewrite !stwordsK' hst.
-    by rewrite (prefix16 r{hr} pkseed{hr} pkroot{hr} ctx_len{hr} h16).
-  if.
-  + admit.
-  if.
-  + admit.
-  admit.
-admit.
+proc.                                                                                                                                                 (* replace the procedure by its body *)
+seq 3 : (#pre                                                                                                                                         (* after the prefix: the state holds its bytes, padded with zeros *)
+         /\ state = stwords (WArray200.of_list (hmsg_prefix r pkseed pkroot ctx_len))                                                                 (* (R, PK.seed, PK.root, 0, |ctx|) ... *)
+         /\ state_offset = W64.of_int (3 * spx_n + 2)).                                                                                               (* ... and the next byte goes to offset 3n + 2 *)
++ seq 2 : (#pre /\ state = st0).                                                                                                                      (* after the initialisation: the zero state *)
+  + ecall (__state_init_correct).                                                                                                                     (* the initialised state has absorbed nothing *)
+    auto => &hr hpre st hst.                                                                                                                          (* the returned state st *)
+    by split => //; apply pabsorb_nil_st0.                                                                                                            (* which is the zero state *)
+  if.                                                                                                                                                 (* the code path for this n, or the next test *)
+  + auto => &hr [[hpre hst] h16].                                                                                                                     (* n = 16: three 128-bit and two byte writes *)
+    split; first exact hpre.                                                                                                                          (* the precondition is unchanged *)
+    split; last by rewrite h16.                                                                                                                       (* state_offset = 50 = 3 * 16 + 2 *)
+    rewrite !stwordsK' hst.                                                                                                                           (* read the writes back as bytes, from the zero state *)
+    by rewrite (prefix16 r{hr} pkseed{hr} pkroot{hr} ctx_len{hr} h16).                                                                                (* they give the prefix (prefix16) *)
+  if.                                                                                                                                                 (* the code path for this n, or the next test *)
+  + seq 2 : (#[/1:11]pre /\ spx_n = 24 /\ state = stwords (WArray200.of_list (take 24 (hmsg_prefix r pkseed pkroot ctx_len)))).                       (* n = 24: after the R loop, bytes 0 .. 23 of the prefix *)
+    + while (#[/1:11]pre /\ spx_n = 24 /\ 0 <= i <= 24 /\ state = stwords (WArray200.of_list (take i (hmsg_prefix r pkseed pkroot ctx_len)))).        (* invariant: the first bytes of the prefix, up to the loop's offset + i *)
+      + auto => &hr [[hp [h24 [hi hst]]] hc].                                                                                                         (* one loop iteration, from the invariant and i < 24 *)
+        rewrite hst stwordsK' /=.                                                                                                                     (* the write, on the bytes of the state *)
+        split; first exact hp.                                                                                                                        (* the precondition is unchanged *)
+        split; first exact h24.                                                                                                                       (* n is still 24 *)
+        split; first smt().                                                                                                                           (* 0 <= i + 1 <= 24 *)
+        rewrite /WArray200.set8 /=.                                                                                                                   (* a byte write *)
+        rewrite -(nth_to_list_n r{hr} i{hr}) 1:/#.                                                                                                    (* the copied byte, as a list element *)
+        have -> : nth W8.zero (Array_spx_n.to_list r{hr}) i{hr}
+                  = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) i{hr}.                                                          (* is the prefix byte at its offset: *)
+        + by rewrite nth_hmsg_prefix 1:/# nth_to_list_n /#.                                                                                           (* the copied byte is the prefix byte at that offset *)
+        by rewrite of_list_take_step 1:/# 1:size_hmsg_prefix /#.                                                                                      (* one more prefix byte written *)
+      auto => &hr [[[hp hst] h16] h24].                                                                                                               (* the loop entry and exit *)
+      split.                                                                                                                                          (* the invariant on entry, then the loop exit *)
+      + rewrite hst take0.                                                                                                                            (* on entry: no byte copied, the zero state *)
+        split; first exact hp.                                                                                                                        (* the precondition is unchanged *)
+        split; first exact h24.                                                                                                                       (* n is still 24 *)
+        split; first done.                                                                                                                            (* 0 <= 0 <= 24 *)
+        exact st0_of_list_nil.                                                                                                                        (* the zero state is the empty prefix, padded *)
+      move=> i0 st0' hc [hp' [h24' [hi ->]]].                                                                                                         (* on exit: i0 >= 24 and the invariant *)
+      have -> : i0 = 24 by smt().                                                                                                                     (* so i0 = 24 *)
+      by split.                                                                                                                                       (* which is the next invariant *)
+    seq 2 : (#[/1:11]pre /\ spx_n = 24 /\ state = stwords (WArray200.of_list (take 48 (hmsg_prefix r pkseed pkroot ctx_len)))).                       (* after the PK.seed loop, bytes 0 .. 47 *)
+    + while (#[/1:11]pre /\ spx_n = 24 /\ 0 <= i <= 24 /\ state = stwords (WArray200.of_list (take (24 + i) (hmsg_prefix r pkseed pkroot ctx_len)))). (* invariant: the first bytes of the prefix, up to the loop's offset + i *)
+      + auto => &hr [[hp [h24 [hi hst]]] hc].                                                                                                         (* one loop iteration, from the invariant and i < 24 *)
+        rewrite hst stwordsK' /=.                                                                                                                     (* the write, on the bytes of the state *)
+        split; first exact hp.                                                                                                                        (* the precondition is unchanged *)
+        split; first exact h24.                                                                                                                       (* n is still 24 *)
+        split; first smt().                                                                                                                           (* 0 <= i + 1 <= 24 *)
+        rewrite /WArray200.set8 /=.                                                                                                                   (* a byte write *)
+        rewrite -(nth_to_list_n pkseed{hr} i{hr}) 1:/#.                                                                                               (* the copied byte, as a list element *)
+        have -> : nth W8.zero (Array_spx_n.to_list pkseed{hr}) i{hr}
+                  = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) (i{hr} + 24).                                                   (* is the prefix byte at its offset: *)
+        + by rewrite nth_hmsg_prefix 1:/# nth_to_list_n /#.                                                                                           (* the copied byte is the prefix byte at that offset *)
+        have -> : 24 + (i{hr} + 1) = (i{hr} + 24) + 1 by ring.                                                                                        (* the offset arithmetic *)
+        have -> : 24 + i{hr} = i{hr} + 24 by ring.                                                                                                    (* the offset arithmetic *)
+        by rewrite of_list_take_step 1:/# 1:size_hmsg_prefix /#.                                                                                      (* one more prefix byte written *)
+      auto => &hr [hp [h24 hst]].                                                                                                                     (* the loop entry and exit *)
+      split.                                                                                                                                          (* the invariant on entry, then the loop exit *)
+      + by rewrite hst /=.                                                                                                                            (* on entry: the bytes so far *)
+      move=> i0 st0' hc [hp' [h24' [hi ->]]].                                                                                                         (* on exit: i0 >= 24 and the invariant *)
+      have -> : i0 = 24 by smt().                                                                                                                     (* so i0 = 24 *)
+      by split.                                                                                                                                       (* which is the next invariant *)
+    seq 2 : (#[/1:11]pre /\ spx_n = 24 /\ state = stwords (WArray200.of_list (take 72 (hmsg_prefix r pkseed pkroot ctx_len)))).                       (* after the PK.root loop, bytes 0 .. 71 *)
+    + while (#[/1:11]pre /\ spx_n = 24 /\ 0 <= i <= 24 /\ state = stwords (WArray200.of_list (take (48 + i) (hmsg_prefix r pkseed pkroot ctx_len)))). (* invariant: the first bytes of the prefix, up to the loop's offset + i *)
+      + auto => &hr [[hp [h24 [hi hst]]] hc].                                                                                                         (* one loop iteration, from the invariant and i < 24 *)
+        rewrite hst stwordsK' /=.                                                                                                                     (* the write, on the bytes of the state *)
+        split; first exact hp.                                                                                                                        (* the precondition is unchanged *)
+        split; first exact h24.                                                                                                                       (* n is still 24 *)
+        split; first smt().                                                                                                                           (* 0 <= i + 1 <= 24 *)
+        rewrite /WArray200.set8 /=.                                                                                                                   (* a byte write *)
+        rewrite -(nth_to_list_n pkroot{hr} i{hr}) 1:/#.                                                                                               (* the copied byte, as a list element *)
+        have -> : nth W8.zero (Array_spx_n.to_list pkroot{hr}) i{hr}
+                  = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) (i{hr} + 48).                                                   (* is the prefix byte at its offset: *)
+        + by rewrite nth_hmsg_prefix 1:/# nth_to_list_n /#.                                                                                           (* the copied byte is the prefix byte at that offset *)
+        have -> : 48 + (i{hr} + 1) = (i{hr} + 48) + 1 by ring.                                                                                        (* the offset arithmetic *)
+        have -> : 48 + i{hr} = i{hr} + 48 by ring.                                                                                                    (* the offset arithmetic *)
+        by rewrite of_list_take_step 1:/# 1:size_hmsg_prefix /#.                                                                                      (* one more prefix byte written *)
+      auto => &hr [hp [h24 hst]].                                                                                                                     (* the loop entry and exit *)
+      split.                                                                                                                                          (* the invariant on entry, then the loop exit *)
+      + by rewrite hst /=.                                                                                                                            (* on entry: the bytes so far *)
+      move=> i0 st0' hc [hp' [h24' [hi ->]]].                                                                                                         (* on exit: i0 >= 24 and the invariant *)
+      have -> : i0 = 24 by smt().                                                                                                                     (* so i0 = 24 *)
+      by split.                                                                                                                                       (* which is the next invariant *)
+    auto => &hr [hp [h24 hst]].                                                                                                                       (* the two byte writes after the loops *)
+    rewrite hst !stwordsK' /=.                                                                                                                        (* on the bytes of the state *)
+    split; first exact hp.                                                                                                                            (* the precondition is unchanged *)
+    split; last by rewrite h24.                                                                                                                       (* state_offset = 74 = 3 * 24 + 2 *)
+    rewrite /WArray200.set8 /=.                                                                                                                       (* a byte write *)
+    have h72 : W8.zero = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) 72.                                                        (* byte 72 of the prefix is 0 *)
+    + by rewrite nth_hmsg_prefix // h24.                                                                                                              (* by its definition *)
+    have h73 : truncateu8 ctx_len{hr} = nth W8.zero (hmsg_prefix r{hr} pkseed{hr} pkroot{hr} ctx_len{hr}) 73.                                         (* byte 73 is the context length *)
+    + by rewrite nth_hmsg_prefix // h24.                                                                                                              (* by its definition *)
+    rewrite h72 of_list_take_step 1:/# 1:size_hmsg_prefix 1:/#.                                                                                       (* write byte 72 *)
+    rewrite h73 of_list_take_step 1:/# 1:size_hmsg_prefix 1:/#.                                                                                       (* write byte 73 *)
+    by rewrite take_oversize 1:size_hmsg_prefix 1:/#.                                                                                                 (* that is the whole 74-byte prefix *)
+  if.                                                                                                                                                 (* the code path for this n, or the next test *)
+  + auto => &hr [[[[hpre hst] h16] h24] h32].                                                                                                         (* n = 32: three 256-bit and two byte writes *)
+    split; first exact hpre.                                                                                                                          (* the precondition is unchanged *)
+    split; last by rewrite h32.                                                                                                                       (* state_offset = 98 = 3 * 32 + 2 *)
+    rewrite !stwordsK' hst.                                                                                                                           (* read the writes back as bytes, from the zero state *)
+    by rewrite (prefix32 r{hr} pkseed{hr} pkroot{hr} ctx_len{hr} h32).                                                                                (* they give the prefix (prefix32) *)
+  auto => &hr [[[[hpre hst] h16] h24] h32].                                                                                                           (* no other n: the remaining case *)
+  smt(spx_n_cases).                                                                                                                                   (* is impossible *)
+admit.                                                                                                                                                (* sub-steps 3 to 5 (absorb loops, padding and squeeze, spec): not proved yet *)
 qed.
 
 end HashShakeT.
