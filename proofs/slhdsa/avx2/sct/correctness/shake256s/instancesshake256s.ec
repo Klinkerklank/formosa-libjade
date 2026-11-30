@@ -6,7 +6,10 @@
  *)
 
 require import AllCore.
-require Slhdsashake256sI AdrsShakeT.
+require Slhdsashake256sI AdrsShakeT KeccakShakeT.
 
 clone AdrsShakeT.AdrsShakeT as Adrsshake256s with
+  theory R <- Slhdsashake256sI.Slhdsashake256sI.
+
+clone KeccakShakeT.KeccakShakeT as Keccakshake256s with
   theory R <- Slhdsashake256sI.Slhdsashake256sI.

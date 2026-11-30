@@ -7,8 +7,9 @@
 
 require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
-require import Array32 WArray32.
+require import Array7 Array32 WArray32.
 from JazzEC require import Keccak1600_Jazz.
+from CryptoSpecs require import FIPS202_SHA3_Spec Keccak1600_Spec.
 from Keccak require import Keccak1600_avx2 Keccak1600_fixedsizes_avx2.
 require import FIPS205_Params.
 require SlhdsaShakeT.
@@ -63,5 +64,155 @@ by sim.
 equiv a_N_squeeze_avx2_fips202 :
   M.a_N____squeeze_avx2 ~ Avx2_N.MM.__squeeze_avx2 : ={arg} ==> ={res}
 by sim.
+
+(* ------------------------------------------------------------------ *)
+(* The specifications of FIPS 202, for the procedures of the model    *)
+
+(* The transfers below all follow one pattern: `conseq E H`, with E the
+   equivalence above and H the lemma of the FIPS 202 development, leaves
+   two goals: the arguments of our call satisfy H's precondition (take the
+   same arguments), and equal results carry H's postcondition over. *)
+
+(* Here we prove that __state_init_avx2 always terminates. *)
+lemma __state_init_avx2_ll : islossless M.__state_init_avx2.
+proof.
+conseq state_init_avx2_fips202 state_init_avx2_ll. (* termination of the FIPS 202 procedure *)
+- by move=> &1 _; exists arg{1}.                   (* call it with the same arguments *)
+by trivial.                                        (* nothing to carry over *)
+qed.
+
+(* Here we prove that if __state_init_avx2 terminates, its output is
+   correct: a SHAKE256 state (rate 136) that has absorbed nothing yet. *)
+lemma __state_init_avx2_correct :
+  hoare [M.__state_init_avx2 : true ==> pabsorb_spec_avx2 136 [] res].
+proof.
+conseq state_init_avx2_fips202 (state_init_avx2_h 136). (* the FIPS 202 specification at rate 136 *)
+- by move=> &1 _; exists arg{1}.                        (* same arguments; 0 < 136 <= 200 *)
+by move=> &1 &2 ->.                                     (* equal results *)
+qed.
+
+(* Here we prove the overall statement: __state_init_avx2 terminates and
+   its output is correct w.r.t. the specification. *)
+lemma __state_init_avx2_ph :
+  phoare [M.__state_init_avx2 : true ==> pabsorb_spec_avx2 136 [] res] = 1%r.
+proof.
+by conseq __state_init_avx2_ll __state_init_avx2_correct. (* combine termination and correctness *)
+qed.
+
+(* Here we prove that a_N____absorb_avx2 always terminates. *)
+lemma a_N____absorb_avx2_ll : islossless M.a_N____absorb_avx2.
+proof.
+conseq a_N_absorb_avx2_fips202 Avx2_N.absorb_avx2_ll. (* termination of the FIPS 202 procedure *)
+- by move=> &1 _; exists arg{1}.                      (* call it with the same arguments *)
+by trivial.                                           (* nothing to carry over *)
+qed.
+
+(* Here we prove that if a_N____absorb_avx2 terminates, its output is
+   correct: the state has absorbed the n bytes of buf after _l, and is
+   finished (padded with _tb) if _tb is not 0. *)
+lemma a_N____absorb_avx2_correct (_l : W8.t list) (_buf : W8.t Array_spx_n.t) (_tb _r8 : int) :
+  hoare [M.a_N____absorb_avx2 :
+           aT = size _l %% _r8 /\ buf = _buf /\ _RATE8 = _r8 /\ _TRAILB = _tb
+           /\ pabsorb_spec_avx2 _r8 _l st /\ 0 <= _tb < 256
+           ==>
+           if _tb <> 0
+           then absorb_spec_avx2 _r8 _tb (_l ++ Array_spx_n.to_list _buf) res.`1
+           else pabsorb_spec_avx2 _r8 (_l ++ Array_spx_n.to_list _buf) res.`1
+                /\ res.`2 = (size _l + spx_n) %% _r8].
+proof.
+conseq a_N_absorb_avx2_fips202 (Avx2_N.absorb_avx2_h _l _buf _tb _r8). (* the FIPS 202 specification *)
+- by move=> &1 h; exists arg{1}.                                       (* same arguments: same precondition *)
+by move=> &1 &2 ->.                                                    (* equal results *)
+qed.
+
+(* Here we prove the overall statement: a_N____absorb_avx2 terminates and
+   its output is correct w.r.t. the specification. *)
+lemma a_N____absorb_avx2_ph (_l : W8.t list) (_buf : W8.t Array_spx_n.t) (_tb _r8 : int) :
+  phoare [M.a_N____absorb_avx2 :
+           aT = size _l %% _r8 /\ buf = _buf /\ _RATE8 = _r8 /\ _TRAILB = _tb
+           /\ pabsorb_spec_avx2 _r8 _l st /\ 0 <= _tb < 256
+           ==>
+           if _tb <> 0
+           then absorb_spec_avx2 _r8 _tb (_l ++ Array_spx_n.to_list _buf) res.`1
+           else pabsorb_spec_avx2 _r8 (_l ++ Array_spx_n.to_list _buf) res.`1
+                /\ res.`2 = (size _l + spx_n) %% _r8] = 1%r.
+proof.
+by conseq a_N____absorb_avx2_ll (a_N____absorb_avx2_correct _l _buf _tb _r8). (* combine termination and correctness *)
+qed.
+
+(* Here we prove that a_32____absorb_avx2 always terminates. *)
+lemma a_32____absorb_avx2_ll : islossless M.a_32____absorb_avx2.
+proof.
+conseq a_32_absorb_avx2_fips202 Avx2_32.absorb_avx2_ll. (* termination of the FIPS 202 procedure *)
+- by move=> &1 _; exists arg{1}.                        (* call it with the same arguments *)
+by trivial.                                             (* nothing to carry over *)
+qed.
+
+(* Here we prove that if a_32____absorb_avx2 terminates, its output is
+   correct: the state has absorbed the 32 bytes of buf after _l, and is
+   finished (padded with _tb) if _tb is not 0. *)
+lemma a_32____absorb_avx2_correct (_l : W8.t list) (_buf : W8.t Array32.t) (_tb _r8 : int) :
+  hoare [M.a_32____absorb_avx2 :
+           aT = size _l %% _r8 /\ buf = _buf /\ _RATE8 = _r8 /\ _TRAILB = _tb
+           /\ pabsorb_spec_avx2 _r8 _l st /\ 0 <= _tb < 256
+           ==>
+           if _tb <> 0
+           then absorb_spec_avx2 _r8 _tb (_l ++ Array32.to_list _buf) res.`1
+           else pabsorb_spec_avx2 _r8 (_l ++ Array32.to_list _buf) res.`1
+                /\ res.`2 = (size _l + 32) %% _r8].
+proof.
+conseq a_32_absorb_avx2_fips202 (Avx2_32.absorb_avx2_h _l _buf _tb _r8). (* the FIPS 202 specification *)
+- by move=> &1 h; exists arg{1}.                                         (* same arguments: same precondition *)
+by move=> &1 &2 ->.                                                      (* equal results *)
+qed.
+
+(* Here we prove the overall statement: a_32____absorb_avx2 terminates and
+   its output is correct w.r.t. the specification. *)
+lemma a_32____absorb_avx2_ph (_l : W8.t list) (_buf : W8.t Array32.t) (_tb _r8 : int) :
+  phoare [M.a_32____absorb_avx2 :
+           aT = size _l %% _r8 /\ buf = _buf /\ _RATE8 = _r8 /\ _TRAILB = _tb
+           /\ pabsorb_spec_avx2 _r8 _l st /\ 0 <= _tb < 256
+           ==>
+           if _tb <> 0
+           then absorb_spec_avx2 _r8 _tb (_l ++ Array32.to_list _buf) res.`1
+           else pabsorb_spec_avx2 _r8 (_l ++ Array32.to_list _buf) res.`1
+                /\ res.`2 = (size _l + 32) %% _r8] = 1%r.
+proof.
+by conseq a_32____absorb_avx2_ll (a_32____absorb_avx2_correct _l _buf _tb _r8). (* combine termination and correctness *)
+qed.
+
+(* Here we prove that a_N____squeeze_avx2 always terminates. *)
+lemma a_N____squeeze_avx2_ll : islossless M.a_N____squeeze_avx2.
+proof.
+conseq a_N_squeeze_avx2_fips202 Avx2_N.squeeze_avx2_ll. (* termination of the FIPS 202 procedure *)
+- by move=> &1 _; exists arg{1}.                        (* call it with the same arguments *)
+by trivial.                                             (* nothing to carry over *)
+qed.
+
+(* Here we prove that if a_N____squeeze_avx2 terminates, its output is
+   correct: the first n bytes the sponge squeezes out of the state. *)
+lemma a_N____squeeze_avx2_correct (_buf : W8.t Array_spx_n.t) (_st : W256.t Array7.t) (_r8 : int) :
+  hoare [M.a_N____squeeze_avx2 :
+           buf = _buf /\ st = _st /\ _RATE8 = _r8 /\ 0 < _r8 <= 200 /\ stavx2INV _st
+           ==>
+           res.`1 = stavx2_from_st25 (st_i (stavx2_to_st25 _st) ((spx_n - 1) %/ _r8 + 1))
+           /\ res.`2 = Array_spx_n.of_list W8.zero (SQUEEZE1600 _r8 spx_n (stavx2_to_st25 _st))].
+proof.
+conseq a_N_squeeze_avx2_fips202 (Avx2_N.squeeze_avx2_h _buf _st _r8). (* the FIPS 202 specification *)
+- by move=> &1 h; exists arg{1}.                                      (* same arguments: same precondition *)
+by move=> &1 &2 ->.                                                   (* equal results *)
+qed.
+
+(* Here we prove the overall statement: a_N____squeeze_avx2 terminates and
+   its output is correct w.r.t. the specification. *)
+lemma a_N____squeeze_avx2_ph (_buf : W8.t Array_spx_n.t) (_st : W256.t Array7.t) (_r8 : int) :
+  phoare [M.a_N____squeeze_avx2 :
+           buf = _buf /\ st = _st /\ _RATE8 = _r8 /\ 0 < _r8 <= 200 /\ stavx2INV _st
+           ==>
+           res.`1 = stavx2_from_st25 (st_i (stavx2_to_st25 _st) ((spx_n - 1) %/ _r8 + 1))
+           /\ res.`2 = Array_spx_n.of_list W8.zero (SQUEEZE1600 _r8 spx_n (stavx2_to_st25 _st))] = 1%r.
+proof.
+by conseq a_N____squeeze_avx2_ll (a_N____squeeze_avx2_correct _buf _st _r8). (* combine termination and correctness *)
+qed.
 
 end KeccakShakeT.
