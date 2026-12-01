@@ -278,6 +278,12 @@ REPS    ?= 5
 META    ?=
 # backend(s) excluded from the report; override with EXCLUDE= to include all
 EXCLUDE ?= pqcrystals-ref
+# backend(s) not timed at all by bench and bench-all (still built, so `test`
+# runs their KATs): the portable-C SLH-DSA reference, whose slow signing would
+# dominate the run time; override with BENCH_SKIP= to time every backend
+BENCH_SKIP ?= sphincsplus-ref
+# the libraries of scheme $(1) (as in the file names) of the backends not in BENCH_SKIP
+bench_libs = $(filter-out $(foreach b,$(BENCH_SKIP),$(BUILD)/$(b)_%),$(wildcard $(BUILD)/*_$(1).so))
 # report only schemes containing this backend; REQUIRE= reports every scheme
 REQUIRE ?= jasmin
 
@@ -320,7 +326,7 @@ compare: libs
 # cycle benchmark for one scheme: one process per built backend library
 bench: libs $(BUILD)/bench
 	@echo "$(SCHEME) (median cycles over $${BENCH_ITERS:-10000} iters$(if $(PIN), on cpu $(CPU))):"
-	@for so in $(BUILD)/*_$(SCHEME_BASE).so; do $(PIN)$(BUILD)/bench $(SCHEME) $$so; done
+	@for so in $(call bench_libs,$(SCHEME_BASE)); do $(PIN)$(BUILD)/bench $(SCHEME) $$so; done
 
 # machine-readable (CSV) benchmark over every scheme x its built backends,
 # one process per (scheme, backend), REPS interleaved passes
@@ -330,6 +336,7 @@ bench-all: libs $(BUILD)/bench
 	   for s in $(ALL_SCHEMES); do \
 	     sb=$$(echo $$s | tr -d '-' | tr 'A-Z' 'a-z'); \
 	     for so in $(BUILD)/*_$$sb.so; do \
+	       case " $(BENCH_SKIP) " in *" $$(basename $$so _$$sb.so) "*) continue;; esac; \
 	       out=$$(BENCH_FORMAT=csv $(PIN)$(BUILD)/bench $$s $$so) || exit $$?; \
 	       printf '%s\n' "$$out" | sed "s/^/$$r,/"; \
 	     done; \
