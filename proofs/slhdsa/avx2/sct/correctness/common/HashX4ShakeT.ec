@@ -2137,6 +2137,14 @@ seq 3 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp) /\ (forall l, 0 <
   case: (k < spx_n %/ 8 + 4 + k0) => hk0 //.                                                                                                                                                                            (* written: the same byte *)
   rewrite tlen_first_byte 1:/#.                                                                                                                                                                                         (* not written: past the first block ... *)
   smt(spx_n_cases).                                                                                                                                                                                                     (* ... so zero *)
-admit.                                                                                                                                                                                                                  (* the rest: not proved yet *)
+seq 1 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp) /\ forall l, 0 <= l < 4 => st4x_get st l = stateabsorb_iblocks (take 1 (BitEncoding.BitChunking.chunk 136 (tlen_input pkseed (adrs_kp5 adrs kp l) in_0 l))) st0). (* the first permutation: the first block absorbed *)
++ ecall (_keccakf1600_avx2x4_correct st). (* Keccak-f on every lane *)
+  skip => &hr [hp hb] st' ->. (* the first block, its permutation *)
+  split; first exact hp. (* the precondition is unchanged *)
+  move=> l hl. (* lane l *)
+  rewrite st4x_get_map // hb // iblocks_first //. (* Keccak-f of the state of the first block *)
+  rewrite size_tlen_input. (* the input has at least 136 bytes *)
+  smt(spx_n_bounds spx_len_n). (* n + 32 + len n >= 136 *)
+admit. (* the rest: not proved yet *)
 qed.
 end HashX4ShakeT.
