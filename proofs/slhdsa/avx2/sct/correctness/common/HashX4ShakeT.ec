@@ -1729,6 +1729,89 @@ by auto; smt(W64.ultE).                                                         
 qed.
 
 
+(* The input of a lane has n + 32 + len n bytes. *)
+lemma size_tlen_input (pk : W8.t Array_spx_n.t) (a : W32.t Array8.t) (inp : W8.t Array_wots_sig4.t) (l : int) :
+  size (tlen_input pk a inp l) = spx_n + 32 + spx_len * spx_n.
+proof.
+rewrite /tlen_input /tlen_in !size_cat Array_spx_n.size_to_list size_adrs_bytes size_mkseq. (* n, 32 and len n bytes *)
+smt(spx_n_bounds spx_len_n). (* max 0 n = n, max 0 (len n) = len n *)
+qed.
+
+(* The input is the first block, nb middle blocks (nb = (len n - (136 - n
+   - 32)) / 136), and a last, partial block: nb + 1 whole blocks. *)
+lemma tlen_nblocks :
+  (spx_n + 32 + spx_len * spx_n) %/ 136 = (spx_len * spx_n - (136 - spx_n - 32)) %/ 136 + 1.
+proof.
+rewrite spx_len_n. (* len = 2n + 3 *)
+by case: spx_n_cases => [->|[->|->]]. (* n = 16: 4 blocks, n = 24: 9, n = 32: 16 *)
+qed.
+
+(* Byte i of whole block j of the input is byte 136 j + i of the input. *)
+lemma tlen_block_byte (X : W8.t list) (j i : int) :
+  0 <= j => 136 * j + 136 <= size X => 0 <= i < 136 =>
+  nth W8.zero (nth [] (BitEncoding.BitChunking.chunk 136 X) j) i = nth W8.zero X (136 * j + i).
+proof.
+move=> hj hs hi. (* a whole block and a byte in it *)
+rewrite nth_chunk //. (* block j is bytes 136 j .. 136 j + 135 *)
+rewrite nth_take 1,2:/#. (* byte i of the block ... *)
+by rewrite nth_drop 1,2:/#. (* ... is byte 136 j + i of X *)
+qed.
+
+(* Byte p of the input of lane l, past PK.seed and the address, is byte
+   p - n - 32 of M_l. *)
+lemma tlen_msg_byte (pk : W8.t Array_spx_n.t) (a : W32.t Array8.t) (inp : W8.t Array_wots_sig4.t) (l p : int) :
+  spx_n + 32 <= p < spx_n + 32 + spx_len * spx_n =>
+  nth W8.zero (tlen_input pk a inp l) p = inp.[l * (spx_len * spx_n) + (p - spx_n - 32)].
+proof.
+move=> hp. (* a byte of M_l *)
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+rewrite /tlen_input nth_cat size_cat Array_spx_n.size_to_list size_adrs_bytes. (* past PK.seed and the address ... *)
+rewrite ifF; first smt(). (* ... *)
+rewrite /tlen_in nth_mkseq /=; first smt(). (* ... byte p - n - 32 of M_l *)
+congr; smt(). (* at the same position *)
+qed.
+
+(* Word k of the xor of two states is the xor of their words k. *)
+lemma addstate_word (s1 s2 : W64.t Array25.t) (k : int) :
+  0 <= k < 25 => (addstate s1 s2).[k] = s1.[k] `^` s2.[k].
+proof.
+move=> hk. (* a word *)
+by rewrite /addstate /init_25_64 Array25.initiE. (* xored word by word *)
+qed.
+
+(* The state of a block (at most 136 bytes) is zero from word 17 on: the
+   capacity and the rest of the rate are untouched. *)
+lemma bytes2state_high (B : W8.t list) (k : int) :
+  size B <= 136 => 17 <= k < 25 => (bytes2state B).[k] = W64.zero.
+proof.
+move=> hB hk. (* a block and a word past it *)
+apply W8u8.wordP => b hb. (* byte by byte: byte b *)
+rewrite bytes2state_byte 1..3:/#. (* byte 8k + b of the block ... *)
+by rewrite nth_out 1:/# w64_0_byte. (* ... is past its end: zero *)
+qed.
+
+(* Absorbing one more whole block: xor its state in, then permute. *)
+lemma iblocks_step (cs : W8.t list list) (b : int) :
+  0 <= b < size cs =>
+  stateabsorb_iblocks (take (b + 1) cs) st0
+  = keccak_f1600_op (addstate (stateabsorb_iblocks (take b cs) st0) (bytes2state (nth [] cs b))).
+proof.
+move=> hb. (* a block of the list *)
+by rewrite (take_nth []) // stateabsorb_iblocks_rcons /stateabsorb. (* one more block, absorbed and permuted *)
+qed.
+
+(* Absorbing the first block of X: the permutation of its state. *)
+lemma iblocks_first (X : W8.t list) :
+  136 <= size X =>
+  stateabsorb_iblocks (take 1 (BitEncoding.BitChunking.chunk 136 X)) st0 = keccak_f1600_op (bytes2state (take 136 X)).
+proof.
+move=> hX. (* at least one block *)
+rewrite (iblocks_step _ 0) /=. (* the first block, absorbed into the zero state *)
++ by rewrite BitEncoding.BitChunking.size_chunk //; smt(). (* there is a first block *)
+rewrite take0 /stateabsorb_iblocks /= addstate_st0. (* the zero state plus the block *)
+by rewrite nth_chunk // drop0. (* the block is the first 136 bytes *)
+qed.
+
 (* The four-way state during the build of the first block: in lane l,
    word k holds the first-block bytes for the address af l if D l k (the
    code has written it), and zeros otherwise. *)
