@@ -1949,6 +1949,39 @@ rewrite /WArray_wots_sig4.init8 WArray_wots_sig4.initiE /=; first smt(spx_n_case
 by congr; smt(spx_n_cases). (* ... at the same position *)
 qed.
 
+(* The last block holds (len n - (136 - n - 32)) mod 136 bytes of the
+   input (64, 56 or 32): whole words, well inside the rate. *)
+lemma tlen_rem :
+  (spx_n + 32 + spx_len * spx_n) %% 136 = (spx_len * spx_n - (136 - spx_n - 32)) %% 136
+  /\ (spx_len * spx_n - (136 - spx_n - 32)) %% 136 %% 8 = 0
+  /\ (spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8 < 16.
+proof.
+rewrite spx_len_n. (* len = 2n + 3 *)
+by case: spx_n_cases => [->|[->|->]]. (* n = 16: 64 bytes, n = 24: 56, n = 32: 32 *)
+qed.
+
+(* The absorbed state of a lane, on words, in the order the code builds
+   it: the whole blocks S, the last bytes xored in words 0 .. R/8 - 1,
+   then 0x1F in word R/8 and the rate bit 0x80 in word 16. *)
+lemma tlen_absorb_word (pk : W8.t Array_spx_n.t) (a : W32.t Array8.t) (inp : W8.t Array_wots_sig4.t) (l k : int) :
+  0 <= k < 25 =>
+  (ABSORB1600 (W8.of_int 31) 136 (tlen_input pk a inp l)).[k]
+  = let S = stateabsorb_iblocks (BitEncoding.BitChunking.chunk 136 (tlen_input pk a inp l)) st0 in
+    let w = if k < (spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8
+            then S.[k] `^` (bytes2state (chunkremains 136 (tlen_input pk a inp l))).[k] else S.[k] in
+    if k = (spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8 then w `^` W64.of_int 31
+    else if k = 16 then w `^` W64.of_int 9223372036854775808 else w.
+proof.
+move=> hk. (* a word *)
+have [hr [hm8 h16]] := tlen_rem. (* the last bytes: whole words, before word 16 *)
+have hs : size (chunkremains 136 (tlen_input pk a inp l)) = (spx_len * spx_n - (136 - spx_n - 32)) %% 136. (* their number *)
++ by rewrite size_chunkremains size_tlen_input hr. (* (n + 32 + len n) mod 136 *)
+rewrite absorb_word 1:size_tlen_input 1:/# //=. (* the whole blocks, the last bytes with 0x1F, the rate bit *)
+rewrite bytes2state_pad_word // 1,2:/#. (* the last bytes, 0x1F, zeros *)
+rewrite hs. (* R / 8 words of last bytes *)
+smt(W64.xorw0). (* the same words, in the code's order *)
+qed.
+
 (* The four-way state during the build of the first block: in lane l,
    word k holds the first-block bytes for the address af l if D l k (the
    code has written it), and zeros otherwise. *)
@@ -2350,6 +2383,59 @@ seq 4 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp) /\ forall l' k', 
   move=> l' k' hl' hk'. (* word k' of lane l' *)
   rewrite (hS' l' k') //. (* as after the loop *)
   smt(). (* k0 = R / 8 *)
+seq 3 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp) /\ forall l, 0 <= l < 4 => forall k, 0 <= k < 25 => (st4x_get st l).[k] = (ABSORB1600 (W8.of_int 31) 136 (tlen_input pkseed (adrs_kp5 adrs kp l) in_0 l)).[k]). (* the padding: every lane is the absorbed input *)
++ while ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp) /\ c = W64.of_int 9223372036854775808 /\ 0 <= l <= 4 /\ forall l' k', 0 <= l' < 4 => 0 <= k' < 25 => (st4x_get st l').[k'] = if l' < l then (ABSORB1600 (W8.of_int 31) 136 (tlen_input pkseed (adrs_kp5 adrs kp l') in_0 l')).[k'] else (if k' < ((spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8) then (stateabsorb_iblocks (BitEncoding.BitChunking.chunk 136 (tlen_input pkseed (adrs_kp5 adrs kp l') in_0 l')) st0).[k'] `^` (bytes2state (chunkremains 136 (tlen_input pkseed (adrs_kp5 adrs kp l') in_0 l'))).[k'] else (stateabsorb_iblocks (BitEncoding.BitChunking.chunk 136 (tlen_input pkseed (adrs_kp5 adrs kp l') in_0 l')) st0).[k'])). (* invariant: lanes 0 .. l - 1 padded *)
+  + seq 3 : ((in_0 = _in /\ pkseed = _pk /\ adrs = _a /\ kp = _kp) /\ c = W64.of_int 9223372036854775808 /\ 0 <= l < 4 /\ forall l' k', 0 <= l' < 4 => 0 <= k' < 25 => (st4x_get st l').[k'] = if l' < l then (ABSORB1600 (W8.of_int 31) 136 (tlen_input pkseed (adrs_kp5 adrs kp l') in_0 l')).[k'] else if l' = l /\ k' = ((spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8) then (if k' < ((spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8) then (stateabsorb_iblocks (BitEncoding.BitChunking.chunk 136 (tlen_input pkseed (adrs_kp5 adrs kp l') in_0 l')) st0).[k'] `^` (bytes2state (chunkremains 136 (tlen_input pkseed (adrs_kp5 adrs kp l') in_0 l'))).[k'] else (stateabsorb_iblocks (BitEncoding.BitChunking.chunk 136 (tlen_input pkseed (adrs_kp5 adrs kp l') in_0 l')) st0).[k']) `^` W64.of_int 31 else (if k' < ((spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8) then (stateabsorb_iblocks (BitEncoding.BitChunking.chunk 136 (tlen_input pkseed (adrs_kp5 adrs kp l') in_0 l')) st0).[k'] `^` (bytes2state (chunkremains 136 (tlen_input pkseed (adrs_kp5 adrs kp l') in_0 l'))).[k'] else (stateabsorb_iblocks (BitEncoding.BitChunking.chunk 136 (tlen_input pkseed (adrs_kp5 adrs kp l') in_0 l')) st0).[k'])). (* lane l: 0x1F xored into word R/8 *)
+    + auto => &hr [[hp [hc0 [hl hS]]] hcond]. (* the first write *)
+      have [hr [hm8 h16]] := tlen_rem. (* the last bytes: whole words, before word 16 *)
+      do 3! (split; first smt()). (* the precondition, c and the lane counter *)
+      move=> l' k' hl' hk'. (* word k' of lane l' *)
+      rewrite st4x_set64_word 1..3:/#. (* the write: word R/8 of lane l *)
+      have e1 : (4 * ((spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8) + l{hr}) %% 4 = l{hr} by smt(). (* lane l ... *)
+      have e2 : (4 * ((spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8) + l{hr}) %/ 4 = ((spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8) by smt(). (* ... word R/8 *)
+      rewrite e1 e2. (* written, or not? *)
+      case: (l{hr} = l' /\ k' = ((spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8)) => h /=. (* the written word? *)
+      + have [hl0 hk0] := h. (* lane l, word R/8 *)
+        rewrite -hl0 hk0. (* the word xored with 0x1F *)
+        rewrite (x4_read_lane st{hr} ((spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8) l{hr}) 1,2:/#. (* the read: lane l of word R/8 ... *)
+        rewrite -(st4x_getiE st{hr} l{hr} ((spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8)) 1,2:/#. (* ... of the state *)
+        rewrite (hS l{hr} ((spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8)) 1,2:/#. (* not yet padded *)
+        smt(). (* the same word *)
+      rewrite (hS l' k') 1,2:/#. (* another word: as before *)
+      smt(). (* the same *)
+    auto => &hr [hp [hc0 [hl hS]]] /=. (* the second write: the rate bit into word 16 *)
+    have [hr [hm8 h16]] := tlen_rem. (* the last bytes: whole words, before word 16 *)
+    do 3! (split; first smt()). (* the precondition, c and the lane counter *)
+    move=> l' k' hl' hk'. (* word k' of lane l' *)
+    rewrite st4x_set64_word 1..3:/#. (* the write: word 16 of lane l *)
+    have e3 : (4 * (136 %/ 8 - 1) + l{hr}) %% 4 = l{hr} by smt(). (* lane l ... *)
+    have e4 : (4 * (136 %/ 8 - 1) + l{hr}) %/ 4 = 16 by smt(). (* ... word 16 *)
+    rewrite e3 e4. (* written, or not? *)
+    case: (l{hr} = l' /\ k' = 16) => h /=. (* the written word? *)
+    + have [hl0 hk0] := h. (* lane l, word 16 *)
+      rewrite -hl0 hk0. (* the word xored with the rate bit *)
+      rewrite (x4_read_lane st{hr} (136 %/ 8 - 1) l{hr}) 1,2:/#. (* the read: lane l of word 16 ... *)
+      rewrite -(st4x_getiE st{hr} l{hr} (136 %/ 8 - 1)) 1,2:/#. (* ... of the state *)
+      have -> : 136 %/ 8 - 1 = 16 by done. (* word 16 *)
+      rewrite (hS l{hr} 16) 1,2:/#. (* not yet padded: the absorbed state *)
+      rewrite hc0 (tlen_absorb_word _ _ _ _ 16) //=. (* the absorbed lane: the rate bit in word 16 *)
+      smt(). (* the same word *)
+    rewrite (hS l' k') 1,2:/#. (* another word: as before *)
+    case: (l' = l{hr}) => hll. (* lane l: now padded *)
+    + rewrite -hll (tlen_absorb_word _ _ _ _ k') //=. (* the absorbed lane, word k' *)
+      smt(). (* 0x1F in word R/8, and word k' is not word 16 *)
+    smt(). (* another lane: unchanged *)
+  auto => &hr [hp hS]. (* the padding loop: entry and exit *)
+  split. (* entry, then exit *)
+  + do 3! (split; first smt()). (* the precondition, c and the lane counter *)
+    move=> l' k' hl' hk'. (* word k' of lane l' *)
+    rewrite (hS l' k') //. (* the last bytes xored *)
+    smt(). (* no lane padded yet *)
+  move=> l0 sx hc [hp' [hc' [hl hS']]]. (* on exit: all four lanes *)
+  split; first exact hp'. (* the precondition holds *)
+  move=> l hl' k hk. (* word k of lane l *)
+  rewrite (hS' l k) //. (* padded *)
+  smt(). (* l0 = 4 *)
 admit. (* the rest: not proved yet *)
 qed.
 end HashX4ShakeT.
