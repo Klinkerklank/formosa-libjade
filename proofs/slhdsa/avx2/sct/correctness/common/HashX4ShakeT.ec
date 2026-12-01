@@ -1872,6 +1872,83 @@ rewrite /WArray_wots_sig4.init8 WArray_wots_sig4.initiE /=; first smt().     (* 
 by congr; smt().                                                             (* ... at the same position *)
 qed.
 
+(* The rate bit, on words: word 16 (bytes 128 .. 135) gets 0x80 in its last
+   byte; the other words are unchanged. *)
+lemma addratebit_word (st : W64.t Array25.t) (k : int) :
+  0 <= k < 25 =>
+  (addratebit 136 st).[k] = if k = 16 then st.[k] `^` W64.of_int 9223372036854775808 else st.[k].
+proof.
+move=> hk. (* a word *)
+apply W8u8.wordP => b hb. (* byte by byte: byte b *)
+rewrite /addratebit /addratebit8 Array25.initiE //=. (* word k of the state with the bit, as bytes *)
+rewrite WArray200.get64E W8u8.pack8bE // W8u8.Pack.initiE //=. (* byte 8k + b *)
+rewrite WArray200.get_setE 1:/#. (* byte 135, or another *)
+rewrite !WArray200.initiE 1,2:/# /=. (* the bytes of the words *)
+case: (k = 16) => h16. (* word 16? *)
++ rewrite xor_bits8 // w64_80_byte //. (* the word xor 0x80 in byte 7 *)
+  by case: (b = 7) => hb7; smt(W8.xorw0). (* byte 135: xored; the others: unchanged *)
+smt(). (* another word: unchanged *)
+qed.
+
+(* The state of the last bytes R with the 0x1F right after them (R of
+   whole words): the words of R, then 0x1F, then zeros. *)
+lemma bytes2state_pad_word (R : W8.t list) (k : int) :
+  size R %% 8 = 0 => size R < 136 => 0 <= k < 25 =>
+  (bytes2state (rcons R (W8.of_int 31))).[k]
+  = if k < size R %/ 8 then (bytes2state R).[k]
+    else if k = size R %/ 8 then W64.of_int 31
+    else W64.zero.
+proof.
+move=> h8 hR hk. (* whole words, inside the rate, and a word *)
+have hs := size_ge0 R. (* a length is nonnegative *)
+apply W8u8.wordP => b hb. (* byte by byte: byte b *)
+rewrite bytes2state_byte //; first by rewrite size_rcons /#. (* byte 8k + b of R ++ [0x1F] *)
+rewrite nth_rcons. (* R, then 0x1F, then zeros *)
+case: (k < size R %/ 8) => hk1. (* a word of R? *)
++ by rewrite bytes2state_byte 1..3:/# ifT 1:/#. (* byte 8k + b of R *)
+case: (k = size R %/ 8) => hk2. (* the 0x1F word? *)
++ by rewrite w64_1F_byte //; smt(). (* 0x1F in byte 0, zeros after it *)
+by rewrite w64_0_byte //; smt(). (* past the 0x1F: zeros *)
+qed.
+
+(* The FIPS 202 absorption, on words: the whole blocks absorbed (S), xored
+   with the last bytes R and 0x1F, and the rate bit in word 16. *)
+lemma absorb_word (X : W8.t list) (k : int) :
+  (size X %% 136) %% 8 = 0 => 0 <= k < 25 =>
+  (ABSORB1600 (W8.of_int 31) 136 X).[k]
+  = let S = stateabsorb_iblocks (BitEncoding.BitChunking.chunk 136 X) st0 in
+    let w = S.[k] `^` (bytes2state (rcons (chunkremains 136 X) (W8.of_int 31))).[k] in
+    if k = 16 then w `^` W64.of_int 9223372036854775808 else w.
+proof.
+move=> h8 hk. (* the last bytes are whole words; a word *)
+rewrite /ABSORB1600 /stateabsorb_last /stateabsorb. (* the FIPS 202 absorption, unfolded *)
+rewrite addratebit_word //. (* the rate bit *)
+by rewrite addstate_word. (* the xor of the last bytes *)
+qed.
+
+(* The code's 64-bit read of the input of lane l at word k of the last
+   bytes: word k of their state. *)
+lemma tlen_word_last (pk : W8.t Array_spx_n.t) (a : W32.t Array8.t) (inp : W8.t Array_wots_sig4.t) (l k : int) :
+  0 <= l < 4 => 0 <= k < (spx_len * spx_n - (136 - spx_n - 32)) %% 136 %/ 8 =>
+  WArray_wots_sig4.get64_direct (WArray_wots_sig4.init8 (fun i => inp.[i]))
+    (l * (spx_len * spx_n) + (136 - spx_n - 32) + (spx_len * spx_n - (136 - spx_n - 32)) %/ 136 * 136 + 8 * k)
+  = (bytes2state (chunkremains 136 (tlen_input pk a inp l))).[k].
+proof.
+move=> hl hk. (* a lane and a word of the last bytes *)
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+have hl' := spx_len_n. (* len = 2n + 3 *)
+have hw : wots_sig4 = 4 * (spx_len * spx_n) by rewrite /wots_sig4 /wots_sig. (* four public keys of len n bytes *)
+have hX := size_tlen_input pk a inp l. (* n + 32 + len n bytes *)
+apply W8u8.wordP => b hb. (* byte by byte: byte b *)
+rewrite bytes2state_byte 2,3:/#. (* byte 8k + b of the last bytes ... *)
++ by rewrite size_chunkremains; smt(). (* (fewer than 136) *)
+rewrite /chunkremains nth_drop 1,2:/#. (* ... is a byte of the input after the whole blocks ... *)
+rewrite tlen_msg_byte; first smt(spx_n_cases). (* ... a byte of M_l *)
+rewrite WArray_wots_sig4.get64E W8u8.pack8bE // W8u8.Pack.initiE //=. (* byte b of the read *)
+rewrite /WArray_wots_sig4.init8 WArray_wots_sig4.initiE /=; first smt(spx_n_cases). (* a byte of the input ... *)
+by congr; smt(spx_n_cases). (* ... at the same position *)
+qed.
+
 (* The four-way state during the build of the first block: in lane l,
    word k holds the first-block bytes for the address af l if D l k (the
    code has written it), and zeros otherwise. *)

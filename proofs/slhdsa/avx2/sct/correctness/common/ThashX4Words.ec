@@ -335,3 +335,17 @@ case: (b < 4) => hb4.                           (* word 6 or word 7? *)
 + by rewrite ifF 1:/# ifT /#.                   (* word 6: w67[2l] *)
 by rewrite ifT /#.                              (* word 7: w67[2l + 1] *)
 qed.
+
+(* ------------------------------------------------------------------ *)
+(* Bytes of 64-bit words                                              *)
+
+(* Byte b of a xor is the xor of the bytes b. *)
+lemma xor_bits8 (x y : W64.t) (b : int) :
+  0 <= b < 8 => (x `^` y) \bits8 b = (x \bits8 b) `^` (y \bits8 b).
+proof.
+move=> hb. (* a byte position *)
+have : b \in iota_ 0 8 by smt(mem_iota). (* one of the 8 positions *)
+move: {hb} b; apply/List.allP. (* so: all 8 positions *)
+rewrite -iotaredE /=. (* the 8 concrete instances *)
+by circuit. (* checked bit by bit *)
+qed.
