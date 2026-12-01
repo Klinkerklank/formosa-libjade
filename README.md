@@ -57,6 +57,14 @@ for each set it covers:
   at once (see [src/fips202/README.md](src/fips202/README.md)); its building blocks,
   under `src/fips202/<target>/common/`, are also what ML-KEM and ML-DSA use.
 
+SLH-DSA (FIPS 205), parameter sets SHA2-128s, SHA2-128f, SHA2-192s, SHA2-192f,
+SHA2-256s, SHA2-256f, SHAKE-128s, SHAKE-128f, SHAKE-192s, SHAKE-192f, SHAKE-256s and
+SHAKE-256f (directories `sha2128s` to `shake256f`), is validated by
+[KAT](docs/assurance.md#kat) and [memcheck](docs/assurance.md#memcheck) and checked
+for [CT and SCT](docs/assurance.md#ct-and-sct), without proofs for now: its EasyCrypt
+specification ([FIPS205_External.ec](proofs/slhdsa/spec/FIPS205_External.ec)), from
+[slhdsa-spec](https://github.com/nirapod-labs/slhdsa-spec), has no security theorem yet.
+
 ## Assembly files
 
 Each implementation is a self-contained assembly file and an accompanying C header:
@@ -171,6 +179,17 @@ The exported functions of each algorithm, with `<p>` the parameter set:
     iteration bound.
   - `verify`: verification of a signature on a message with a context
     (Algorithm 3 in FIPS 204). Returns 0 when the signature verifies, -1 when the
+    context is longer than 255 bytes, and a nonzero value otherwise.
+- SLH-DSA, `slh_dsa_<p>_<function>`, with n the security parameter of the set (16,
+  24 or 32 bytes):
+  - `keygen`: key generation from 3n bytes of randomness, SK.seed || SK.prf ||
+    PK.seed (Algorithm 21 in FIPS 205). No return value.
+  - `sign`: signature of a message with a context and n bytes of randomness as
+    opt_rand (Algorithm 22 in FIPS 205; PK.seed as the randomness gives the
+    deterministic variant). Returns 0; -1 when the context is longer than 255
+    bytes.
+  - `verify`: verification of a signature on a message with a context
+    (Algorithm 24 in FIPS 205). Returns 0 when the signature verifies, -1 when the
     context is longer than 255 bytes, and a nonzero value otherwise.
 - SHA-3 (JKCP, `src/include/JKCP.h`), with `<f>` one of `jkcp_sha3_224`,
   `jkcp_sha3_256`, `jkcp_sha3_384`, `jkcp_sha3_512`, `jkcp_shake128`, `jkcp_shake256`:

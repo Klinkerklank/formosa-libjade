@@ -18,6 +18,7 @@
 
 ## Other contributors
 
+- Rifat Ahmed
 - Gilles Barthe
 - Lionel Blatter
 - Gaëtan Cassiers
@@ -38,6 +39,8 @@
 - Vitor Pereira
 - Swarn Priya
 - Miguel Quaresma
+- Dennis op 't Roodt
 - Antoine Séré
 - Basavesh Ammanaghatta Shivakumar
 - Xingyu Xie
+- H.M. Yousuf
