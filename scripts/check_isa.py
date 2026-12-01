@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 check_isa.py — instruction-set checks over every Jasmin program of the
-repository that exports functions (src/**/*.jazz: the ML-KEM and ML-DSA entry
-points, the Keccak test programs).
+repository that exports functions (src/**/*.jazz: the ML-KEM, ML-DSA and SLH-DSA
+entry points, the Keccak test programs).
 
   vex   compile each program (jasminc) and report every SIMD instruction that
         is not VEX-encoded: an instruction with an %xmm/%ymm operand whose
@@ -41,8 +41,13 @@ import sys
 import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-JPATH = ["-I", "Keccak=" + os.path.join(REPO, "src/fips202"),
-         "-I", "Common=" + os.path.join(REPO, "src/mldsa/avx2/sct/common")]
+def jpath(path):
+    """The Jasmin include paths of a program: Keccak, and Common, the common
+    directory of SLH-DSA for its programs and that of ML-DSA otherwise."""
+    common = ("src/slhdsa/avx2/sct/common" if os.sep + "slhdsa" + os.sep in path
+              else "src/mldsa/avx2/sct/common")
+    return ["-I", "Keccak=" + os.path.join(REPO, "src/fips202"),
+            "-I", "Common=" + os.path.join(REPO, common)]
 ROOTS = ("src",)
 
 SIMD_OPERAND = re.compile(r"%[xy]mm\d+\b")
@@ -81,7 +86,7 @@ def check_vex(jasminc):
     with tempfile.TemporaryDirectory() as tmp:
         for p in programs():
             asm = os.path.join(tmp, "out.s")
-            r = run([jasminc, "-arch", "x86-64", *JPATH, "-o", asm, p])
+            r = run([jasminc, "-arch", "x86-64", *jpath(p), "-o", asm, p])
             if r.returncode != 0:
                 print(f"ERROR {rel(p)}: jasminc failed\n{r.stdout}")
                 status = max(status, 2)
@@ -103,7 +108,7 @@ def check_vex(jasminc):
 
 
 def signatures(jasmin_ct, path, doit):
-    r = run([jasmin_ct, *(["--doit"] if doit else []), "--infer", *JPATH, path])
+    r = run([jasmin_ct, *(["--doit"] if doit else []), "--infer", *jpath(path), path])
     if r.returncode != 0:
         return None, r.stdout
     return {fn: " ".join(sig.split()) for sig, fn in CT_SIG.findall(r.stdout)}, r.stdout

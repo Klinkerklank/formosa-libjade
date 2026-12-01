@@ -1,0 +1,38 @@
+// OBS: This function does not have the INLEN parameter defined
+// it needs to be instantiated w/ namespaces
+fn sha512_cached(#[spill_to_mmx] reg ptr u8[64] out, #[spill_to_mmx] reg ptr u8[INLEN] in, reg ptr u8[96] Hc) -> reg ptr u8[64]
+{
+    reg u64 bits nblocks inlen offset;
+    stack u64[8] H;
+    reg ptr u64[8] Hp;
+    stack u64[32] sblocks;
+    reg ptr u64[32] sblocksp;
+
+    inline int i;
+
+    () = #spill(out);
+
+    Hp = H;
+
+    // set the state pointer to the cached state
+    for i=0 to 8 {
+        Hp[i] = Hc[:u64 4 + i];
+    }
+
+    () = #spill(in);
+    Hp, offset = _SHA512_blocks_0_ref_array(Hp, in);
+
+    () = #unspill(in);
+    bits = INLEN;      // a compile-time constant, computed here rather than spilled
+    bits += SHA512_IN; // add the number of bytes that were processed to get the cached state Hc
+    bits <<= 3;
+    inlen = INLEN % 128;
+    sblocks, nblocks = __SHA512_lastblocks_ref_array(in, inlen, offset, bits);
+    sblocksp = sblocks;
+    Hp, _ = _SHA512_blocks_1_ref(Hp, sblocksp, nblocks);
+
+    () = #unspill(out);
+    H = Hp;
+    out = __SHA512_store_ref_array(out, H);
+    return out;
+}

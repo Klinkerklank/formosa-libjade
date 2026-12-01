@@ -1,0 +1,70 @@
+require "sha256_avx/sha256_compress_avx.jinc"
+require "sha256_avx/sha256_compress_avx2.jinc"
+require "common/sha256_common.jinc"
+
+namespace sha256_hmac_inner {
+    param int PREFIXLEN = SHA256_IN + SPX_N; // (key xor ipad) || opt_rand
+    require "sha256_absorb/sha256_absorb.jinc"
+}
+
+namespace sha256_hmac_outer {
+    param int INLEN = SHA256_IN + SHA256_OUT; // (key xor opad) || inner hash
+    require "sha256_array/sha256_array.jinc"
+}
+
+namespace sha256_mgf1_msg {
+    param int PREFIXLEN = 3*SPX_N; // R || PK.seed || PK.root
+    require "sha256_absorb/sha256_absorb.jinc"
+}
+
+namespace sha256_mgf1_seed {
+    param int INLEN = 2*SPX_N + SHA256_OUT + 4; // R || PK.seed || digest || counter
+    require "sha256_array/sha256_array.jinc"
+}
+
+
+
+namespace sha256_tl_1n {
+    param int INLEN = 22 + SPX_N; // ADRS^c || M
+    require "sha256_array/sha256_array.jinc"
+    require "sha256_cache/sha256_cache_hash.jinc"
+}
+
+namespace sha256_tl_2n {
+    param int INLEN = 22 + 2*SPX_N; // ADRS^c || M1 || M2
+    require "sha256_array/sha256_array.jinc"
+    require "sha256_cache/sha256_cache_hash.jinc"
+}
+
+namespace sha256_compress_wots {
+    param int INLEN = 22 + SPX_LEN*SPX_N; // ADRS^c || the LEN chain values
+    require "sha256_array/sha256_array.jinc"
+    require "sha256_cache/sha256_cache_hash.jinc"
+}
+
+namespace sha256_compress_fors {
+    param int INLEN = 22 + SPX_K*SPX_N; // ADRS^c || the k FORS roots
+    require "sha256_array/sha256_array.jinc"
+    require "sha256_cache/sha256_cache_hash.jinc"
+}
+
+
+
+// already provides the namespace 'sha256_parallel' internally
+require "sha256_parallel/sha256_parallel.jinc"
+
+namespace sha256_parallel_adrsc {
+    param int INPUT_LENGTH = 22; // ADRS^c of every lane
+    require "sha256_parallel/sha256_parallel_absorb_fixed.jinc"
+}
+
+namespace sha256_parallel_n {
+    param int INPUT_LENGTH = SPX_N; // an n-byte input in every lane
+    require "sha256_parallel/sha256_parallel_absorb_fixed.jinc"
+}
+
+// the LEN n-byte chain ends of one WOTS+ public key (T_len of many leaves at once)
+namespace sha256_parallel_tlen {
+    param int INPUT_LENGTH = SPX_LEN*SPX_N; // the LEN chain ends of every lane
+    require "sha256_parallel/sha256_parallel_absorb_fixed.jinc"
+}

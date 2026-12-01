@@ -1,0 +1,873 @@
+// namespace for the base_w computation of the WOTS+ message parts
+namespace baseb_wots_m {
+  param int B      = SPX_W;     // base 2^b of the digits
+  param int LG_B   = SPX_LG_W;  // b, the bit length of a digit
+  param int OUTLEN = SPX_LEN_1; // number of output digits: len_1
+  param int INLEN  = SPX_N;     // number of input bytes: n
+  require "../misc/baseb.jinc"  // algorithm 4 of SLH-DSS: base_2^b
+}
+
+// namespace for the base_w computation of the WOTS+ checksum parts
+namespace baseb_wots_c {
+  param int B      = SPX_W;                          // base 2^b of the digits
+  param int LG_B   = SPX_LG_W;                       // b, the bit length of a digit
+  param int OUTLEN = SPX_LEN_2;                      // number of output digits: len_2
+  param int INLEN  = (SPX_LEN_2 * SPX_LG_W + 7) / 8; // number of input bytes: ceil(len_2 * lg_w / 8)
+  require "../misc/baseb.jinc"                       // algorithm 4 of SLH-DSS: base_2^b
+}
+
+/////////////////////// HELPER FUNCTIONS /////////////////////
+
+// checksum computation over the message parts
+inline
+fn __csum(
+    reg ptr u32[SPX_LEN_1] msg // message input
+) -> reg u32 // -> csum
+{
+    // register variables
+    reg u32 csum; // checksum value
+
+    inline int i; // iterator over the message digits
+
+    // resolve at compile time: sum_(i=0)^(len_1) w-1 = len_1 * (w-1)
+    csum = SPX_LEN_1 * (SPX_W-1);
+
+    // subtract the message parts to get sum_(i=0)^(len_1) w-1-msg[i]
+    for i=0 to SPX_LEN_1 { csum -= msg[i]; }
+
+    // the checksum is later converted into base-w digits by interpreting
+    // its byte encoding from the most-significant bits first
+
+    // each base-w digit uses log(w) bits, so the total checksum bitlength is len_2*log(w)
+
+    // if this bitlength is not a multiple of 8, the checksum bits are not
+    // correctly aligned to the start of the byte array
+
+    // there are len_2*log(w) mod 8 bits that are not correctly left-aligned
+    // so we need to left-shift the csum value by (8-(len_2*log(w) mod 8)) mod 8 bits
+    csum <<= ((8-((SPX_LEN_2*SPX_LG_W) % 8)) % 8); // all resolved at compile time
+
+    return csum;
+}
+
+// compute for each chain how often its secret key value is
+// iteratively hashed to obtain the WOTS+ signature values
+inline
+fn __chain_lengths(
+    reg ptr u32[SPX_LEN] lengths, // out: chain lengths as integers
+    reg ptr u8[SPX_N] msg         // message input
+) -> reg ptr u32[SPX_LEN] // -> lengths
+{
+    // stack variables
+    stack u8[(SPX_LEN_2 * SPX_LG_W + 7) / 8] csum_basew; // buffer for the checksum value as base-w bytes
+
+    // register variables
+    reg u32 csum;      // checksum value
+    reg u32 csum_byte; // temporary variable for bitshifting and masking purposes
+
+    inline int k; // iterator over the checksum bytes
+
+    // compute the base-w message part indices
+    lengths[0 : SPX_LEN_1] = baseb_wots_m::__base_b(lengths[0 : SPX_LEN_1], msg);
+
+    // compute the checksum value
+    csum = __csum(lengths[0 : SPX_LEN_1]);
+
+    // convert the csum value into bytes, setting the least-significant bytes first
+    for k=0 to (SPX_LEN_2 * SPX_LG_W + 7) / 8 {
+        csum_byte = csum;  // copy the csum value
+        csum_byte >>= k*8; // bitshift the next byte to the least-significant byte position
+        csum_byte &= 0xFF; // compute mod 256
+        csum_basew[((SPX_LEN_2 * SPX_LG_W + 7) / 8 - 1) - k] = (8u) csum_byte;
+    }
+
+    // compute the base-w checksum part indices, and append to the message part indices
+    lengths[SPX_LEN_1 : SPX_LEN_2] = baseb_wots_c::__base_b(lengths[SPX_LEN_1 : SPX_LEN_2], csum_basew);
+
+    return lengths;
+}
+
+//////////////////// PARALLELISED CHAINING ///////////////////
+
+// F and PRF of the chains of one WOTS+ instance are computed four at a time
+// on the four-way AVX2 Keccak (thash_x4, ../hash/shake256_x4/thash_x4.jinc)
+// wots_chains_x4 (pkgen: all chains take the same steps) and wots_sk_x4 run
+// the LEN chains as WOTS_X4_LANES lanes, the last batch padded with dummy
+// lanes; wots_chains_refill_x4 (sign, pkFromSig: chains of different
+// lengths) keeps every lane busy with the next chain
+
+param int WOTS_X4_LANES = ((SPX_LEN + 3) / 4) * 4; // LEN rounded up to a multiple of 4
+param int WOTS_X4_BATCHES = WOTS_X4_LANES / 4;     // number of four-lane batches
+
+/*-------------------------------------------------------------+
+| ALGORITHM 5 FROM SLH-DSS (FIPS 205), ALL CHAINS AT ONCE      |
+| (batches: for chains that all take the same steps, pkgen)    |
+| Advances every chain of a WOTS+ instance from position 0 to  |
+| position w-1, four chains at a time, hashed in place. The    |
+| chains are padded to whole batches with dummy lanes, whose   |
+| values are hashed too but not written back.                  |
++-------------------------------------------------------------*/
+fn wots_chains_x4(
+    reg ptr u8[WOTS_SIG] chains, // in/out: the LEN chain values (from position 0 to position w-1)
+    reg ptr u8[SPX_N] pkseed,    // PK.seed
+    reg ptr u32[8] adrs          // ADRS (type WOTS_HASH, key pair address set)
+) -> reg ptr u8[WOTS_SIG] // -> chains
+{
+    // stack variables
+    stack u8[WOTS_X4_LANES*SPX_N] work; // chain values, padded to whole batches
+    stack u32[8] w67;                   // chain and hash address of every lane
+    stack u8[SPX_N] seed;               // PK.seed, on the stack (its address public in the loop)
+    stack u32[8] adrs_s;                // ADRS, on the stack (its address public in the loop)
+
+    // register variables
+    reg ptr u8[4*SPX_N] lanes; // pointer to the chain values of the current batch
+    reg u64 batch;             // batch index
+    reg u64 boff;              // byte offset of the batch in work
+    reg u32 pos;               // current position in the chains
+    reg u32 cha;               // chain address
+    reg u64 x;                 // temporary variable for copying
+
+    inline int i j; // iterators over the 64-bit words of the chains, and over the lanes
+
+    // the chain values, padded with (unused) dummy lanes
+    for i=0 to WOTS_SIG/8 {
+        x = chains.[:u64 8*i];
+        work.[:u64 8*i] = x;
+    }
+    for i=WOTS_SIG/8 to WOTS_X4_LANES*SPX_N/8 {
+        work.[:u64 8*i] = 0;
+    }
+    () = #spill(chains);
+
+    seed = __copy_nbytes(seed, pkseed);  // PK.seed on the stack (its address public in the loops)
+    adrs_s = __adrs_clone(adrs_s, adrs); // ADRS on the stack (its address public in the loops)
+
+    batch = 0; // first batch
+    while (batch < WOTS_X4_BATCHES) { // for every batch of four chains:
+        // chain addresses 4*batch, ..., 4*batch + 3
+        cha = (32u) batch;
+        cha <<= 2;
+        for j=0 to 4 {
+            w67[2*j] = cha;
+            cha += 1;
+        }
+
+        boff = batch;    // byte offset of the batch:
+        boff *= 4*SPX_N; // batch * 4n
+
+        pos = 0; // every chain starts at position 0
+        while (pos < SPX_W-1) { // and takes w-1 steps
+            // hash address pos in every lane
+            for j=0 to 4 { w67[2*j+1] = pos; }
+
+            () = #spill(batch, boff, pos);
+
+            // one step of all four lanes, in place
+            lanes = work[boff : 4*SPX_N];
+            lanes = thash_x4_n::thash_x4_io(lanes, seed, adrs_s, w67);
+            work[boff : 4*SPX_N] = lanes;
+
+            () = #unspill(batch, boff, pos);
+            _ = #init_msf(); // the unspilled values are public after the fence
+
+            pos += 1; // next position
+        }
+
+        batch += 1; // next batch
+    }
+
+    // write back the LEN real lanes
+    () = #unspill(chains);
+    _ = #init_msf(); // the unspilled pointer is public after the fence
+    for i=0 to WOTS_SIG/8 {
+        x = work.[:u64 8*i];
+        chains.[:u64 8*i] = x;
+    }
+
+    return chains;
+}
+
+inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
+fn __wots_chains_x4(
+    reg ptr u8[WOTS_SIG] chains, // in/out: the LEN chain values (from position 0 to position w-1)
+    reg ptr u8[SPX_N] pkseed,    // PK.seed
+    reg ptr u32[8] adrs          // ADRS (type WOTS_HASH, key pair address set)
+) -> reg ptr u8[WOTS_SIG] // -> chains
+{
+    chains = chains; pkseed = pkseed; adrs = adrs;
+
+    chains = wots_chains_x4(chains, pkseed, adrs);
+
+    chains = chains;
+
+    return chains;
+}
+
+/*-------------------------------------------------------------+
+| ALGORITHM 5 FROM SLH-DSS (FIPS 205), ALL CHAINS AT ONCE      |
+| (refilled lanes: for chains of different lengths, sign and   |
+| pkFromSig)                                                   |
+| Advances every chain j of a WOTS+ instance from position     |
+| start[j] to position stop[j] on four lanes. Each lane holds  |
+| one chain at its own position; when its chain reaches its    |
+| stop, the lane takes the next chain with steps to take, so   |
+| the lanes stay busy whatever the positions. The positions    |
+| are public (they follow from the message); the lanes are     |
+| updated without branches, and the chain indices loaded from  |
+| memory are protected with the misspeculation flag. The lanes |
+| are hashed in place; idle lanes sit on the dummy chain.      |
++-------------------------------------------------------------*/
+fn wots_chains_refill_x4(
+    reg ptr u8[WOTS_SIG] chains, // in/out: the LEN chain values
+    reg ptr u32[SPX_LEN] start,  // start position of every chain
+    reg ptr u32[SPX_LEN] stop,   // stop position of every chain
+    reg ptr u8[SPX_N] pkseed,    // PK.seed
+    reg ptr u32[8] adrs          // ADRS (type WOTS_HASH, key pair address set)
+) -> reg ptr u8[WOTS_SIG] // -> chains
+{
+    // stack variables
+    stack u8[(SPX_LEN+1)*SPX_N] work; // chain values, and the dummy chain SPX_LEN
+    stack u8[4*SPX_N] cur;            // the value of every lane (hashed in place)
+    stack u32[8] w67;                 // chain and hash address of every lane
+    stack u8[SPX_N] seed;             // PK.seed, on the stack (its address public in the loop)
+    stack u32[8] adrs_s;              // ADRS, on the stack (its address public in the loop)
+    stack u32[SPX_LEN+1] st;          // start position of every chain (dummy: 0)
+    stack u32[SPX_LEN+1] en;          // stop position of every chain (dummy: 0)
+    stack u32[SPX_LEN+1] queue;       // the chains with steps to take, in order
+    stack u32[4] lpos;                // position of every lane
+    stack u32[4] lstop;               // stop position of every lane
+    stack u32[4] lchain;              // chain of every lane
+    stack u32 q_s;                    // queue index of the next chain to take
+    stack u32 nq_s;                   // number of chains in the queue
+
+    // register variables
+    #[msf] reg u64 ms; // misspeculation flag
+    reg u32 p;         // position of a lane
+    reg u32 e;         // stop position of a lane
+    reg u32 c;         // chain of a lane
+    reg u32 nc;        // next chain of the queue
+    reg u32 s;         // start position of a chain
+    reg u32 q;         // queue index of the next chain to take
+    reg u32 nq;        // number of chains in the queue
+    reg u32 one;       // the constant 1, for the conditional moves
+    reg u32 go;        // 1 when a lane takes the next chain
+    reg u32 fin;       // 1 when a lane is at the stop of its chain
+    reg u32 avail;     // 1 when the queue has a chain left
+    reg u32 busy;      // 1 when a lane has a step to take
+    reg u32 act;       // number of lanes with a step to take
+    reg u32 lw;        // a word of the lane state
+    reg u64 off;       // byte offset of a chain in work
+    reg u64 idx;       // array index
+    reg u64 x y;       // temporary variables for copying
+
+    inline int i j w; // iterators over the chains, the lanes and the 64-bit words of a value
+
+    () = #spill(chains);
+    ms = #init_msf(); // misspeculation flag
+
+    // the start and stop positions of the chains, and the queue of the
+    // chains with steps to take (a chain without steps keeps its value);
+    // the queue entries after the last chain are the dummy chain: a lane at
+    // the stop of its chain when the queue is empty takes the dummy chain
+    for i=0 to SPX_LEN+1 { queue[i] = SPX_LEN; }
+    nq = 0;
+    one = 1;
+    for i=0 to SPX_LEN {
+        s = start[i];
+        st[i] = s;
+        e = stop[i];
+        en[i] = e;
+        idx = (64u) nq;
+        queue[idx] = i;
+        busy = 0;
+        busy = one if (s < e);
+        nq += busy;
+        nq = #protect_32(nq, ms);
+    }
+    idx = (64u) nq;
+    queue[idx] = SPX_LEN; // (the loop wrote chain SPX_LEN-1 there if it has no steps)
+    st[SPX_LEN] = 0;
+    en[SPX_LEN] = 0;
+    nq_s = nq;
+    q_s = 0;
+
+    // the chain values, and the dummy chain
+    () = #unspill(chains);
+    for i=0 to WOTS_SIG/8 {
+        x = chains.[:u64 8*i];
+        work.[:u64 8*i] = x;
+    }
+    for i=WOTS_SIG/8 to (SPX_LEN+1)*SPX_N/8 {
+        work.[:u64 8*i] = 0;
+    }
+
+    // the lanes start empty, on the dummy chain
+    for j=0 to 4 {
+        lpos[j] = 0;
+        lstop[j] = 0;
+        lchain[j] = SPX_LEN;
+        for w=0 to SPX_N/8 {
+            cur.[:u64 j*SPX_N + 8*w] = 0;
+        }
+    }
+
+    seed = __copy_nbytes(seed, pkseed);  // PK.seed on the stack (its address public in the loop)
+    adrs_s = __adrs_clone(adrs_s, adrs); // ADRS on the stack (its address public in the loop)
+
+    while { // repeat:
+        // update every lane after a step (or, the first time, fill the lanes)
+        q = q_s;
+        nq = nq_s;
+        act = 0;
+        one = 1;
+        for j=0 to 4 {
+            p = lpos[j];
+            e = lstop[j];
+            c = lchain[j];
+            c = #protect_32(c, ms);
+
+            // a lane with a step to take (its new value is in cur) advances;
+            // the other lanes are on the dummy chain, their value unused
+            busy = 0;
+            busy = one if (p < e);
+            p += busy;
+
+            // write the value of the lane back to its chain
+            off = (64u) c;
+            off *= SPX_N;
+            for w=0 to SPX_N/8 {
+                x = cur.[:u64 j*SPX_N + 8*w];
+                work.[:u64 off + 8*w] = x;
+            }
+
+            // a lane at the stop of its chain takes the next chain of the queue,
+            // or the dummy chain when the queue is empty
+            fin = 0;
+            fin = one if (p == e);
+            avail = 0;
+            avail = one if (q < nq);
+            go = fin;
+            go &= avail;
+            q = #protect_32(q, ms);
+            idx = (64u) q;
+            nc = queue[idx];
+            nc = #protect_32(nc, ms);
+            c = nc if (fin != 0);
+            idx = (64u) nc;
+            s = st[idx];
+            p = s if (fin != 0);
+            s = en[idx];
+            e = s if (fin != 0);
+            off = (64u) nc;
+            off *= SPX_N;
+            for w=0 to SPX_N/8 {
+                x = cur.[:u64 j*SPX_N + 8*w];
+                y = work.[:u64 off + 8*w];
+                x = y if (fin != 0);
+                cur.[:u64 j*SPX_N + 8*w] = x;
+            }
+            q += go;
+
+            // store the new state of the lane
+            lpos[j] = p;
+            lstop[j] = e;
+            lchain[j] = c;
+
+            // count the lanes with a step to take
+            busy = 0;
+            busy = one if (p < e);
+            act += busy;
+        }
+        q_s = q;                    // store the queue index
+        act = #protect_32(act, ms); // the count follows from public values
+    } (act != 0) {
+        // the chain and hash address of every lane
+        for j=0 to 4 {
+            lw = lchain[j];
+            w67[2*j] = lw;
+            lw = lpos[j];
+            w67[2*j+1] = lw;
+        }
+
+        // one step of every lane, in place
+        cur = thash_x4_n::thash_x4_io(cur, seed, adrs_s, w67);
+        ms = #init_msf(); // a fresh misspeculation flag after the call
+    }
+
+    // write back the LEN chains
+    () = #unspill(chains);
+    _ = #init_msf(); // the unspilled pointer is public after the fence
+    for i=0 to WOTS_SIG/8 {
+        x = work.[:u64 8*i];
+        chains.[:u64 8*i] = x;
+    }
+
+    return chains;
+}
+
+inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
+fn __wots_chains_refill_x4(
+    reg ptr u8[WOTS_SIG] chains, // in/out: the LEN chain values
+    reg ptr u32[SPX_LEN] start,  // start position of every chain
+    reg ptr u32[SPX_LEN] stop,   // stop position of every chain
+    reg ptr u8[SPX_N] pkseed,    // PK.seed
+    reg ptr u32[8] adrs          // ADRS (type WOTS_HASH, key pair address set)
+) -> reg ptr u8[WOTS_SIG] // -> chains
+{
+    chains = chains; start = start; stop = stop; pkseed = pkseed; adrs = adrs;
+
+    chains = wots_chains_refill_x4(chains, start, stop, pkseed, adrs);
+
+    chains = chains;
+
+    return chains;
+}
+
+// the LEN WOTS+ secret key values sk_j = PRF(PK.seed, SK.seed, skADRS_j), four at a time
+fn wots_sk_x4(
+    reg ptr u8[WOTS_SIG] chains, // out: the LEN secret key values
+    reg ptr u8[SPX_N] skseed,    // SK.seed
+    reg ptr u8[SPX_N] pkseed,    // PK.seed
+    reg ptr u32[8] skadrs        // skADRS (type WOTS_PRF, key pair address set)
+) -> reg ptr u8[WOTS_SIG] // -> chains
+{
+    // stack variables
+    stack u8[WOTS_X4_LANES*SPX_N] work; // secret key values, padded to whole batches
+    stack u8[4*SPX_N] seeds;            // SK.seed in every lane
+    stack u32[8] w67;                   // chain and hash address of every lane
+    stack u8[SPX_N] seed;               // PK.seed, on the stack (its address public in the loop)
+    stack u32[8] adrs_s;                // skADRS, on the stack (its address public in the loop)
+
+    // register variables
+    reg ptr u8[4*SPX_N] lanes; // pointer to the values of the current batch
+    reg u64 batch;             // batch index
+    reg u64 boff;              // byte offset of the batch in work
+    reg u32 cha;               // chain address
+    reg u32 zero;              // the constant 0
+    reg u64 x;                 // temporary variable for copying
+
+    inline int i j; // iterators over the 64-bit words of the chains, and over the lanes
+
+    () = #spill(chains);
+
+    seed = __copy_nbytes(seed, pkseed);    // PK.seed on the stack (its address public in the loop)
+    adrs_s = __adrs_clone(adrs_s, skadrs); // skADRS on the stack (its address public in the loop)
+
+    for j=0 to 4 { // SK.seed in every lane
+        seeds[j*SPX_N : SPX_N] = __copy_nbytes(seeds[j*SPX_N : SPX_N], skseed);
+    }
+
+    batch = 0; // first batch
+    while (batch < WOTS_X4_BATCHES) { // for every batch of four chains:
+        // chain addresses 4*batch, ..., 4*batch + 3, hash address 0
+        zero = 0;
+        cha = (32u) batch;
+        cha <<= 2;
+        for j=0 to 4 {
+            w67[2*j] = cha;
+            w67[2*j+1] = zero;
+            cha += 1;
+        }
+
+        boff = batch;    // byte offset of the batch:
+        boff *= 4*SPX_N; // batch * 4n
+
+        () = #spill(batch, boff);
+        lanes = work[boff : 4*SPX_N];                                  // the four values of the batch
+        lanes = thash_x4_n::thash_x4(lanes, seeds, seed, adrs_s, w67); // their secret key values: PRF(PK.seed, SK.seed, ADRS)
+        () = #unspill(batch, boff);
+        _ = #init_msf();                                               // the unspilled values are public after the fence
+        work[boff : 4*SPX_N] = lanes;                                  // back into work
+
+        batch += 1; // next batch
+    }
+
+    () = #unspill(chains);
+    _ = #init_msf(); // the unspilled pointer is public after the fence
+    for i=0 to WOTS_SIG/8 { // write back the LEN real lanes
+        x = work.[:u64 8*i];
+        chains.[:u64 8*i] = x;
+    }
+
+    return chains;
+}
+
+inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
+fn __wots_sk_x4(
+    reg ptr u8[WOTS_SIG] chains, // out: the LEN secret key values
+    reg ptr u8[SPX_N] skseed,    // SK.seed
+    reg ptr u8[SPX_N] pkseed,    // PK.seed
+    reg ptr u32[8] skadrs        // skADRS (type WOTS_PRF, key pair address set)
+) -> reg ptr u8[WOTS_SIG] // -> chains
+{
+    chains = chains; skseed = skseed; pkseed = pkseed; skadrs = skadrs;
+
+    chains = wots_sk_x4(chains, skseed, pkseed, skadrs);
+
+    chains = chains;
+
+    return chains;
+}
+
+/*-------------------------------------------------------------+
+| ALGORITHM 6 FROM SLH-DSS (FIPS 205), FOUR KEYS AT ONCE       |
+| The WOTS+ public keys of the four XMSS leaves idx, ...,      |
+| idx+3: lane l is leaf idx+l, so the four lanes advance the   |
+| same chain of four keys in lockstep (every lane has w-1      |
+| steps to take, none is padding), and T_len compresses the    |
+| four public keys at once.                                    |
++-------------------------------------------------------------*/
+fn wots_leaves_x4(
+    #[spill_to_mmx] reg ptr u8[4*SPX_N] leaves, // output: the four leaves (WOTS+ public keys)
+    reg ptr u8[SPX_N] skseed,                   // SK.seed
+    reg ptr u8[SPX_N] pkseed,                   // PK.seed
+    reg ptr u32[8] adrs,                        // ADRS (layer and tree address of the XMSS tree)
+    reg u32 idx                                 // index of the first leaf
+) -> reg ptr u8[4*SPX_N] // -> leaves
+{
+    // stack variables
+    stack u8[4*SPX_LEN*SPX_N] pks; // the chain ends of every leaf, leaf after leaf
+    stack u8[4*SPX_N] cur;         // the current value of one chain of every leaf
+    stack u8[4*SPX_N] next;        // the next value of that chain
+    stack u8[4*SPX_N] seeds;       // SK.seed in every lane
+    stack u8[SPX_N] seed;          // PK.seed, on the stack (its address public in the loops)
+    stack u32[12] wh;              // chain and hash address of every lane, then the key pair addresses
+    stack u32[4] kp;               // key pair address of every lane
+    stack u32[8] adrs_prf;         // ADRS of the secret key values (WOTS_PRF)
+    stack u32[8] adrs_hash;        // ADRS of the chains (WOTS_HASH)
+    stack u32[8] adrs_pk;          // ADRS of the public keys (WOTS_PK)
+
+    // register variables
+    reg u32 chain; // chain address
+    reg u32 pos;   // hash address
+    reg u32 lw;    // a word of the lane state
+    reg u64 off;   // byte offset of the chain in a leaf
+    reg u64 x;     // temporary variable for copying
+
+    inline int l w; // iterators over the lanes and the 64-bit words of a value
+
+    () = #spill(leaves);
+
+    seed = __copy_nbytes(seed, pkseed); // PK.seed on the stack (its address public in the loops)
+    for l=0 to 4 { // SK.seed in every lane
+        seeds[l*SPX_N : SPX_N] = __copy_nbytes(seeds[l*SPX_N : SPX_N], skseed);
+    }
+
+    // the three kinds of ADRS; key pair address idx+l in lane l
+    adrs_hash = __adrs_clone(adrs_hash, adrs);
+    adrs_hash = __adrs_set_type_and_clear(adrs_hash, SPX_ADRS_TYPE_WOTS_HASH);
+    adrs_prf = __adrs_clone(adrs_prf, adrs);
+    adrs_prf = __adrs_set_type_and_clear(adrs_prf, SPX_ADRS_TYPE_WOTS_PRF);
+    adrs_pk = __adrs_clone(adrs_pk, adrs);
+    adrs_pk = __adrs_set_type_and_clear(adrs_pk, SPX_ADRS_TYPE_WOTS_PK);
+    for l=0 to 4 {
+        lw = idx;
+        lw += l;
+        wh[8+l] = lw;
+        kp[l] = lw;
+    }
+
+    chain = 0; // first chain
+    while (chain < SPX_LEN) { // for every chain of the four leaves:
+        for l=0 to 4 { // its chain address and hash address 0 in every lane
+            wh[2*l] = chain;
+            wh[2*l+1] = 0;
+        }
+
+        // the secret key values of chain 'chain' of the four leaves
+        () = #spill(chain);
+        cur = thash_x4_n_kp::thash_x4(cur, seeds, seed, adrs_prf, wh);
+
+        // w-1 steps, alternating between cur and next (w-1 is odd)
+        pos = 0;
+        while (pos < SPX_W-2) {
+            for l=0 to 4 { wh[2*l+1] = pos; }
+            () = #spill(pos);
+            next = thash_x4_n_kp::thash_x4(next, cur, seed, adrs_hash, wh);
+            () = #unspill(pos);
+            _ = #init_msf(); // the unspilled values are public after the fence
+            pos += 1;
+            for l=0 to 4 { wh[2*l+1] = pos; }
+            () = #spill(pos);
+            cur = thash_x4_n_kp::thash_x4(cur, next, seed, adrs_hash, wh);
+            () = #unspill(pos);
+            _ = #init_msf(); // the unspilled values are public after the fence
+            pos += 1;
+        }
+        for l=0 to 4 { wh[2*l+1] = pos; }
+        next = thash_x4_n_kp::thash_x4(next, cur, seed, adrs_hash, wh);
+        () = #unspill(chain);
+        _ = #init_msf(); // the unspilled values are public after the fence
+
+        // the chain ends into the public key of every leaf
+        off = (64u) chain;
+        off *= SPX_N;
+        for l=0 to 4 {
+            for w=0 to SPX_N/8 {
+                x = next.[:u64 l*SPX_N + 8*w];
+                pks.[:u64 l*SPX_LEN*SPX_N + off + 8*w] = x;
+            }
+        }
+
+        chain += 1; // next chain
+    }
+
+    // compress the four public keys
+    () = #unspill(leaves);
+    _ = #init_msf(); // the unspilled values are public after the fence
+    leaves = T_len_x4(leaves, pks, seed, adrs_pk, kp);
+
+    return leaves;
+}
+
+inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
+fn __wots_leaves_x4(
+    reg ptr u8[4*SPX_N] leaves, // output: the four leaves (WOTS+ public keys)
+    reg ptr u8[SPX_N] skseed,   // SK.seed
+    reg ptr u8[SPX_N] pkseed,   // PK.seed
+    reg ptr u32[8] adrs,        // ADRS (layer and tree address of the XMSS tree)
+    reg u32 idx                 // index of the first leaf
+) -> reg ptr u8[4*SPX_N] // -> leaves
+{
+    leaves = leaves; skseed = skseed; pkseed = pkseed; adrs = adrs; idx = idx;
+
+    leaves = wots_leaves_x4(leaves, skseed, pkseed, adrs, idx);
+
+    leaves = leaves;
+
+    return leaves;
+}
+
+//////////////////////// MAIN FUNCTIONS //////////////////////
+
+/*-------------------------------------------------------------+
+| ALGORITHM 6 FROM SLH-DSS (FIPS 205)                          |
+| Generates a WOTS+ public key.                                |
++-------------------------------------------------------------*/
+fn wots_pkgen(
+    reg ptr u8[SPX_N] pk,     // out: WOTS+ public key
+    reg ptr u8[SPX_N] skseed, // SK.seed
+    reg ptr u8[SPX_N] pkseed, // PK.seed
+    reg ptr u32[8] adrs       // ADRS
+) -> reg ptr u8[SPX_N], reg ptr u32[8] // -> pk, adrs
+{
+    () = #spill(pk); // not needed until the end of the function
+
+    // stack variables
+    stack u32[8] adrs_key;     // ADRS clone for computing the WOTS+ secret and public key values
+    stack u8[WOTS_SIG] chains; // all chain values concatenated
+
+    // register variables
+    reg u32 kpa; // ADRS key pair address
+
+    // clone ADRS (adrs_key here is what the SLH-DSS calls skADRS),
+    // and set the correct type for computing WOTS+ secret keys
+    adrs_key = __adrs_clone(adrs_key, adrs);
+    adrs_key = __adrs_set_type_and_clear(adrs_key, SPX_ADRS_TYPE_WOTS_PRF);
+
+    // get the key pair address from ADRS, and set it in adrs_key
+    kpa = __adrs_get_key_pair_addr(adrs);
+    adrs_key = __adrs_set_key_pair_addr(adrs_key, kpa);
+
+    // compute all secret key values, four at a time
+    () = #spill(adrs, pkseed);
+    chains = __wots_sk_x4(chains, skseed, pkseed, adrs_key);
+    () = #unspill(adrs, pkseed);
+    _ = #init_msf(); // the unspilled values are public after the fence
+
+    // hash every chain from the secret key value (position 0) to the public key value (position w-1),
+    // four chains at a time
+    () = #spill(adrs, pkseed);
+    chains = __wots_chains_x4(chains, pkseed, adrs);
+    () = #unspill(adrs, pkseed);
+    _ = #init_msf(); // the unspilled values are public after the fence
+
+    // adrs_key now becomes wotspkADRS (to avoid an ADRS clone)
+    adrs_key = __adrs_set_type_and_clear(adrs_key, SPX_ADRS_TYPE_WOTS_PK);
+    kpa = __adrs_get_key_pair_addr(adrs);
+    adrs_key = __adrs_set_key_pair_addr(adrs_key, kpa);
+
+    () = #unspill(pk);
+    _ = #init_msf(); // the unspilled values are public after the fence
+
+    // compute the WOTS+ overall public key by hashing all public key chain values together
+    () = #spill(adrs);
+    pk = __T_len(pk, pkseed, adrs_key, chains);
+    () = #unspill(adrs);
+    _ = #init_msf(); // the unspilled values are public after the fence
+
+    return pk, adrs;
+}
+
+inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
+fn __wots_pkgen(
+    reg ptr u8[SPX_N] pk,     // out: WOTS+ public key
+    reg ptr u8[SPX_N] skseed, // SK.seed
+    reg ptr u8[SPX_N] pkseed, // PK.seed
+    reg ptr u32[8] adrs       // ADRS
+) -> reg ptr u8[SPX_N], reg ptr u32[8] // -> pk, adrs
+{
+    // split live-range of the parameters into two segments
+    pk = pk; skseed = skseed; pkseed = pkseed; adrs = adrs;
+
+    pk, adrs = wots_pkgen(pk, skseed, pkseed, adrs);
+
+    // split live-range of the output parameters into two segments
+    pk = pk; adrs = adrs;
+
+    return pk, adrs;
+}
+
+/*-------------------------------------------------------------+
+| ALGORITHM 7 FROM SLH-DSS (FIPS 205)                          |
+| Generates a WOTS+ signature on an n-byte message.            |
++-------------------------------------------------------------*/
+fn wots_sign(
+    reg ptr u8[WOTS_SIG] sig_wots, // out: WOTS+ signature
+    reg ptr u8[SPX_N] m,           // message to sign (XMSS tree root or FORS public key)
+    reg ptr u8[SPX_N] skseed,      // SK.seed
+    reg ptr u8[SPX_N] pkseed,      // PK.seed
+    reg ptr u32[8] adrs            // ADRS
+) -> reg ptr u8[WOTS_SIG], reg ptr u32[8] // -> sig_wots, adrs
+{
+    // stack variables
+    stack u32[SPX_LEN] lengths; // indices indicating number of hash evaluations per chain
+    stack u32[SPX_LEN] start;   // start position of every chain
+    stack u32[8] skadrs;        // ADRS clone for computing WOTS+ secret key
+
+    // register variables
+    reg u32 kpa; // ADRS key pair address
+    reg u32 pos; // temporary variable for setting the positions
+
+    inline int j; // iterator over the chains
+
+    // compute the chain lengths based on the message
+    lengths = __chain_lengths(lengths, m);
+
+    // clone ADRS and set the correct type for computing WOTS+ secret keys
+    skadrs = __adrs_clone(skadrs, adrs);
+    skadrs = __adrs_set_type_and_clear(skadrs, SPX_ADRS_TYPE_WOTS_PRF);
+
+    // get the key pair address from ADRS, and set it in skADRS
+    kpa = __adrs_get_key_pair_addr(adrs);
+    skadrs = __adrs_set_key_pair_addr(skadrs, kpa);
+
+    // compute all secret key values, four at a time
+    () = #spill(adrs, pkseed);
+    sig_wots = __wots_sk_x4(sig_wots, skseed, pkseed, skadrs);
+    () = #unspill(adrs, pkseed);
+    _ = #init_msf(); // the unspilled values are public after the fence
+
+    // hash every chain from the secret key value (position 0) to the signature value (position lengths[j])
+    pos = 0; for j=0 to SPX_LEN { start[j] = pos; }
+
+    // compute all signature values, four chains at a time
+    () = #spill(adrs);
+    sig_wots = __wots_chains_refill_x4(sig_wots, start, lengths, pkseed, adrs);
+    () = #unspill(adrs);
+    _ = #init_msf(); // the unspilled values are public after the fence
+
+    return sig_wots, adrs;
+}
+
+inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
+fn __wots_sign(
+    reg ptr u8[WOTS_SIG] sig_wots, // out: WOTS+ signature
+    reg ptr u8[SPX_N] m,           // message to sign (XMSS tree root or FORS public key)
+    reg ptr u8[SPX_N] skseed,      // SK.seed
+    reg ptr u8[SPX_N] pkseed,      // PK.seed
+    reg ptr u32[8] adrs            // ADRS
+) -> reg ptr u8[WOTS_SIG], reg ptr u32[8] // -> sig_wots, adrs
+{
+    // split live-range of the parameters into two segments
+    sig_wots = sig_wots; m = m; skseed = skseed; pkseed = pkseed; adrs = adrs;
+
+    sig_wots, adrs = wots_sign(sig_wots, m, skseed, pkseed, adrs);
+
+    // split live-range of the output parameters into two segments
+    sig_wots = sig_wots; adrs = adrs;
+
+    return sig_wots, adrs;
+}
+
+/*-------------------------------------------------------------+
+| ALGORITHM 8 FROM SLH-DSS (FIPS 205)                          |
+| Computes a WOTS+ public key from a message and its           |
+| signature.                                                   |
++-------------------------------------------------------------*/
+fn wots_pkfromsig(
+    reg ptr u8[SPX_N] pk_wots,     // out: WOTS+ public key
+    reg ptr u8[WOTS_SIG] sig_wots, // WOTS+ signature
+    reg ptr u8[SPX_N] m,           // message (XMSS root or FORS public key)
+    reg ptr u8[SPX_N] pkseed,      // PK.seed
+    reg ptr u32[8] adrs            // ADRS
+) -> reg ptr u8[SPX_N], reg ptr u32[8] // -> pk_wots, adrs
+{
+    () = #spill(pk_wots); // only needed at the end of this function
+
+    // stack variables
+    stack u32[SPX_LEN] lengths; // indices indicating number of hash evaluations per chain
+    stack u32[SPX_LEN] stop;    // stop position of every chain
+    stack u8[WOTS_SIG] sigvals; // all chain values concatenated
+    stack u32[8] wotspkADRS;    // ADRS clone for computing the WOTS+ public key values
+
+    // register variables
+    reg u32 kpa; // ADRS key pair address
+    reg u32 pos; // temporary variable for setting the positions
+
+    inline int j; // iterator over the chains and the signature bytes
+
+    // compute the chain lengths based on the message
+    lengths = __chain_lengths(lengths, m);
+
+    // copy the WOTS+ signature into sigvals (as sig_wots is not writable)
+    for j=0 to WOTS_SIG { sigvals[j] = sig_wots[j]; }
+
+    // hash every chain from the signature value (position lengths[j]) to the public key value (position w-1)
+    pos = SPX_W-1; for j=0 to SPX_LEN { stop[j] = pos; }
+
+    // compute all public key values, four chains at a time
+    () = #spill(adrs, pkseed);
+    sigvals = __wots_chains_refill_x4(sigvals, lengths, stop, pkseed, adrs);
+    () = #unspill(adrs, pkseed);
+    _ = #init_msf(); // the unspilled values are public after the fence
+
+    // set the correct ADRS values for WOTS+ public key generation
+    wotspkADRS = __adrs_clone(wotspkADRS, adrs);
+    wotspkADRS = __adrs_set_type_and_clear(wotspkADRS, SPX_ADRS_TYPE_WOTS_PK);
+
+    // get the key pair address from ADRS, and set it in wotspkADRS
+    kpa = __adrs_get_key_pair_addr(adrs);
+    wotspkADRS = __adrs_set_key_pair_addr(wotspkADRS, kpa);
+
+    () = #unspill(pk_wots);
+    _ = #init_msf(); // the unspilled values are public after the fence
+
+    // compute the WOTS+ overall public key by hashing all public key chain values together
+    () = #spill(adrs);
+    pk_wots = __T_len(pk_wots, pkseed, wotspkADRS, sigvals);
+    () = #unspill(adrs);
+    _ = #init_msf(); // the unspilled values are public after the fence
+
+    return pk_wots, adrs;
+}
+
+inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
+fn __wots_pkfromsig(
+    reg ptr u8[SPX_N] pk_wots,     // out: WOTS+ public key
+    reg ptr u8[WOTS_SIG] sig_wots, // WOTS+ signature
+    reg ptr u8[SPX_N] m,           // message (XMSS root or FORS public key)
+    reg ptr u8[SPX_N] pkseed,      // PK.seed
+    reg ptr u32[8] adrs            // ADRS
+) -> reg ptr u8[SPX_N], reg ptr u32[8] // -> pk_wots, adrs
+{
+    // split live-range of the parameters into two segments
+    pk_wots = pk_wots; sig_wots = sig_wots; m = m; pkseed = pkseed; adrs = adrs;
+
+    pk_wots, adrs = wots_pkfromsig(pk_wots, sig_wots, m, pkseed, adrs);
+
+    // split live-range of the output parameters into two segments
+    pk_wots = pk_wots; adrs = adrs;
+
+    return pk_wots, adrs;
+}
