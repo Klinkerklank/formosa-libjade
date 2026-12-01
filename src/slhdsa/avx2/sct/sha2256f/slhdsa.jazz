@@ -1,0 +1,95 @@
+// SLH-DSA-SHA2-256f (FIPS 205)
+
+require "parameters.jinc"                                        // SLH-DSA parameter constants
+from Common require "hash/hash_sha512.jinc"                      // SHA-256 and SHA-512 hash functions
+from Common require "hash/sha512/sha512_cache/sha512_cache.jinc" // cached SHA-256 and SHA-512 states of PK.seed
+from Common require "spx/spx_sha2.jinc"                          // SLH-DSA algorithms 18-20, SHA-2 variant
+from Common require "slhdsa.jinc"                                // SLH-DSA algorithms 21, 22 and 24 (Libjade API)
+
+// see src/include/slhdsasha2256f.h for the sizes of the buffers expected by these functions
+
+/*-------------------------------------------------------------+
+| ALGORITHM 21 FROM SLH-DSS (FIPS 205, slh_keygen())           |
+| Generates an SLH-DSA key pair from 3*SPX_N bytes of          |
+| randomness: SK.seed || SK.prf || PK.seed.                    |
++-------------------------------------------------------------*/
+#[sct="{ptr: transient, val: transient} *
+       {ptr: transient, val: secret} *
+       {ptr: transient, val: secret} ->
+       {ptr: transient, val: transient} *
+       {ptr: transient, val: secret}"]
+#[stackzero=loopSCT, stackzerosize=u256]
+export fn slh_dsa_sha2256f_keygen(
+    reg ptr u8[SPX_PKBYTES] verification_key, // output: public key (PK.seed, PK.root)
+    reg ptr u8[SPX_SKBYTES] signing_key,      // output: secret key (SK.seed, SK.prf, PK.seed, PK.root)
+    reg ptr u8[3*SPX_N] randomness            // SK.seed || SK.prf || PK.seed
+) -> reg ptr u8[SPX_PKBYTES], reg ptr u8[SPX_SKBYTES] // -> verification_key, signing_key
+{
+    // run SLH-DSA keygen
+    verification_key, signing_key = __slh_dsa_keygen(verification_key, signing_key, randomness);
+
+    return verification_key, signing_key;
+}
+
+/*-------------------------------------------------------------+
+| ALGORITHM 22 FROM SLH-DSS (FIPS 205, slh_sign())             |
+| Generates a pure SLH-DSA signature, with SPX_N bytes of      |
+| randomness as opt_rand (pass PK.seed for the deterministic   |
+| variant).                                                    |
+| Returns 0, or -1 without writing the signature when the      |
+| context is longer than 255 bytes.                            |
++-------------------------------------------------------------*/
+#[sct="{ptr: transient, val: transient} *
+       {ptr: transient, val: secret} *
+       {ptr: transient, val: transient} *
+       transient *
+       transient *
+       {ptr: transient, val: secret} ->
+       {ptr: transient, val: transient} * public"]
+#[stackzero=loopSCT, stackzerosize=u256]
+export fn slh_dsa_sha2256f_sign(
+    reg ptr u8[SPX_SIG] signature,       // output: SLH-DSA signature
+    reg ptr u8[SPX_SKBYTES] signing_key, // secret key (SK.seed, SK.prf, PK.seed, PK.root)
+    reg ptr u64[2] context,              // context pointer and context length
+    reg ui64 message_pointer,            // message pointer
+    reg ui64 message_size,               // message length in bytes
+    reg ptr u8[SPX_N] randomness         // opt_rand (PK.seed for the deterministic variant)
+) -> reg ptr u8[SPX_SIG], reg u64 // -> signature, result
+{
+    reg u64 result; // 0, or -1 when the context is too long
+
+    // generate an SLH-DSA signature on the message
+    signature, result = __slh_dsa_sign(signature, signing_key, context, message_pointer, message_size, randomness);
+
+    return signature, result;
+}
+
+/*-------------------------------------------------------------+
+| ALGORITHM 24 FROM SLH-DSS (FIPS 205, slh_verify())           |
+| Verifies a pure SLH-DSA signature.                           |
+| Returns 0 when the signature is accepted, -1 when the        |
+| context is longer than 255 bytes, and a nonzero value        |
+| otherwise.                                                   |
++-------------------------------------------------------------*/
+#[sct="{ptr: transient, val: transient} *
+       {ptr: transient, val: transient} *
+       transient *
+       transient *
+       {ptr: transient, val: transient} ->
+       public"]
+#[stackzero=loopSCT, stackzerosize=u256]
+export fn slh_dsa_sha2256f_verify(
+    reg ptr u8[SPX_PKBYTES] verification_key, // public key (PK.seed, PK.root)
+    reg ptr u64[2] context,                   // context pointer and context length
+    reg ui64 message_pointer,                 // message pointer
+    reg ui64 message_size,                    // message length in bytes
+    reg ptr u8[SPX_SIG] signature             // SLH-DSA signature to verify
+) -> reg u64 // -> result
+{
+    reg u64 result; // 0 when the signature is accepted
+
+    // verify the SLH-DSA signature
+    result = __slh_dsa_verify(verification_key, context, message_pointer, message_size, signature);
+
+    return result;
+}

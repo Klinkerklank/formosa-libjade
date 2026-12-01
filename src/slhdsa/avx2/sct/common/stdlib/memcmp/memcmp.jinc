@@ -1,0 +1,21 @@
+// compare two SPX_N-byte strings in constant time:
+// returns 0 if a and b are equal, and a nonzero value otherwise
+inline
+fn __memcmp(
+    reg ptr u8[SPX_N] a b // the two strings to compare
+) -> reg u8 // -> acc
+{
+    reg u8 t acc; // xor of two bytes, and the or of all those xors
+
+    inline int i; // iterator over the bytes
+
+    acc = 0; // no difference yet
+
+    for i=0 to SPX_N {
+        t = a[i];  // byte i of a
+        t ^= b[i]; // nonzero when it differs from byte i of b
+        acc |= t;  // accumulate the differences
+    }
+
+    return acc;
+}
