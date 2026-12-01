@@ -22,8 +22,10 @@ The known-answer tests of `bench/vectors/` run against the assembly of every
 parameter set (`bench/tools/import_kat.py` downloads them at a fixed version):
 
 - the NIST ACVP vectors, the ML-KEM encapsulation and decapsulation key checks
-  included, and for SHA-3 the tests with a byte-aligned message, run through the
-  one-shot, incremental and 4-way functions of JKCP;
+  included, for SLH-DSA key generation, deterministic and randomised signing, and
+  verification, except the vectors with a signature of the wrong length, which the
+  fixed-size API cannot take, and for SHA-3 the tests with a byte-aligned message,
+  run through the one-shot, incremental and 4-way functions of JKCP;
 - the KAT files of
   [post-quantum-cryptography/KAT](https://github.com/post-quantum-cryptography/KAT):
   ML-DSA key generation and hedged signing; ML-KEM key generation, encapsulation and
