@@ -1812,6 +1812,59 @@ rewrite take0 /stateabsorb_iblocks /= addstate_st0. (* the zero state plus the b
 by rewrite nth_chunk // drop0. (* the block is the first 136 bytes *)
 qed.
 
+(* A 64-bit write at 64-bit position q of the four-way state, on lane
+   words: word q / 4 of lane q mod 4 becomes v, the others are
+   unchanged. *)
+lemma st4x_set64_word (st : W256.t Array25.t) (q : int) (v : W64.t) (k i : int) :
+  0 <= q < 100 => 0 <= k < 4 => 0 <= i < 25 =>
+  (st4x_get (Array25.init (WArray800.get256 (WArray800.set64_direct (WArray800.init256 (fun j => st.[j])) (8 * q) v))) k).[i]
+  = if q %% 4 = k /\ i = q %/ 4 then v else (st4x_get st k).[i].
+proof.
+move=> hq hk hi. (* a write, a lane and a word *)
+apply W8u8.wordP => b hb. (* byte by byte: byte b *)
+rewrite st4x_set64_byte //. (* the byte after the write *)
+by case: (q %% 4 = k /\ i = q %/ 4). (* written, or not: the same on both sides *)
+qed.
+
+(* The code's offset into the input of lane l, for word k of middle block
+   blk: l len n + (136 - n - 32) + 136 blk + 8k, without overflow. *)
+lemma tlen_off (l bk k : int) :
+  0 <= l < 4 => 0 <= bk < (spx_len * spx_n - (136 - spx_n - 32)) %/ 136 => 0 <= k < 17 =>
+  W64.to_uint (W64.of_int (l * (spx_len * spx_n)) + W64.of_int (136 - spx_n - 32 + 136 * bk) + W64.of_int (8 * k))
+  = l * (spx_len * spx_n) + (136 - spx_n - 32 + 136 * bk) + 8 * k.
+proof.
+move=> hl hb hk. (* a lane, a middle block and a word *)
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+have hl' := spx_len_n. (* len = 2n + 3 *)
+have hs : forall x, 0 <= x < 100000 => W64.to_uint (W64.of_int x) = x. (* small numbers fit in 64 bits *)
++ by move=> x hx; rewrite W64.of_uintK /= modz_small /#. (* x mod 2^64 = x *)
+by rewrite !W64.to_uintD_small !hs; smt(spx_n_cases). (* no sum wraps around *)
+qed.
+
+(* The code's 64-bit read of the input of lane l, at word k of middle
+   block j (1 <= j <= nb): word k of the state of block j. *)
+lemma tlen_word_mid (pk : W8.t Array_spx_n.t) (a : W32.t Array8.t) (inp : W8.t Array_wots_sig4.t) (l j k : int) :
+  0 <= l < 4 => 1 <= j <= (spx_len * spx_n - (136 - spx_n - 32)) %/ 136 => 0 <= k < 17 =>
+  WArray_wots_sig4.get64_direct (WArray_wots_sig4.init8 (fun i => inp.[i]))
+    (l * (spx_len * spx_n) + (136 - spx_n - 32 + 136 * (j - 1)) + 8 * k)
+  = (bytes2state (nth [] (BitEncoding.BitChunking.chunk 136 (tlen_input pk a inp l)) j)).[k].
+proof.
+move=> hl hj hk. (* a lane, a middle block and a word *)
+have hn := spx_n_bounds. (* n is 16, 24 or 32 *)
+have hl' := spx_len_n. (* len = 2n + 3 *)
+have hw : wots_sig4 = 4 * (spx_len * spx_n) by rewrite /wots_sig4 /wots_sig. (* four public keys of len n bytes *)
+have hX := size_tlen_input pk a inp l. (* n + 32 + len n bytes *)
+have hb : 136 * j + 136 <= size (tlen_input pk a inp l) by smt(spx_n_cases). (* block j is whole *)
+apply W8u8.wordP => b hb'. (* byte by byte: byte b *)
+rewrite bytes2state_byte 2,3:/#. (* byte 8k + b of block j ... *)
++ by rewrite BitEncoding.BitChunking.size_nth_chunk //; smt(). (* (a block has 136 bytes) *)
+rewrite tlen_block_byte 1,2,3:/#. (* ... is byte 136 j + 8k + b of the input ... *)
+rewrite tlen_msg_byte 1:/#. (* ... a byte of M_l *)
+rewrite WArray_wots_sig4.get64E W8u8.pack8bE // W8u8.Pack.initiE //=. (* byte b of the read *)
+rewrite /WArray_wots_sig4.init8 WArray_wots_sig4.initiE /=; first smt(). (* a byte of the input ... *)
+by congr; smt(). (* ... at the same position *)
+qed.
+
 (* The four-way state during the build of the first block: in lane l,
    word k holds the first-block bytes for the address af l if D l k (the
    code has written it), and zeros otherwise. *)
