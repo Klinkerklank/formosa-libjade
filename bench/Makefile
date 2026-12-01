@@ -120,7 +120,7 @@ $(SRC_BUILD)/slhdsa%_avx2.s:
 	$(MAKE) -C ../src _build/slhdsa$*_avx2.s
 
 $(BUILD)/jasmin_slhdsa%.so: $(ADAPTERS)/jasmin/sig_shim.c $(SRC_BUILD)/slhdsa%_avx2.s | $(BUILD)
-	$(CC) $(XARCH) -O2 -fPIC -shared -I$(ADAPTERS) \
+	$(CC) $(XARCH) -O2 -fPIC -shared $(LINKFLAGS) -I$(ADAPTERS) \
 	    -DJASMIN_SIG_NS=slh_dsa_$* -o $@ $^
 
 $(BUILD)/jasmin_fips202.so: $(SRC_BUILD)/fips202x1_avx2.s $(SRC_BUILD)/fips202x4_avx2.s | $(BUILD)
@@ -229,7 +229,7 @@ SPX_SHAKE_SRC  := $(addprefix $(SPX)/shake-avx2/,hash_shake.c hash_shakex4.c \
                   merkle.c wots.c utils.c utilsx4.c fors.c sign.c fips202.c fips202x4.c \
                   keccak4x/KeccakP-1600-times4-SIMD256.c)
 
-SPXFLAGS = -O3 -fomit-frame-pointer -std=c99 -fPIC -shared -DPARAMS=$(call spx_params,$*)
+SPXFLAGS = -O3 -fomit-frame-pointer -std=c99 -fPIC -shared $(LINKFLAGS) -DPARAMS=$(call spx_params,$*)
 
 # avx2 variant (the `sphincsplus` backend)
 $(SPX_SHA2_SIG): $(BUILD)/sphincsplus_slhdsa%.so: $(SPXS) $(SPX_SHA2_SRC) | $(BUILD)
