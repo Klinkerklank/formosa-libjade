@@ -343,9 +343,9 @@ qed.
 lemma xor_bits8 (x y : W64.t) (b : int) :
   0 <= b < 8 => (x `^` y) \bits8 b = (x \bits8 b) `^` (y \bits8 b).
 proof.
-move=> hb. (* a byte position *)
+move=> hb.                               (* a byte position *)
 have : b \in iota_ 0 8 by smt(mem_iota). (* one of the 8 positions *)
-move: {hb} b; apply/List.allP. (* so: all 8 positions *)
-rewrite -iotaredE /=. (* the 8 concrete instances *)
-by circuit. (* checked bit by bit *)
+move: {hb} b; apply/List.allP.           (* so: all 8 positions *)
+rewrite -iotaredE /=.                    (* the 8 concrete instances *)
+by circuit.                              (* checked bit by bit *)
 qed.
