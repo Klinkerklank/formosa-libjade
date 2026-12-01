@@ -8,10 +8,18 @@ pragmas = -Warn:uninit
 pragmas = -Warn:unused_unfold
 
 idirs = JazzEC:../arrays
+rdirs = ../arrays
 rdirs = ../core
 
 rdirs = Spec:spec
 rdirs = spec
 
+rdirs = avx2/sct/correctness/extraction
+rdirs = avx2/sct/correctness/common
+
 rdirs = CryptoSpecs:../fips202/spec
+rdirs = ../fips202/common
+rdirs = Keccak:../fips202/ref
+rdirs = Keccak:../fips202/avx2
+rdirs = JazzEC:../fips202/extracted
 rdirs = ../fips180/spec

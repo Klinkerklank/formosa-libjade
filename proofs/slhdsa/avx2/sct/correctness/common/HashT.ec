@@ -1,0 +1,889 @@
+(* HashT.ec: the functional correctness of the hash functions PRF_msg,
+   H_msg, PRF, F, H and T_l (FIPS 205 sections 10 and 11).
+
+   For SHA2, PK.seed enters the hash functions as a precomputed state:
+   the 96-byte cache holds the SHA-256 state after the block PK.seed ||
+   toByte(0, 64 - n), then (n = 24, 32) the SHA-512 state after PK.seed ||
+   toByte(0, 128 - n). cache_ok PK.seed cache states that it does.
+
+   Every specification function f gets three lemmas about the Jasmin
+   procedure that implements it:
+     f_terminates : the procedure is lossless (it always terminates);
+     f_correct    : a hoare judgment: if it terminates, the result is f's;
+     f_complete   : a phoare judgment = 1: it terminates with f's result.
+   f_complete follows from the other two (conseq f_terminates f_correct).
+
+   The specification is FIPS 205 as FIPS205_Hash.ec.
+   The implementation is src/slhdsa/avx2/sct/common/hash/hash_shake256.jinc (SHAKE), hash_sha256.jinc
+   (SHA2, n = 16) and hash_sha512.jinc (SHA2, n = 24 and 32).
+   Each family of parameter sets has its own generic model (Base<F>T), so
+   the lemmas are stated once per family: <Layer>ShakeT, <Layer>Sha2sT and
+   <Layer>Sha2lT. The Sha2s and Sha2l code is the same Jasmin source; their
+   models differ only where SHA-512 replaces SHA-256 (H, T_l, H_msg and
+   PRF_msg for n = 24 and 32). *)
+
+require import AllCore List IntDiv.
+from Jasmin require import JModel_x86.
+require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
+ Array16 Array22 Array24 Array25 Array32 Array35 Array36 Array38 Array40
+ Array48 Array54 Array64 Array68 Array80 Array88 Array96 Array128 Array176
+ Array192 Array256 Array560 Array576 Array582 Array640 Array4480 WArray16
+ WArray22 WArray32 WArray38 WArray48 WArray54 WArray64 WArray80 WArray88
+ WArray96 WArray128 WArray176 WArray192 WArray200 WArray256 WArray512
+ WArray560 WArray576 WArray582 WArray640 WArray800 WArray1280 WArray2048
+ WArray2560 WArray4480.
+require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
+require import FIPS205_External.
+require import SlhdsaRepr.
+require BaseShakeT BaseSha2sT BaseSha2lT.
+
+(* The parallel variants (thash_x4 and t_len_x4 for SHAKE; __F_x8,
+   __T_len_x8, __H_lanes and the other x8 procedures for SHA2) compute
+   several of these hashes at once. They are not specification functions:
+   their lemmas (every lane is F, H or T_l) are supporting lemmas of
+   WotsT, XmssT and ForsT. *)
+
+(* ==================================================================== *)
+(* Hash, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
+   -256s/f). *)
+abstract theory HashShakeT.
+
+clone import BaseShakeT.BaseShakeT as B.
+import R.
+import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
+ WArray_fors_roots Array_fors_sig WArray_fors_sig Array_fors_tree_bytes
+ Array_ht_sig Array_idx_leaf_len Array_idx_tree_len Array_lanes2_bytes
+ WArray_lanes2_bytes Array_md_len Array_seeds_bytes Array_sk_bytes
+ WArray_sk_bytes Array_spx_k Array_spx_len Array_spx_len1 Array_spx_m
+ Array_spx_n WArray_spx_n Array_spx_sig Array_wots_lanes
+ Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
+ Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: PRF_msg(SK.prf, opt_rand, M') with M' = toByte(0, 1)
+   || toByte(|ctx|, 1) || ctx || M read from memory: the randomizer R of
+   Algorithm 19 line 3. SHAKE256 for SHAKE, HMAC-SHA-256 (n = 16) or HMAC-
+   SHA-512 (n = 24, 32) for SHA2.
+
+   formosa-xmss: none (XMSS derives r with its PRF,
+   Correctness_Hash.prf_correctness, and has no HMAC); the memory reading is
+   the one of hash_message_correct. *)
+
+(* Termination: __PRF_msg always terminates. *)
+lemma PRF_msg_terminates : islossless M.__PRF_msg.
+proof. admit. qed.
+
+(* Correctness: if __PRF_msg terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma PRF_msg_correct (_sk_prf _opt_rand _msg : bytes) :
+  hoare [ M.__PRF_msg :
+       to_list skprf = _sk_prf
+    /\ to_list optrand = _opt_rand
+    /\ ctx_msg Glob.mem ctx_ptr ctx_len msg_ptr msg_len = _msg
+    /\ to_uint ctx_len <= 255
+    /\ to_uint ctx_ptr + to_uint ctx_len < W64.modulus
+    /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
+    ==>
+       to_list res = PRF_msg R.p _sk_prf _opt_rand _msg ].
+proof. admit. qed.
+
+(* Completeness: __PRF_msg always terminates, with the result of the
+   specification (total correctness: PRF_msg_terminates and
+   PRF_msg_correct together). *)
+lemma PRF_msg_complete (_sk_prf _opt_rand _msg : bytes) :
+  phoare [ M.__PRF_msg :
+       to_list skprf = _sk_prf
+    /\ to_list optrand = _opt_rand
+    /\ ctx_msg Glob.mem ctx_ptr ctx_len msg_ptr msg_len = _msg
+    /\ to_uint ctx_len <= 255
+    /\ to_uint ctx_ptr + to_uint ctx_len < W64.modulus
+    /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
+    ==>
+       to_list res = PRF_msg R.p _sk_prf _opt_rand _msg ] = 1%r.
+proof. by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: H_msg(R, PK.seed, PK.root, M'), the m-byte digest of
+   Algorithms 19 and 20 (line 5 resp. 8): SHAKE256 for SHAKE, MGF1-SHA-256
+   (n = 16) or MGF1-SHA-512 (n = 24, 32) of a SHA-2 digest for SHA2.
+
+   formosa-xmss: Correctness_Hash.hash_message_correct (__hash_message ~
+   M_Hash.hash): the reading of the message from memory carries over; the
+   hash differs (and SHA-256 itself is axiomatised there). *)
+
+(* Termination: __H_msg always terminates. *)
+lemma H_msg_terminates : islossless M.__H_msg.
+proof. admit. qed.
+
+(* Correctness: if __H_msg terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
+  hoare [ M.__H_msg :
+       to_list r = _r
+    /\ to_list pkseed = _pk_seed
+    /\ to_list pkroot = _pk_root
+    /\ ctx_msg Glob.mem ctx_ptr ctx_len msg_ptr msg_len = _msg
+    /\ to_uint ctx_len <= 255
+    /\ to_uint ctx_ptr + to_uint ctx_len < W64.modulus
+    /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
+    ==>
+       to_list res = H_msg R.p _r _pk_seed _pk_root _msg ].
+proof. admit. qed.
+
+(* Completeness: __H_msg always terminates, with the result of the
+   specification (total correctness: H_msg_terminates and
+   H_msg_correct together). *)
+lemma H_msg_complete (_r _pk_seed _pk_root _msg : bytes) :
+  phoare [ M.__H_msg :
+       to_list r = _r
+    /\ to_list pkseed = _pk_seed
+    /\ to_list pkroot = _pk_root
+    /\ ctx_msg Glob.mem ctx_ptr ctx_len msg_ptr msg_len = _msg
+    /\ to_uint ctx_len <= 255
+    /\ to_uint ctx_ptr + to_uint ctx_len < W64.modulus
+    /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
+    ==>
+       to_list res = H_msg R.p _r _pk_seed _pk_root _msg ] = 1%r.
+proof. by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: PRF(PK.seed, SK.seed, ADRS): the n-byte secret values
+   of WOTS+ (Algorithms 6 and 7) and FORS (Algorithm 14).
+
+   formosa-xmss: Correctness_Hash.prf_keygen_correctness (__prf_keygen ~
+   Hash.prf_keygen, PRF(SK.seed, PK.seed || ADRS) of the RFC 8391 errata):
+   the closest one. *)
+
+(* Termination: __PRF always terminates. *)
+lemma PRF_terminates : islossless M.__PRF.
+proof. admit. qed.
+
+(* Correctness: if __PRF terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
+  hoare [ M.__PRF :
+       to_list pkseed = _pk_seed
+    /\ to_list skseed = _sk_seed
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res = PRF R.p _pk_seed _sk_seed _a ].
+proof. admit. qed.
+
+(* Completeness: __PRF always terminates, with the result of the
+   specification (total correctness: PRF_terminates and
+   PRF_correct together). *)
+lemma PRF_complete (_pk_seed _sk_seed : bytes) (_a : adrs) :
+  phoare [ M.__PRF :
+       to_list pkseed = _pk_seed
+    /\ to_list skseed = _sk_seed
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res = PRF R.p _pk_seed _sk_seed _a ] = 1%r.
+proof. by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: F(PK.seed, ADRS, M_1), the n-byte chaining function of
+   WOTS+ (Algorithm 5) and the FORS leaves (Algorithms 15 and 17). The input
+   M_1 is the initial content of out (the function hashes in place).
+
+   formosa-xmss: GenChainProof.thash_f_equiv (__thash_f ~ ThashF.thash_f):
+   same shape, but RFC 8391 F derives a key and a bitmask with the PRF
+   first; SLH-DSA has neither, so the proof gets simpler. *)
+
+(* Termination: __F always terminates. *)
+lemma F_terminates : islossless M.__F.
+proof. admit. qed.
+
+(* Correctness: if __F terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
+  hoare [ M.__F :
+       to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    /\ to_list out = _m1
+    ==>
+       to_list res = F R.p _pk_seed _a _m1 ].
+proof. admit. qed.
+
+(* Completeness: __F always terminates, with the result of the
+   specification (total correctness: F_terminates and
+   F_correct together). *)
+lemma F_complete (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
+  phoare [ M.__F :
+       to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    /\ to_list out = _m1
+    ==>
+       to_list res = F R.p _pk_seed _a _m1 ] = 1%r.
+proof. by conseq F_terminates (F_correct _pk_seed _a _m1). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: H(PK.seed, ADRS, M_2), the 2n-to-n tree hash of XMSS
+   (Algorithms 9 and 11) and FORS (Algorithms 15 and 17): M_2 = in1 || in2.
+
+   formosa-xmss: Correctness_Hash.rand_hash_results (__thash_h ~
+   Hash.rand_hash): same inputs, minus the two bitmasks and the key of RFC
+   8391. *)
+
+(* Termination: __H always terminates. *)
+lemma H_terminates : islossless M.__H.
+proof. admit. qed.
+
+(* Correctness: if __H terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma H_correct (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
+  hoare [ M.__H :
+       to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    /\ to_list in1 = _m1
+    /\ to_list in2 = _m2
+    ==>
+       to_list res = H R.p _pk_seed _a (_m1 ++ _m2) ].
+proof. admit. qed.
+
+(* Completeness: __H always terminates, with the result of the
+   specification (total correctness: H_terminates and
+   H_correct together). *)
+lemma H_complete (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
+  phoare [ M.__H :
+       to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    /\ to_list in1 = _m1
+    /\ to_list in2 = _m2
+    ==>
+       to_list res = H R.p _pk_seed _a (_m1 ++ _m2) ] = 1%r.
+proof. by conseq H_terminates (H_correct _pk_seed _a _m1 _m2). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = len: the compression
+   of the len WOTS+ chain ends into the WOTS+ public key (Algorithms 6 and
+   8).
+
+   formosa-xmss: none: XMSS compresses the WOTS+ public key with an L-tree
+   of H calls (LTReeProof.ltree_correct), SLH-DSA with one call of T_len. *)
+
+(* Termination: __T_len always terminates. *)
+lemma T_len_terminates : islossless M.__T_len.
+proof. admit. qed.
+
+(* Correctness: if __T_len terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
+  hoare [ M.__T_len :
+       to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    /\ to_list chains = _ml
+    ==>
+       to_list res = T_l R.p _pk_seed _a _ml ].
+proof. admit. qed.
+
+(* Completeness: __T_len always terminates, with the result of the
+   specification (total correctness: T_len_terminates and
+   T_len_correct together). *)
+lemma T_len_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
+  phoare [ M.__T_len :
+       to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    /\ to_list chains = _ml
+    ==>
+       to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
+proof. by conseq T_len_terminates (T_len_correct _pk_seed _a _ml). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = k: the compression of
+   the k FORS roots into the FORS public key (Algorithm 17, line 24).
+
+   formosa-xmss: none (XMSS has no FORS). *)
+
+(* Termination: __T_k always terminates. *)
+lemma T_k_terminates : islossless M.__T_k.
+proof. admit. qed.
+
+(* Correctness: if __T_k terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
+  hoare [ M.__T_k :
+       to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    /\ to_list roots = _ml
+    ==>
+       to_list res = T_l R.p _pk_seed _a _ml ].
+proof. admit. qed.
+
+(* Completeness: __T_k always terminates, with the result of the
+   specification (total correctness: T_k_terminates and
+   T_k_correct together). *)
+lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
+  phoare [ M.__T_k :
+       to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    /\ to_list roots = _ml
+    ==>
+       to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
+proof. by conseq T_k_terminates (T_k_correct _pk_seed _a _ml). qed.
+
+end HashShakeT.
+
+(* ==================================================================== *)
+(* Hash, for the SHA2 parameter sets with n = 16 (SLH-DSA-SHA2-128s/f). *)
+abstract theory HashSha2sT.
+
+clone import BaseSha2sT.BaseSha2sT as B.
+import R.
+import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
+ WArray_fors_kpad8_bytes Array_fors_roots Array_fors_sig WArray_fors_sig
+ Array_fors_tree_bytes Array_ht_sig Array_idx_leaf_len Array_idx_tree_len
+ Array_md_len Array_mgf1_out256 Array_spx_k Array_spx_m Array_spx_sig
+ Array_xmss_sig WArray_xmss_sig Array_xmss_stack_bytes WArray_xmss_stack_bytes
+ Array_xmss_tree_bytes WArray_xmss_tree_bytes.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: PRF_msg(SK.prf, opt_rand, M') with M' = toByte(0, 1)
+   || toByte(|ctx|, 1) || ctx || M read from memory: the randomizer R of
+   Algorithm 19 line 3. SHAKE256 for SHAKE, HMAC-SHA-256 (n = 16) or HMAC-
+   SHA-512 (n = 24, 32) for SHA2.
+
+   formosa-xmss: none (XMSS derives r with its PRF,
+   Correctness_Hash.prf_correctness, and has no HMAC); the memory reading is
+   the one of hash_message_correct. *)
+
+(* Termination: __PRF_msg always terminates. *)
+lemma PRF_msg_terminates : islossless M.__PRF_msg.
+proof. admit. qed.
+
+(* Correctness: if __PRF_msg terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma PRF_msg_correct (_sk_prf _opt_rand _msg : bytes) :
+  hoare [ M.__PRF_msg :
+       to_list skprf = _sk_prf
+    /\ to_list optrand = _opt_rand
+    /\ ctx_msg Glob.mem ctx_ptr ctx_len msg_ptr msg_len = _msg
+    /\ to_uint ctx_len <= 255
+    /\ to_uint ctx_ptr + to_uint ctx_len < W64.modulus
+    /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
+    ==>
+       to_list res = PRF_msg R.p _sk_prf _opt_rand _msg ].
+proof. admit. qed.
+
+(* Completeness: __PRF_msg always terminates, with the result of the
+   specification (total correctness: PRF_msg_terminates and
+   PRF_msg_correct together). *)
+lemma PRF_msg_complete (_sk_prf _opt_rand _msg : bytes) :
+  phoare [ M.__PRF_msg :
+       to_list skprf = _sk_prf
+    /\ to_list optrand = _opt_rand
+    /\ ctx_msg Glob.mem ctx_ptr ctx_len msg_ptr msg_len = _msg
+    /\ to_uint ctx_len <= 255
+    /\ to_uint ctx_ptr + to_uint ctx_len < W64.modulus
+    /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
+    ==>
+       to_list res = PRF_msg R.p _sk_prf _opt_rand _msg ] = 1%r.
+proof. by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: H_msg(R, PK.seed, PK.root, M'), the m-byte digest of
+   Algorithms 19 and 20 (line 5 resp. 8): SHAKE256 for SHAKE, MGF1-SHA-256
+   (n = 16) or MGF1-SHA-512 (n = 24, 32) of a SHA-2 digest for SHA2.
+
+   formosa-xmss: Correctness_Hash.hash_message_correct (__hash_message ~
+   M_Hash.hash): the reading of the message from memory carries over; the
+   hash differs (and SHA-256 itself is axiomatised there). *)
+
+(* Termination: __H_msg always terminates. *)
+lemma H_msg_terminates : islossless M.__H_msg.
+proof. admit. qed.
+
+(* Correctness: if __H_msg terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
+  hoare [ M.__H_msg :
+       to_list r = _r
+    /\ to_list pkseed = _pk_seed
+    /\ to_list pkroot = _pk_root
+    /\ ctx_msg Glob.mem ctx_ptr ctx_len msg_ptr msg_len = _msg
+    /\ to_uint ctx_len <= 255
+    /\ to_uint ctx_ptr + to_uint ctx_len < W64.modulus
+    /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
+    ==>
+       to_list res = H_msg R.p _r _pk_seed _pk_root _msg ].
+proof. admit. qed.
+
+(* Completeness: __H_msg always terminates, with the result of the
+   specification (total correctness: H_msg_terminates and
+   H_msg_correct together). *)
+lemma H_msg_complete (_r _pk_seed _pk_root _msg : bytes) :
+  phoare [ M.__H_msg :
+       to_list r = _r
+    /\ to_list pkseed = _pk_seed
+    /\ to_list pkroot = _pk_root
+    /\ ctx_msg Glob.mem ctx_ptr ctx_len msg_ptr msg_len = _msg
+    /\ to_uint ctx_len <= 255
+    /\ to_uint ctx_ptr + to_uint ctx_len < W64.modulus
+    /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
+    ==>
+       to_list res = H_msg R.p _r _pk_seed _pk_root _msg ] = 1%r.
+proof. by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: PRF(PK.seed, SK.seed, ADRS): the n-byte secret values
+   of WOTS+ (Algorithms 6 and 7) and FORS (Algorithm 14).
+
+   formosa-xmss: Correctness_Hash.prf_keygen_correctness (__prf_keygen ~
+   Hash.prf_keygen, PRF(SK.seed, PK.seed || ADRS) of the RFC 8391 errata):
+   the closest one. *)
+
+(* Termination: __PRF always terminates. *)
+lemma PRF_terminates : islossless M.__PRF.
+proof. admit. qed.
+
+(* Correctness: if __PRF terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
+  hoare [ M.__PRF :
+       cache_ok _pk_seed h_cache
+    /\ to_list skseed = _sk_seed
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res = PRF R.p _pk_seed _sk_seed _a ].
+proof. admit. qed.
+
+(* Completeness: __PRF always terminates, with the result of the
+   specification (total correctness: PRF_terminates and
+   PRF_correct together). *)
+lemma PRF_complete (_pk_seed _sk_seed : bytes) (_a : adrs) :
+  phoare [ M.__PRF :
+       cache_ok _pk_seed h_cache
+    /\ to_list skseed = _sk_seed
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res = PRF R.p _pk_seed _sk_seed _a ] = 1%r.
+proof. by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: F(PK.seed, ADRS, M_1), the n-byte chaining function of
+   WOTS+ (Algorithm 5) and the FORS leaves (Algorithms 15 and 17). The input
+   M_1 is the initial content of out (the function hashes in place).
+
+   formosa-xmss: GenChainProof.thash_f_equiv (__thash_f ~ ThashF.thash_f):
+   same shape, but RFC 8391 F derives a key and a bitmask with the PRF
+   first; SLH-DSA has neither, so the proof gets simpler. *)
+
+(* Termination: __F always terminates. *)
+lemma F_terminates : islossless M.__F.
+proof. admit. qed.
+
+(* Correctness: if __F terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
+  hoare [ M.__F :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list out = _m1
+    ==>
+       to_list res = F R.p _pk_seed _a _m1 ].
+proof. admit. qed.
+
+(* Completeness: __F always terminates, with the result of the
+   specification (total correctness: F_terminates and
+   F_correct together). *)
+lemma F_complete (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
+  phoare [ M.__F :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list out = _m1
+    ==>
+       to_list res = F R.p _pk_seed _a _m1 ] = 1%r.
+proof. by conseq F_terminates (F_correct _pk_seed _a _m1). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: H(PK.seed, ADRS, M_2), the 2n-to-n tree hash of XMSS
+   (Algorithms 9 and 11) and FORS (Algorithms 15 and 17): M_2 = in1 || in2.
+
+   formosa-xmss: Correctness_Hash.rand_hash_results (__thash_h ~
+   Hash.rand_hash): same inputs, minus the two bitmasks and the key of RFC
+   8391. *)
+
+(* Termination: __H always terminates. *)
+lemma H_terminates : islossless M.__H.
+proof. admit. qed.
+
+(* Correctness: if __H terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma H_correct (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
+  hoare [ M.__H :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list in1 = _m1
+    /\ to_list in2 = _m2
+    ==>
+       to_list res = H R.p _pk_seed _a (_m1 ++ _m2) ].
+proof. admit. qed.
+
+(* Completeness: __H always terminates, with the result of the
+   specification (total correctness: H_terminates and
+   H_correct together). *)
+lemma H_complete (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
+  phoare [ M.__H :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list in1 = _m1
+    /\ to_list in2 = _m2
+    ==>
+       to_list res = H R.p _pk_seed _a (_m1 ++ _m2) ] = 1%r.
+proof. by conseq H_terminates (H_correct _pk_seed _a _m1 _m2). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = len: the compression
+   of the len WOTS+ chain ends into the WOTS+ public key (Algorithms 6 and
+   8).
+
+   formosa-xmss: none: XMSS compresses the WOTS+ public key with an L-tree
+   of H calls (LTReeProof.ltree_correct), SLH-DSA with one call of T_len. *)
+
+(* Termination: __T_len always terminates. *)
+lemma T_len_terminates : islossless M.__T_len.
+proof. admit. qed.
+
+(* Correctness: if __T_len terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
+  hoare [ M.__T_len :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list chains = _ml
+    ==>
+       to_list res = T_l R.p _pk_seed _a _ml ].
+proof. admit. qed.
+
+(* Completeness: __T_len always terminates, with the result of the
+   specification (total correctness: T_len_terminates and
+   T_len_correct together). *)
+lemma T_len_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
+  phoare [ M.__T_len :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list chains = _ml
+    ==>
+       to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
+proof. by conseq T_len_terminates (T_len_correct _pk_seed _a _ml). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = k: the compression of
+   the k FORS roots into the FORS public key (Algorithm 17, line 24).
+
+   formosa-xmss: none (XMSS has no FORS). *)
+
+(* Termination: __T_k always terminates. *)
+lemma T_k_terminates : islossless M.__T_k.
+proof. admit. qed.
+
+(* Correctness: if __T_k terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
+  hoare [ M.__T_k :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list roots = _ml
+    ==>
+       to_list res = T_l R.p _pk_seed _a _ml ].
+proof. admit. qed.
+
+(* Completeness: __T_k always terminates, with the result of the
+   specification (total correctness: T_k_terminates and
+   T_k_correct together). *)
+lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
+  phoare [ M.__T_k :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list roots = _ml
+    ==>
+       to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
+proof. by conseq T_k_terminates (T_k_correct _pk_seed _a _ml). qed.
+
+end HashSha2sT.
+
+(* ==================================================================== *)
+(* Hash, for the SHA2 parameter sets with n = 24 and 32 (SLH-DSA-
+   SHA2-192s/f, -256s/f). *)
+abstract theory HashSha2lT.
+
+clone import BaseSha2lT.BaseSha2lT as B.
+import R.
+import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
+ Array_adrsc_n WArray_adrsc_n Array_adrsc_wots WArray_adrsc_wots
+ Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots Array_fors_sig
+ WArray_fors_sig Array_fors_tree_bytes Array_hmac512_bytes
+ WArray_hmac512_bytes Array_ht_sig Array_idx_leaf_len Array_idx_tree_len
+ Array_lanes2_bytes WArray_lanes2_bytes Array_md_len Array_mgf1_seed512
+ Array_seeds_bytes Array_sk_bytes WArray_sk_bytes Array_spx_k Array_spx_len
+ Array_spx_len1 Array_spx_m Array_spx_n WArray_spx_n Array_spx_sig
+ Array_wots_lanes Array_wots_lanes8_bytes WArray_wots_lanes8_bytes
+ Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
+ Array_wots_sig8 WArray_wots_sig8 Array_xmss_sig WArray_xmss_sig
+ Array_xmss_stack_bytes WArray_xmss_stack_bytes Array_xmss_tree_bytes
+ WArray_xmss_tree_bytes.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: PRF_msg(SK.prf, opt_rand, M') with M' = toByte(0, 1)
+   || toByte(|ctx|, 1) || ctx || M read from memory: the randomizer R of
+   Algorithm 19 line 3. SHAKE256 for SHAKE, HMAC-SHA-256 (n = 16) or HMAC-
+   SHA-512 (n = 24, 32) for SHA2.
+
+   formosa-xmss: none (XMSS derives r with its PRF,
+   Correctness_Hash.prf_correctness, and has no HMAC); the memory reading is
+   the one of hash_message_correct. *)
+
+(* Termination: __PRF_msg always terminates. *)
+lemma PRF_msg_terminates : islossless M.__PRF_msg.
+proof. admit. qed.
+
+(* Correctness: if __PRF_msg terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma PRF_msg_correct (_sk_prf _opt_rand _msg : bytes) :
+  hoare [ M.__PRF_msg :
+       to_list skprf = _sk_prf
+    /\ to_list optrand = _opt_rand
+    /\ ctx_msg Glob.mem ctx_ptr ctx_len msg_ptr msg_len = _msg
+    /\ to_uint ctx_len <= 255
+    /\ to_uint ctx_ptr + to_uint ctx_len < W64.modulus
+    /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
+    ==>
+       to_list res = PRF_msg R.p _sk_prf _opt_rand _msg ].
+proof. admit. qed.
+
+(* Completeness: __PRF_msg always terminates, with the result of the
+   specification (total correctness: PRF_msg_terminates and
+   PRF_msg_correct together). *)
+lemma PRF_msg_complete (_sk_prf _opt_rand _msg : bytes) :
+  phoare [ M.__PRF_msg :
+       to_list skprf = _sk_prf
+    /\ to_list optrand = _opt_rand
+    /\ ctx_msg Glob.mem ctx_ptr ctx_len msg_ptr msg_len = _msg
+    /\ to_uint ctx_len <= 255
+    /\ to_uint ctx_ptr + to_uint ctx_len < W64.modulus
+    /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
+    ==>
+       to_list res = PRF_msg R.p _sk_prf _opt_rand _msg ] = 1%r.
+proof. by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: H_msg(R, PK.seed, PK.root, M'), the m-byte digest of
+   Algorithms 19 and 20 (line 5 resp. 8): SHAKE256 for SHAKE, MGF1-SHA-256
+   (n = 16) or MGF1-SHA-512 (n = 24, 32) of a SHA-2 digest for SHA2.
+
+   formosa-xmss: Correctness_Hash.hash_message_correct (__hash_message ~
+   M_Hash.hash): the reading of the message from memory carries over; the
+   hash differs (and SHA-256 itself is axiomatised there). *)
+
+(* Termination: __H_msg always terminates. *)
+lemma H_msg_terminates : islossless M.__H_msg.
+proof. admit. qed.
+
+(* Correctness: if __H_msg terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
+  hoare [ M.__H_msg :
+       to_list r = _r
+    /\ to_list pkseed = _pk_seed
+    /\ to_list pkroot = _pk_root
+    /\ ctx_msg Glob.mem ctx_ptr ctx_len msg_ptr msg_len = _msg
+    /\ to_uint ctx_len <= 255
+    /\ to_uint ctx_ptr + to_uint ctx_len < W64.modulus
+    /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
+    ==>
+       to_list res = H_msg R.p _r _pk_seed _pk_root _msg ].
+proof. admit. qed.
+
+(* Completeness: __H_msg always terminates, with the result of the
+   specification (total correctness: H_msg_terminates and
+   H_msg_correct together). *)
+lemma H_msg_complete (_r _pk_seed _pk_root _msg : bytes) :
+  phoare [ M.__H_msg :
+       to_list r = _r
+    /\ to_list pkseed = _pk_seed
+    /\ to_list pkroot = _pk_root
+    /\ ctx_msg Glob.mem ctx_ptr ctx_len msg_ptr msg_len = _msg
+    /\ to_uint ctx_len <= 255
+    /\ to_uint ctx_ptr + to_uint ctx_len < W64.modulus
+    /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
+    ==>
+       to_list res = H_msg R.p _r _pk_seed _pk_root _msg ] = 1%r.
+proof. by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: PRF(PK.seed, SK.seed, ADRS): the n-byte secret values
+   of WOTS+ (Algorithms 6 and 7) and FORS (Algorithm 14).
+
+   formosa-xmss: Correctness_Hash.prf_keygen_correctness (__prf_keygen ~
+   Hash.prf_keygen, PRF(SK.seed, PK.seed || ADRS) of the RFC 8391 errata):
+   the closest one. *)
+
+(* Termination: __PRF always terminates. *)
+lemma PRF_terminates : islossless M.__PRF.
+proof. admit. qed.
+
+(* Correctness: if __PRF terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
+  hoare [ M.__PRF :
+       cache_ok _pk_seed h_cache
+    /\ to_list skseed = _sk_seed
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res = PRF R.p _pk_seed _sk_seed _a ].
+proof. admit. qed.
+
+(* Completeness: __PRF always terminates, with the result of the
+   specification (total correctness: PRF_terminates and
+   PRF_correct together). *)
+lemma PRF_complete (_pk_seed _sk_seed : bytes) (_a : adrs) :
+  phoare [ M.__PRF :
+       cache_ok _pk_seed h_cache
+    /\ to_list skseed = _sk_seed
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res = PRF R.p _pk_seed _sk_seed _a ] = 1%r.
+proof. by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: F(PK.seed, ADRS, M_1), the n-byte chaining function of
+   WOTS+ (Algorithm 5) and the FORS leaves (Algorithms 15 and 17). The input
+   M_1 is the initial content of out (the function hashes in place).
+
+   formosa-xmss: GenChainProof.thash_f_equiv (__thash_f ~ ThashF.thash_f):
+   same shape, but RFC 8391 F derives a key and a bitmask with the PRF
+   first; SLH-DSA has neither, so the proof gets simpler. *)
+
+(* Termination: __F always terminates. *)
+lemma F_terminates : islossless M.__F.
+proof. admit. qed.
+
+(* Correctness: if __F terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
+  hoare [ M.__F :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list out = _m1
+    ==>
+       to_list res = F R.p _pk_seed _a _m1 ].
+proof. admit. qed.
+
+(* Completeness: __F always terminates, with the result of the
+   specification (total correctness: F_terminates and
+   F_correct together). *)
+lemma F_complete (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
+  phoare [ M.__F :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list out = _m1
+    ==>
+       to_list res = F R.p _pk_seed _a _m1 ] = 1%r.
+proof. by conseq F_terminates (F_correct _pk_seed _a _m1). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: H(PK.seed, ADRS, M_2), the 2n-to-n tree hash of XMSS
+   (Algorithms 9 and 11) and FORS (Algorithms 15 and 17): M_2 = in1 || in2.
+
+   formosa-xmss: Correctness_Hash.rand_hash_results (__thash_h ~
+   Hash.rand_hash): same inputs, minus the two bitmasks and the key of RFC
+   8391. *)
+
+(* Termination: __H always terminates. *)
+lemma H_terminates : islossless M.__H.
+proof. admit. qed.
+
+(* Correctness: if __H terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma H_correct (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
+  hoare [ M.__H :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list in1 = _m1
+    /\ to_list in2 = _m2
+    ==>
+       to_list res = H R.p _pk_seed _a (_m1 ++ _m2) ].
+proof. admit. qed.
+
+(* Completeness: __H always terminates, with the result of the
+   specification (total correctness: H_terminates and
+   H_correct together). *)
+lemma H_complete (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
+  phoare [ M.__H :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list in1 = _m1
+    /\ to_list in2 = _m2
+    ==>
+       to_list res = H R.p _pk_seed _a (_m1 ++ _m2) ] = 1%r.
+proof. by conseq H_terminates (H_correct _pk_seed _a _m1 _m2). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = len: the compression
+   of the len WOTS+ chain ends into the WOTS+ public key (Algorithms 6 and
+   8).
+
+   formosa-xmss: none: XMSS compresses the WOTS+ public key with an L-tree
+   of H calls (LTReeProof.ltree_correct), SLH-DSA with one call of T_len. *)
+
+(* Termination: __T_len always terminates. *)
+lemma T_len_terminates : islossless M.__T_len.
+proof. admit. qed.
+
+(* Correctness: if __T_len terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
+  hoare [ M.__T_len :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list chains = _ml
+    ==>
+       to_list res = T_l R.p _pk_seed _a _ml ].
+proof. admit. qed.
+
+(* Completeness: __T_len always terminates, with the result of the
+   specification (total correctness: T_len_terminates and
+   T_len_correct together). *)
+lemma T_len_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
+  phoare [ M.__T_len :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list chains = _ml
+    ==>
+       to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
+proof. by conseq T_len_terminates (T_len_correct _pk_seed _a _ml). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = k: the compression of
+   the k FORS roots into the FORS public key (Algorithm 17, line 24).
+
+   formosa-xmss: none (XMSS has no FORS). *)
+
+(* Termination: __T_k always terminates. *)
+lemma T_k_terminates : islossless M.__T_k.
+proof. admit. qed.
+
+(* Correctness: if __T_k terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
+  hoare [ M.__T_k :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list roots = _ml
+    ==>
+       to_list res = T_l R.p _pk_seed _a _ml ].
+proof. admit. qed.
+
+(* Completeness: __T_k always terminates, with the result of the
+   specification (total correctness: T_k_terminates and
+   T_k_correct together). *)
+lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
+  phoare [ M.__T_k :
+       cache_ok _pk_seed h_cache
+    /\ adrs_of adrs = _a
+    /\ to_list roots = _ml
+    ==>
+       to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
+proof. by conseq T_k_terminates (T_k_correct _pk_seed _a _ml). qed.
+
+end HashSha2lT.

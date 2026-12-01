@@ -1,0 +1,1019 @@
+(* AdrsT.ec: the functional correctness of the ADRS member functions (FIPS
+   205 Table 1 and section 11.2).
+
+   The address is eight 32-bit words in the implementation and the 32-byte
+   string of their big-endian encodings in the specification (adrs_of).
+
+   Every specification function f gets three lemmas about the Jasmin
+   procedure that implements it:
+     f_terminates : the procedure is lossless (it always terminates);
+     f_correct    : a hoare judgment: if it terminates, the result is f's;
+     f_complete   : a phoare judgment = 1: it terminates with f's result.
+   f_complete follows from the other two (conseq f_terminates f_correct).
+
+   The specification is FIPS 205 as FIPS205_Address.ec.
+   The implementation is src/slhdsa/avx2/sct/common/adrs/adrs.jinc.
+   Each family of parameter sets has its own generic model (Base<F>T), so
+   the lemmas are stated once per family: <Layer>ShakeT, <Layer>Sha2sT and
+   <Layer>Sha2lT. The Sha2s and Sha2l code is the same Jasmin source; their
+   models differ only where SHA-512 replaces SHA-256 (H, T_l, H_msg and
+   PRF_msg for n = 24 and 32). *)
+
+require import AllCore List IntDiv.
+from Jasmin require import JModel_x86.
+require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
+ Array16 Array22 Array24 Array25 Array32 Array35 Array36 Array38 Array40
+ Array48 Array54 Array64 Array68 Array80 Array88 Array96 Array128 Array176
+ Array192 Array256 Array560 Array576 Array582 Array640 Array4480 WArray16
+ WArray22 WArray32 WArray38 WArray48 WArray54 WArray64 WArray80 WArray88
+ WArray96 WArray128 WArray176 WArray192 WArray200 WArray256 WArray512
+ WArray560 WArray576 WArray582 WArray640 WArray800 WArray1280 WArray2048
+ WArray2560 WArray4480.
+require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
+require import SlhdsaRepr.
+require BaseShakeT BaseSha2sT BaseSha2lT.
+
+(* ==================================================================== *)
+(* Adrs, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
+   -256s/f). *)
+abstract theory AdrsShakeT.
+
+clone import BaseShakeT.BaseShakeT as B.
+import R.
+import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
+ WArray_fors_roots Array_fors_sig WArray_fors_sig Array_fors_tree_bytes
+ Array_ht_sig Array_idx_leaf_len Array_idx_tree_len Array_lanes2_bytes
+ WArray_lanes2_bytes Array_md_len Array_seeds_bytes Array_sk_bytes
+ WArray_sk_bytes Array_spx_k Array_spx_len Array_spx_len1 Array_spx_m
+ Array_spx_n WArray_spx_n Array_spx_sig Array_wots_lanes
+ Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
+ Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
+
+(* ------------------------------------------------------------------ *)
+(* ADRS <- toByte(0, 32): the zero address that Algorithms 12, 13, 18, 19
+   and 20 start from.
+
+   formosa-xmss: Correctness_Address.zero_addr_res (__zero_address_; the
+   same eight zero words). *)
+
+(* Termination: __adrs_init always terminates. *)
+lemma adrs_zero_terminates : islossless M.__adrs_init.
+proof. admit. qed.
+
+(* Correctness: if __adrs_init terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma adrs_zero_correct :
+  hoare [ M.__adrs_init :
+       true
+    ==>
+       adrs_of res = toByte 0 32 ].
+proof. admit. qed.
+
+(* Completeness: __adrs_init always terminates, with the result of the
+   specification (total correctness: adrs_zero_terminates and
+   adrs_zero_correct together). *)
+lemma adrs_zero_complete :
+  phoare [ M.__adrs_init :
+       true
+    ==>
+       adrs_of res = toByte 0 32 ] = 1%r.
+proof. by conseq adrs_zero_terminates (adrs_zero_correct). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setLayerAddress(l) sets the layer address (bytes 0 to 3,
+   word 0).
+
+   formosa-xmss: none as a lemma (set_layer_addr is inlined in its proofs);
+   the word layout is the one of RFC 8391, so the address lemmas of
+   Correctness_Address carry over. *)
+
+(* Termination: __adrs_set_layer_addr always terminates. *)
+lemma setLayerAddress_terminates : islossless M.__adrs_set_layer_addr.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_layer_addr terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setLayerAddress_correct (_a : adrs) (_l : int) :
+  hoare [ M.__adrs_set_layer_addr :
+       adrs_of adrs = _a
+    /\ to_uint layer = _l
+    ==>
+       adrs_of res = setLayerAddress _a _l ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_layer_addr always terminates, with the result of the
+   specification (total correctness: setLayerAddress_terminates and
+   setLayerAddress_correct together). *)
+lemma setLayerAddress_complete (_a : adrs) (_l : int) :
+  phoare [ M.__adrs_set_layer_addr :
+       adrs_of adrs = _a
+    /\ to_uint layer = _l
+    ==>
+       adrs_of res = setLayerAddress _a _l ] = 1%r.
+proof. by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setTreeAddress(t) sets the 12-byte tree address (bytes 4 to
+   15, words 1 to 3, most significant word first).
+
+   formosa-xmss: none (XMSS has a 64-bit tree address, set_tree_addr is
+   inlined). *)
+
+(* Termination: __adrs_set_tree_addr always terminates. *)
+lemma setTreeAddress_terminates : islossless M.__adrs_set_tree_addr.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_tree_addr terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setTreeAddress_correct (_a : adrs) (_t : int) :
+  hoare [ M.__adrs_set_tree_addr :
+       adrs_of adrs = _a
+    /\ tree_of tree = _t
+    ==>
+       adrs_of res = setTreeAddress _a _t ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_tree_addr always terminates, with the result of the
+   specification (total correctness: setTreeAddress_terminates and
+   setTreeAddress_correct together). *)
+lemma setTreeAddress_complete (_a : adrs) (_t : int) :
+  phoare [ M.__adrs_set_tree_addr :
+       adrs_of adrs = _a
+    /\ tree_of tree = _t
+    ==>
+       adrs_of res = setTreeAddress _a _t ] = 1%r.
+proof. by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setTypeAndClear(Y) sets the type (bytes 16 to 19, word 4)
+   and clears the last 12 bytes (words 5 to 7).
+
+   formosa-xmss: none (set_type does not clear in RFC 8391; the proof is a
+   word-by-word computation as in Correctness_Address). *)
+
+(* Termination: __adrs_set_type_and_clear always terminates. *)
+lemma setTypeAndClear_terminates : islossless M.__adrs_set_type_and_clear.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_type_and_clear terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setTypeAndClear_correct (_a : adrs) (_y : int) :
+  hoare [ M.__adrs_set_type_and_clear :
+       adrs_of adrs = _a
+    /\ t = _y
+    /\ 0 <= _y < W32.modulus
+    ==>
+       adrs_of res = setTypeAndClear _a _y ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_type_and_clear always terminates, with the result of the
+   specification (total correctness: setTypeAndClear_terminates and
+   setTypeAndClear_correct together). *)
+lemma setTypeAndClear_complete (_a : adrs) (_y : int) :
+  phoare [ M.__adrs_set_type_and_clear :
+       adrs_of adrs = _a
+    /\ t = _y
+    /\ 0 <= _y < W32.modulus
+    ==>
+       adrs_of res = setTypeAndClear _a _y ] = 1%r.
+proof. by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setKeyPairAddress(i) sets the key pair address (bytes 20 to
+   23, word 5).
+
+   formosa-xmss: none (RFC 8391's set_ots_addr is the same word; inlined
+   there). *)
+
+(* Termination: __adrs_set_key_pair_addr always terminates. *)
+lemma setKeyPairAddress_terminates : islossless M.__adrs_set_key_pair_addr.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_key_pair_addr terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setKeyPairAddress_correct (_a : adrs) (_i : int) :
+  hoare [ M.__adrs_set_key_pair_addr :
+       adrs_of adrs = _a
+    /\ to_uint keypair = _i
+    ==>
+       adrs_of res = setKeyPairAddress _a _i ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_key_pair_addr always terminates, with the result of the
+   specification (total correctness: setKeyPairAddress_terminates and
+   setKeyPairAddress_correct together). *)
+lemma setKeyPairAddress_complete (_a : adrs) (_i : int) :
+  phoare [ M.__adrs_set_key_pair_addr :
+       adrs_of adrs = _a
+    /\ to_uint keypair = _i
+    ==>
+       adrs_of res = setKeyPairAddress _a _i ] = 1%r.
+proof. by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setTreeHeight(z), that is setChainAddress(z): bytes 24 to
+   27, word 6. The implementation's __adrs_set_chain_addr writes the same
+   word, but no extracted procedure calls it (the WOTS+ chains set the chain
+   address in their x4/x8 lanes), so this lemma covers both.
+
+   formosa-xmss: none (set_tree_height is inlined). *)
+
+(* Termination: __adrs_set_tree_height always terminates. *)
+lemma setTreeHeight_terminates : islossless M.__adrs_set_tree_height.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_tree_height terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setTreeHeight_correct (_a : adrs) (_z : int) :
+  hoare [ M.__adrs_set_tree_height :
+       adrs_of adrs = _a
+    /\ to_uint height = _z
+    ==>
+       adrs_of res = setTreeHeight _a _z ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_tree_height always terminates, with the result of the
+   specification (total correctness: setTreeHeight_terminates and
+   setTreeHeight_correct together). *)
+lemma setTreeHeight_complete (_a : adrs) (_z : int) :
+  phoare [ M.__adrs_set_tree_height :
+       adrs_of adrs = _a
+    /\ to_uint height = _z
+    ==>
+       adrs_of res = setTreeHeight _a _z ] = 1%r.
+proof. by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setTreeIndex(i), that is setHashAddress(i): bytes 28 to 31,
+   word 7. As for setTreeHeight, this lemma also covers setHashAddress.
+
+   formosa-xmss: none (set_tree_index is inlined). *)
+
+(* Termination: __adrs_set_tree_index always terminates. *)
+lemma setTreeIndex_terminates : islossless M.__adrs_set_tree_index.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_tree_index terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setTreeIndex_correct (_a : adrs) (_i : int) :
+  hoare [ M.__adrs_set_tree_index :
+       adrs_of adrs = _a
+    /\ to_uint treeindex = _i
+    ==>
+       adrs_of res = setTreeIndex _a _i ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_tree_index always terminates, with the result of the
+   specification (total correctness: setTreeIndex_terminates and
+   setTreeIndex_correct together). *)
+lemma setTreeIndex_complete (_a : adrs) (_i : int) :
+  phoare [ M.__adrs_set_tree_index :
+       adrs_of adrs = _a
+    /\ to_uint treeindex = _i
+    ==>
+       adrs_of res = setTreeIndex _a _i ] = 1%r.
+proof. by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.getKeyPairAddress() reads the key pair address. *)
+
+(* Termination: __adrs_get_key_pair_addr always terminates. *)
+lemma getKeyPairAddress_terminates : islossless M.__adrs_get_key_pair_addr.
+proof. admit. qed.
+
+(* Correctness: if __adrs_get_key_pair_addr terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma getKeyPairAddress_correct (_a : adrs) :
+  hoare [ M.__adrs_get_key_pair_addr :
+       adrs_of adrs = _a
+    ==>
+       to_uint res = getKeyPairAddress _a ].
+proof. admit. qed.
+
+(* Completeness: __adrs_get_key_pair_addr always terminates, with the result of the
+   specification (total correctness: getKeyPairAddress_terminates and
+   getKeyPairAddress_correct together). *)
+lemma getKeyPairAddress_complete (_a : adrs) :
+  phoare [ M.__adrs_get_key_pair_addr :
+       adrs_of adrs = _a
+    ==>
+       to_uint res = getKeyPairAddress _a ] = 1%r.
+proof. by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.getTreeIndex() reads the tree index.
+
+   formosa-xmss: Address.get_tree_index (an op, no lemma about the code). *)
+
+(* Termination: __adrs_get_tree_index always terminates. *)
+lemma getTreeIndex_terminates : islossless M.__adrs_get_tree_index.
+proof. admit. qed.
+
+(* Correctness: if __adrs_get_tree_index terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma getTreeIndex_correct (_a : adrs) :
+  hoare [ M.__adrs_get_tree_index :
+       adrs_of adrs = _a
+    ==>
+       to_uint res = getTreeIndex _a ].
+proof. admit. qed.
+
+(* Completeness: __adrs_get_tree_index always terminates, with the result of the
+   specification (total correctness: getTreeIndex_terminates and
+   getTreeIndex_correct together). *)
+lemma getTreeIndex_complete (_a : adrs) :
+  phoare [ M.__adrs_get_tree_index :
+       adrs_of adrs = _a
+    ==>
+       to_uint res = getTreeIndex _a ] = 1%r.
+proof. by conseq getTreeIndex_terminates (getTreeIndex_correct _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 4.2: ADRS as the 32-byte string the specification hashes: every
+   word byte-swapped to big-endian (the specification's ADRS is that byte
+   string already).
+
+   formosa-xmss: Correctness_Address.addr_to_bytes_correctness
+   (__addr_to_bytes, the same eight big-endian words): reusable almost as
+   is. *)
+
+(* Termination: __adrs_to_bytes always terminates. *)
+lemma adrs_toBytes_terminates : islossless M.__adrs_to_bytes.
+proof. admit. qed.
+
+(* Correctness: if __adrs_to_bytes terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma adrs_toBytes_correct (_a : adrs) :
+  hoare [ M.__adrs_to_bytes :
+       adrs_of adrs = _a
+    ==>
+       to_list res = _a ].
+proof. admit. qed.
+
+(* Completeness: __adrs_to_bytes always terminates, with the result of the
+   specification (total correctness: adrs_toBytes_terminates and
+   adrs_toBytes_correct together). *)
+lemma adrs_toBytes_complete (_a : adrs) :
+  phoare [ M.__adrs_to_bytes :
+       adrs_of adrs = _a
+    ==>
+       to_list res = _a ] = 1%r.
+proof. by conseq adrs_toBytes_terminates (adrs_toBytes_correct _a). qed.
+
+end AdrsShakeT.
+
+(* ==================================================================== *)
+(* Adrs, for the SHA2 parameter sets with n = 16 (SLH-DSA-SHA2-128s/f). *)
+abstract theory AdrsSha2sT.
+
+clone import BaseSha2sT.BaseSha2sT as B.
+import R.
+import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
+ WArray_fors_kpad8_bytes Array_fors_roots Array_fors_sig WArray_fors_sig
+ Array_fors_tree_bytes Array_ht_sig Array_idx_leaf_len Array_idx_tree_len
+ Array_md_len Array_mgf1_out256 Array_spx_k Array_spx_m Array_spx_sig
+ Array_xmss_sig WArray_xmss_sig Array_xmss_stack_bytes WArray_xmss_stack_bytes
+ Array_xmss_tree_bytes WArray_xmss_tree_bytes.
+
+(* ------------------------------------------------------------------ *)
+(* ADRS <- toByte(0, 32): the zero address that Algorithms 12, 13, 18, 19
+   and 20 start from.
+
+   formosa-xmss: Correctness_Address.zero_addr_res (__zero_address_; the
+   same eight zero words). *)
+
+(* Termination: __adrs_init always terminates. *)
+lemma adrs_zero_terminates : islossless M.__adrs_init.
+proof. admit. qed.
+
+(* Correctness: if __adrs_init terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma adrs_zero_correct :
+  hoare [ M.__adrs_init :
+       true
+    ==>
+       adrs_of res = toByte 0 32 ].
+proof. admit. qed.
+
+(* Completeness: __adrs_init always terminates, with the result of the
+   specification (total correctness: adrs_zero_terminates and
+   adrs_zero_correct together). *)
+lemma adrs_zero_complete :
+  phoare [ M.__adrs_init :
+       true
+    ==>
+       adrs_of res = toByte 0 32 ] = 1%r.
+proof. by conseq adrs_zero_terminates (adrs_zero_correct). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setLayerAddress(l) sets the layer address (bytes 0 to 3,
+   word 0).
+
+   formosa-xmss: none as a lemma (set_layer_addr is inlined in its proofs);
+   the word layout is the one of RFC 8391, so the address lemmas of
+   Correctness_Address carry over. *)
+
+(* Termination: __adrs_set_layer_addr always terminates. *)
+lemma setLayerAddress_terminates : islossless M.__adrs_set_layer_addr.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_layer_addr terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setLayerAddress_correct (_a : adrs) (_l : int) :
+  hoare [ M.__adrs_set_layer_addr :
+       adrs_of adrs = _a
+    /\ to_uint layer = _l
+    ==>
+       adrs_of res = setLayerAddress _a _l ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_layer_addr always terminates, with the result of the
+   specification (total correctness: setLayerAddress_terminates and
+   setLayerAddress_correct together). *)
+lemma setLayerAddress_complete (_a : adrs) (_l : int) :
+  phoare [ M.__adrs_set_layer_addr :
+       adrs_of adrs = _a
+    /\ to_uint layer = _l
+    ==>
+       adrs_of res = setLayerAddress _a _l ] = 1%r.
+proof. by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setTreeAddress(t) sets the 12-byte tree address (bytes 4 to
+   15, words 1 to 3, most significant word first).
+
+   formosa-xmss: none (XMSS has a 64-bit tree address, set_tree_addr is
+   inlined). *)
+
+(* Termination: __adrs_set_tree_addr always terminates. *)
+lemma setTreeAddress_terminates : islossless M.__adrs_set_tree_addr.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_tree_addr terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setTreeAddress_correct (_a : adrs) (_t : int) :
+  hoare [ M.__adrs_set_tree_addr :
+       adrs_of adrs = _a
+    /\ tree_of tree = _t
+    ==>
+       adrs_of res = setTreeAddress _a _t ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_tree_addr always terminates, with the result of the
+   specification (total correctness: setTreeAddress_terminates and
+   setTreeAddress_correct together). *)
+lemma setTreeAddress_complete (_a : adrs) (_t : int) :
+  phoare [ M.__adrs_set_tree_addr :
+       adrs_of adrs = _a
+    /\ tree_of tree = _t
+    ==>
+       adrs_of res = setTreeAddress _a _t ] = 1%r.
+proof. by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setTypeAndClear(Y) sets the type (bytes 16 to 19, word 4)
+   and clears the last 12 bytes (words 5 to 7).
+
+   formosa-xmss: none (set_type does not clear in RFC 8391; the proof is a
+   word-by-word computation as in Correctness_Address). *)
+
+(* Termination: __adrs_set_type_and_clear always terminates. *)
+lemma setTypeAndClear_terminates : islossless M.__adrs_set_type_and_clear.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_type_and_clear terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setTypeAndClear_correct (_a : adrs) (_y : int) :
+  hoare [ M.__adrs_set_type_and_clear :
+       adrs_of adrs = _a
+    /\ t = _y
+    /\ 0 <= _y < W32.modulus
+    ==>
+       adrs_of res = setTypeAndClear _a _y ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_type_and_clear always terminates, with the result of the
+   specification (total correctness: setTypeAndClear_terminates and
+   setTypeAndClear_correct together). *)
+lemma setTypeAndClear_complete (_a : adrs) (_y : int) :
+  phoare [ M.__adrs_set_type_and_clear :
+       adrs_of adrs = _a
+    /\ t = _y
+    /\ 0 <= _y < W32.modulus
+    ==>
+       adrs_of res = setTypeAndClear _a _y ] = 1%r.
+proof. by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setKeyPairAddress(i) sets the key pair address (bytes 20 to
+   23, word 5).
+
+   formosa-xmss: none (RFC 8391's set_ots_addr is the same word; inlined
+   there). *)
+
+(* Termination: __adrs_set_key_pair_addr always terminates. *)
+lemma setKeyPairAddress_terminates : islossless M.__adrs_set_key_pair_addr.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_key_pair_addr terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setKeyPairAddress_correct (_a : adrs) (_i : int) :
+  hoare [ M.__adrs_set_key_pair_addr :
+       adrs_of adrs = _a
+    /\ to_uint keypair = _i
+    ==>
+       adrs_of res = setKeyPairAddress _a _i ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_key_pair_addr always terminates, with the result of the
+   specification (total correctness: setKeyPairAddress_terminates and
+   setKeyPairAddress_correct together). *)
+lemma setKeyPairAddress_complete (_a : adrs) (_i : int) :
+  phoare [ M.__adrs_set_key_pair_addr :
+       adrs_of adrs = _a
+    /\ to_uint keypair = _i
+    ==>
+       adrs_of res = setKeyPairAddress _a _i ] = 1%r.
+proof. by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setTreeHeight(z), that is setChainAddress(z): bytes 24 to
+   27, word 6. The implementation's __adrs_set_chain_addr writes the same
+   word, but no extracted procedure calls it (the WOTS+ chains set the chain
+   address in their x4/x8 lanes), so this lemma covers both.
+
+   formosa-xmss: none (set_tree_height is inlined). *)
+
+(* Termination: __adrs_set_tree_height always terminates. *)
+lemma setTreeHeight_terminates : islossless M.__adrs_set_tree_height.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_tree_height terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setTreeHeight_correct (_a : adrs) (_z : int) :
+  hoare [ M.__adrs_set_tree_height :
+       adrs_of adrs = _a
+    /\ to_uint height = _z
+    ==>
+       adrs_of res = setTreeHeight _a _z ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_tree_height always terminates, with the result of the
+   specification (total correctness: setTreeHeight_terminates and
+   setTreeHeight_correct together). *)
+lemma setTreeHeight_complete (_a : adrs) (_z : int) :
+  phoare [ M.__adrs_set_tree_height :
+       adrs_of adrs = _a
+    /\ to_uint height = _z
+    ==>
+       adrs_of res = setTreeHeight _a _z ] = 1%r.
+proof. by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setTreeIndex(i), that is setHashAddress(i): bytes 28 to 31,
+   word 7. As for setTreeHeight, this lemma also covers setHashAddress.
+
+   formosa-xmss: none (set_tree_index is inlined). *)
+
+(* Termination: __adrs_set_tree_index always terminates. *)
+lemma setTreeIndex_terminates : islossless M.__adrs_set_tree_index.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_tree_index terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setTreeIndex_correct (_a : adrs) (_i : int) :
+  hoare [ M.__adrs_set_tree_index :
+       adrs_of adrs = _a
+    /\ to_uint treeindex = _i
+    ==>
+       adrs_of res = setTreeIndex _a _i ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_tree_index always terminates, with the result of the
+   specification (total correctness: setTreeIndex_terminates and
+   setTreeIndex_correct together). *)
+lemma setTreeIndex_complete (_a : adrs) (_i : int) :
+  phoare [ M.__adrs_set_tree_index :
+       adrs_of adrs = _a
+    /\ to_uint treeindex = _i
+    ==>
+       adrs_of res = setTreeIndex _a _i ] = 1%r.
+proof. by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.getKeyPairAddress() reads the key pair address. *)
+
+(* Termination: __adrs_get_key_pair_addr always terminates. *)
+lemma getKeyPairAddress_terminates : islossless M.__adrs_get_key_pair_addr.
+proof. admit. qed.
+
+(* Correctness: if __adrs_get_key_pair_addr terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma getKeyPairAddress_correct (_a : adrs) :
+  hoare [ M.__adrs_get_key_pair_addr :
+       adrs_of adrs = _a
+    ==>
+       to_uint res = getKeyPairAddress _a ].
+proof. admit. qed.
+
+(* Completeness: __adrs_get_key_pair_addr always terminates, with the result of the
+   specification (total correctness: getKeyPairAddress_terminates and
+   getKeyPairAddress_correct together). *)
+lemma getKeyPairAddress_complete (_a : adrs) :
+  phoare [ M.__adrs_get_key_pair_addr :
+       adrs_of adrs = _a
+    ==>
+       to_uint res = getKeyPairAddress _a ] = 1%r.
+proof. by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.getTreeIndex() reads the tree index.
+
+   formosa-xmss: Address.get_tree_index (an op, no lemma about the code). *)
+
+(* Termination: __adrs_get_tree_index always terminates. *)
+lemma getTreeIndex_terminates : islossless M.__adrs_get_tree_index.
+proof. admit. qed.
+
+(* Correctness: if __adrs_get_tree_index terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma getTreeIndex_correct (_a : adrs) :
+  hoare [ M.__adrs_get_tree_index :
+       adrs_of adrs = _a
+    ==>
+       to_uint res = getTreeIndex _a ].
+proof. admit. qed.
+
+(* Completeness: __adrs_get_tree_index always terminates, with the result of the
+   specification (total correctness: getTreeIndex_terminates and
+   getTreeIndex_correct together). *)
+lemma getTreeIndex_complete (_a : adrs) :
+  phoare [ M.__adrs_get_tree_index :
+       adrs_of adrs = _a
+    ==>
+       to_uint res = getTreeIndex _a ] = 1%r.
+proof. by conseq getTreeIndex_terminates (getTreeIndex_correct _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 11.2: ADRS^c, the 22-byte compressed address of the SHA2
+   instantiations: layer byte, 8 tree address bytes, type byte, last 12
+   bytes.
+
+   formosa-xmss: none (RFC 8391 does not compress addresses). *)
+
+(* Termination: __adrs_compress always terminates. *)
+lemma compress_terminates : islossless M.__adrs_compress.
+proof. admit. qed.
+
+(* Correctness: if __adrs_compress terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma compress_correct (_a : adrs) :
+  hoare [ M.__adrs_compress :
+       adrs_of adrs = _a
+    ==>
+       to_list res = compress _a ].
+proof. admit. qed.
+
+(* Completeness: __adrs_compress always terminates, with the result of the
+   specification (total correctness: compress_terminates and
+   compress_correct together). *)
+lemma compress_complete (_a : adrs) :
+  phoare [ M.__adrs_compress :
+       adrs_of adrs = _a
+    ==>
+       to_list res = compress _a ] = 1%r.
+proof. by conseq compress_terminates (compress_correct _a). qed.
+
+end AdrsSha2sT.
+
+(* ==================================================================== *)
+(* Adrs, for the SHA2 parameter sets with n = 24 and 32 (SLH-DSA-
+   SHA2-192s/f, -256s/f). *)
+abstract theory AdrsSha2lT.
+
+clone import BaseSha2lT.BaseSha2lT as B.
+import R.
+import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
+ Array_adrsc_n WArray_adrsc_n Array_adrsc_wots WArray_adrsc_wots
+ Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots Array_fors_sig
+ WArray_fors_sig Array_fors_tree_bytes Array_hmac512_bytes
+ WArray_hmac512_bytes Array_ht_sig Array_idx_leaf_len Array_idx_tree_len
+ Array_lanes2_bytes WArray_lanes2_bytes Array_md_len Array_mgf1_seed512
+ Array_seeds_bytes Array_sk_bytes WArray_sk_bytes Array_spx_k Array_spx_len
+ Array_spx_len1 Array_spx_m Array_spx_n WArray_spx_n Array_spx_sig
+ Array_wots_lanes Array_wots_lanes8_bytes WArray_wots_lanes8_bytes
+ Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
+ Array_wots_sig8 WArray_wots_sig8 Array_xmss_sig WArray_xmss_sig
+ Array_xmss_stack_bytes WArray_xmss_stack_bytes Array_xmss_tree_bytes
+ WArray_xmss_tree_bytes.
+
+(* ------------------------------------------------------------------ *)
+(* ADRS <- toByte(0, 32): the zero address that Algorithms 12, 13, 18, 19
+   and 20 start from.
+
+   formosa-xmss: Correctness_Address.zero_addr_res (__zero_address_; the
+   same eight zero words). *)
+
+(* Termination: __adrs_init always terminates. *)
+lemma adrs_zero_terminates : islossless M.__adrs_init.
+proof. admit. qed.
+
+(* Correctness: if __adrs_init terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma adrs_zero_correct :
+  hoare [ M.__adrs_init :
+       true
+    ==>
+       adrs_of res = toByte 0 32 ].
+proof. admit. qed.
+
+(* Completeness: __adrs_init always terminates, with the result of the
+   specification (total correctness: adrs_zero_terminates and
+   adrs_zero_correct together). *)
+lemma adrs_zero_complete :
+  phoare [ M.__adrs_init :
+       true
+    ==>
+       adrs_of res = toByte 0 32 ] = 1%r.
+proof. by conseq adrs_zero_terminates (adrs_zero_correct). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setLayerAddress(l) sets the layer address (bytes 0 to 3,
+   word 0).
+
+   formosa-xmss: none as a lemma (set_layer_addr is inlined in its proofs);
+   the word layout is the one of RFC 8391, so the address lemmas of
+   Correctness_Address carry over. *)
+
+(* Termination: __adrs_set_layer_addr always terminates. *)
+lemma setLayerAddress_terminates : islossless M.__adrs_set_layer_addr.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_layer_addr terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setLayerAddress_correct (_a : adrs) (_l : int) :
+  hoare [ M.__adrs_set_layer_addr :
+       adrs_of adrs = _a
+    /\ to_uint layer = _l
+    ==>
+       adrs_of res = setLayerAddress _a _l ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_layer_addr always terminates, with the result of the
+   specification (total correctness: setLayerAddress_terminates and
+   setLayerAddress_correct together). *)
+lemma setLayerAddress_complete (_a : adrs) (_l : int) :
+  phoare [ M.__adrs_set_layer_addr :
+       adrs_of adrs = _a
+    /\ to_uint layer = _l
+    ==>
+       adrs_of res = setLayerAddress _a _l ] = 1%r.
+proof. by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setTreeAddress(t) sets the 12-byte tree address (bytes 4 to
+   15, words 1 to 3, most significant word first).
+
+   formosa-xmss: none (XMSS has a 64-bit tree address, set_tree_addr is
+   inlined). *)
+
+(* Termination: __adrs_set_tree_addr always terminates. *)
+lemma setTreeAddress_terminates : islossless M.__adrs_set_tree_addr.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_tree_addr terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setTreeAddress_correct (_a : adrs) (_t : int) :
+  hoare [ M.__adrs_set_tree_addr :
+       adrs_of adrs = _a
+    /\ tree_of tree = _t
+    ==>
+       adrs_of res = setTreeAddress _a _t ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_tree_addr always terminates, with the result of the
+   specification (total correctness: setTreeAddress_terminates and
+   setTreeAddress_correct together). *)
+lemma setTreeAddress_complete (_a : adrs) (_t : int) :
+  phoare [ M.__adrs_set_tree_addr :
+       adrs_of adrs = _a
+    /\ tree_of tree = _t
+    ==>
+       adrs_of res = setTreeAddress _a _t ] = 1%r.
+proof. by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setTypeAndClear(Y) sets the type (bytes 16 to 19, word 4)
+   and clears the last 12 bytes (words 5 to 7).
+
+   formosa-xmss: none (set_type does not clear in RFC 8391; the proof is a
+   word-by-word computation as in Correctness_Address). *)
+
+(* Termination: __adrs_set_type_and_clear always terminates. *)
+lemma setTypeAndClear_terminates : islossless M.__adrs_set_type_and_clear.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_type_and_clear terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setTypeAndClear_correct (_a : adrs) (_y : int) :
+  hoare [ M.__adrs_set_type_and_clear :
+       adrs_of adrs = _a
+    /\ t = _y
+    /\ 0 <= _y < W32.modulus
+    ==>
+       adrs_of res = setTypeAndClear _a _y ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_type_and_clear always terminates, with the result of the
+   specification (total correctness: setTypeAndClear_terminates and
+   setTypeAndClear_correct together). *)
+lemma setTypeAndClear_complete (_a : adrs) (_y : int) :
+  phoare [ M.__adrs_set_type_and_clear :
+       adrs_of adrs = _a
+    /\ t = _y
+    /\ 0 <= _y < W32.modulus
+    ==>
+       adrs_of res = setTypeAndClear _a _y ] = 1%r.
+proof. by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setKeyPairAddress(i) sets the key pair address (bytes 20 to
+   23, word 5).
+
+   formosa-xmss: none (RFC 8391's set_ots_addr is the same word; inlined
+   there). *)
+
+(* Termination: __adrs_set_key_pair_addr always terminates. *)
+lemma setKeyPairAddress_terminates : islossless M.__adrs_set_key_pair_addr.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_key_pair_addr terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setKeyPairAddress_correct (_a : adrs) (_i : int) :
+  hoare [ M.__adrs_set_key_pair_addr :
+       adrs_of adrs = _a
+    /\ to_uint keypair = _i
+    ==>
+       adrs_of res = setKeyPairAddress _a _i ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_key_pair_addr always terminates, with the result of the
+   specification (total correctness: setKeyPairAddress_terminates and
+   setKeyPairAddress_correct together). *)
+lemma setKeyPairAddress_complete (_a : adrs) (_i : int) :
+  phoare [ M.__adrs_set_key_pair_addr :
+       adrs_of adrs = _a
+    /\ to_uint keypair = _i
+    ==>
+       adrs_of res = setKeyPairAddress _a _i ] = 1%r.
+proof. by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setTreeHeight(z), that is setChainAddress(z): bytes 24 to
+   27, word 6. The implementation's __adrs_set_chain_addr writes the same
+   word, but no extracted procedure calls it (the WOTS+ chains set the chain
+   address in their x4/x8 lanes), so this lemma covers both.
+
+   formosa-xmss: none (set_tree_height is inlined). *)
+
+(* Termination: __adrs_set_tree_height always terminates. *)
+lemma setTreeHeight_terminates : islossless M.__adrs_set_tree_height.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_tree_height terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setTreeHeight_correct (_a : adrs) (_z : int) :
+  hoare [ M.__adrs_set_tree_height :
+       adrs_of adrs = _a
+    /\ to_uint height = _z
+    ==>
+       adrs_of res = setTreeHeight _a _z ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_tree_height always terminates, with the result of the
+   specification (total correctness: setTreeHeight_terminates and
+   setTreeHeight_correct together). *)
+lemma setTreeHeight_complete (_a : adrs) (_z : int) :
+  phoare [ M.__adrs_set_tree_height :
+       adrs_of adrs = _a
+    /\ to_uint height = _z
+    ==>
+       adrs_of res = setTreeHeight _a _z ] = 1%r.
+proof. by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.setTreeIndex(i), that is setHashAddress(i): bytes 28 to 31,
+   word 7. As for setTreeHeight, this lemma also covers setHashAddress.
+
+   formosa-xmss: none (set_tree_index is inlined). *)
+
+(* Termination: __adrs_set_tree_index always terminates. *)
+lemma setTreeIndex_terminates : islossless M.__adrs_set_tree_index.
+proof. admit. qed.
+
+(* Correctness: if __adrs_set_tree_index terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma setTreeIndex_correct (_a : adrs) (_i : int) :
+  hoare [ M.__adrs_set_tree_index :
+       adrs_of adrs = _a
+    /\ to_uint treeindex = _i
+    ==>
+       adrs_of res = setTreeIndex _a _i ].
+proof. admit. qed.
+
+(* Completeness: __adrs_set_tree_index always terminates, with the result of the
+   specification (total correctness: setTreeIndex_terminates and
+   setTreeIndex_correct together). *)
+lemma setTreeIndex_complete (_a : adrs) (_i : int) :
+  phoare [ M.__adrs_set_tree_index :
+       adrs_of adrs = _a
+    /\ to_uint treeindex = _i
+    ==>
+       adrs_of res = setTreeIndex _a _i ] = 1%r.
+proof. by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.getKeyPairAddress() reads the key pair address. *)
+
+(* Termination: __adrs_get_key_pair_addr always terminates. *)
+lemma getKeyPairAddress_terminates : islossless M.__adrs_get_key_pair_addr.
+proof. admit. qed.
+
+(* Correctness: if __adrs_get_key_pair_addr terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma getKeyPairAddress_correct (_a : adrs) :
+  hoare [ M.__adrs_get_key_pair_addr :
+       adrs_of adrs = _a
+    ==>
+       to_uint res = getKeyPairAddress _a ].
+proof. admit. qed.
+
+(* Completeness: __adrs_get_key_pair_addr always terminates, with the result of the
+   specification (total correctness: getKeyPairAddress_terminates and
+   getKeyPairAddress_correct together). *)
+lemma getKeyPairAddress_complete (_a : adrs) :
+  phoare [ M.__adrs_get_key_pair_addr :
+       adrs_of adrs = _a
+    ==>
+       to_uint res = getKeyPairAddress _a ] = 1%r.
+proof. by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Table 1: ADRS.getTreeIndex() reads the tree index.
+
+   formosa-xmss: Address.get_tree_index (an op, no lemma about the code). *)
+
+(* Termination: __adrs_get_tree_index always terminates. *)
+lemma getTreeIndex_terminates : islossless M.__adrs_get_tree_index.
+proof. admit. qed.
+
+(* Correctness: if __adrs_get_tree_index terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma getTreeIndex_correct (_a : adrs) :
+  hoare [ M.__adrs_get_tree_index :
+       adrs_of adrs = _a
+    ==>
+       to_uint res = getTreeIndex _a ].
+proof. admit. qed.
+
+(* Completeness: __adrs_get_tree_index always terminates, with the result of the
+   specification (total correctness: getTreeIndex_terminates and
+   getTreeIndex_correct together). *)
+lemma getTreeIndex_complete (_a : adrs) :
+  phoare [ M.__adrs_get_tree_index :
+       adrs_of adrs = _a
+    ==>
+       to_uint res = getTreeIndex _a ] = 1%r.
+proof. by conseq getTreeIndex_terminates (getTreeIndex_correct _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Section 11.2: ADRS^c, the 22-byte compressed address of the SHA2
+   instantiations: layer byte, 8 tree address bytes, type byte, last 12
+   bytes.
+
+   formosa-xmss: none (RFC 8391 does not compress addresses). *)
+
+(* Termination: __adrs_compress always terminates. *)
+lemma compress_terminates : islossless M.__adrs_compress.
+proof. admit. qed.
+
+(* Correctness: if __adrs_compress terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma compress_correct (_a : adrs) :
+  hoare [ M.__adrs_compress :
+       adrs_of adrs = _a
+    ==>
+       to_list res = compress _a ].
+proof. admit. qed.
+
+(* Completeness: __adrs_compress always terminates, with the result of the
+   specification (total correctness: compress_terminates and
+   compress_correct together). *)
+lemma compress_complete (_a : adrs) :
+  phoare [ M.__adrs_compress :
+       adrs_of adrs = _a
+    ==>
+       to_list res = compress _a ] = 1%r.
+proof. by conseq compress_terminates (compress_correct _a). qed.
+
+end AdrsSha2lT.

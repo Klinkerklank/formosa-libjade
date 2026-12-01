@@ -1,0 +1,358 @@
+(* HtT.ec: the functional correctness of the hypertree (FIPS 205 Algorithms
+   12 and 13).
+
+   The tree index is a 3-word array, most significant word first
+   (tree_of).
+
+   Every specification function f gets three lemmas about the Jasmin
+   procedure that implements it:
+     f_terminates : the procedure is lossless (it always terminates);
+     f_correct    : a hoare judgment: if it terminates, the result is f's;
+     f_complete   : a phoare judgment = 1: it terminates with f's result.
+   f_complete follows from the other two (conseq f_terminates f_correct).
+
+   The specification is FIPS 205 as FIPS205_Hypertree.ec.
+   The implementation is src/slhdsa/avx2/sct/common/ht/ht_{shake,sha2}.jinc.
+   Each family of parameter sets has its own generic model (Base<F>T), so
+   the lemmas are stated once per family: <Layer>ShakeT, <Layer>Sha2sT and
+   <Layer>Sha2lT. The Sha2s and Sha2l code is the same Jasmin source; their
+   models differ only where SHA-512 replaces SHA-256 (H, T_l, H_msg and
+   PRF_msg for n = 24 and 32). *)
+
+require import AllCore List IntDiv.
+from Jasmin require import JModel_x86.
+require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
+ Array16 Array22 Array24 Array25 Array32 Array35 Array36 Array38 Array40
+ Array48 Array54 Array64 Array68 Array80 Array88 Array96 Array128 Array176
+ Array192 Array256 Array560 Array576 Array582 Array640 Array4480 WArray16
+ WArray22 WArray32 WArray38 WArray48 WArray54 WArray64 WArray80 WArray88
+ WArray96 WArray128 WArray176 WArray192 WArray200 WArray256 WArray512
+ WArray560 WArray576 WArray582 WArray640 WArray800 WArray1280 WArray2048
+ WArray2560 WArray4480.
+require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
+require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_Internal.
+require import SlhdsaRepr.
+require BaseShakeT BaseSha2sT BaseSha2lT.
+
+(* ==================================================================== *)
+(* Ht, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
+   -256s/f). *)
+abstract theory HtShakeT.
+
+clone import BaseShakeT.BaseShakeT as B.
+import R.
+import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
+ WArray_fors_roots Array_fors_sig WArray_fors_sig Array_fors_tree_bytes
+ Array_ht_sig Array_idx_leaf_len Array_idx_tree_len Array_lanes2_bytes
+ WArray_lanes2_bytes Array_md_len Array_seeds_bytes Array_sk_bytes
+ WArray_sk_bytes Array_spx_k Array_spx_len Array_spx_len1 Array_spx_m
+ Array_spx_n WArray_spx_n Array_spx_sig Array_wots_lanes
+ Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
+ Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
+   XMSS signatures, from the bottom layer (signing M, the FORS public key)
+   to the top one (each signing the root of the tree below).
+
+   formosa-xmss: none: formosa-xmss proves single-tree XMSS only (XMSS^MT is
+   specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
+   shows how a tree signature is placed in the output. *)
+
+(* Termination: __ht_sign always terminates. *)
+lemma ht_sign_terminates : islossless M.__ht_sign.
+proof. admit. qed.
+
+(* Correctness: if __ht_sign terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
+  hoare [ M.__ht_sign :
+       to_list pk_fors = _msg
+    /\ to_list skseed = _sk_seed
+    /\ to_list pkseed = _pk_seed
+    /\ tree_of tree = _idx_tree
+    /\ to_uint leaf = _idx_leaf
+    /\ 0 <= _idx_tree < 2 ^ (R.p.`h - R.p.`hp)
+    /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
+    ==>
+       to_list res = ht_sign R.p _msg _sk_seed _pk_seed _idx_tree _idx_leaf ].
+proof. admit. qed.
+
+(* Completeness: __ht_sign always terminates, with the result of the
+   specification (total correctness: ht_sign_terminates and
+   ht_sign_correct together). *)
+lemma ht_sign_complete (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
+  phoare [ M.__ht_sign :
+       to_list pk_fors = _msg
+    /\ to_list skseed = _sk_seed
+    /\ to_list pkseed = _pk_seed
+    /\ tree_of tree = _idx_tree
+    /\ to_uint leaf = _idx_leaf
+    /\ 0 <= _idx_tree < 2 ^ (R.p.`h - R.p.`hp)
+    /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
+    ==>
+       to_list res = ht_sign R.p _msg _sk_seed _pk_seed _idx_tree _idx_leaf ] = 1%r.
+proof. by conseq ht_sign_terminates (ht_sign_correct _msg _sk_seed _pk_seed _idx_tree _idx_leaf). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 13: ht_verify(M, SIG_HT, PK.seed, idx_tree, idx_leaf, PK.root):
+   whether the d XMSS signatures lead to PK.root. The procedure returns 0
+   exactly when they do.
+
+   formosa-xmss: VerifyProof.verify_correctness for the final comparison of
+   roots (one layer only there). *)
+
+(* Termination: __ht_verify always terminates. *)
+lemma ht_verify_terminates : islossless M.__ht_verify.
+proof. admit. qed.
+
+(* Correctness: if __ht_verify terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
+  hoare [ M.__ht_verify :
+       to_list pk_fors = _msg
+    /\ to_list sig_ht = _sig
+    /\ to_list pkseed = _pk_seed
+    /\ tree_of tree = _idx_tree
+    /\ to_uint leaf = _idx_leaf
+    /\ to_list pkroot = _pk_root
+    /\ 0 <= _idx_tree < 2 ^ (R.p.`h - R.p.`hp)
+    /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
+    ==>
+       (res = W64.zero) = ht_verify R.p _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root ].
+proof. admit. qed.
+
+(* Completeness: __ht_verify always terminates, with the result of the
+   specification (total correctness: ht_verify_terminates and
+   ht_verify_correct together). *)
+lemma ht_verify_complete (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
+  phoare [ M.__ht_verify :
+       to_list pk_fors = _msg
+    /\ to_list sig_ht = _sig
+    /\ to_list pkseed = _pk_seed
+    /\ tree_of tree = _idx_tree
+    /\ to_uint leaf = _idx_leaf
+    /\ to_list pkroot = _pk_root
+    /\ 0 <= _idx_tree < 2 ^ (R.p.`h - R.p.`hp)
+    /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
+    ==>
+       (res = W64.zero) = ht_verify R.p _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root ] = 1%r.
+proof. by conseq ht_verify_terminates (ht_verify_correct _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root). qed.
+
+end HtShakeT.
+
+(* ==================================================================== *)
+(* Ht, for the SHA2 parameter sets with n = 16 (SLH-DSA-SHA2-128s/f). *)
+abstract theory HtSha2sT.
+
+clone import BaseSha2sT.BaseSha2sT as B.
+import R.
+import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
+ WArray_fors_kpad8_bytes Array_fors_roots Array_fors_sig WArray_fors_sig
+ Array_fors_tree_bytes Array_ht_sig Array_idx_leaf_len Array_idx_tree_len
+ Array_md_len Array_mgf1_out256 Array_spx_k Array_spx_m Array_spx_sig
+ Array_xmss_sig WArray_xmss_sig Array_xmss_stack_bytes WArray_xmss_stack_bytes
+ Array_xmss_tree_bytes WArray_xmss_tree_bytes.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
+   XMSS signatures, from the bottom layer (signing M, the FORS public key)
+   to the top one (each signing the root of the tree below).
+
+   formosa-xmss: none: formosa-xmss proves single-tree XMSS only (XMSS^MT is
+   specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
+   shows how a tree signature is placed in the output. *)
+
+(* Termination: __ht_sign always terminates. *)
+lemma ht_sign_terminates : islossless M.__ht_sign.
+proof. admit. qed.
+
+(* Correctness: if __ht_sign terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
+  hoare [ M.__ht_sign :
+       to_list pk_fors = _msg
+    /\ to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ tree_of tree = _idx_tree
+    /\ to_uint leaf = _idx_leaf
+    /\ 0 <= _idx_tree < 2 ^ (R.p.`h - R.p.`hp)
+    /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
+    ==>
+       to_list res = ht_sign R.p _msg _sk_seed _pk_seed _idx_tree _idx_leaf ].
+proof. admit. qed.
+
+(* Completeness: __ht_sign always terminates, with the result of the
+   specification (total correctness: ht_sign_terminates and
+   ht_sign_correct together). *)
+lemma ht_sign_complete (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
+  phoare [ M.__ht_sign :
+       to_list pk_fors = _msg
+    /\ to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ tree_of tree = _idx_tree
+    /\ to_uint leaf = _idx_leaf
+    /\ 0 <= _idx_tree < 2 ^ (R.p.`h - R.p.`hp)
+    /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
+    ==>
+       to_list res = ht_sign R.p _msg _sk_seed _pk_seed _idx_tree _idx_leaf ] = 1%r.
+proof. by conseq ht_sign_terminates (ht_sign_correct _msg _sk_seed _pk_seed _idx_tree _idx_leaf). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 13: ht_verify(M, SIG_HT, PK.seed, idx_tree, idx_leaf, PK.root):
+   whether the d XMSS signatures lead to PK.root. The procedure returns 0
+   exactly when they do.
+
+   formosa-xmss: VerifyProof.verify_correctness for the final comparison of
+   roots (one layer only there). *)
+
+(* Termination: __ht_verify always terminates. *)
+lemma ht_verify_terminates : islossless M.__ht_verify.
+proof. admit. qed.
+
+(* Correctness: if __ht_verify terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
+  hoare [ M.__ht_verify :
+       to_list pk_fors = _msg
+    /\ to_list sig_ht = _sig
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ tree_of tree = _idx_tree
+    /\ to_uint leaf = _idx_leaf
+    /\ to_list pkroot = _pk_root
+    /\ 0 <= _idx_tree < 2 ^ (R.p.`h - R.p.`hp)
+    /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
+    ==>
+       (res = W64.zero) = ht_verify R.p _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root ].
+proof. admit. qed.
+
+(* Completeness: __ht_verify always terminates, with the result of the
+   specification (total correctness: ht_verify_terminates and
+   ht_verify_correct together). *)
+lemma ht_verify_complete (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
+  phoare [ M.__ht_verify :
+       to_list pk_fors = _msg
+    /\ to_list sig_ht = _sig
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ tree_of tree = _idx_tree
+    /\ to_uint leaf = _idx_leaf
+    /\ to_list pkroot = _pk_root
+    /\ 0 <= _idx_tree < 2 ^ (R.p.`h - R.p.`hp)
+    /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
+    ==>
+       (res = W64.zero) = ht_verify R.p _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root ] = 1%r.
+proof. by conseq ht_verify_terminates (ht_verify_correct _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root). qed.
+
+end HtSha2sT.
+
+(* ==================================================================== *)
+(* Ht, for the SHA2 parameter sets with n = 24 and 32 (SLH-DSA-SHA2-192s/f,
+   -256s/f). *)
+abstract theory HtSha2lT.
+
+clone import BaseSha2lT.BaseSha2lT as B.
+import R.
+import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
+ Array_adrsc_n WArray_adrsc_n Array_adrsc_wots WArray_adrsc_wots
+ Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots Array_fors_sig
+ WArray_fors_sig Array_fors_tree_bytes Array_hmac512_bytes
+ WArray_hmac512_bytes Array_ht_sig Array_idx_leaf_len Array_idx_tree_len
+ Array_lanes2_bytes WArray_lanes2_bytes Array_md_len Array_mgf1_seed512
+ Array_seeds_bytes Array_sk_bytes WArray_sk_bytes Array_spx_k Array_spx_len
+ Array_spx_len1 Array_spx_m Array_spx_n WArray_spx_n Array_spx_sig
+ Array_wots_lanes Array_wots_lanes8_bytes WArray_wots_lanes8_bytes
+ Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
+ Array_wots_sig8 WArray_wots_sig8 Array_xmss_sig WArray_xmss_sig
+ Array_xmss_stack_bytes WArray_xmss_stack_bytes Array_xmss_tree_bytes
+ WArray_xmss_tree_bytes.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
+   XMSS signatures, from the bottom layer (signing M, the FORS public key)
+   to the top one (each signing the root of the tree below).
+
+   formosa-xmss: none: formosa-xmss proves single-tree XMSS only (XMSS^MT is
+   specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
+   shows how a tree signature is placed in the output. *)
+
+(* Termination: __ht_sign always terminates. *)
+lemma ht_sign_terminates : islossless M.__ht_sign.
+proof. admit. qed.
+
+(* Correctness: if __ht_sign terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
+  hoare [ M.__ht_sign :
+       to_list pk_fors = _msg
+    /\ to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ tree_of tree = _idx_tree
+    /\ to_uint leaf = _idx_leaf
+    /\ 0 <= _idx_tree < 2 ^ (R.p.`h - R.p.`hp)
+    /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
+    ==>
+       to_list res = ht_sign R.p _msg _sk_seed _pk_seed _idx_tree _idx_leaf ].
+proof. admit. qed.
+
+(* Completeness: __ht_sign always terminates, with the result of the
+   specification (total correctness: ht_sign_terminates and
+   ht_sign_correct together). *)
+lemma ht_sign_complete (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
+  phoare [ M.__ht_sign :
+       to_list pk_fors = _msg
+    /\ to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ tree_of tree = _idx_tree
+    /\ to_uint leaf = _idx_leaf
+    /\ 0 <= _idx_tree < 2 ^ (R.p.`h - R.p.`hp)
+    /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
+    ==>
+       to_list res = ht_sign R.p _msg _sk_seed _pk_seed _idx_tree _idx_leaf ] = 1%r.
+proof. by conseq ht_sign_terminates (ht_sign_correct _msg _sk_seed _pk_seed _idx_tree _idx_leaf). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 13: ht_verify(M, SIG_HT, PK.seed, idx_tree, idx_leaf, PK.root):
+   whether the d XMSS signatures lead to PK.root. The procedure returns 0
+   exactly when they do.
+
+   formosa-xmss: VerifyProof.verify_correctness for the final comparison of
+   roots (one layer only there). *)
+
+(* Termination: __ht_verify always terminates. *)
+lemma ht_verify_terminates : islossless M.__ht_verify.
+proof. admit. qed.
+
+(* Correctness: if __ht_verify terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
+  hoare [ M.__ht_verify :
+       to_list pk_fors = _msg
+    /\ to_list sig_ht = _sig
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ tree_of tree = _idx_tree
+    /\ to_uint leaf = _idx_leaf
+    /\ to_list pkroot = _pk_root
+    /\ 0 <= _idx_tree < 2 ^ (R.p.`h - R.p.`hp)
+    /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
+    ==>
+       (res = W64.zero) = ht_verify R.p _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root ].
+proof. admit. qed.
+
+(* Completeness: __ht_verify always terminates, with the result of the
+   specification (total correctness: ht_verify_terminates and
+   ht_verify_correct together). *)
+lemma ht_verify_complete (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
+  phoare [ M.__ht_verify :
+       to_list pk_fors = _msg
+    /\ to_list sig_ht = _sig
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ tree_of tree = _idx_tree
+    /\ to_uint leaf = _idx_leaf
+    /\ to_list pkroot = _pk_root
+    /\ 0 <= _idx_tree < 2 ^ (R.p.`h - R.p.`hp)
+    /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
+    ==>
+       (res = W64.zero) = ht_verify R.p _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root ] = 1%r.
+proof. by conseq ht_verify_terminates (ht_verify_correct _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root). qed.
+
+end HtSha2lT.

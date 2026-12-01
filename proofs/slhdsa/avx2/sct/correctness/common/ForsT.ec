@@ -1,0 +1,542 @@
+(* ForsT.ec: the functional correctness of FORS (FIPS 205 Algorithms 14 to
+   17).
+
+
+   Every specification function f gets three lemmas about the Jasmin
+   procedure that implements it:
+     f_terminates : the procedure is lossless (it always terminates);
+     f_correct    : a hoare judgment: if it terminates, the result is f's;
+     f_complete   : a phoare judgment = 1: it terminates with f's result.
+   f_complete follows from the other two (conseq f_terminates f_correct).
+
+   The specification is FIPS 205 as FIPS205_FORS.ec.
+   The implementation is src/slhdsa/avx2/sct/common/fors/fors_{shake,sha2}.jinc.
+   Each family of parameter sets has its own generic model (Base<F>T), so
+   the lemmas are stated once per family: <Layer>ShakeT, <Layer>Sha2sT and
+   <Layer>Sha2lT. The Sha2s and Sha2l code is the same Jasmin source; their
+   models differ only where SHA-512 replaces SHA-256 (H, T_l, H_msg and
+   PRF_msg for n = 24 and 32). *)
+
+require import AllCore List IntDiv.
+from Jasmin require import JModel_x86.
+require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
+ Array16 Array22 Array24 Array25 Array32 Array35 Array36 Array38 Array40
+ Array48 Array54 Array64 Array68 Array80 Array88 Array96 Array128 Array176
+ Array192 Array256 Array560 Array576 Array582 Array640 Array4480 WArray16
+ WArray22 WArray32 WArray38 WArray48 WArray54 WArray64 WArray80 WArray88
+ WArray96 WArray128 WArray176 WArray192 WArray200 WArray256 WArray512
+ WArray560 WArray576 WArray582 WArray640 WArray800 WArray1280 WArray2048
+ WArray2560 WArray4480.
+require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
+require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_Internal.
+require import SlhdsaRepr.
+require BaseShakeT BaseSha2sT BaseSha2lT.
+
+(* ==================================================================== *)
+(* Fors, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
+   -256s/f). *)
+abstract theory ForsShakeT.
+
+clone import BaseShakeT.BaseShakeT as B.
+import R.
+import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
+ WArray_fors_roots Array_fors_sig WArray_fors_sig Array_fors_tree_bytes
+ Array_ht_sig Array_idx_leaf_len Array_idx_tree_len Array_lanes2_bytes
+ WArray_lanes2_bytes Array_md_len Array_seeds_bytes Array_sk_bytes
+ WArray_sk_bytes Array_spx_k Array_spx_len Array_spx_len1 Array_spx_m
+ Array_spx_n WArray_spx_n Array_spx_sig Array_wots_lanes
+ Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
+ Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 14: fors_skGen(SK.seed, PK.seed, ADRS, idx): the FORS secret
+   value of leaf idx, a PRF output.
+
+   formosa-xmss: Correctness_WOTS.expand_seed_correct derives the WOTS+
+   secret values the same way (PRF of SK.seed under an address). *)
+
+(* Termination: __fors_skgen always terminates. *)
+lemma fors_skGen_terminates : islossless M.__fors_skgen.
+proof. admit. qed.
+
+(* Correctness: if __fors_skgen terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
+  hoare [ M.__fors_skgen :
+       to_list skseed = _sk_seed
+    /\ to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    /\ to_uint idx = _idx
+    ==>
+       to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ].
+proof. admit. qed.
+
+(* Completeness: __fors_skgen always terminates, with the result of the
+   specification (total correctness: fors_skGen_terminates and
+   fors_skGen_correct together). *)
+lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
+  phoare [ M.__fors_skgen :
+       to_list skseed = _sk_seed
+    /\ to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    /\ to_uint idx = _idx
+    ==>
+       to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ] = 1%r.
+proof. by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a _idx). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 15: fors_node(SK.seed, i, z, PK.seed, ADRS): the node at height
+   z and index i of the FORS forest, from its 2^z leaves F(skGen(..)).
+
+   formosa-xmss: TreeHashProof.treehash_correct: the same tree computation,
+   with leaves F(PRF(..)) instead of WOTS+ public keys. *)
+
+(* Termination: __fors_node always terminates. *)
+lemma fors_node_terminates : islossless M.__fors_node.
+proof. admit. qed.
+
+(* Correctness: if __fors_node terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma fors_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
+  hoare [ M.__fors_node :
+       to_list skseed = _sk_seed
+    /\ to_list pkseed = _pk_seed
+    /\ to_uint i = _i
+    /\ to_uint z = _z
+    /\ adrs_of adrs = _a
+    /\ 0 <= _z <= R.p.`a
+    /\ 0 <= _i < R.p.`k * 2 ^ (R.p.`a - _z)
+    ==>
+       to_list res.`1 = fors_node R.p _sk_seed _i _z _pk_seed _a ].
+proof. admit. qed.
+
+(* Completeness: __fors_node always terminates, with the result of the
+   specification (total correctness: fors_node_terminates and
+   fors_node_correct together). *)
+lemma fors_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
+  phoare [ M.__fors_node :
+       to_list skseed = _sk_seed
+    /\ to_list pkseed = _pk_seed
+    /\ to_uint i = _i
+    /\ to_uint z = _z
+    /\ adrs_of adrs = _a
+    /\ 0 <= _z <= R.p.`a
+    /\ 0 <= _i < R.p.`k * 2 ^ (R.p.`a - _z)
+    ==>
+       to_list res.`1 = fors_node R.p _sk_seed _i _z _pk_seed _a ] = 1%r.
+proof. by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 16: fors_sign(md, SK.seed, PK.seed, ADRS): for each of the k
+   trees, the secret value of the leaf md selects and its authentication
+   path.
+
+   formosa-xmss: TreeSigAuthPathProof.build_auth_path_correct, for the
+   authentication path of each tree. *)
+
+(* Termination: __fors_sign always terminates. *)
+lemma fors_sign_terminates : islossless M.__fors_sign.
+proof. admit. qed.
+
+(* Correctness: if __fors_sign terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
+  hoare [ M.__fors_sign :
+       to_list md = _md
+    /\ to_list skseed = _sk_seed
+    /\ to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a ].
+proof. admit. qed.
+
+(* Completeness: __fors_sign always terminates, with the result of the
+   specification (total correctness: fors_sign_terminates and
+   fors_sign_correct together). *)
+lemma fors_sign_complete (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
+  phoare [ M.__fors_sign :
+       to_list md = _md
+    /\ to_list skseed = _sk_seed
+    /\ to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a ] = 1%r.
+proof. by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 17: fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS): the FORS
+   public key, T_k of the k roots computed from the signature.
+
+   formosa-xmss: RootFromSigProof.compute_root_equiv, for the authentication
+   path loop of each tree. *)
+
+(* Termination: __fors_pkfromsig always terminates. *)
+lemma fors_pkFromSig_terminates : islossless M.__fors_pkfromsig.
+proof. admit. qed.
+
+(* Correctness: if __fors_pkfromsig terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma fors_pkFromSig_correct (_sig _md _pk_seed : bytes) (_a : adrs) :
+  hoare [ M.__fors_pkfromsig :
+       to_list sig_fors = _sig
+    /\ to_list md = _md
+    /\ to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res.`1 = fors_pkFromSig R.p _sig _md _pk_seed _a ].
+proof. admit. qed.
+
+(* Completeness: __fors_pkfromsig always terminates, with the result of the
+   specification (total correctness: fors_pkFromSig_terminates and
+   fors_pkFromSig_correct together). *)
+lemma fors_pkFromSig_complete (_sig _md _pk_seed : bytes) (_a : adrs) :
+  phoare [ M.__fors_pkfromsig :
+       to_list sig_fors = _sig
+    /\ to_list md = _md
+    /\ to_list pkseed = _pk_seed
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res.`1 = fors_pkFromSig R.p _sig _md _pk_seed _a ] = 1%r.
+proof. by conseq fors_pkFromSig_terminates (fors_pkFromSig_correct _sig _md _pk_seed _a). qed.
+
+end ForsShakeT.
+
+(* ==================================================================== *)
+(* Fors, for the SHA2 parameter sets with n = 16 (SLH-DSA-SHA2-128s/f). *)
+abstract theory ForsSha2sT.
+
+clone import BaseSha2sT.BaseSha2sT as B.
+import R.
+import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
+ WArray_fors_kpad8_bytes Array_fors_roots Array_fors_sig WArray_fors_sig
+ Array_fors_tree_bytes Array_ht_sig Array_idx_leaf_len Array_idx_tree_len
+ Array_md_len Array_mgf1_out256 Array_spx_k Array_spx_m Array_spx_sig
+ Array_xmss_sig WArray_xmss_sig Array_xmss_stack_bytes WArray_xmss_stack_bytes
+ Array_xmss_tree_bytes WArray_xmss_tree_bytes.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 14: fors_skGen(SK.seed, PK.seed, ADRS, idx): the FORS secret
+   value of leaf idx, a PRF output.
+
+   formosa-xmss: Correctness_WOTS.expand_seed_correct derives the WOTS+
+   secret values the same way (PRF of SK.seed under an address). *)
+
+(* Termination: __fors_skgen always terminates. *)
+lemma fors_skGen_terminates : islossless M.__fors_skgen.
+proof. admit. qed.
+
+(* Correctness: if __fors_skgen terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
+  hoare [ M.__fors_skgen :
+       to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ adrs_of adrs = _a
+    /\ to_uint idx = _idx
+    ==>
+       to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ].
+proof. admit. qed.
+
+(* Completeness: __fors_skgen always terminates, with the result of the
+   specification (total correctness: fors_skGen_terminates and
+   fors_skGen_correct together). *)
+lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
+  phoare [ M.__fors_skgen :
+       to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ adrs_of adrs = _a
+    /\ to_uint idx = _idx
+    ==>
+       to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ] = 1%r.
+proof. by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a _idx). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 15: fors_node(SK.seed, i, z, PK.seed, ADRS): the node at height
+   z and index i of the FORS forest, from its 2^z leaves F(skGen(..)).
+
+   formosa-xmss: TreeHashProof.treehash_correct: the same tree computation,
+   with leaves F(PRF(..)) instead of WOTS+ public keys. *)
+
+(* Termination: __fors_node always terminates. *)
+lemma fors_node_terminates : islossless M.__fors_node.
+proof. admit. qed.
+
+(* Correctness: if __fors_node terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma fors_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
+  hoare [ M.__fors_node :
+       to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ to_uint i = _i
+    /\ to_uint z = _z
+    /\ adrs_of adrs = _a
+    /\ 0 <= _z <= R.p.`a
+    /\ 0 <= _i < R.p.`k * 2 ^ (R.p.`a - _z)
+    ==>
+       to_list res.`1 = fors_node R.p _sk_seed _i _z _pk_seed _a ].
+proof. admit. qed.
+
+(* Completeness: __fors_node always terminates, with the result of the
+   specification (total correctness: fors_node_terminates and
+   fors_node_correct together). *)
+lemma fors_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
+  phoare [ M.__fors_node :
+       to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ to_uint i = _i
+    /\ to_uint z = _z
+    /\ adrs_of adrs = _a
+    /\ 0 <= _z <= R.p.`a
+    /\ 0 <= _i < R.p.`k * 2 ^ (R.p.`a - _z)
+    ==>
+       to_list res.`1 = fors_node R.p _sk_seed _i _z _pk_seed _a ] = 1%r.
+proof. by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 16: fors_sign(md, SK.seed, PK.seed, ADRS): for each of the k
+   trees, the secret value of the leaf md selects and its authentication
+   path.
+
+   formosa-xmss: TreeSigAuthPathProof.build_auth_path_correct, for the
+   authentication path of each tree. *)
+
+(* Termination: __fors_sign always terminates. *)
+lemma fors_sign_terminates : islossless M.__fors_sign.
+proof. admit. qed.
+
+(* Correctness: if __fors_sign terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
+  hoare [ M.__fors_sign :
+       to_list md = _md
+    /\ to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a ].
+proof. admit. qed.
+
+(* Completeness: __fors_sign always terminates, with the result of the
+   specification (total correctness: fors_sign_terminates and
+   fors_sign_correct together). *)
+lemma fors_sign_complete (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
+  phoare [ M.__fors_sign :
+       to_list md = _md
+    /\ to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a ] = 1%r.
+proof. by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 17: fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS): the FORS
+   public key, T_k of the k roots computed from the signature.
+
+   formosa-xmss: RootFromSigProof.compute_root_equiv, for the authentication
+   path loop of each tree. *)
+
+(* Termination: __fors_pkfromsig always terminates. *)
+lemma fors_pkFromSig_terminates : islossless M.__fors_pkfromsig.
+proof. admit. qed.
+
+(* Correctness: if __fors_pkfromsig terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma fors_pkFromSig_correct (_sig _md _pk_seed : bytes) (_a : adrs) :
+  hoare [ M.__fors_pkfromsig :
+       to_list sig_fors = _sig
+    /\ to_list md = _md
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res.`1 = fors_pkFromSig R.p _sig _md _pk_seed _a ].
+proof. admit. qed.
+
+(* Completeness: __fors_pkfromsig always terminates, with the result of the
+   specification (total correctness: fors_pkFromSig_terminates and
+   fors_pkFromSig_correct together). *)
+lemma fors_pkFromSig_complete (_sig _md _pk_seed : bytes) (_a : adrs) :
+  phoare [ M.__fors_pkfromsig :
+       to_list sig_fors = _sig
+    /\ to_list md = _md
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res.`1 = fors_pkFromSig R.p _sig _md _pk_seed _a ] = 1%r.
+proof. by conseq fors_pkFromSig_terminates (fors_pkFromSig_correct _sig _md _pk_seed _a). qed.
+
+end ForsSha2sT.
+
+(* ==================================================================== *)
+(* Fors, for the SHA2 parameter sets with n = 24 and 32 (SLH-DSA-
+   SHA2-192s/f, -256s/f). *)
+abstract theory ForsSha2lT.
+
+clone import BaseSha2lT.BaseSha2lT as B.
+import R.
+import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
+ Array_adrsc_n WArray_adrsc_n Array_adrsc_wots WArray_adrsc_wots
+ Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots Array_fors_sig
+ WArray_fors_sig Array_fors_tree_bytes Array_hmac512_bytes
+ WArray_hmac512_bytes Array_ht_sig Array_idx_leaf_len Array_idx_tree_len
+ Array_lanes2_bytes WArray_lanes2_bytes Array_md_len Array_mgf1_seed512
+ Array_seeds_bytes Array_sk_bytes WArray_sk_bytes Array_spx_k Array_spx_len
+ Array_spx_len1 Array_spx_m Array_spx_n WArray_spx_n Array_spx_sig
+ Array_wots_lanes Array_wots_lanes8_bytes WArray_wots_lanes8_bytes
+ Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
+ Array_wots_sig8 WArray_wots_sig8 Array_xmss_sig WArray_xmss_sig
+ Array_xmss_stack_bytes WArray_xmss_stack_bytes Array_xmss_tree_bytes
+ WArray_xmss_tree_bytes.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 14: fors_skGen(SK.seed, PK.seed, ADRS, idx): the FORS secret
+   value of leaf idx, a PRF output.
+
+   formosa-xmss: Correctness_WOTS.expand_seed_correct derives the WOTS+
+   secret values the same way (PRF of SK.seed under an address). *)
+
+(* Termination: __fors_skgen always terminates. *)
+lemma fors_skGen_terminates : islossless M.__fors_skgen.
+proof. admit. qed.
+
+(* Correctness: if __fors_skgen terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
+  hoare [ M.__fors_skgen :
+       to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ adrs_of adrs = _a
+    /\ to_uint idx = _idx
+    ==>
+       to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ].
+proof. admit. qed.
+
+(* Completeness: __fors_skgen always terminates, with the result of the
+   specification (total correctness: fors_skGen_terminates and
+   fors_skGen_correct together). *)
+lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
+  phoare [ M.__fors_skgen :
+       to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ adrs_of adrs = _a
+    /\ to_uint idx = _idx
+    ==>
+       to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ] = 1%r.
+proof. by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a _idx). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 15: fors_node(SK.seed, i, z, PK.seed, ADRS): the node at height
+   z and index i of the FORS forest, from its 2^z leaves F(skGen(..)).
+
+   formosa-xmss: TreeHashProof.treehash_correct: the same tree computation,
+   with leaves F(PRF(..)) instead of WOTS+ public keys. *)
+
+(* Termination: __fors_node always terminates. *)
+lemma fors_node_terminates : islossless M.__fors_node.
+proof. admit. qed.
+
+(* Correctness: if __fors_node terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma fors_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
+  hoare [ M.__fors_node :
+       to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ to_uint i = _i
+    /\ to_uint z = _z
+    /\ adrs_of adrs = _a
+    /\ 0 <= _z <= R.p.`a
+    /\ 0 <= _i < R.p.`k * 2 ^ (R.p.`a - _z)
+    ==>
+       to_list res.`1 = fors_node R.p _sk_seed _i _z _pk_seed _a ].
+proof. admit. qed.
+
+(* Completeness: __fors_node always terminates, with the result of the
+   specification (total correctness: fors_node_terminates and
+   fors_node_correct together). *)
+lemma fors_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
+  phoare [ M.__fors_node :
+       to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ to_uint i = _i
+    /\ to_uint z = _z
+    /\ adrs_of adrs = _a
+    /\ 0 <= _z <= R.p.`a
+    /\ 0 <= _i < R.p.`k * 2 ^ (R.p.`a - _z)
+    ==>
+       to_list res.`1 = fors_node R.p _sk_seed _i _z _pk_seed _a ] = 1%r.
+proof. by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 16: fors_sign(md, SK.seed, PK.seed, ADRS): for each of the k
+   trees, the secret value of the leaf md selects and its authentication
+   path.
+
+   formosa-xmss: TreeSigAuthPathProof.build_auth_path_correct, for the
+   authentication path of each tree. *)
+
+(* Termination: __fors_sign always terminates. *)
+lemma fors_sign_terminates : islossless M.__fors_sign.
+proof. admit. qed.
+
+(* Correctness: if __fors_sign terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
+  hoare [ M.__fors_sign :
+       to_list md = _md
+    /\ to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a ].
+proof. admit. qed.
+
+(* Completeness: __fors_sign always terminates, with the result of the
+   specification (total correctness: fors_sign_terminates and
+   fors_sign_correct together). *)
+lemma fors_sign_complete (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
+  phoare [ M.__fors_sign :
+       to_list md = _md
+    /\ to_list skseed = _sk_seed
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a ] = 1%r.
+proof. by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 17: fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS): the FORS
+   public key, T_k of the k roots computed from the signature.
+
+   formosa-xmss: RootFromSigProof.compute_root_equiv, for the authentication
+   path loop of each tree. *)
+
+(* Termination: __fors_pkfromsig always terminates. *)
+lemma fors_pkFromSig_terminates : islossless M.__fors_pkfromsig.
+proof. admit. qed.
+
+(* Correctness: if __fors_pkfromsig terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma fors_pkFromSig_correct (_sig _md _pk_seed : bytes) (_a : adrs) :
+  hoare [ M.__fors_pkfromsig :
+       to_list sig_fors = _sig
+    /\ to_list md = _md
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res.`1 = fors_pkFromSig R.p _sig _md _pk_seed _a ].
+proof. admit. qed.
+
+(* Completeness: __fors_pkfromsig always terminates, with the result of the
+   specification (total correctness: fors_pkFromSig_terminates and
+   fors_pkFromSig_correct together). *)
+lemma fors_pkFromSig_complete (_sig _md _pk_seed : bytes) (_a : adrs) :
+  phoare [ M.__fors_pkfromsig :
+       to_list sig_fors = _sig
+    /\ to_list md = _md
+    /\ cache_ok _pk_seed sha2_state_caches
+    /\ adrs_of adrs = _a
+    ==>
+       to_list res.`1 = fors_pkFromSig R.p _sig _md _pk_seed _a ] = 1%r.
+proof. by conseq fors_pkFromSig_terminates (fors_pkFromSig_correct _sig _md _pk_seed _a). qed.
+
+end ForsSha2lT.
