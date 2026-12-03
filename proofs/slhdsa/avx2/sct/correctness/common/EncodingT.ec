@@ -63,7 +63,24 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 
 (* Termination: baseb_wots_m____base_b always terminates. *)
 lemma base_2b_wots_msg_terminates : islossless M.baseb_wots_m____base_b.
-proof. admit. qed.
+proof.
+proc.                                                    (* replace the procedure by its body *)
+while (true) (spx_len1 - out).                           (* outer loop: one digit per pass, variant spx_len1 - out *)
+- move=> z.                                              (* goal 1, the outer body: z is the value of spx_len1 - out before it *)
+  wp.                                                    (* consume the code after the inner loop: the inner loop is now last *)
+  while (true) (4 - to_uint bits).                       (* inner loop: read bytes until 4 bits are buffered *)
+  + move=> z0.                                           (* inner goal 1, the inner body: z0 is the value of 4 - to_uint bits *)
+    auto.                                                (* the body adds 8 to bits, and terminates *)
+    move=> &hr [hb <-].                                  (* hb: bits < 4, as words *)
+    rewrite W32.ultE /= in hb.                           (* hb as integers: to_uint bits < 4 *)
+    rewrite W32.to_uintD_small /=; smt(W32.to_uint_cmp). (* bits + 8 does not wrap around, so the variant drops by 8 *)
+  + auto.                                                (* inner goal 2: the inner loop has stopped *)
+    move=> &hr [_ <-] b.                                 (* b: the value of bits when it stops *)
+    rewrite W32.ultE /=.                                 (* the loop condition as integers *)
+    smt().                                               (* variant <= 0 stops the loop; out + 1 lowers the outer variant *)
+- auto.                                                  (* goal 2, the code before the outer loop: out <- 0, terminates *)
+  smt().                                                 (* once spx_len1 - out <= 0, out < spx_len1 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if baseb_wots_m____base_b terminates, its result is the one of the
    specification (partial correctness). *)
@@ -93,7 +110,24 @@ proof. by conseq base_2b_wots_msg_terminates (base_2b_wots_msg_correct _x). qed.
 
 (* Termination: baseb_wots_c____base_b always terminates. *)
 lemma base_2b_wots_csum_terminates : islossless M.baseb_wots_c____base_b.
-proof. admit. qed.
+proof.
+proc.                                                    (* replace the procedure by its body *)
+while (true) (3 - out).                                  (* outer loop: one digit per pass, variant 3 - out *)
+- move=> z.                                              (* goal 1, the outer body: z is the value of 3 - out before it *)
+  wp.                                                    (* consume the code after the inner loop: the inner loop is now last *)
+  while (true) (4 - to_uint bits).                       (* inner loop: read bytes until 4 bits are buffered *)
+  + move=> z0.                                           (* inner goal 1, the inner body: z0 is the value of 4 - to_uint bits *)
+    auto.                                                (* the body adds 8 to bits, and terminates *)
+    move=> &hr [hb <-].                                  (* hb: bits < 4, as words *)
+    rewrite W32.ultE /= in hb.                           (* hb as integers: to_uint bits < 4 *)
+    rewrite W32.to_uintD_small /=; smt(W32.to_uint_cmp). (* bits + 8 does not wrap around, so the variant drops by 8 *)
+  + auto.                                                (* inner goal 2: the inner loop has stopped *)
+    move=> &hr [_ <-] b.                                 (* b: the value of bits when it stops *)
+    rewrite W32.ultE /=.                                 (* the loop condition as integers *)
+    smt().                                               (* variant <= 0 stops the loop; out + 1 lowers the outer variant *)
+- auto.                                                  (* goal 2, the code before the outer loop: out <- 0, terminates *)
+  smt().                                                 (* once 3 - out <= 0, out < 3 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if baseb_wots_c____base_b terminates, its result is the one of the
    specification (partial correctness). *)
@@ -123,7 +157,25 @@ proof. by conseq base_2b_wots_csum_terminates (base_2b_wots_csum_correct _x). qe
 
 (* Termination: baseb_fors____base_b always terminates. *)
 lemma base_2b_fors_terminates : islossless M.baseb_fors____base_b.
-proof. admit. qed.
+proof.
+have ha : 0 < spx_a <= 14 by rewrite /spx_a; smt(p_family).         (* a, the FORS tree height, is at most 14 in every parameter set *)
+proc.                                                               (* replace the procedure by its body *)
+while (true) (spx_k - out).                                         (* outer loop: one digit per pass, variant spx_k - out *)
+- move=> z.                                                         (* goal 1, the outer body: z is the value of spx_k - out before it *)
+  wp.                                                               (* consume the code after the inner loop: the inner loop is now last *)
+  while (true) (spx_a - to_uint bits).                              (* inner loop: read bytes until a bits are buffered *)
+  + move=> z0.                                                      (* inner goal 1, the inner body: z0 is the value of spx_a - to_uint bits *)
+    auto.                                                           (* the body adds 8 to bits, and terminates *)
+    move=> &hr [hb <-].                                             (* hb: bits < a, as words *)
+    rewrite W32.ultE W32.of_uintK (modz_small spx_a) 1:/# /= in hb. (* hb as integers: to_uint bits < a *)
+    rewrite W32.to_uintD_small /=; smt(W32.to_uint_cmp).            (* bits + 8 does not wrap around, so the variant drops by 8 *)
+  + auto.                                                           (* inner goal 2: the inner loop has stopped *)
+    move=> &hr [_ <-] b.                                            (* b: the value of bits when it stops *)
+    rewrite W32.ultE W32.of_uintK (modz_small spx_a) 1:/# /=.       (* the loop condition as integers *)
+    smt().                                                          (* variant <= 0 stops the loop; out + 1 lowers the outer variant *)
+- auto.                                                             (* goal 2, the code before the outer loop: out <- 0, terminates *)
+  smt().                                                            (* once spx_k - out <= 0, out < spx_k is false: the loop has stopped *)
+qed.
 
 (* Correctness: if baseb_fors____base_b terminates, its result is the one of the
    specification (partial correctness). *)
@@ -156,7 +208,26 @@ proof. by conseq base_2b_fors_terminates (base_2b_fors_correct _x). qed.
 
 (* Termination: __chain_lengths always terminates. *)
 lemma wots_digits_terminates : islossless M.__chain_lengths.
-proof. admit. qed.
+proof.
+proc.                                 (* replace the procedure by its body *)
+wp.                                   (* consume the copy of the checksum digits into lengths *)
+call base_2b_wots_csum_terminates.    (* base_2b of the checksum bytes terminates *)
+while (true) (inc - k).               (* loop over the inc = 2 checksum bytes, variant inc - k *)
+- move=> z.                           (* goal 1, the loop body: z is the value of inc - k before it *)
+  auto.                               (* one byte of the checksum: straight-line code *)
+  smt().                              (* k grows by 1, so inc - k ends below z *)
+- wp.                                 (* goal 2: consume inc <- 2 and k <- 0 *)
+  inline M.__csum.                    (* __csum has no lemma of its own: replace the call by its body *)
+  wp.                                 (* consume the shift after the checksum loop *)
+  while (true) (spx_len1 - i).        (* the checksum loop over the len_1 digits, variant len_1 - i *)
+  + move=> z.                         (* its body: z is the value of len_1 - i before it *)
+    auto.                             (* one subtraction: straight-line code *)
+    smt().                            (* i grows by 1, so len_1 - i ends below z *)
+  + wp.                               (* the code before the checksum loop *)
+    call base_2b_wots_msg_terminates. (* base_2b of the message terminates *)
+    auto.                             (* the remaining assignments *)
+    smt().                            (* both loops stop once their variants run out *)
+qed.
 
 (* Correctness: if __chain_lengths terminates, its result is the one of the
    specification (partial correctness). *)
@@ -201,7 +272,24 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
 
 (* Termination: baseb_wots_m____base_b always terminates. *)
 lemma base_2b_wots_msg_terminates : islossless M.baseb_wots_m____base_b.
-proof. admit. qed.
+proof.
+proc.                                                    (* replace the procedure by its body *)
+while (true) (32 - out).                                 (* outer loop: one digit per pass, variant 32 - out (len_1 = 32 for n = 16) *)
+- move=> z.                                              (* goal 1, the outer body: z is the value of 32 - out before it *)
+  wp.                                                    (* consume the code after the inner loop: the inner loop is now last *)
+  while (true) (4 - to_uint bits).                       (* inner loop: read bytes until 4 bits are buffered *)
+  + move=> z0.                                           (* inner goal 1, the inner body: z0 is the value of 4 - to_uint bits *)
+    auto.                                                (* the body adds 8 to bits, and terminates *)
+    move=> &hr [hb <-].                                  (* hb: bits < 4, as words *)
+    rewrite W32.ultE /= in hb.                           (* hb as integers: to_uint bits < 4 *)
+    rewrite W32.to_uintD_small /=; smt(W32.to_uint_cmp). (* bits + 8 does not wrap around, so the variant drops by 8 *)
+  + auto.                                                (* inner goal 2: the inner loop has stopped *)
+    move=> &hr [_ <-] b.                                 (* b: the value of bits when it stops *)
+    rewrite W32.ultE /=.                                 (* the loop condition as integers *)
+    smt().                                               (* variant <= 0 stops the loop; out + 1 lowers the outer variant *)
+- auto.                                                  (* goal 2, the code before the outer loop: out <- 0, terminates *)
+  smt().                                                 (* once 32 - out <= 0, out < 32 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if baseb_wots_m____base_b terminates, its result is the one of the
    specification (partial correctness). *)
@@ -231,7 +319,24 @@ proof. by conseq base_2b_wots_msg_terminates (base_2b_wots_msg_correct _x). qed.
 
 (* Termination: baseb_wots_c____base_b always terminates. *)
 lemma base_2b_wots_csum_terminates : islossless M.baseb_wots_c____base_b.
-proof. admit. qed.
+proof.
+proc.                                                    (* replace the procedure by its body *)
+while (true) (3 - out).                                  (* outer loop: one digit per pass, variant 3 - out *)
+- move=> z.                                              (* goal 1, the outer body: z is the value of 3 - out before it *)
+  wp.                                                    (* consume the code after the inner loop: the inner loop is now last *)
+  while (true) (4 - to_uint bits).                       (* inner loop: read bytes until 4 bits are buffered *)
+  + move=> z0.                                           (* inner goal 1, the inner body: z0 is the value of 4 - to_uint bits *)
+    auto.                                                (* the body adds 8 to bits, and terminates *)
+    move=> &hr [hb <-].                                  (* hb: bits < 4, as words *)
+    rewrite W32.ultE /= in hb.                           (* hb as integers: to_uint bits < 4 *)
+    rewrite W32.to_uintD_small /=; smt(W32.to_uint_cmp). (* bits + 8 does not wrap around, so the variant drops by 8 *)
+  + auto.                                                (* inner goal 2: the inner loop has stopped *)
+    move=> &hr [_ <-] b.                                 (* b: the value of bits when it stops *)
+    rewrite W32.ultE /=.                                 (* the loop condition as integers *)
+    smt().                                               (* variant <= 0 stops the loop; out + 1 lowers the outer variant *)
+- auto.                                                  (* goal 2, the code before the outer loop: out <- 0, terminates *)
+  smt().                                                 (* once 3 - out <= 0, out < 3 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if baseb_wots_c____base_b terminates, its result is the one of the
    specification (partial correctness). *)
@@ -261,7 +366,25 @@ proof. by conseq base_2b_wots_csum_terminates (base_2b_wots_csum_correct _x). qe
 
 (* Termination: baseb_fors____base_b always terminates. *)
 lemma base_2b_fors_terminates : islossless M.baseb_fors____base_b.
-proof. admit. qed.
+proof.
+have ha : 0 < spx_a <= 14 by rewrite /spx_a; smt(p_family).         (* a, the FORS tree height, is at most 14 in every parameter set *)
+proc.                                                               (* replace the procedure by its body *)
+while (true) (spx_k - out).                                         (* outer loop: one digit per pass, variant spx_k - out *)
+- move=> z.                                                         (* goal 1, the outer body: z is the value of spx_k - out before it *)
+  wp.                                                               (* consume the code after the inner loop: the inner loop is now last *)
+  while (true) (spx_a - to_uint bits).                              (* inner loop: read bytes until a bits are buffered *)
+  + move=> z0.                                                      (* inner goal 1, the inner body: z0 is the value of spx_a - to_uint bits *)
+    auto.                                                           (* the body adds 8 to bits, and terminates *)
+    move=> &hr [hb <-].                                             (* hb: bits < a, as words *)
+    rewrite W32.ultE W32.of_uintK (modz_small spx_a) 1:/# /= in hb. (* hb as integers: to_uint bits < a *)
+    rewrite W32.to_uintD_small /=; smt(W32.to_uint_cmp).            (* bits + 8 does not wrap around, so the variant drops by 8 *)
+  + auto.                                                           (* inner goal 2: the inner loop has stopped *)
+    move=> &hr [_ <-] b.                                            (* b: the value of bits when it stops *)
+    rewrite W32.ultE W32.of_uintK (modz_small spx_a) 1:/# /=.       (* the loop condition as integers *)
+    smt().                                                          (* variant <= 0 stops the loop; out + 1 lowers the outer variant *)
+- auto.                                                             (* goal 2, the code before the outer loop: out <- 0, terminates *)
+  smt().                                                            (* once spx_k - out <= 0, out < spx_k is false: the loop has stopped *)
+qed.
 
 (* Correctness: if baseb_fors____base_b terminates, its result is the one of the
    specification (partial correctness). *)
@@ -294,7 +417,26 @@ proof. by conseq base_2b_fors_terminates (base_2b_fors_correct _x). qed.
 
 (* Termination: __chain_lengths always terminates. *)
 lemma wots_digits_terminates : islossless M.__chain_lengths.
-proof. admit. qed.
+proof.
+proc.                                 (* replace the procedure by its body *)
+wp.                                   (* consume the copy of the checksum digits into lengths *)
+call base_2b_wots_csum_terminates.    (* base_2b of the checksum bytes terminates *)
+while (true) (inc - k).               (* loop over the inc = 2 checksum bytes, variant inc - k *)
+- move=> z.                           (* goal 1, the loop body: z is the value of inc - k before it *)
+  auto.                               (* one byte of the checksum: straight-line code *)
+  smt().                              (* k grows by 1, so inc - k ends below z *)
+- wp.                                 (* goal 2: consume inc <- 2 and k <- 0 *)
+  inline M.__csum.                    (* __csum has no lemma of its own: replace the call by its body *)
+  wp.                                 (* consume the shift after the checksum loop *)
+  while (true) (32 - i).              (* the checksum loop over the len_1 digits, variant 32 - i (len_1 = 32 for n = 16) *)
+  + move=> z.                         (* its body: z is the value of len_1 - i before it *)
+    auto.                             (* one subtraction: straight-line code *)
+    smt().                            (* i grows by 1, so len_1 - i ends below z *)
+  + wp.                               (* the code before the checksum loop *)
+    call base_2b_wots_msg_terminates. (* base_2b of the message terminates *)
+    auto.                             (* the remaining assignments *)
+    smt().                            (* both loops stop once their variants run out *)
+qed.
 
 (* Correctness: if __chain_lengths terminates, its result is the one of the
    specification (partial correctness). *)
@@ -347,7 +489,24 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
 
 (* Termination: baseb_wots_m____base_b always terminates. *)
 lemma base_2b_wots_msg_terminates : islossless M.baseb_wots_m____base_b.
-proof. admit. qed.
+proof.
+proc.                                                    (* replace the procedure by its body *)
+while (true) (spx_len1 - out).                           (* outer loop: one digit per pass, variant spx_len1 - out *)
+- move=> z.                                              (* goal 1, the outer body: z is the value of spx_len1 - out before it *)
+  wp.                                                    (* consume the code after the inner loop: the inner loop is now last *)
+  while (true) (4 - to_uint bits).                       (* inner loop: read bytes until 4 bits are buffered *)
+  + move=> z0.                                           (* inner goal 1, the inner body: z0 is the value of 4 - to_uint bits *)
+    auto.                                                (* the body adds 8 to bits, and terminates *)
+    move=> &hr [hb <-].                                  (* hb: bits < 4, as words *)
+    rewrite W32.ultE /= in hb.                           (* hb as integers: to_uint bits < 4 *)
+    rewrite W32.to_uintD_small /=; smt(W32.to_uint_cmp). (* bits + 8 does not wrap around, so the variant drops by 8 *)
+  + auto.                                                (* inner goal 2: the inner loop has stopped *)
+    move=> &hr [_ <-] b.                                 (* b: the value of bits when it stops *)
+    rewrite W32.ultE /=.                                 (* the loop condition as integers *)
+    smt().                                               (* variant <= 0 stops the loop; out + 1 lowers the outer variant *)
+- auto.                                                  (* goal 2, the code before the outer loop: out <- 0, terminates *)
+  smt().                                                 (* once spx_len1 - out <= 0, out < spx_len1 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if baseb_wots_m____base_b terminates, its result is the one of the
    specification (partial correctness). *)
@@ -377,7 +536,24 @@ proof. by conseq base_2b_wots_msg_terminates (base_2b_wots_msg_correct _x). qed.
 
 (* Termination: baseb_wots_c____base_b always terminates. *)
 lemma base_2b_wots_csum_terminates : islossless M.baseb_wots_c____base_b.
-proof. admit. qed.
+proof.
+proc.                                                    (* replace the procedure by its body *)
+while (true) (3 - out).                                  (* outer loop: one digit per pass, variant 3 - out *)
+- move=> z.                                              (* goal 1, the outer body: z is the value of 3 - out before it *)
+  wp.                                                    (* consume the code after the inner loop: the inner loop is now last *)
+  while (true) (4 - to_uint bits).                       (* inner loop: read bytes until 4 bits are buffered *)
+  + move=> z0.                                           (* inner goal 1, the inner body: z0 is the value of 4 - to_uint bits *)
+    auto.                                                (* the body adds 8 to bits, and terminates *)
+    move=> &hr [hb <-].                                  (* hb: bits < 4, as words *)
+    rewrite W32.ultE /= in hb.                           (* hb as integers: to_uint bits < 4 *)
+    rewrite W32.to_uintD_small /=; smt(W32.to_uint_cmp). (* bits + 8 does not wrap around, so the variant drops by 8 *)
+  + auto.                                                (* inner goal 2: the inner loop has stopped *)
+    move=> &hr [_ <-] b.                                 (* b: the value of bits when it stops *)
+    rewrite W32.ultE /=.                                 (* the loop condition as integers *)
+    smt().                                               (* variant <= 0 stops the loop; out + 1 lowers the outer variant *)
+- auto.                                                  (* goal 2, the code before the outer loop: out <- 0, terminates *)
+  smt().                                                 (* once 3 - out <= 0, out < 3 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if baseb_wots_c____base_b terminates, its result is the one of the
    specification (partial correctness). *)
@@ -407,7 +583,25 @@ proof. by conseq base_2b_wots_csum_terminates (base_2b_wots_csum_correct _x). qe
 
 (* Termination: baseb_fors____base_b always terminates. *)
 lemma base_2b_fors_terminates : islossless M.baseb_fors____base_b.
-proof. admit. qed.
+proof.
+have ha : 0 < spx_a <= 14 by rewrite /spx_a; smt(p_family).         (* a, the FORS tree height, is at most 14 in every parameter set *)
+proc.                                                               (* replace the procedure by its body *)
+while (true) (spx_k - out).                                         (* outer loop: one digit per pass, variant spx_k - out *)
+- move=> z.                                                         (* goal 1, the outer body: z is the value of spx_k - out before it *)
+  wp.                                                               (* consume the code after the inner loop: the inner loop is now last *)
+  while (true) (spx_a - to_uint bits).                              (* inner loop: read bytes until a bits are buffered *)
+  + move=> z0.                                                      (* inner goal 1, the inner body: z0 is the value of spx_a - to_uint bits *)
+    auto.                                                           (* the body adds 8 to bits, and terminates *)
+    move=> &hr [hb <-].                                             (* hb: bits < a, as words *)
+    rewrite W32.ultE W32.of_uintK (modz_small spx_a) 1:/# /= in hb. (* hb as integers: to_uint bits < a *)
+    rewrite W32.to_uintD_small /=; smt(W32.to_uint_cmp).            (* bits + 8 does not wrap around, so the variant drops by 8 *)
+  + auto.                                                           (* inner goal 2: the inner loop has stopped *)
+    move=> &hr [_ <-] b.                                            (* b: the value of bits when it stops *)
+    rewrite W32.ultE W32.of_uintK (modz_small spx_a) 1:/# /=.       (* the loop condition as integers *)
+    smt().                                                          (* variant <= 0 stops the loop; out + 1 lowers the outer variant *)
+- auto.                                                             (* goal 2, the code before the outer loop: out <- 0, terminates *)
+  smt().                                                            (* once spx_k - out <= 0, out < spx_k is false: the loop has stopped *)
+qed.
 
 (* Correctness: if baseb_fors____base_b terminates, its result is the one of the
    specification (partial correctness). *)
@@ -440,7 +634,26 @@ proof. by conseq base_2b_fors_terminates (base_2b_fors_correct _x). qed.
 
 (* Termination: __chain_lengths always terminates. *)
 lemma wots_digits_terminates : islossless M.__chain_lengths.
-proof. admit. qed.
+proof.
+proc.                                 (* replace the procedure by its body *)
+wp.                                   (* consume the copy of the checksum digits into lengths *)
+call base_2b_wots_csum_terminates.    (* base_2b of the checksum bytes terminates *)
+while (true) (inc - k).               (* loop over the inc = 2 checksum bytes, variant inc - k *)
+- move=> z.                           (* goal 1, the loop body: z is the value of inc - k before it *)
+  auto.                               (* one byte of the checksum: straight-line code *)
+  smt().                              (* k grows by 1, so inc - k ends below z *)
+- wp.                                 (* goal 2: consume inc <- 2 and k <- 0 *)
+  inline M.__csum.                    (* __csum has no lemma of its own: replace the call by its body *)
+  wp.                                 (* consume the shift after the checksum loop *)
+  while (true) (spx_len1 - i).        (* the checksum loop over the len_1 digits, variant len_1 - i *)
+  + move=> z.                         (* its body: z is the value of len_1 - i before it *)
+    auto.                             (* one subtraction: straight-line code *)
+    smt().                            (* i grows by 1, so len_1 - i ends below z *)
+  + wp.                               (* the code before the checksum loop *)
+    call base_2b_wots_msg_terminates. (* base_2b of the message terminates *)
+    auto.                             (* the remaining assignments *)
+    smt().                            (* both loops stop once their variants run out *)
+qed.
 
 (* Correctness: if __chain_lengths terminates, its result is the one of the
    specification (partial correctness). *)
