@@ -58,7 +58,15 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 
 (* Termination: __adrs_init always terminates. *)
 lemma adrs_zero_terminates : islossless M.__adrs_init.
-proof. admit. qed.
+proof.
+proc.                 (* replace the procedure by its body *)
+while (true) (4 - i). (* loop rule: invariant true, variant 4 - i (two goals) *)
+- move=> z.           (* goal 1, the loop body: z is the value of 4 - i before it *)
+  auto.               (* zero 64-bit word i (ADRS words 2i, 2i+1); i grows by 1, and the body terminates *)
+  smt().              (* so 4 - i ends below z *)
+- auto.               (* goal 2, the code before the loop: i <- 0, terminates *)
+  smt().              (* once 4 - i <= 0, i < 4 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if __adrs_init terminates, its result is the one of the
    specification (partial correctness). *)
@@ -89,7 +97,10 @@ proof. by conseq adrs_zero_terminates (adrs_zero_correct). qed.
 
 (* Termination: __adrs_set_layer_addr always terminates. *)
 lemma setLayerAddress_terminates : islossless M.__adrs_set_layer_addr.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word write, adrs[0] <- layer: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_set_layer_addr terminates, its result is the one of the
    specification (partial correctness). *)
@@ -121,7 +132,15 @@ proof. by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l). qed
 
 (* Termination: __adrs_set_tree_addr always terminates. *)
 lemma setTreeAddress_terminates : islossless M.__adrs_set_tree_addr.
-proof. admit. qed.
+proof.
+proc.                 (* replace the procedure by its body *)
+while (true) (3 - i). (* loop rule: invariant true, variant 3 - i (two goals) *)
+- move=> z.           (* goal 1, the loop body: z is the value of 3 - i before it *)
+  auto.               (* copy tree word i to ADRS word 1 + i; i grows by 1, and the body terminates *)
+  smt().              (* so 3 - i ends below z *)
+- auto.               (* goal 2, the code before the loop: i <- 0, terminates *)
+  smt().              (* once 3 - i <= 0, i < 3 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if __adrs_set_tree_addr terminates, its result is the one of the
    specification (partial correctness). *)
@@ -153,7 +172,16 @@ proof. by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t). qed.
 
 (* Termination: __adrs_set_type_and_clear always terminates. *)
 lemma setTypeAndClear_terminates : islossless M.__adrs_set_type_and_clear.
-proof. admit. qed.
+proof.
+proc.                 (* replace the procedure by its body *)
+wp.                   (* consume the type assignment after the loop: the loop is now last *)
+while (true) (4 - i). (* loop rule: invariant true, variant 4 - i (two goals) *)
+- move=> z.           (* goal 1, the loop body: z is the value of 4 - i before it *)
+  auto.               (* zero 64-bit word i (ADRS words 2i, 2i+1); i grows by 1, and the body terminates *)
+  smt().              (* so 4 - i ends below z *)
+- auto.               (* goal 2, the code before the loop: i <- 2, terminates *)
+  smt().              (* once 4 - i <= 0, i < 4 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if __adrs_set_type_and_clear terminates, its result is the one of the
    specification (partial correctness). *)
@@ -187,7 +215,10 @@ proof. by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y). qed
 
 (* Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma setKeyPairAddress_terminates : islossless M.__adrs_set_key_pair_addr.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word write, adrs[5] <- keypair: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_set_key_pair_addr terminates, its result is the one of the
    specification (partial correctness). *)
@@ -220,7 +251,10 @@ proof. by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i).
 
 (* Termination: __adrs_set_tree_height always terminates. *)
 lemma setTreeHeight_terminates : islossless M.__adrs_set_tree_height.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word write, adrs[6] <- height: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_set_tree_height terminates, its result is the one of the
    specification (partial correctness). *)
@@ -251,7 +285,10 @@ proof. by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z). qed.
 
 (* Termination: __adrs_set_tree_index always terminates. *)
 lemma setTreeIndex_terminates : islossless M.__adrs_set_tree_index.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word write, adrs[7] <- treeindex: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_set_tree_index terminates, its result is the one of the
    specification (partial correctness). *)
@@ -279,7 +316,10 @@ proof. by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i). qed.
 
 (* Termination: __adrs_get_key_pair_addr always terminates. *)
 lemma getKeyPairAddress_terminates : islossless M.__adrs_get_key_pair_addr.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word read, adrs[5]: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_get_key_pair_addr terminates, its result is the one of the
    specification (partial correctness). *)
@@ -307,7 +347,10 @@ proof. by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a). qe
 
 (* Termination: __adrs_get_tree_index always terminates. *)
 lemma getTreeIndex_terminates : islossless M.__adrs_get_tree_index.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word read, adrs[7]: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_get_tree_index terminates, its result is the one of the
    specification (partial correctness). *)
@@ -339,7 +382,15 @@ proof. by conseq getTreeIndex_terminates (getTreeIndex_correct _a). qed.
 
 (* Termination: __adrs_to_bytes always terminates. *)
 lemma adrs_toBytes_terminates : islossless M.__adrs_to_bytes.
-proof. admit. qed.
+proof.
+proc.                 (* replace the procedure by its body *)
+while (true) (8 - i). (* loop rule: invariant true, variant 8 - i (two goals) *)
+- move=> z.           (* goal 1, the loop body: z is the value of 8 - i before it *)
+  auto.               (* write ADRS word i byte-swapped to bytes 4i .. 4i+3; i grows by 1, and the body terminates *)
+  smt().              (* so 8 - i ends below z *)
+- auto.               (* goal 2, the code before the loop: i <- 0, terminates *)
+  smt().              (* once 8 - i <= 0, i < 8 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if __adrs_to_bytes terminates, its result is the one of the
    specification (partial correctness). *)
@@ -384,7 +435,15 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
 
 (* Termination: __adrs_init always terminates. *)
 lemma adrs_zero_terminates : islossless M.__adrs_init.
-proof. admit. qed.
+proof.
+proc.                 (* replace the procedure by its body *)
+while (true) (4 - i). (* loop rule: invariant true, variant 4 - i (two goals) *)
+- move=> z.           (* goal 1, the loop body: z is the value of 4 - i before it *)
+  auto.               (* zero 64-bit word i (ADRS words 2i, 2i+1); i grows by 1, and the body terminates *)
+  smt().              (* so 4 - i ends below z *)
+- auto.               (* goal 2, the code before the loop: i <- 0, terminates *)
+  smt().              (* once 4 - i <= 0, i < 4 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if __adrs_init terminates, its result is the one of the
    specification (partial correctness). *)
@@ -415,7 +474,10 @@ proof. by conseq adrs_zero_terminates (adrs_zero_correct). qed.
 
 (* Termination: __adrs_set_layer_addr always terminates. *)
 lemma setLayerAddress_terminates : islossless M.__adrs_set_layer_addr.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word write, adrs[0] <- layer: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_set_layer_addr terminates, its result is the one of the
    specification (partial correctness). *)
@@ -447,7 +509,15 @@ proof. by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l). qed
 
 (* Termination: __adrs_set_tree_addr always terminates. *)
 lemma setTreeAddress_terminates : islossless M.__adrs_set_tree_addr.
-proof. admit. qed.
+proof.
+proc.                 (* replace the procedure by its body *)
+while (true) (3 - i). (* loop rule: invariant true, variant 3 - i (two goals) *)
+- move=> z.           (* goal 1, the loop body: z is the value of 3 - i before it *)
+  auto.               (* copy tree word i to ADRS word 1 + i; i grows by 1, and the body terminates *)
+  smt().              (* so 3 - i ends below z *)
+- auto.               (* goal 2, the code before the loop: i <- 0, terminates *)
+  smt().              (* once 3 - i <= 0, i < 3 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if __adrs_set_tree_addr terminates, its result is the one of the
    specification (partial correctness). *)
@@ -479,7 +549,16 @@ proof. by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t). qed.
 
 (* Termination: __adrs_set_type_and_clear always terminates. *)
 lemma setTypeAndClear_terminates : islossless M.__adrs_set_type_and_clear.
-proof. admit. qed.
+proof.
+proc.                 (* replace the procedure by its body *)
+wp.                   (* consume the type assignment after the loop: the loop is now last *)
+while (true) (4 - i). (* loop rule: invariant true, variant 4 - i (two goals) *)
+- move=> z.           (* goal 1, the loop body: z is the value of 4 - i before it *)
+  auto.               (* zero 64-bit word i (ADRS words 2i, 2i+1); i grows by 1, and the body terminates *)
+  smt().              (* so 4 - i ends below z *)
+- auto.               (* goal 2, the code before the loop: i <- 2, terminates *)
+  smt().              (* once 4 - i <= 0, i < 4 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if __adrs_set_type_and_clear terminates, its result is the one of the
    specification (partial correctness). *)
@@ -513,7 +592,10 @@ proof. by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y). qed
 
 (* Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma setKeyPairAddress_terminates : islossless M.__adrs_set_key_pair_addr.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word write, adrs[5] <- keypair: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_set_key_pair_addr terminates, its result is the one of the
    specification (partial correctness). *)
@@ -546,7 +628,10 @@ proof. by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i).
 
 (* Termination: __adrs_set_tree_height always terminates. *)
 lemma setTreeHeight_terminates : islossless M.__adrs_set_tree_height.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word write, adrs[6] <- height: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_set_tree_height terminates, its result is the one of the
    specification (partial correctness). *)
@@ -577,7 +662,10 @@ proof. by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z). qed.
 
 (* Termination: __adrs_set_tree_index always terminates. *)
 lemma setTreeIndex_terminates : islossless M.__adrs_set_tree_index.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word write, adrs[7] <- treeindex: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_set_tree_index terminates, its result is the one of the
    specification (partial correctness). *)
@@ -605,7 +693,10 @@ proof. by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i). qed.
 
 (* Termination: __adrs_get_key_pair_addr always terminates. *)
 lemma getKeyPairAddress_terminates : islossless M.__adrs_get_key_pair_addr.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word read, adrs[5]: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_get_key_pair_addr terminates, its result is the one of the
    specification (partial correctness). *)
@@ -633,7 +724,10 @@ proof. by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a). qe
 
 (* Termination: __adrs_get_tree_index always terminates. *)
 lemma getTreeIndex_terminates : islossless M.__adrs_get_tree_index.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word read, adrs[7]: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_get_tree_index terminates, its result is the one of the
    specification (partial correctness). *)
@@ -663,7 +757,10 @@ proof. by conseq getTreeIndex_terminates (getTreeIndex_correct _a). qed.
 
 (* Termination: __adrs_compress always terminates. *)
 lemma compress_terminates : islossless M.__adrs_compress.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* byte and word copies into ADRS^c: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_compress terminates, its result is the one of the
    specification (partial correctness). *)
@@ -716,7 +813,15 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
 
 (* Termination: __adrs_init always terminates. *)
 lemma adrs_zero_terminates : islossless M.__adrs_init.
-proof. admit. qed.
+proof.
+proc.                 (* replace the procedure by its body *)
+while (true) (4 - i). (* loop rule: invariant true, variant 4 - i (two goals) *)
+- move=> z.           (* goal 1, the loop body: z is the value of 4 - i before it *)
+  auto.               (* zero 64-bit word i (ADRS words 2i, 2i+1); i grows by 1, and the body terminates *)
+  smt().              (* so 4 - i ends below z *)
+- auto.               (* goal 2, the code before the loop: i <- 0, terminates *)
+  smt().              (* once 4 - i <= 0, i < 4 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if __adrs_init terminates, its result is the one of the
    specification (partial correctness). *)
@@ -747,7 +852,10 @@ proof. by conseq adrs_zero_terminates (adrs_zero_correct). qed.
 
 (* Termination: __adrs_set_layer_addr always terminates. *)
 lemma setLayerAddress_terminates : islossless M.__adrs_set_layer_addr.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word write, adrs[0] <- layer: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_set_layer_addr terminates, its result is the one of the
    specification (partial correctness). *)
@@ -779,7 +887,15 @@ proof. by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l). qed
 
 (* Termination: __adrs_set_tree_addr always terminates. *)
 lemma setTreeAddress_terminates : islossless M.__adrs_set_tree_addr.
-proof. admit. qed.
+proof.
+proc.                 (* replace the procedure by its body *)
+while (true) (3 - i). (* loop rule: invariant true, variant 3 - i (two goals) *)
+- move=> z.           (* goal 1, the loop body: z is the value of 3 - i before it *)
+  auto.               (* copy tree word i to ADRS word 1 + i; i grows by 1, and the body terminates *)
+  smt().              (* so 3 - i ends below z *)
+- auto.               (* goal 2, the code before the loop: i <- 0, terminates *)
+  smt().              (* once 3 - i <= 0, i < 3 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if __adrs_set_tree_addr terminates, its result is the one of the
    specification (partial correctness). *)
@@ -811,7 +927,16 @@ proof. by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t). qed.
 
 (* Termination: __adrs_set_type_and_clear always terminates. *)
 lemma setTypeAndClear_terminates : islossless M.__adrs_set_type_and_clear.
-proof. admit. qed.
+proof.
+proc.                 (* replace the procedure by its body *)
+wp.                   (* consume the type assignment after the loop: the loop is now last *)
+while (true) (4 - i). (* loop rule: invariant true, variant 4 - i (two goals) *)
+- move=> z.           (* goal 1, the loop body: z is the value of 4 - i before it *)
+  auto.               (* zero 64-bit word i (ADRS words 2i, 2i+1); i grows by 1, and the body terminates *)
+  smt().              (* so 4 - i ends below z *)
+- auto.               (* goal 2, the code before the loop: i <- 2, terminates *)
+  smt().              (* once 4 - i <= 0, i < 4 is false: the loop has stopped *)
+qed.
 
 (* Correctness: if __adrs_set_type_and_clear terminates, its result is the one of the
    specification (partial correctness). *)
@@ -845,7 +970,10 @@ proof. by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y). qed
 
 (* Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma setKeyPairAddress_terminates : islossless M.__adrs_set_key_pair_addr.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word write, adrs[5] <- keypair: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_set_key_pair_addr terminates, its result is the one of the
    specification (partial correctness). *)
@@ -878,7 +1006,10 @@ proof. by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i).
 
 (* Termination: __adrs_set_tree_height always terminates. *)
 lemma setTreeHeight_terminates : islossless M.__adrs_set_tree_height.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word write, adrs[6] <- height: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_set_tree_height terminates, its result is the one of the
    specification (partial correctness). *)
@@ -909,7 +1040,10 @@ proof. by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z). qed.
 
 (* Termination: __adrs_set_tree_index always terminates. *)
 lemma setTreeIndex_terminates : islossless M.__adrs_set_tree_index.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word write, adrs[7] <- treeindex: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_set_tree_index terminates, its result is the one of the
    specification (partial correctness). *)
@@ -937,7 +1071,10 @@ proof. by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i). qed.
 
 (* Termination: __adrs_get_key_pair_addr always terminates. *)
 lemma getKeyPairAddress_terminates : islossless M.__adrs_get_key_pair_addr.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word read, adrs[5]: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_get_key_pair_addr terminates, its result is the one of the
    specification (partial correctness). *)
@@ -965,7 +1102,10 @@ proof. by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a). qe
 
 (* Termination: __adrs_get_tree_index always terminates. *)
 lemma getTreeIndex_terminates : islossless M.__adrs_get_tree_index.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* one word read, adrs[7]: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_get_tree_index terminates, its result is the one of the
    specification (partial correctness). *)
@@ -995,7 +1135,10 @@ proof. by conseq getTreeIndex_terminates (getTreeIndex_correct _a). qed.
 
 (* Termination: __adrs_compress always terminates. *)
 lemma compress_terminates : islossless M.__adrs_compress.
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+auto. (* byte and word copies into ADRS^c: straight-line code, which always terminates *)
+qed.
 
 (* Correctness: if __adrs_compress terminates, its result is the one of the
    specification (partial correctness). *)
