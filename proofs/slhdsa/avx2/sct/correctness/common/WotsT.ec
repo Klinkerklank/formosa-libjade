@@ -328,9 +328,9 @@ abstract theory WotsShakeT.
 clone import BaseShakeT.BaseShakeT as B.
 
 (* The lemmas of AdrsT, EncodingT and HashT, about this same model M. *)
-clone AdrsT.AdrsShakeT as Adrs with theory B <- B.
-clone EncodingT.EncodingShakeT as Enc with theory B <- B.
-clone HashT.HashShakeT as Hash with theory B <- B.
+clone AdrsT.AdrsShakeT         as Adrs with theory B <- B.
+clone EncodingT.EncodingShakeT as Enc  with theory B <- B.
+clone HashT.HashShakeT         as Hash with theory B <- B.
 import R.
 import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  WArray_fors_roots Array_fors_sig WArray_fors_sig Array_fors_tree_bytes
@@ -1511,9 +1511,9 @@ abstract theory WotsSha2sT.
 clone import BaseSha2sT.BaseSha2sT as B.
 
 (* The lemmas of AdrsT, EncodingT and HashT, about this same model M. *)
-clone AdrsT.AdrsSha2sT as Adrs with theory B <- B.
-clone EncodingT.EncodingSha2sT as Enc with theory B <- B.
-clone HashT.HashSha2sT as Hash with theory B <- B.
+clone AdrsT.AdrsSha2sT         as Adrs with theory B <- B.
+clone EncodingT.EncodingSha2sT as Enc  with theory B <- B.
+clone HashT.HashSha2sT         as Hash with theory B <- B.
 import R.
 import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
  WArray_fors_kpad8_bytes Array_fors_roots Array_fors_sig WArray_fors_sig
@@ -2140,9 +2140,9 @@ abstract theory WotsSha2lT.
 clone import BaseSha2lT.BaseSha2lT as B.
 
 (* The lemmas of AdrsT, EncodingT and HashT, about this same model M. *)
-clone AdrsT.AdrsSha2lT as Adrs with theory B <- B.
-clone EncodingT.EncodingSha2lT as Enc with theory B <- B.
-clone HashT.HashSha2lT as Hash with theory B <- B.
+clone AdrsT.AdrsSha2lT         as Adrs with theory B <- B.
+clone EncodingT.EncodingSha2lT as Enc  with theory B <- B.
+clone HashT.HashSha2lT         as Hash with theory B <- B.
 import R.
 import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
  Array_adrsc_n WArray_adrsc_n Array_adrsc_wots WArray_adrsc_wots

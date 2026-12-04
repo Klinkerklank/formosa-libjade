@@ -121,28 +121,28 @@ qed.
    len * n bytes (T_len) and k * n bytes (T_k). *)
 clone KeccakArrayAvx2 as AN
  with op _ASIZE <- spx_n,
-      theory A <- Array_spx_n,
+      theory A  <- Array_spx_n,
       theory WA <- WArray_spx_n
       proof _ASIZE_ge0 by exact ge0_spx_n
       proof _ASIZE_u64 by exact spx_n_u64.
 
 clone KeccakArrayAvx2 as A32
  with op _ASIZE <- 32,
-      theory A <- Array32,
+      theory A  <- Array32,
       theory WA <- WArray32
       proof _ASIZE_ge0 by done
       proof _ASIZE_u64 by done.
 
 clone KeccakArrayAvx2 as ALENN
  with op _ASIZE <- wots_sig,
-      theory A <- Array_wots_sig,
+      theory A  <- Array_wots_sig,
       theory WA <- WArray_wots_sig
       proof _ASIZE_ge0 by exact ge0_wots_sig
       proof _ASIZE_u64 by exact wots_sig_u64.
 
 clone KeccakArrayAvx2 as AKN
  with op _ASIZE <- fors_roots,
-      theory A <- Array_fors_roots,
+      theory A  <- Array_fors_roots,
       theory WA <- WArray_fors_roots
       proof _ASIZE_ge0 by exact ge0_fors_roots
       proof _ASIZE_u64 by exact fors_roots_u64.

@@ -83,32 +83,32 @@ by rewrite -iotaredE /= => [#|] ->.             (* for each value: look up and c
 qed.
 
 (* the roles *)
-op spx_n : int = p.`n.
-op spx_h : int = p.`h.
-op spx_d : int = p.`d.
-op spx_hp : int = p.`hp.
-op spx_a : int = p.`a.
-op spx_k : int = p.`k.
-op spx_m : int = p.`m.
-op spx_len1 : int = (8 * spx_n + 3) %/ 4.
-op spx_len : int = spx_len1 + 3.
-op md_len : int = (spx_k * spx_a + 7) %/ 8.
-op idx_tree_len : int = (spx_h - spx_hp + 7) %/ 8.
-op idx_leaf_len : int = (spx_hp + 7) %/ 8.
-op wots_sig : int = spx_len * spx_n.
-op xmss_sig : int = wots_sig + spx_hp * spx_n.
-op ht_sig : int = spx_d * xmss_sig.
-op fors_sig : int = spx_k * (1 + spx_a) * spx_n.
-op spx_sig : int = spx_n + fors_sig + ht_sig.
-op fors_roots : int = spx_k * spx_n.
-op spx_t : int = pow2 spx_a.
-op xmss_tree_bytes : int = (pow2 (spx_hp + 1) - 1) * spx_n.
-op fors_tree_bytes : int = (pow2 (spx_a + 1) - 1) * spx_n.
-op xmss_tree_size : int = pow2 (spx_hp + 1) - 1.
+op spx_n            : int = p.`n.
+op spx_h            : int = p.`h.
+op spx_d            : int = p.`d.
+op spx_hp           : int = p.`hp.
+op spx_a            : int = p.`a.
+op spx_k            : int = p.`k.
+op spx_m            : int = p.`m.
+op spx_len1         : int = (8 * spx_n + 3) %/ 4.
+op spx_len          : int = spx_len1 + 3.
+op md_len           : int = (spx_k * spx_a + 7) %/ 8.
+op idx_tree_len     : int = (spx_h - spx_hp + 7) %/ 8.
+op idx_leaf_len     : int = (spx_hp + 7) %/ 8.
+op wots_sig         : int = spx_len * spx_n.
+op xmss_sig         : int = wots_sig + spx_hp * spx_n.
+op ht_sig           : int = spx_d * xmss_sig.
+op fors_sig         : int = spx_k * (1 + spx_a) * spx_n.
+op spx_sig          : int = spx_n + fors_sig + ht_sig.
+op fors_roots       : int = spx_k * spx_n.
+op spx_t            : int = pow2 spx_a.
+op xmss_tree_bytes  : int = (pow2 (spx_hp + 1) - 1) * spx_n.
+op fors_tree_bytes  : int = (pow2 (spx_a + 1) - 1) * spx_n.
+op xmss_tree_size   : int = pow2 (spx_hp + 1) - 1.
 op xmss_stack_bytes : int = (spx_hp + 1) * spx_n.
-op adrsc_fors : int = 22 + fors_roots.
+op adrsc_fors       : int = 22 + fors_roots.
 op fors_kpad8_bytes : int = 8 * ((spx_k + 7) %/ 8) * spx_n.
-op mgf1_out256 : int = 32 * ((spx_m + 31) %/ 32).
+op mgf1_out256      : int = 32 * ((spx_m + 31) %/ 32).
 
 (* spx_n is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_n : 0 <= spx_n.
@@ -385,27 +385,27 @@ hint simplify ge0_spx_k, ge0_spx_m, ge0_md_len, ge0_idx_tree_len,
               ge0_fors_kpad8_bytes, ge0_mgf1_out256.
 
 (* the array theories whose size varies with the parameter set *)
-clone PolyArray as Array_adrsc_fors with op size <- adrsc_fors.
-clone WArray as WArray_adrsc_fors with op size <- adrsc_fors.
-clone PolyArray as Array_fors_kpad8_bytes with op size <- fors_kpad8_bytes.
-clone WArray as WArray_fors_kpad8_bytes with op size <- fors_kpad8_bytes.
-clone PolyArray as Array_fors_roots with op size <- fors_roots.
-clone PolyArray as Array_fors_sig with op size <- fors_sig.
-clone WArray as WArray_fors_sig with op size <- fors_sig.
-clone PolyArray as Array_fors_tree_bytes with op size <- fors_tree_bytes.
-clone PolyArray as Array_ht_sig with op size <- ht_sig.
-clone PolyArray as Array_idx_leaf_len with op size <- idx_leaf_len.
-clone PolyArray as Array_idx_tree_len with op size <- idx_tree_len.
-clone PolyArray as Array_md_len with op size <- md_len.
-clone PolyArray as Array_mgf1_out256 with op size <- mgf1_out256.
-clone PolyArray as Array_spx_k with op size <- spx_k.
-clone PolyArray as Array_spx_m with op size <- spx_m.
-clone PolyArray as Array_spx_sig with op size <- spx_sig.
-clone PolyArray as Array_xmss_sig with op size <- xmss_sig.
-clone WArray as WArray_xmss_sig with op size <- xmss_sig.
-clone PolyArray as Array_xmss_stack_bytes with op size <- xmss_stack_bytes.
-clone WArray as WArray_xmss_stack_bytes with op size <- xmss_stack_bytes.
-clone PolyArray as Array_xmss_tree_bytes with op size <- xmss_tree_bytes.
-clone WArray as WArray_xmss_tree_bytes with op size <- xmss_tree_bytes.
+clone PolyArray as Array_adrsc_fors        with op size <- adrsc_fors.
+clone WArray    as WArray_adrsc_fors       with op size <- adrsc_fors.
+clone PolyArray as Array_fors_kpad8_bytes  with op size <- fors_kpad8_bytes.
+clone WArray    as WArray_fors_kpad8_bytes with op size <- fors_kpad8_bytes.
+clone PolyArray as Array_fors_roots        with op size <- fors_roots.
+clone PolyArray as Array_fors_sig          with op size <- fors_sig.
+clone WArray    as WArray_fors_sig         with op size <- fors_sig.
+clone PolyArray as Array_fors_tree_bytes   with op size <- fors_tree_bytes.
+clone PolyArray as Array_ht_sig            with op size <- ht_sig.
+clone PolyArray as Array_idx_leaf_len      with op size <- idx_leaf_len.
+clone PolyArray as Array_idx_tree_len      with op size <- idx_tree_len.
+clone PolyArray as Array_md_len            with op size <- md_len.
+clone PolyArray as Array_mgf1_out256       with op size <- mgf1_out256.
+clone PolyArray as Array_spx_k             with op size <- spx_k.
+clone PolyArray as Array_spx_m             with op size <- spx_m.
+clone PolyArray as Array_spx_sig           with op size <- spx_sig.
+clone PolyArray as Array_xmss_sig          with op size <- xmss_sig.
+clone WArray    as WArray_xmss_sig         with op size <- xmss_sig.
+clone PolyArray as Array_xmss_stack_bytes  with op size <- xmss_stack_bytes.
+clone WArray    as WArray_xmss_stack_bytes with op size <- xmss_stack_bytes.
+clone PolyArray as Array_xmss_tree_bytes   with op size <- xmss_tree_bytes.
+clone WArray    as WArray_xmss_tree_bytes  with op size <- xmss_tree_bytes.
 
 end LayoutSha2sT.
