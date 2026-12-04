@@ -29,7 +29,7 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
  WArray2560 WArray4480.
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
 require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_Internal.
-require import SlhdsaRepr.
+require import FIPS205_Address_Props SlhdsaRepr AdrsProps.
 require BaseShakeT BaseSha2sT BaseSha2lT AdrsT EncodingT HashT.
 
 (* chain (Algorithm 5) has no procedure of its own: the implementation runs
@@ -232,6 +232,66 @@ proof.
 move=> hj.                       (* j is a lane *)
 apply fun_ext => k.              (* lane by lane *)
 by rewrite Array8.get_set_if /#. (* only lane j changes *)
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* The WOTS+ chain of the specification, one step at a time (formosa-xmss:
+   the chain invariant of GenChainProof.gen_chain_correct). Each step sets
+   the hash address of the chain ADRS afresh, so step s uses hash address
+   s, whatever the earlier steps did. *)
+
+(* Setting the hash address keeps an ADRS at 32 bytes. *)
+lemma size_setHashAddress (a : adrs) (j : int) : size a = 32 => size (setHashAddress a j) = 32.
+proof.
+move=> ha.                                     (* ADRS has 32 bytes *)
+rewrite /setHashAddress size_cat size_toByte4. (* 28 bytes kept, then 4 *)
+by rewrite size_slice /#.                      (* 28 + 4 *)
+qed.
+
+(* Setting the chain address keeps an ADRS at 32 bytes. *)
+lemma size_setChainAddress (a : adrs) (j : int) : size a = 32 => size (setChainAddress a j) = 32.
+proof.
+move=> ha.                                                      (* ADRS has 32 bytes *)
+rewrite /setChainAddress !size_cat size_toByte4 !size_slice /#. (* 24 + 4 + 4 *)
+qed.
+
+(* The first s steps of the chain give the chain value and, after at least
+   one step, ADRS with hash address s - 1. *)
+lemma chain_fold (p : params) (x ps : bytes) (a : adrs) (s : int) :
+  size a = 32 => 0 <= s =>
+  foldl (fun (st : bytes * adrs) (j : int) =>
+           let a' = setHashAddress st.`2 j in (F p ps a' st.`1, a'))
+        (x, a) (range 0 s)
+  = (chain p x 0 s ps a, if s = 0 then a else setHashAddress a (s - 1)).
+proof.
+move=> ha; elim: s => [|s hs ih].              (* induction on s *)
+- by rewrite range_geq //= /chain range_geq.   (* no step: x and a *)
+rewrite rangeSr 1:// foldl_rcons ih /=.        (* s + 1 steps: s steps, then step s *)
+rewrite /chain /= rangeSr 1:// foldl_rcons /=. (* the same for the chain value *)
+move: ih => /= ih.                             (* the induction hypothesis, its let unfolded *)
+rewrite ih /=.                                 (* the first s steps *)
+case: (s = 0) => [-> /=|hs0]; 1: smt().        (* s = 0: hash address 0 of a *)
+rewrite setHashAddress_twice 1:// /#.          (* else: the last hash address wins (AdrsProps) *)
+qed.
+
+(* Step s of the chain: F with hash address s on the chain value after s
+   steps. *)
+lemma chain_step (p : params) (x ps : bytes) (a : adrs) (s : int) :
+  size a = 32 => 0 <= s =>
+  chain p x 0 (s + 1) ps a = F p ps (setHashAddress a s) (chain p x 0 s ps a).
+proof.
+move=> ha hs.                                     (* ADRS has 32 bytes, s >= 0 *)
+rewrite {1}/chain /= rangeSr 1:// foldl_rcons /=. (* s steps, then step s *)
+have := chain_fold p x ps a s ha hs.              (* the first s steps *)
+move=> /= ->.                                     (* give the chain value and ADRS *)
+case: (s = 0) => [-> /=|hs0]; 1: by [].           (* s = 0: hash address 0 of a *)
+by rewrite setHashAddress_twice.                  (* else: the last hash address wins (AdrsProps) *)
+qed.
+
+(* No step of the chain: its start value. *)
+lemma chain0 (p : params) (x ps : bytes) (a : adrs) : chain p x 0 0 ps a = x.
+proof.
+by rewrite /chain range_geq. (* the range is empty *)
 qed.
 
 (* ==================================================================== *)
@@ -584,6 +644,253 @@ proof.
 proc.                                           (* replace the procedure by its body *)
 wp.                                             (* the copy of the result *)
 by call (wots_sk_x4_correct _sk _ps _sa); auto. (* the one call *)
+qed.
+
+(* The start value of chain c in __wots_chains_x4: its n bytes of the
+   chains, or zero for the padding chains c >= len. *)
+op chain_in (ch : W8.t Array_wots_sig.t) (c : int) : bytes =
+  mkseq (fun k => if c < spx_len then ch.[c * spx_n + k] else W8.zero) spx_n.
+
+(* The len chains (wots_chains_x4): chain c of the result is chain c of
+   the input taken w - 1 = 15 steps, with chain address c in ADRS
+   (Algorithm 6, lines 7-8). Four chains per batch, each step a thash_x4
+   lane (HashT); the chain invariant of formosa-xmss
+   GenChainProof.gen_chain_correct, per lane. *)
+lemma wots_chains_x4_correct (_ch : W8.t Array_wots_sig.t) (_ps : W8.t Array_spx_n.t) (_a : W32.t Array8.t) :
+  hoare [ M.wots_chains_x4 :
+       chains = _ch /\ pkseed = _ps /\ adrs = _a
+    ==>
+       forall c t, 0 <= c < spx_len => 0 <= t < spx_n =>
+         res.[c * spx_n + t]
+         = nth W8.zero (chain R.p (chain_in _ch c) 0 15 (to_list _ps) (setChainAddress (adrs_of _a) c)) t ].
+proof.
+proc.                                                                                                                                                                                                 (* replace the procedure by its body *)
+have hl := spx_len_bounds.                                                                                                                                                                            (* 35 <= len <= 67 *)
+have hn := Hash.spx_n_cases.                                                                                                                                                                          (* n is 16, 24 or 32 *)
+pose nb := (spx_len + 3) %/ 4 * 4 %/ 4.                                                                                                                                                               (* the number of batches *)
+have hnb : nb = (spx_len + 3) %/ 4 by smt().                                                                                                                                                          (* is (len + 3)/4 *)
+have hws : wots_sig = spx_len * spx_n by rewrite /wots_sig.                                                                                                                                           (* the size of the chains *)
+have hwl : wots_lanes_bytes = 4 * nb * spx_n by rewrite /wots_lanes_bytes /wots_lanes hnb.                                                                                                            (* the size of work *)
+have hsl : wots_sig <= wots_lanes_bytes.                                                                                                                                                              (* the chains fit in work *)
+- rewrite hws hwl.                                                                                                                                                                                    (* len n <= 4 nb n *)
+  apply StdOrder.IntOrder.ler_wpmul2r; smt().                                                                                                                                                         (* by len <= 4 nb *)
+have h8 : 8 * (wots_sig %/ 8) = wots_sig.                                                                                                                                                             (* the chains are whole 64-bit words *)
+- by rewrite hws; case: hn => [|[|]] -> /#.                                                                                                                                                           (* n is a multiple of 8 *)
+while (0 <= i <= inc /\ inc = wots_sig %/ 8
+  /\ (forall c t, 0 <= c < nb * 4 => 0 <= t < spx_n =>
+        work.[c * spx_n + t]
+        = nth W8.zero (chain R.p (chain_in _ch c) 0 15 (to_list _ps) (setChainAddress (adrs_of _a) c)) t)
+  /\ forall k, 0 <= k < 8 * i => chains.[k] = work.[k]).                                                                                                                                              (* the copy out: bytes below 8i are copied *)
+- auto => &hr [#] hi0 hi1 -> hwork hcopy hi /=.                                                                                                                                                       (* one 64-bit word *)
+  split; 1: smt().                                                                                                                                                                                    (* the counter stays in range *)
+  split; 1: by [].                                                                                                                                                                                    (* work is unchanged *)
+  move=> k hk.                                                                                                                                                                                        (* byte k below 8(i + 1) *)
+  rewrite Array_wots_sig.initiE 1:/# /=.                                                                                                                                                              (* byte k of the result *)
+  have hn8 : 8 * (i{hr} + 1) <= wots_sig by smt().                                                                                                                                                    (* the word is inside the chains *)
+  rewrite WArray_wots_sig.get8_set64E 1,2:/#.                                                                                                                                                         (* as an if on the written word *)
+  case: (8 * i{hr} <= k < 8 * (i{hr} + 1)) => hk8 /=.                                                                                                                                                 (* inside the written word or not *)
+  + rewrite WArray_wots_lanes_bytes.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.                                                                                                                (* inside: byte k - 8i of the read word *)
+    by rewrite /init8 WArray_wots_lanes_bytes.initiE 1:/# /= /#.                                                                                                                                      (* which is byte k of work *)
+  by rewrite /init8 /get8 WArray_wots_sig.initiE 1:/# /= hcopy 1:/#.                                                                                                                                  (* outside: by the invariant *)
+wp.                                                                                                                                                                                                   (* the copy-out counter *)
+while (0 <= to_uint batch <= nb /\ seed = _ps /\ adrs_s = _a
+  /\ forall c t, 0 <= c < nb * 4 => 0 <= t < spx_n =>
+       work.[c * spx_n + t]
+       = nth W8.zero (chain R.p (chain_in _ch c) 0 (if c < 4 * to_uint batch then 15 else 0) (to_list _ps) (setChainAddress (adrs_of _a) c)) t).                                                      (* the batches: chains below 4 batch took 15 steps, the others none *)
+- wp.                                                                                                                                                                                                 (* the batch counter *)
+  while (0 <= to_uint batch < nb /\ seed = _ps /\ adrs_s = _a /\ 0 <= to_uint pos <= 15
+    /\ to_uint boff = to_uint batch * (4 * spx_n)
+    /\ (forall l, 0 <= l < 4 => to_uint w67.[2 * l] = 4 * to_uint batch + l)
+    /\ forall c t, 0 <= c < nb * 4 => 0 <= t < spx_n =>
+         work.[c * spx_n + t]
+         = nth W8.zero (chain R.p (chain_in _ch c) 0 (if c < 4 * to_uint batch then 15 else if c < 4 * to_uint batch + 4 then to_uint pos else 0) (to_list _ps) (setChainAddress (adrs_of _a) c)) t). (* the steps: the chains of this batch took pos steps *)
+  + wp.                                                                                                                                                                                               (* the write of the lanes, pos + 1 *)
+    ecall (Hash.thash_x4_io_correct (to_list seed) adrs_s w67 lanes).                                                                                                                                 (* one step of the four chains (HashT) *)
+    wp.                                                                                                                                                                                               (* the lanes read *)
+    while (0 <= j <= 4 /\ (forall l, 0 <= l < 4 => to_uint w67.[2 * l] = 4 * to_uint batch + l)
+      /\ forall l, 0 <= l < j => w67.[2 * l + 1] = pos).                                                                                                                                              (* the hash addresses: lane l gets pos *)
+    * auto => &hr [#] hj0 _ hw hp hj /=.                                                                                                                                                              (* one lane *)
+      split; 1: smt().                                                                                                                                                                                (* the counter stays in range *)
+      split.                                                                                                                                                                                          (* the chain addresses, then the hash addresses *)
+      - move=> l hl'.                                                                                                                                                                                 (* chain address of lane l *)
+        rewrite Array8.get_setE 1:/#.                                                                                                                                                                 (* an odd word was written *)
+        smt().                                                                                                                                                                                        (* so the even word is unchanged *)
+      move=> l hl'.                                                                                                                                                                                   (* hash address of lane l below j + 1 *)
+      rewrite Array8.get_setE 1:/#.                                                                                                                                                                   (* as an if *)
+      smt().                                                                                                                                                                                          (* the new lane, or an old one by the invariant *)
+    auto => &hr [#] hb0 hb1 -> -> hp0 hp1 hoff hw hwork hlt /=.                                                                                                                                       (* the step around the address loop *)
+    split; 1: smt().                                                                                                                                                                                  (* the address loop invariant holds at entry *)
+    move=> j0 w67_0 hj0 [#] hj00 hj04 hw' hodd result hres.                                                                                                                                           (* after the address loop and the hashes *)
+    have hp15 : to_uint pos{hr} < 15.                                                                                                                                                                 (* pos is below w - 1 *)
+    + by move: hlt; rewrite W32.ultE W32.of_uintK.                                                                                                                                                    (* as integers *)
+    have hpS : to_uint (pos{hr} + W32.one) = to_uint pos{hr} + 1 by rewrite w32_incS /#.                                                                                                              (* pos + 1 does not overflow *)
+    have hsk : sk_bytes = 4 * spx_n by rewrite /sk_bytes.                                                                                                                                             (* four lanes of n bytes *)
+    have hsize : forall c s, 0 <= s => size (chain R.p (chain_in _ch c) 0 s (to_list _ps) (setChainAddress (adrs_of _a) c)) = spx_n.                                                                  (* every chain value has n bytes *)
+    + move=> c s hs.                                                                                                                                                                                  (* after s steps *)
+      case: (s = 0) => [-> |hs0].                                                                                                                                                                     (* no step or some *)
+      - by rewrite chain0 /chain_in size_mkseq /#.                                                                                                                                                    (* no step: the start value *)
+      rewrite (_ : s = (s - 1) + 1) 1:/# chain_step 1:size_setChainAddress 1:size_adrs_of //; 1: smt().                                                                                               (* the last step is an F *)
+      rewrite /F Hash.p_shake /= FIPS202_Bytes.size_shake256 /#.                                                                                                                                      (* of n bytes *)
+    rewrite hpS.                                                                                                                                                                                      (* as integers *)
+    do 4! (split; 1: smt()).                                                                                                                                                                          (* the counters, offset and chain addresses are unchanged *)
+    move=> c t hc ht.                                                                                                                                                                                 (* byte t of chain c *)
+    have hc0 : 0 <= c * spx_n by apply StdOrder.IntOrder.mulr_ge0; smt().                                                                                                                             (* the chain offset is nonnegative *)
+    have hcn : (c + 1) * spx_n <= wots_lanes_bytes.                                                                                                                                                   (* chain c fits in work *)
+    + rewrite hwl (_ : 4 * nb * spx_n = (nb * 4) * spx_n) 1:/#.                                                                                                                                       (* (c + 1) n <= 4 nb n *)
+      apply StdOrder.IntOrder.ler_wpmul2r; smt().                                                                                                                                                     (* by c < 4 nb *)
+    rewrite Array_wots_lanes_bytes.initiE 1:/# /=.                                                                                                                                                    (* byte c n + t of work *)
+    rewrite hoff hsk.                                                                                                                                                                                 (* the written lanes, as integers *)
+    case: (4 * to_uint batch{hr} <= c < 4 * to_uint batch{hr} + 4) => hcb; last first.                                                                                                                (* a chain of this batch or not *)
+    + have hout : !(to_uint batch{hr} * (4 * spx_n) <= c * spx_n + t < to_uint batch{hr} * (4 * spx_n) + 4 * spx_n).                                                                                  (* not: outside the written lanes *)
+      - case: (c < 4 * to_uint batch{hr}) => hlt4.                                                                                                                                                    (* before or after this batch *)
+        * have : (c + 1) * spx_n <= (4 * to_uint batch{hr}) * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt().                                                                                    (* before *)
+          smt().                                                                                                                                                                                      (* below the lanes *)
+        have : (4 * to_uint batch{hr} + 4) * spx_n <= c * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt().                                                                                        (* after *)
+        smt().                                                                                                                                                                                        (* above the lanes *)
+      rewrite hout /= hwork 1,2:/#.                                                                                                                                                                   (* unchanged, by the invariant *)
+      smt().                                                                                                                                                                                          (* with the same number of steps *)
+    pose l := c - 4 * to_uint batch{hr}.                                                                                                                                                              (* of this batch: lane l *)
+    have hl4 : 0 <= l < 4 by smt().                                                                                                                                                                   (* one of the four *)
+    have hcl : c * spx_n = to_uint batch{hr} * (4 * spx_n) + l * spx_n by rewrite /l; ring.                                                                                                           (* c n = 4 batch n + l n *)
+    have hl0 : 0 <= l * spx_n by apply StdOrder.IntOrder.mulr_ge0; smt().                                                                                                                             (* l n >= 0 *)
+    have hl1 : (l + 1) * spx_n <= 4 * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt().                                                                                                            (* (l + 1) n <= 4n *)
+    rewrite (_ : to_uint batch{hr} * (4 * spx_n) <= c * spx_n + t < to_uint batch{hr} * (4 * spx_n) + 4 * spx_n) 1:/# /=.                                                                             (* inside the written lanes *)
+    rewrite (_ : c * spx_n + t - to_uint batch{hr} * (4 * spx_n) = l * spx_n + t) 1:/#.                                                                                                               (* byte t of lane l *)
+    rewrite (_ : !(c < 4 * to_uint batch{hr})) 1:/# (_ : c < 4 * to_uint batch{hr} + 4) 1:/# /=.                                                                                                      (* pos + 1 steps *)
+    have -> : result.[l * spx_n + t] = nth W8.zero (Hash.lane result l) t by rewrite /Hash.lane nth_mkseq.                                                                                            (* byte t of lane l *)
+    rewrite hres 1:// chain_step.                                                                                                                                                                     (* lane l is F of its ADRS and input (HashT); step pos of the chain is F *)
+    - by apply size_setChainAddress; apply size_adrs_of.                                                                                                                                              (* ADRS has 32 bytes *)
+    - by [].                                                                                                                                                                                          (* pos >= 0 *)
+    congr.                                                                                                                                                                                            (* the same F *)
+    congr.                                                                                                                                                                                            (* on the same ADRS and input *)
+    - rewrite /Hash.lane_adrs hodd 1:/# adrs_of_chain_hash.                                                                                                                                           (* the ADRS of lane l: hash address pos (AdrsProps) *)
+      by rewrite hw' 1:// /l /#.                                                                                                                                                                      (* and chain address 4 batch + l = c *)
+    apply (eq_from_nth W8.zero).                                                                                                                                                                      (* the input of lane l, byte by byte *)
+    - by rewrite /Hash.lane size_mkseq hsize /#.                                                                                                                                                      (* n bytes each *)
+    move=> k; rewrite /Hash.lane size_mkseq => hk.                                                                                                                                                    (* byte k *)
+    rewrite nth_mkseq 1:/# /= Array_sk_bytes.initiE /=; 1: rewrite /sk_bytes /#.                                                                                                                      (* byte l n + k of the lanes read *)
+    rewrite hoff addzA -hcl hwork 1,2:/#.                                                                                                                                                             (* is byte k of chain c, by the invariant *)
+    by rewrite (_ : !(c < 4 * to_uint batch{hr})) 1:/# (_ : c < 4 * to_uint batch{hr} + 4) 1:/#.                                                                                                      (* after pos steps *)
+  wp.                                                                                                                                                                                                 (* pos <- 0, the offset *)
+  while (0 <= j <= 4 /\ 0 <= to_uint batch < nb /\ to_uint cha = 4 * to_uint batch + j
+    /\ forall l, 0 <= l < j => to_uint w67.[2 * l] = 4 * to_uint batch + l).                                                                                                                          (* the chain addresses: lane l gets chain 4 batch + l *)
+  + auto => &hr [#] hj0 _ hb0 hb1 hcha hw hj /=.                                                                                                                                                      (* one lane *)
+    do 2! (split; 1: smt()).                                                                                                                                                                          (* the counters stay in range *)
+    split.                                                                                                                                                                                            (* cha, then the addresses *)
+    * rewrite w32_incS 1:/#.                                                                                                                                                                          (* cha + 1 does not overflow *)
+      smt().                                                                                                                                                                                          (* so it is 4 batch + j + 1 *)
+    move=> l hl'.                                                                                                                                                                                     (* lane l below j + 1 *)
+    rewrite Array8.get_setE 1:/#.                                                                                                                                                                     (* as an if *)
+    smt().                                                                                                                                                                                            (* the new lane, or an old one by the invariant *)
+  auto => &hr [#] hb0 hb1 -> -> hwork hlt /=.                                                                                                                                                         (* the batch around the address loop *)
+  have hlt' : to_uint batch{hr} < nb.                                                                                                                                                                 (* batch is below the count *)
+  + move: hlt; rewrite W64.ultE W64.of_uintK modz_small 2://; smt().                                                                                                                                  (* as integers *)
+  have hb32 : to_uint (truncateu32 batch{hr} `<<` W8.of_int 2) = 4 * to_uint batch{hr}.                                                                                                               (* the first chain of the batch *)
+  + rewrite CircuitBindings.BSW32.BVA_shls_Top_CircuitBindings_BSW_W_t_Top_JWord_W8_t.bvshlsP.                                                                                                        (* a shift is a product *)
+    rewrite to_uint_truncateu32 W8.of_uintK /=.                                                                                                                                                       (* of batch by 4 *)
+    rewrite (modz_small (to_uint batch{hr})) 1:/# modz_small /#.                                                                                                                                      (* no overflow: batch < 17 *)
+  have hoff : to_uint (batch{hr} * W64.of_int (4 * spx_n)) = to_uint batch{hr} * (4 * spx_n).                                                                                                         (* the byte offset of the batch *)
+  + rewrite W64.to_uintM_small W64.of_uintK modz_small 1,3:/#.                                                                                                                                        (* no overflow ... *)
+    case: hn => [|[|]] -> /=; smt().                                                                                                                                                                  (* ... for each n *)
+    by [].                                                                                                                                                                                            (* the product itself *)
+  have hb1' : to_uint (batch{hr} + W64.one) = to_uint batch{hr} + 1.                                                                                                                                  (* batch + 1 does not overflow *)
+  + by rewrite W64.to_uintD_small W64.to_uint1 /#.                                                                                                                                                    (* batch < 17 *)
+  split; 1: smt().                                                                                                                                                                                    (* the address loop invariant holds at entry *)
+  move=> cha0 j0 w67_0 hj0 [#] hj00 hj04 _ _ _ hw.                                                                                                                                                    (* after the address loop *)
+  split.                                                                                                                                                                                              (* the step loop invariant at entry, then at exit *)
+  + do 3! (split; 1: smt()).                                                                                                                                                                          (* the counters, offset and chain addresses *)
+    move=> c t hc ht.                                                                                                                                                                                 (* byte t of chain c *)
+    rewrite hwork 1,2://.                                                                                                                                                                             (* by the batch invariant *)
+    smt().                                                                                                                                                                                            (* the chains of this batch took 0 = pos steps *)
+  move=> pos0 w67_1 work0 hpos [#] _ _ _ hp1 _ _ hwork0.                                                                                                                                              (* after the steps *)
+  have hp15 : to_uint pos0 = 15.                                                                                                                                                                      (* all w - 1 steps *)
+  + move: hpos; rewrite W32.ultE W32.of_uintK /=; smt().                                                                                                                                              (* as integers *)
+  rewrite hb1'.                                                                                                                                                                                       (* batch + 1, as an integer *)
+  split; 1: smt().                                                                                                                                                                                    (* the batch counter stays in range *)
+  move=> c t hc ht.                                                                                                                                                                                   (* byte t of chain c *)
+  rewrite hwork0 1,2://.                                                                                                                                                                              (* by the step invariant *)
+  smt().                                                                                                                                                                                              (* chains below 4(batch + 1) took 15 steps *)
+wp.                                                                                                                                                                                                   (* batch <- 0 *)
+ecall (Adrs.adrs_clone_correct adrs).                                                                                                                                                                 (* the ADRS copy is ADRS (AdrsT) *)
+ecall (Hash.copy_nbytes_correct pkseed).                                                                                                                                                              (* the PK.seed copy is PK.seed (HashT) *)
+wp.                                                                                                                                                                                                   (* the padding bounds *)
+while (chains = _ch /\ pkseed = _ps /\ adrs = _a /\ wots_sig %/ 8 <= i <= inc /\ inc = (spx_len + 3) %/ 4 * 4 * spx_n %/ 8
+  /\ forall k, 0 <= k < 8 * i => work.[k] = if k < wots_sig then _ch.[k] else W8.zero).                                                                                                               (* the padding: zero bytes after the chains *)
+- auto => &hr [#] -> -> -> hi0 hi1 -> hwork hi /=.                                                                                                                                                    (* one 64-bit word *)
+  have hi8 : 8 * (i{hr} + 1) <= wots_lanes_bytes by smt().                                                                                                                                            (* the word is inside work *)
+  split; 1: smt().                                                                                                                                                                                    (* the counter stays in range *)
+  move=> k hk.                                                                                                                                                                                        (* byte k below 8(i + 1) *)
+  rewrite Array_wots_lanes_bytes.initiE 1:/# /=.                                                                                                                                                      (* byte k of work *)
+  rewrite WArray_wots_lanes_bytes.get8_set64E 1,2:/#.                                                                                                                                                 (* as an if on the written word *)
+  case: (8 * i{hr} <= k < 8 * (i{hr} + 1)) => hk8 /=.                                                                                                                                                 (* inside the written word or not *)
+  + rewrite W8u8.get_zero.                                                                                                                                                                            (* inside: a zero byte *)
+    by rewrite (_ : !(k < wots_sig)) 1:/#.                                                                                                                                                            (* after the chains *)
+  by rewrite /init8 /get8 WArray_wots_lanes_bytes.initiE 1:/# /= hwork 1:/#.                                                                                                                          (* outside: by the invariant *)
+wp.                                                                                                                                                                                                   (* the copy bounds *)
+while (chains = _ch /\ pkseed = _ps /\ adrs = _a /\ 0 <= i <= inc /\ inc = wots_sig %/ 8
+  /\ forall k, 0 <= k < 8 * i => work.[k] = _ch.[k]).                                                                                                                                                 (* the copy in: bytes below 8i are copied *)
+- auto => &hr [#] -> -> -> hi0 hi1 -> hwork hi /=.                                                                                                                                                    (* one 64-bit word *)
+  have hi8 : 8 * (i{hr} + 1) <= wots_sig by smt().                                                                                                                                                    (* the word is inside the chains *)
+  split; 1: smt().                                                                                                                                                                                    (* the counter stays in range *)
+  move=> k hk.                                                                                                                                                                                        (* byte k below 8(i + 1) *)
+  rewrite Array_wots_lanes_bytes.initiE 1:/# /=.                                                                                                                                                      (* byte k of work *)
+  rewrite WArray_wots_lanes_bytes.get8_set64E 1,2:/#.                                                                                                                                                 (* as an if on the written word *)
+  case: (8 * i{hr} <= k < 8 * (i{hr} + 1)) => hk8 /=.                                                                                                                                                 (* inside the written word or not *)
+  + rewrite WArray_wots_sig.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.                                                                                                                        (* inside: byte k - 8i of the read word *)
+    by rewrite /init8 WArray_wots_sig.initiE 1:/# /= /#.                                                                                                                                              (* which is byte k of the chains *)
+  by rewrite /init8 /get8 WArray_wots_lanes_bytes.initiE 1:/# /= hwork 1:/#.                                                                                                                          (* outside: by the invariant *)
+auto => &hr [#] -> -> -> /=.                                                                                                                                                                          (* the arguments *)
+have hil : 8 * ((spx_len + 3) %/ 4 * 4 * spx_n %/ 8) = 4 * nb * spx_n.                                                                                                                                (* work is whole 64-bit words *)
+- by rewrite hnb; case: hn => [|[|]] -> /#.                                                                                                                                                           (* n is a multiple of 8 *)
+split; 1: smt().                                                                                                                                                                                      (* the copy-in invariant holds at entry *)
+move=> i0 work0 hi [#] hi0 hi1 hcopy.                                                                                                                                                                 (* after the copy in *)
+split.                                                                                                                                                                                                (* the padding invariant at entry, then at exit *)
+- split; 1: smt().                                                                                                                                                                                    (* the counter *)
+  move=> k hk.                                                                                                                                                                                        (* byte k of the chains *)
+  by rewrite hcopy 1:/# (_ : k < wots_sig) 1:/#.                                                                                                                                                      (* was copied *)
+move=> i1 work1 hi' [#] hi10 hi11 hpad ps -> a -> /=.                                                                                                                                                 (* after the padding and the copies *)
+split.                                                                                                                                                                                                (* the batch invariant at entry, then at exit *)
+- split; 1: smt().                                                                                                                                                                                    (* the counter *)
+  move=> c t hc ht.                                                                                                                                                                                   (* byte t of chain c *)
+  have hc0 : 0 <= c * spx_n by apply StdOrder.IntOrder.mulr_ge0; smt().                                                                                                                               (* the chain offset is nonnegative *)
+  have hcn : (c + 1) * spx_n <= 4 * nb * spx_n.                                                                                                                                                       (* chain c fits in work *)
+  + rewrite (_ : 4 * nb * spx_n = (nb * 4) * spx_n) 1:/#.                                                                                                                                             (* (c + 1) n <= 4 nb n *)
+    apply StdOrder.IntOrder.ler_wpmul2r; smt().                                                                                                                                                       (* by c < 4 nb *)
+  rewrite (_ : !(c < 0)) 1:/# /= chain0 /chain_in nth_mkseq 1:/# /=.                                                                                                                                  (* no step yet: the start value *)
+  rewrite hpad 1:/#.                                                                                                                                                                                  (* by the padding invariant *)
+  case: (c < spx_len) => hcl.                                                                                                                                                                         (* a chain or a padding chain *)
+  + have : (c + 1) * spx_n <= spx_len * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt().                                                                                                          (* a chain: inside the chains *)
+    smt().                                                                                                                                                                                            (* its bytes *)
+  have : spx_len * spx_n <= c * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt().                                                                                                                  (* padding: after the chains *)
+  smt().                                                                                                                                                                                              (* zero bytes *)
+move=> batch0 work2 hb [#] hb0 hb1 hwork.                                                                                                                                                             (* after the batches *)
+have hbn : to_uint batch0 = nb.                                                                                                                                                                       (* all nb batches are done *)
+- move: hb; rewrite W64.ultE W64.of_uintK modz_small 2://; smt().                                                                                                                                     (* as integers *)
+split.                                                                                                                                                                                                (* the copy-out invariant at entry, then at exit *)
+- split; 1: smt().                                                                                                                                                                                    (* the counter *)
+  split; 2: smt().                                                                                                                                                                                    (* nothing copied yet *)
+  move=> c t hc ht.                                                                                                                                                                                   (* byte t of chain c *)
+  by rewrite hwork 1,2:// hbn (_ : c < 4 * nb) 1:/#.                                                                                                                                                  (* took all 15 steps *)
+move=> chains0 i2 hi2 [#] hi20 hi21 _ hcopy' c t hc ht.                                                                                                                                               (* after the copy out: byte t of chain c *)
+have h0 : 0 <= c * spx_n by apply StdOrder.IntOrder.mulr_ge0; smt().                                                                                                                                  (* the chain offset is nonnegative *)
+have h1 : (c + 1) * spx_n <= spx_len * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt().                                                                                                           (* chain c fits in the chains *)
+rewrite hcopy'; 1: smt().                                                                                                                                                                             (* the byte was copied from work *)
+rewrite hwork 1,2:/# hbn.                                                                                                                                                                             (* where it is the chain byte *)
+by rewrite (_ : c < 4 * nb) 1:/#.                                                                                                                                                                     (* after 15 steps *)
+qed.
+
+(* The same for the wrapper __wots_chains_x4. *)
+lemma wots_chains_x4_wrap_correct (_ch : W8.t Array_wots_sig.t) (_ps : W8.t Array_spx_n.t) (_a : W32.t Array8.t) :
+  hoare [ M.__wots_chains_x4 :
+       chains = _ch /\ pkseed = _ps /\ adrs = _a
+    ==>
+       forall c t, 0 <= c < spx_len => 0 <= t < spx_n =>
+         res.[c * spx_n + t]
+         = nth W8.zero (chain R.p (chain_in _ch c) 0 15 (to_list _ps) (setChainAddress (adrs_of _a) c)) t ].
+proof.
+proc.                                              (* replace the procedure by its body *)
+wp.                                                (* the copy of the result *)
+by call (wots_chains_x4_correct _ch _ps _a); auto. (* the one call *)
 qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 6: wots_pkGen(SK.seed, PK.seed, ADRS): the WOTS+ public key,
