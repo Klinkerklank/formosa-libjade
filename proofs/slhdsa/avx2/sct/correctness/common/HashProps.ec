@@ -1,0 +1,216 @@
+(* HashProps.ec: supporting lemmas of HashT.ec, for the SHAKE H_msg and
+   PRF_msg. Those two absorb their input byte by byte into a 25-word Keccak
+   state, and permute a full block only when the next byte arrives (lazy
+   permutation); the lemmas below relate that to the sponge of fips202. They
+   hold for every family, so they are stated once, outside the family
+   theories. *)
+
+require import AllCore List IntDiv.
+from Jasmin require import JModel_x86.
+require import JWordList.
+from CryptoSpecs require import FIPS202_Keccakf1600 FIPS202_SHA3_Spec Keccakf1600_Spec Keccak1600_Spec.
+from JazzEC require import WArray200 Array25.
+require import Keccak1600_statebytes Keccak1600_updstate.
+require FIPS202_Bytes.
+require import FIPS205_Encoding.
+
+lemma set8_addstate_at (st : W64.t Array25.t) (o : int) (b : W8.t) :
+  0 <= o < 200 =>
+  stwords (WArray200.set8 (stbytes st) o (WArray200.get8 (stbytes st) o `^` b))
+  = addstate_at st o [b].
+proof.
+move=> ho.                                                            (* the offset is inside the state *)
+apply stbytes_inj.                                                    (* compare the states bytewise *)
+rewrite stwordsK /addstate_at stwordsK tP => i hi.                    (* one byte index i at a time *)
+rewrite /set8 /get8 WArray200.get_setE 1:// WArray200.filliE 1:// /=. (* unfold both sides at i *)
+smt().                                                                (* byte o changes, the rest stays *)
+qed.
+
+(* Lazy absorption. After absorbing the nonempty list l, the state st holds
+   off = ((size l - 1) mod 136) + 1 bytes of the current block, so a full block
+   (off = 136) is not yet permuted: the permutation waits for the next byte. *)
+op labsorb (l : W8.t list) (st : W64.t Array25.t) (off : int) : bool =
+  0 < size l /\ off = (size l - 1) %% 136 + 1 /\
+  pabsorb_spec 136 l (if off = 136 then keccak_f1600_op st else st).
+
+(* One byte step of the H_msg / PRF_msg loops: permute a full block first,
+   then XOR the byte in at the offset. *)
+lemma labsorb_step l st off b :
+  labsorb l st off =>
+  labsorb (l ++ [b])
+    (addstate_at (if 136 <= off then keccak_f1600_op st else st) (if 136 <= off then 0 else off) [b])
+    ((if 136 <= off then 0 else off) + 1).
+proof.
+rewrite /labsorb.                                                           (* unfold the invariant *)
+move=> [hsz [hoff hst]].                                                    (* size, offset, sponge state *)
+have hm : 0 <= (size l - 1) %% 136 < 136 by smt(modz_ge0 ltz_pmod).         (* bounds of the residue *)
+case: (136 <= off) => hfull.                                                (* is the block full? *)
+- have hst' : pabsorb_spec 136 l (keccak_f1600_op st).                      (* full: permuted state absorbs l *)
+  + by move: hst; rewrite (_ : off = 136) 1:/#.                             (* off is exactly 136 *)
+  have hl0 : size l %% 136 = 0 by smt().                                    (* l ends on a block boundary *)
+  rewrite size_cat /=.                                                      (* size (l ++ [b]) = size l + 1 *)
+  do split; 1,2: smt().                                                     (* size and offset arithmetic *)
+  have := pabsorb_last_at 136 l [b] 0 (keccak_f1600_op st) 0 _ _ _ _ => //. (* b starts a block *)
+  + by rewrite hl0.                                                         (* the offset in the new block is 0 *)
+  by rewrite take0 cats0.                                                   (* nothing of [b] absorbed yet *)
+have hst' : pabsorb_spec 136 l st.                                          (* not full: st absorbs l *)
+- by move: hst; rewrite (_ : off <> 136) 1:/#.                              (* off is below 136 *)
+have hl : off = size l %% 136 by smt().                                     (* off is the block offset of l *)
+rewrite size_cat /=.                                                        (* size (l ++ [b]) = size l + 1 *)
+do split; 1,2: smt().                                                       (* size and offset arithmetic *)
+case: (off + 1 = 136) => hend /=.                                           (* does b fill the block? *)
+- have := pabsorb_fill_at 136 l [b] 0 st off _ _ _ _ => //.                 (* b fills it: eager permutation *)
+  + smt().                                                                  (* b is the last byte of the block *)
+  + by rewrite take0 cats0.                                                 (* nothing of [b] absorbed yet *)
+  rewrite (_ : 136 - off = 1) 1:/# /=.                                      (* the rest of the block is [b] *)
+  by rewrite /pabsorb_spec.                                                 (* the eager spec is the goal *)
+have := pabsorb_last_at 136 l [b] 0 st off _ _ _ _.                         (* b stays inside the block *)
+- by [].                                                                    (* 0 <= 0 <= 1 *)
+- by rewrite hl.                                                            (* the offset of b is off *)
+- smt().                                                                    (* b does not fill the block *)
+- by rewrite take0 cats0.                                                   (* nothing of [b] absorbed yet *)
+by rewrite drop0.                                                           (* all of [b] is absorbed *)
+qed.
+
+(* The prefix the loops start from: a state whose bytes are those of the
+   short list p (then zeros) has lazily absorbed p. *)
+lemma labsorb_prefix (p : W8.t list) (st : W64.t Array25.t) :
+  0 < size p < 136 =>
+  (forall i, 0 <= i < 200 => (stbytes st).[i] = nth W8.zero p i) =>
+  labsorb p st (size p).
+proof.
+move=> hp hb.                                                 (* p is short; the bytes of st *)
+rewrite /labsorb.                                             (* unfold the invariant *)
+split; 1: smt().                                              (* p is nonempty *)
+split; 1: smt().                                              (* the offset is size p *)
+rewrite (_ : size p <> 136) 1:/# /=.                          (* the block is not full *)
+rewrite /pabsorb_spec /= chunk0 1:/# chunkremains_small 1:/#. (* no full block, p remains *)
+rewrite /stateabsorb_iblocks /= addstate_st0 -bytes2stbytesP. (* the state of the bytes of p *)
+apply stbytes_inj.                                            (* compare the states bytewise *)
+rewrite stwordsK tP => i hi.                                  (* one byte index i at a time *)
+by rewrite hb 1:// get_of_list.                               (* both are byte i of p *)
+qed.
+
+(* The end of absorbing: permute a full block, XOR the trail byte 0x1F at
+   the offset, then the rate bit 0x80 at byte 135; that is the absorb of
+   the sponge of fips202 (before its last permutation). *)
+lemma labsorb_finish l st off :
+  labsorb l st off =>
+  addratebit 136
+    (addstate_at (if 136 <= off then keccak_f1600_op st else st)
+                 (if 136 <= off then 0 else off) [W8.of_int 31])
+  = ABSORB1600 (W8.of_int 31) 136 l.
+proof.
+rewrite /labsorb.                                                                                     (* unfold the invariant *)
+move=> [hsz [hoff hst]].                                                                              (* size, offset, sponge state *)
+have hm : 0 <= (size l - 1) %% 136 < 136 by smt(modz_ge0 ltz_pmod).                                   (* bounds of the residue *)
+have [hst' ho] : pabsorb_spec 136 l (if 136 <= off then keccak_f1600_op st else st)
+              /\ (if 136 <= off then 0 else off) = size l %% 136.                                     (* after the permute, eager form *)
+- case: (136 <= off) => hfull.                                                                        (* is the block full? *)
+  + by move: hst; rewrite (_ : off = 136) 1:/# /=; smt().                                             (* full: permuted, offset 0 *)
+  by move: hst; rewrite (_ : off <> 136) 1:/# /=; smt().                                              (* not full: as it is *)
+have [h _] := pabsorb_last 136 l [] 0 (if 136 <= off then keccak_f1600_op st else st) 31 _ _ _ => //. (* fips202: the last block *)
+- smt(modz_ge0 ltz_pmod).                                                                             (* the trail byte fits the block *)
+- by rewrite take0 cats0.                                                                             (* l is absorbed *)
+rewrite cats0 /= in h.                                                                                (* l ++ [] = l *)
+rewrite -h addstate_atE 1:/# ho.                                                                      (* XOR at the offset, zero padded *)
+by rewrite cats0.                                                                                     (* the same padded list *)
+qed.
+
+(* Squeezing at most one block (m <= 136 bytes): byte i of the output is
+   byte i of the permuted state. *)
+lemma squeeze_one_block (m i : int) (st : W64.t Array25.t) :
+  m <= 136 => 0 <= i < m =>
+  nth W8.zero (SQUEEZE1600 136 m st) i = (stbytes (keccak_f1600_op st)).[i].
+proof.
+move=> hm hi.                                           (* one block; i is a valid index *)
+rewrite nth_SQUEEZE1600 1,2:/#.                         (* fips202: byte i of the output *)
+by rewrite divz_small 1:/# modz_small 1:/# /st_i iter1. (* block 0, after one permutation *)
+qed.
+
+(* SHAKE256 with an l-byte output is the sponge of fips202 with rate 136
+   and trail byte 0x1F. *)
+lemma shake256_sponge (x : W8.t list) (l : int) :
+  FIPS202_Bytes.shake256 x (8 * l)
+  = SQUEEZE1600 136 l (ABSORB1600 (W8.of_int 31) 136 x).
+proof.
+rewrite FIPS202_Bytes.shake256E.                          (* the byte form of SHAKE256 *)
+by rewrite /SHAKE256 /KECCAK1600 /c512_r8 /SHAKE_DS_BYTE. (* the sponge, rate 136, trail 0x1F *)
+qed.
+
+(* toByte(x, 1) is the single byte x mod 256. *)
+lemma toByte1 (x : int) : toByte x 1 = [W8.of_int x].
+proof.
+rewrite /toByte range_ltn 1:// range_geq 1:// /=. (* one step of the fold *)
+by rewrite /zeros /put /= nseq1 /= W8.of_int_mod. (* the byte x mod 256 *)
+qed.
+
+(* The rate bit, in the form the code XORs it in: byte 135 ^ 0x80. *)
+lemma addratebit_set8 (st : W64.t Array25.t) :
+  stwords (WArray200.set8 (stbytes st) 135 (WArray200.get8 (stbytes st) 135 `^` W8.of_int 128))
+  = addratebit 136 st.
+proof.
+by rewrite /addratebit /addratebit8 /set8 /get8. (* the same byte update *)
+qed.
+
+(* Writing the prefix. H_msg and PRF_msg write their short prefix p
+   (R || PK.seed || PK.root || 0 || |ctx|, resp. SK.prf || opt_rand || 0 ||
+   |ctx|) into the zero state with plain stores of 1, 16 or 32 bytes, by n.
+   qprefix p j st: the first j bytes of st are those of p, the rest zero. *)
+op qprefix (p : W8.t list) (j : int) (st : W64.t Array25.t) =
+  forall k, 0 <= k < 200 =>
+    (stbytes st).[k] = if k < j then nth W8.zero p k else W8.zero.
+
+(* The zero state holds no byte of p yet ... *)
+lemma qprefix0 p : qprefix p 0 st0.
+proof.
+move=> k hk /=.                                               (* byte k of the zero state *)
+rewrite WArray200.initiE 1:// /= /st0 Array25.initiE 1:/# /=. (* a byte of the zero word *)
+by rewrite (_ : !(k < 0)) 1:/# /= W8u8.get_zero.              (* is zero *)
+qed.
+
+(* ... storing byte j of p adds it ... *)
+lemma qprefix_set8 p j j' st b :
+  j' = j + 1 => 0 <= j < 200 => b = nth W8.zero p j =>
+  qprefix p j st => qprefix p j' (stwords ((stbytes st).[j <- b])).
+proof.
+move=> -> hj -> hq k hk.                  (* byte k of the new state *)
+rewrite stwordsK WArray200.get_setE 1://. (* is b at j, the old byte elsewhere *)
+smt().                                    (* either way, as qprefix (j + 1) *)
+qed.
+
+(* ... storing the 16 bytes j .. j + 15 of p adds them ... *)
+lemma qprefix_set128 p j j' st (w : W128.t) :
+  j' = j + 16 => 0 <= j => j + 16 <= 200 =>
+  (forall t, 0 <= t < 16 => w \bits8 t = nth W8.zero p (j + t)) =>
+  qprefix p j st => qprefix p j' (stwords (WArray200.set128_direct (stbytes st) j w)).
+proof.
+move=> -> hj0 hj1 hw hq k hk.                                (* byte k of the new state *)
+rewrite stwordsK WArray200.set128E WArray200.initiE 1:// /=. (* the store, bytewise *)
+case: (j <= k < j + 16) => hc.                               (* inside the stored word or not *)
+- by rewrite hw 1:/# /#.                                     (* inside: byte k of p *)
+smt().                                                       (* outside: as before *)
+qed.
+
+(* ... and so does storing the 32 bytes j .. j + 31. *)
+lemma qprefix_set256 p j j' st (w : W256.t) :
+  j' = j + 32 => 0 <= j => j + 32 <= 200 =>
+  (forall t, 0 <= t < 32 => w \bits8 t = nth W8.zero p (j + t)) =>
+  qprefix p j st => qprefix p j' (stwords (WArray200.set256_direct (stbytes st) j w)).
+proof.
+move=> -> hj0 hj1 hw hq k hk.                                (* byte k of the new state *)
+rewrite stwordsK WArray200.set256E WArray200.initiE 1:// /=. (* the store, bytewise *)
+case: (j <= k < j + 32) => hc.                               (* inside the stored word or not *)
+- by rewrite hw 1:/# /#.                                     (* inside: byte k of p *)
+smt().                                                       (* outside: as before *)
+qed.
+
+(* Once all of p is written, the state has lazily absorbed p. *)
+lemma qprefix_labsorb p st :
+  0 < size p < 136 => qprefix p (size p) st => labsorb p st (size p).
+proof.
+move=> hp hq.                    (* p is short; st holds p *)
+apply labsorb_prefix => // k hk. (* byte k of st is byte k of p ... *)
+rewrite hq 1://.                 (* ... by qprefix ... *)
+smt(nth_out).                    (* ... also past the end of p *)
+qed.
