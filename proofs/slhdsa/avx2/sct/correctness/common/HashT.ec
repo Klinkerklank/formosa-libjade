@@ -65,6 +65,10 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
  Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
 
+(* The fips202 predicates of the absorbing and absorbed states (imported
+   first, so that the lemmas below shadow fips202's of the same name). *)
+import Keccak1600_avx2 Keccak1600_Spec.
+
 (* ------------------------------------------------------------------ *)
 (* The Keccak code. The SHAKE hash functions call the Keccak procedures
    of src/fips202, whose correctness proofs/fips202 proves. M has its own
@@ -211,8 +215,8 @@ qed.
 (* Keccak-f[1600] always terminates *)
 lemma keccakf1600_ll : islossless M._keccakf1600.
 proof.
-conseq keccakf1600_eq Keccakf1600.keccakf1600_ll => //. (* lossless as fips202's _keccakf1600 *)
-by move=> &1 _; exists arg{1}.                          (* run it on the same argument *)
+conseq keccakf1600_eq Top.Keccakf1600.keccakf1600_ll => //. (* lossless as fips202's _keccakf1600 *)
+by move=> &1 _; exists arg{1}.                              (* run it on the same argument *)
 qed.
 
 (* the zero AVX2 state always terminates *)
@@ -254,6 +258,101 @@ lemma squeeze_N_ll : islossless M.a_N____squeeze_avx2.
 proof.
 conseq squeeze_N_eq AN.squeeze_avx2_ll => //. (* lossless as fips202's __squeeze_avx2 (n bytes) *)
 by move=> &1 _; exists arg{1}.                (* run it on the same argument *)
+qed.
+
+
+(* Every parameter set of the family is a SHAKE one ... *)
+lemma p_shake : p.`family = SHAKE.
+proof.
+case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s.     (* shake128s: its family field *)
+- by rewrite /slh_dsa_shake_128f.     (* shake128f: its family field *)
+- by rewrite /slh_dsa_shake_192s.     (* shake192s: its family field *)
+- by rewrite /slh_dsa_shake_192f.     (* shake192f: its family field *)
+- by rewrite /slh_dsa_shake_256s.     (* shake256s: its family field *)
+- by rewrite /slh_dsa_shake_256f.     (* shake256f: its family field *)
+qed.
+
+(* ... with n between 16 and 32 bytes, so that the prefixes the hash
+   functions absorb (PK.seed, PK.seed || ADRS) fit in one 136-byte block. *)
+lemma spx_n_bounds : 16 <= spx_n <= 32.
+proof.
+rewrite /spx_n.                       (* unfold spx_n to a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s.     (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f.     (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s.     (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f.     (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s.     (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f.     (* shake256f: compute *)
+qed.
+
+(* SHAKE256 with an n-byte output is the sponge of fips202: absorb the
+   input with the trail byte 0x1F and rate 136, squeeze n bytes. *)
+lemma shake_n (m : bytes) :
+  FIPS202_Bytes.shake256 m (8 * spx_n)
+  = SQUEEZE1600 136 spx_n (ABSORB1600 (W8.of_int 31) 136 m).
+proof.
+rewrite FIPS202_Bytes.shake256E.                          (* the byte form of SHAKE256 of fips202 ... *)
+by rewrite /SHAKE256 /KECCAK1600 /c512_r8 /SHAKE_DS_BYTE. (* ... is the sponge with rate 136 and trail byte 0x1F *)
+qed.
+
+(* The fips202 contracts of the Keccak procedures, carried over to M
+   through the equivalences as the losslessness lemmas above. The zero
+   state has absorbed nothing ... *)
+hoare state_init_avx2_h _r8 :
+  M.__state_init_avx2 : 0 < _r8 <= 200 ==> pabsorb_spec_avx2 _r8 [] res.
+proof.
+conseq state_init_avx2_eq (Keccak1600_avx2.state_init_avx2_h _r8). (* fips202's contract, through the equivalence *)
+- by move=> &1 /> *.                                               (* run it with the same (empty) argument *)
+- by move=> &1 &2 ->.                                              (* the same result *)
+qed.
+
+(* ... absorbing n bytes at the current offset aT of the block extends the
+   absorbed list: a partial absorb with trail byte 0, the full absorb
+   (padding and last permutation) otherwise ... *)
+hoare absorb_N_h _l _buf _tb _r8 :
+  M.a_N____absorb_avx2 :
+       aT = size _l %% _r8 /\ buf = _buf /\ _RATE8 = _r8 /\ _TRAILB = _tb
+    /\ pabsorb_spec_avx2 _r8 _l st /\ 0 <= _tb < 256
+    ==>
+       if _tb <> 0
+       then absorb_spec_avx2 _r8 _tb (_l ++ to_list _buf) res.`1
+       else pabsorb_spec_avx2 _r8 (_l ++ to_list _buf) res.`1
+            /\ res.`2 = (size _l + spx_n) %% _r8.
+proof.
+conseq absorb_N_eq (AN.absorb_avx2_h _l _buf _tb _r8). (* fips202's contract, through the equivalence *)
+- by move=> &1 /> *; exists arg{1}.                    (* run it on the same argument *)
+- by move=> &1 &2 ->.                                  (* the same result *)
+qed.
+
+(* ... the same for 32 bytes ... *)
+hoare absorb_32_h _l _buf _tb _r8 :
+  M.a_32____absorb_avx2 :
+       aT = size _l %% _r8 /\ buf = _buf /\ _RATE8 = _r8 /\ _TRAILB = _tb
+    /\ pabsorb_spec_avx2 _r8 _l st /\ 0 <= _tb < 256
+    ==>
+       if _tb <> 0
+       then absorb_spec_avx2 _r8 _tb (_l ++ to_list _buf) res.`1
+       else pabsorb_spec_avx2 _r8 (_l ++ to_list _buf) res.`1
+            /\ res.`2 = (size _l + 32) %% _r8.
+proof.
+conseq absorb_32_eq (A32.absorb_avx2_h _l _buf _tb _r8). (* fips202's contract, through the equivalence *)
+- by move=> &1 /> *; exists arg{1}.                      (* run it on the same argument *)
+- by move=> &1 &2 ->.                                    (* the same result *)
+qed.
+
+(* ... and squeezing n bytes from an absorbed state gives the first n
+   bytes of the sponge output. *)
+hoare squeeze_N_h _buf _st _r8 :
+  M.a_N____squeeze_avx2 :
+       buf = _buf /\ st = _st /\ _RATE8 = _r8 /\ 0 < _r8 <= 200 /\ stavx2INV _st
+    ==>
+       res.`2 = Array_spx_n.of_list W8.zero (SQUEEZE1600 _r8 spx_n (stavx2_to_st25 _st)).
+proof.
+conseq squeeze_N_eq (AN.squeeze_avx2_h _buf _st _r8). (* fips202's contract, through the equivalence *)
+- by move=> &1 /> *; exists arg{1}.                   (* run it on the same argument *)
+- by move=> &1 &2 -> /> *.                            (* the same output *)
 qed.
 
 (* The ADRS lemmas of AdrsT, about this same model M. *)
@@ -578,7 +677,40 @@ lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
     /\ to_list out = _m1
     ==>
        to_list res = F R.p _pk_seed _a _m1 ].
-proof. admit. qed.
+proof.
+proc.                                                                       (* replace the procedure by its body *)
+inline M.f.                                                                 (* inline the hash function it wraps *)
+wp.                                                                         (* the copies of the result *)
+ecall (squeeze_N_h out0 st 136).                                            (* squeeze n bytes from the final state *)
+ecall (absorb_N_h (_pk_seed ++ _a) out0 31 136).                            (* absorb M_1 with the trail byte: the full absorb *)
+ecall (absorb_32_h _pk_seed adrs_bytes 0 136).                              (* absorb the ADRS bytes after PK.seed *)
+ecall (Adrs.adrs_toBytes_correct _a).                                       (* the ADRS bytes are the address ADRS *)
+ecall (absorb_N_h [] pkseed0 0 136).                                        (* absorb PK.seed into the zero state *)
+ecall (state_init_avx2_h 136).                                              (* the zero state: nothing absorbed *)
+auto.                                                                       (* the argument copies before it *)
+have hn := spx_n_bounds.                                                    (* 16 <= n <= 32 *)
+move=> &hr [#] hpk ha hm st0 hst0.                                          (* the inputs, and the zero state st0 *)
+split.                                                                      (* absorb PK.seed: its precondition ... *)
+- done.                                                                     (* ... the zero state has absorbed [] *)
+move=> _ st1 [hst1 _].                                                      (* st1: PK.seed absorbed *)
+split.                                                                      (* ADRS to bytes: its precondition ... *)
+- done.                                                                     (* ... the input address *)
+move=> _ ab hab.                                                            (* ab: the 32 bytes of ADRS *)
+have hsza : size _a = 32 by rewrite -hab Array32.size_to_list.              (* ADRS has 32 bytes *)
+have hszp : size _pk_seed = spx_n by rewrite -hpk Array_spx_n.size_to_list. (* PK.seed has n bytes *)
+split.                                                                      (* absorb ADRS: the offset is |PK.seed| mod 136 ... *)
+- by rewrite hszp modz_small 1:/# -hpk.                                     (* ... = n, as n < 136 *)
+move=> _ st2 [hst2 _].                                                      (* st2: PK.seed || ADRS absorbed *)
+split.                                                                      (* absorb M_1: the offset is |PK.seed || ADRS| mod 136 ... *)
+- by rewrite size_cat hszp hsza modz_small 1:/# -hab.                       (* ... = n + 32, as n + 32 < 136 *)
+move=> _ st3 hst3.                                                          (* st3: PK.seed || ADRS || M_1 absorbed, padded, permuted *)
+split.                                                                      (* squeeze: its precondition ... *)
+- by rewrite hst3 stavx2INV_from_st25.                                      (* ... st3 is a well-formed AVX2 state *)
+move=> _ sq ->.                                                             (* the squeezed output *)
+rewrite hst3 stavx2_from_st25K hm Array_spx_n.of_listK.                     (* the output is SQUEEZE1600 of ABSORB1600 of the input ... *)
+- by rewrite size_SQUEEZE1600 /#.                                           (* ... a list of exactly n bytes *)
+by rewrite /F p_shake /= -/spx_n shake_n.                                   (* which is F: SHAKE256 of the input, n bytes *)
+qed.
 
 (* Completeness: __F always terminates, with the result of the
    specification (total correctness: F_terminates and
