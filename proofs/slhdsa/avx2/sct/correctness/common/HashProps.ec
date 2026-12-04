@@ -321,3 +321,37 @@ apply/List.allP.                          (* check every listed i *)
 rewrite -iotaredE /=.                     (* the 32 values of i *)
 by circuit.                               (* bit by bit *)
 qed.
+
+(* Byte b of 64-bit lane l of a 256-bit word is its byte 8 l + b. *)
+lemma bits64_bits8_256 (w : W256.t) (l b : int) :
+  0 <= l < 4 => 0 <= b < 8 => (w \bits64 l) \bits8 b = w \bits8 (8 * l + b).
+proof.
+move=> hl hb.                                                         (* a lane and a byte of it *)
+apply W8.wordP => t ht.                                               (* bit t of that byte *)
+by rewrite W8u8.bits8iE // W4u64.bits64iE 1:/# W32u8.bits8iE 1:/# /#. (* is bit 64 l + 8 b + t of w *)
+qed.
+
+(* Word i of a short absorb, given its eight bytes (absorb_short_bytes). *)
+lemma absorb_word (x : W8.t list) (i : int) (v : W64.t) :
+  0 < size x < 135 => 0 <= i < 25 =>
+  (forall b, 0 <= b < 8 => v \bits8 b =
+     if 8 * i + b < size x then nth W8.zero x (8 * i + b)
+     else if 8 * i + b = size x then W8.of_int 31
+     else if 8 * i + b = 135 then W8.of_int 128 else W8.zero) =>
+  (ABSORB1600 (W8.of_int 31) 136 x).[i] = v.
+proof.
+move=> hx hi hv.                                                               (* x is short; the bytes of v *)
+apply W8u8.wordP => b hb.                                                      (* compare byte b *)
+rewrite hv 1://.                                                               (* byte b of v *)
+have := stbytes_get (ABSORB1600 (W8.of_int 31) 136 x) (8 * i + b) _.           (* state byte 8 i + b ... *)
+- smt().                                                                       (* ... is a state byte ... *)
+rewrite (_ : (8 * i + b) %/ 8 = i) 1:/# (_ : (8 * i + b) %% 8 = b) 1:/# => <-. (* ... byte b of word i *)
+by rewrite absorb_short_bytes 1,2:/#.                                          (* the bytes of the absorb *)
+qed.
+
+(* The 64-bit lanes of the zero vector are zero. *)
+lemma zero256_bits64 (l : int) : W256.of_int 0 \bits64 l = W64.zero.
+proof.
+apply W64.wordP => t ht.                                              (* bit t *)
+by rewrite W4u64.bits64iE // W256.of_intwE W64.zerowE /= /int_bit /=. (* of 0 is false *)
+qed.

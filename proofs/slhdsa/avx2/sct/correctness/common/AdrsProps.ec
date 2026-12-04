@@ -187,3 +187,20 @@ rewrite toByte_w32 /w32_be nth_rev.                                             
 rewrite W4u8.size_to_list.                                                              (* the word has 4 bytes *)
 by rewrite W4u8.nth_to_list /#.                                                         (* byte 3 - j mod 4 *)
 qed.
+
+(* The ADRS bytes are 32 bytes. *)
+lemma size_adrs_of (a : W32.t Array8.t) : size (adrs_of a) = 32.
+proof.
+by rewrite /adrs_of /to_list /mkseq -iotaredE /flatten /= !size_cat !size_toByte4. (* eight times 4 bytes *)
+qed.
+
+(* Byte t of the 256-bit load of the eight ADRS words is byte t mod 4 of
+   word t / 4 (little-endian words). *)
+lemma get256_adrs_bits8 (a : W32.t Array8.t) (t : int) :
+  0 <= t < 32 =>
+  WArray32.get256_direct (WArray32.init32 (fun i => a.[i])) 0 \bits8 t = a.[t %/ 4] \bits8 (t %% 4).
+proof.
+move=> ht.                                                            (* t is a byte of the load *)
+rewrite /get256_direct W32u8.pack32bE 1:// W32u8.Pack.initiE 1:// /=. (* byte t of the byte view *)
+by rewrite /init32 WArray32.initiE 1:/#.                              (* is byte t mod 4 of word t / 4 *)
+qed.
