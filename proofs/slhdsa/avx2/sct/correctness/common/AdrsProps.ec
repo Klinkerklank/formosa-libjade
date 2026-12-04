@@ -34,6 +34,35 @@ case: ho => [|[|[|]]] ->.                                             (* one goa
 - by smt(W8u8.get_zero W4u8.get_zero).                                (* o = 24 *)
 qed.
 
+(* A 64-bit copy of word o of a into b, read back as 32-bit words, sets
+   the two words 2o and 2o + 1 of b to those of a (__adrs_clone copies
+   ADRS 64 bits at a time). *)
+lemma copy64 (a b : W32.t Array8.t) (o : int) :
+  0 <= o < 4 =>
+  Array8.init (fun i => WArray32.get32
+    (WArray32.set64_direct (WArray32.init32 (fun j => b.[j])) (8 * o)
+       (WArray32.get64_direct (WArray32.init32 (fun j => a.[j])) (8 * o))) i)
+  = b.[2 * o <- a.[2 * o]].[2 * o + 1 <- a.[2 * o + 1]].
+proof.
+move=> ho.                                                                                                  (* o is one of the four 64-bit words *)
+apply Array8.tP => k hk.                                                                                    (* compare the arrays word by word: word k *)
+rewrite initiE //=.                                                                                         (* word k of the left array *)
+rewrite !get_setE //; 1,2: smt().                                                                           (* word k of the right array, as ifs; smt: 2o, 2o + 1 are in range *)
+apply W4u8.wordP => j hj.                                                                                   (* compare the words byte by byte: byte j *)
+rewrite WArray32.get32E.                                                                                    (* a 32-bit read is four byte reads *)
+rewrite W4u8.pack4bE //.                                                                                    (* take byte j of those four *)
+rewrite W4u8.Pack.initiE //=.                                                                               (* it is byte 4k + j of the byte view *)
+rewrite /WArray32.set64_direct WArray32.initiE 1:/# /=.                                                     (* that byte after the write *)
+rewrite /WArray32.init32 WArray32.initiE 1:/# /=.                                                           (* and before the write *)
+have [-> ->] : (4 * k + j) %/ 4 = k /\ (4 * k + j) %% 4 = j by smt().                                       (* byte 4k + j is byte j of word k *)
+case: (8 * o <= 4 * k + j < 8 * o + 8) => hin /=.                                                           (* inside the written word or not *)
+- rewrite WArray32.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.                                       (* inside: byte 4k + j - 8o of the read word *)
+  rewrite WArray32.initiE 1:/# /=.                                                                          (* which is byte 4k + j of a *)
+  have [-> ->] : (8 * o + (4 * k + j - 8 * o)) %/ 4 = k /\ (8 * o + (4 * k + j - 8 * o)) %% 4 = j by smt(). (* byte j of word k *)
+  smt().                                                                                                    (* and k is 2o or 2o + 1 *)
+smt().                                                                                                      (* outside: k is neither, b is unchanged *)
+qed.
+
 (* A big-endian encoding in m + n bytes is the encoding of the high part
    in m bytes followed by the encoding of x in n bytes. *)
 lemma be_bytes_cat (m n x : int) :

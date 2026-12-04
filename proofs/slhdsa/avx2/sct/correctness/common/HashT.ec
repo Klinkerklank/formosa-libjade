@@ -1877,6 +1877,29 @@ while (true) (inc - i).    (* the words: variant inc - i *)
 by auto => /#.             (* the loop ends *)
 qed.
 
+(* The copy of n bytes is those bytes. *)
+lemma copy_nbytes_correct (_x : W8.t Array_spx_n.t) :
+  hoare [ M.__copy_nbytes : in_0 = _x ==> res = _x ].
+proof.
+proc.                                                                                                   (* replace the procedure by its body *)
+have hn := spx_n_cases.                                                                                 (* n is 16, 24 or 32 *)
+while (in_0 = _x /\ inc = spx_n %/ 8 /\ 0 <= i <= inc /\ forall j, 0 <= j < 8 * i => out.[j] = _x.[j]). (* bytes below 8i are copied *)
+- auto => &hr [#] -> -> hi0 _ hprev hi /=.                                                              (* one 64-bit word *)
+  split; 1: smt().                                                                                      (* the counter stays in range *)
+  move=> j hj.                                                                                          (* byte j below 8(i + 1) *)
+  rewrite Array_spx_n.initiE 1:/# /=.                                                                   (* byte j of the result *)
+  rewrite WArray_spx_n.get8_set64E 1,2:/#.                                                              (* as an if on the written word *)
+  case: (8 * i{hr} <= j < 8 * (i{hr} + 1)) => hj8 /=.                                                   (* inside the written word or not *)
+  - rewrite WArray_spx_n.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.                             (* inside: byte j - 8i of the read word *)
+    by rewrite /init8 WArray_spx_n.initiE 1:/# /= /#.                                                   (* which is byte j of the source *)
+  by rewrite /init8 /get8 WArray_spx_n.initiE 1:/# /= hprev 1:/#.                                       (* outside: by the invariant *)
+auto => &hr -> /=.                                                                                      (* the loop entry and exit *)
+split; 1: smt().                                                                                        (* the invariant holds at entry *)
+move=> i out hi [#] _ hi1 h.                                                                            (* at exit, i = n/8 *)
+apply Array_spx_n.tP => j hj.                                                                           (* compare byte by byte *)
+smt().                                                                                                  (* all n bytes are copied *)
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* thash_x4: four SHAKE hashes F(PK.seed, ADRS_l, M_l) side by side, one
    per 64-bit lane l of the 256-bit Keccak words (the x4 F and PRF of WOTS+

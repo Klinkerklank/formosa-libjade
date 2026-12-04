@@ -526,6 +526,25 @@ while (true) (4 - i).      (* the words: variant 4 - i *)
 by auto => /#.             (* the loop ends *)
 qed.
 
+(* The copy of an ADRS is that ADRS. *)
+lemma adrs_clone_correct (_a : W32.t Array8.t) :
+  hoare [ M.__adrs_clone : adrs = _a ==> res = _a ].
+proof.
+proc.                                                                                  (* replace the procedure by its body *)
+while (adrs = _a /\ 0 <= i <= 4 /\ forall j, 0 <= j < 2 * i => adrs_new.[j] = _a.[j]). (* words below 2i are copied *)
+- auto => &hr [#] -> hi0 _ hprev hi4 /=.                                               (* one 64-bit word *)
+  rewrite (copy64 _a adrs_new{hr} i{hr}) 1:/#.                                         (* it sets words 2i and 2i + 1 (AdrsProps) *)
+  split; 1: smt().                                                                     (* the counter stays in range *)
+  move=> j hj.                                                                         (* word j below 2(i + 1) *)
+  rewrite !get_setE 1,2:/#.                                                            (* as ifs *)
+  smt().                                                                               (* a new word, or an old one by the invariant *)
+auto => &hr -> /=.                                                                     (* the loop entry and exit *)
+split; 1: smt().                                                                       (* the invariant holds at entry *)
+move=> a i hi [#] _ hi4 h.                                                             (* at exit, i = 4 *)
+apply Array8.tP => j hj.                                                               (* compare word by word *)
+smt().                                                                                 (* all 8 words are copied *)
+qed.
+
 end AdrsShakeT.
 
 (* ==================================================================== *)
@@ -1007,6 +1026,25 @@ proc.                      (* replace the procedure by its body *)
 while (true) (4 - i).      (* the words: variant 4 - i *)
 - by move=> z; auto => /#. (* one word: the variant decreases *)
 by auto => /#.             (* the loop ends *)
+qed.
+
+(* The copy of an ADRS is that ADRS. *)
+lemma adrs_clone_correct (_a : W32.t Array8.t) :
+  hoare [ M.__adrs_clone : adrs = _a ==> res = _a ].
+proof.
+proc.                                                                                  (* replace the procedure by its body *)
+while (adrs = _a /\ 0 <= i <= 4 /\ forall j, 0 <= j < 2 * i => adrs_new.[j] = _a.[j]). (* words below 2i are copied *)
+- auto => &hr [#] -> hi0 _ hprev hi4 /=.                                               (* one 64-bit word *)
+  rewrite (copy64 _a adrs_new{hr} i{hr}) 1:/#.                                         (* it sets words 2i and 2i + 1 (AdrsProps) *)
+  split; 1: smt().                                                                     (* the counter stays in range *)
+  move=> j hj.                                                                         (* word j below 2(i + 1) *)
+  rewrite !get_setE 1,2:/#.                                                            (* as ifs *)
+  smt().                                                                               (* a new word, or an old one by the invariant *)
+auto => &hr -> /=.                                                                     (* the loop entry and exit *)
+split; 1: smt().                                                                       (* the invariant holds at entry *)
+move=> a i hi [#] _ hi4 h.                                                             (* at exit, i = 4 *)
+apply Array8.tP => j hj.                                                               (* compare word by word *)
+smt().                                                                                 (* all 8 words are copied *)
 qed.
 
 (* The compressed ADRS in eight lanes always terminates: one compression,
@@ -1528,6 +1566,25 @@ proc.                      (* replace the procedure by its body *)
 while (true) (4 - i).      (* the words: variant 4 - i *)
 - by move=> z; auto => /#. (* one word: the variant decreases *)
 by auto => /#.             (* the loop ends *)
+qed.
+
+(* The copy of an ADRS is that ADRS. *)
+lemma adrs_clone_correct (_a : W32.t Array8.t) :
+  hoare [ M.__adrs_clone : adrs = _a ==> res = _a ].
+proof.
+proc.                                                                                  (* replace the procedure by its body *)
+while (adrs = _a /\ 0 <= i <= 4 /\ forall j, 0 <= j < 2 * i => adrs_new.[j] = _a.[j]). (* words below 2i are copied *)
+- auto => &hr [#] -> hi0 _ hprev hi4 /=.                                               (* one 64-bit word *)
+  rewrite (copy64 _a adrs_new{hr} i{hr}) 1:/#.                                         (* it sets words 2i and 2i + 1 (AdrsProps) *)
+  split; 1: smt().                                                                     (* the counter stays in range *)
+  move=> j hj.                                                                         (* word j below 2(i + 1) *)
+  rewrite !get_setE 1,2:/#.                                                            (* as ifs *)
+  smt().                                                                               (* a new word, or an old one by the invariant *)
+auto => &hr -> /=.                                                                     (* the loop entry and exit *)
+split; 1: smt().                                                                       (* the invariant holds at entry *)
+move=> a i hi [#] _ hi4 h.                                                             (* at exit, i = 4 *)
+apply Array8.tP => j hj.                                                               (* compare word by word *)
+smt().                                                                                 (* all 8 words are copied *)
 qed.
 
 (* The compressed ADRS in eight lanes always terminates: one compression,
