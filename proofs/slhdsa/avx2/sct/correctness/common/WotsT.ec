@@ -225,6 +225,15 @@ case: c => _ /=.                                   (* flag set or not *)
 by [].                                             (* not set: 0 = 0 *)
 qed.
 
+(* Writing lane j of an 8-lane array, as a function of the lane index. *)
+lemma get_set8 (a : W32.t Array8.t) (j : int) (v : W32.t) :
+  0 <= j < 8 => "_.[_]" (a.[j <- v]) = (fun k => if k = j then v else a.[k]).
+proof.
+move=> hj.                       (* j is a lane *)
+apply fun_ext => k.              (* lane by lane *)
+by rewrite Array8.get_set_if /#. (* only lane j changes *)
+qed.
+
 (* ==================================================================== *)
 (* Wots, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
    -256s/f). *)
@@ -916,6 +925,130 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
  Array_xmss_tree_bytes WArray_xmss_tree_bytes.
 
 (* ------------------------------------------------------------------ *)
+(* Supporting lemmas: the chain procedures always terminate. *)
+
+(* The len secret values (wots_sk_x8) always terminate: eight lanes of PRF
+   per batch, for 5 batches (len = 35). *)
+lemma wots_sk_x8_ll : islossless M.wots_sk_x8.
+proof.
+proc.                                                (* replace the procedure by its body *)
+while (true) (inc - i).                              (* the copy out: variant inc - i *)
+- by move=> z; auto => /#.                           (* one word: the variant decreases *)
+wp.                                                  (* the counter of the copy *)
+while (0 <= to_uint batch <= 5) (5 - to_uint batch). (* the batches: variant 5 - batch *)
+- move=> z.                                          (* one batch; z is the variant before it *)
+  wp.                                                (* the batch counter, the copy of the lanes *)
+  call Hash.f_x8_ll.                                 (* the eight PRFs terminate (HashT) *)
+  wp.                                                (* the lanes *)
+  call Adrs.adrsc_x8_set_chain_addr_ll.              (* the chain addresses terminate (AdrsT) *)
+  auto => &hr [#] hb0 hb1 hlt hz.                    (* batch below 5 *)
+  move: hlt; rewrite W64.ultE /= => hlt.             (* as integers *)
+  rewrite W64.to_uintD_small /=; smt().              (* batch + 1: no overflow, the variant decreases *)
+wp.                                                  (* batch <- 0 *)
+call Adrs.adrsc_x8_ll.                               (* the compressed addresses terminate (AdrsT) *)
+call Hash.sha256_x8_state_cache_ll.                  (* the cached state terminates (HashT) *)
+while (true) (8 - j).                                (* SK.seed in every lane: variant 8 - j *)
+- move=> z.                                          (* one lane *)
+  wp.                                                (* the lane *)
+  call Hash.copy_nbytes_ll.                          (* the copy terminates (HashT) *)
+  by auto => /#.                                     (* the variant decreases *)
+auto => />.                                          (* the loop conditions *)
+move=> j.                                            (* after the lane loop *)
+split; 1: smt().                                     (* it ends *)
+move=> _.                                            (* then (batch = 0 met the invariant) *)
+move=> b.                                            (* after the batch loop *)
+rewrite W64.ultE /=.                                 (* as integers *)
+smt().                                               (* it ends, and so does the copy out *)
+qed.
+
+(* The chains of pkGen (wots_chains_x8) always terminate: w - 1 steps of
+   eight lanes per batch, for 5 batches. *)
+lemma wots_chains_x8_ll : islossless M.wots_chains_x8.
+proof.
+proc.                                                (* replace the procedure by its body *)
+while (true) (inc - i).                              (* the copy out: variant inc - i *)
+- by move=> z; auto => /#.                           (* one word: the variant decreases *)
+wp.                                                  (* the counter of the copy *)
+while (0 <= to_uint batch <= 5) (5 - to_uint batch). (* the batches: variant 5 - batch *)
+- move=> z.                                          (* one batch; z is the variant before it *)
+  wp.                                                (* the batch counter *)
+  while (0 <= to_uint pos <= 15) (15 - to_uint pos). (* the w - 1 steps: variant 15 - pos *)
+  + move=> z'.                                       (* one step; z' is the variant before it *)
+    wp.                                              (* the step counter, the copy of the lanes *)
+    call Hash.f_x8_io_ll.                            (* the eight Fs terminate (HashT) *)
+    wp.                                              (* the lanes *)
+    call Adrs.adrsc_x8_set_hash_addr_ll.             (* the hash addresses terminate (AdrsT) *)
+    auto => &hr [#] hp0 hp1 hlt hz.                  (* pos below 15 *)
+    move: hlt; rewrite W32.ultE /= => hlt.           (* as integers *)
+    rewrite W32.to_uintD_small /=; smt().            (* pos + 1: no overflow, the variant decreases *)
+  wp.                                                (* pos <- 0, the offset *)
+  call Adrs.adrsc_x8_set_chain_addr_ll.              (* the chain addresses terminate (AdrsT) *)
+  auto => &hr [#] hb0 hb1 hlt hz.                    (* batch below 5 *)
+  move: hlt; rewrite W64.ultE /= => hlt.             (* as integers *)
+  move=> p.                                          (* after the steps (pos = 0 met the invariant) *)
+  rewrite W32.ultE /=.                               (* as integers *)
+  split; 1: smt().                                   (* the step loop ends *)
+  move=> _ _.                                        (* then *)
+  rewrite W64.to_uintD_small /=; smt().              (* batch + 1: no overflow, the variant decreases *)
+wp.                                                  (* batch <- 0 *)
+call Adrs.adrsc_x8_ll.                               (* the compressed addresses terminate (AdrsT) *)
+call Hash.sha256_x8_state_cache_ll.                  (* the cached state terminates (HashT) *)
+while (true) (inc - i).                              (* the zero padding: variant inc - i *)
+- by move=> z; auto => /#.                           (* one word: the variant decreases *)
+wp.                                                  (* its counter *)
+while (true) (inc - i).                              (* the copy in: variant inc - i *)
+- by move=> z; auto => /#.                           (* one word: the variant decreases *)
+auto => />.                                          (* the loop conditions *)
+move=> i.                                            (* after the copy in *)
+split; 1: smt().                                     (* it ends *)
+move=> _ i0.                                         (* after the padding *)
+split; 1: smt().                                     (* it ends *)
+move=> _ b.                                          (* after the batch loop *)
+rewrite W64.ultE /=.                                 (* as integers *)
+smt().                                               (* it ends, and so does the copy out *)
+qed.
+
+(* Their wrappers: the secret values ... *)
+lemma wots_sk_x8_wrap_ll : islossless M.__wots_sk_x8.
+proof.
+proc.               (* replace the procedure by its body *)
+wp.                 (* the copies of the result *)
+call wots_sk_x8_ll. (* the one call terminates *)
+by auto.            (* the copies of the arguments *)
+qed.
+
+(* ... and the chains of pkGen. *)
+lemma wots_chains_x8_wrap_ll : islossless M.__wots_chains_x8.
+proof.
+proc.                   (* replace the procedure by its body *)
+wp.                     (* the copies of the result *)
+call wots_chains_x8_ll. (* the one call terminates *)
+by auto.                (* the copies of the arguments *)
+qed.
+
+(* pkGen without its wrapper always terminates: ADRS operations, the
+   secret values, the chains and T_len, in sequence. *)
+lemma wots_pkgen_ll : islossless M.wots_pkgen.
+proof.
+proc.                                   (* replace the procedure by its body *)
+wp.                                     (* the copy of the result *)
+call Hash.T_len_terminates.             (* T_len terminates (HashT) *)
+wp.                                     (* the public-key ADRS *)
+call Adrs.setKeyPairAddress_terminates. (* setKeyPairAddress terminates (AdrsT) *)
+call Adrs.getKeyPairAddress_terminates. (* getKeyPairAddress terminates (AdrsT) *)
+call Adrs.setTypeAndClear_terminates.   (* setTypeAndClear terminates (AdrsT) *)
+wp.                                     (* the chains *)
+call wots_chains_x8_wrap_ll.            (* the chains terminate *)
+wp.                                     (* the secret values *)
+call wots_sk_x8_wrap_ll.                (* the secret values terminate *)
+call Adrs.setKeyPairAddress_terminates. (* setKeyPairAddress terminates (AdrsT) *)
+call Adrs.getKeyPairAddress_terminates. (* getKeyPairAddress terminates (AdrsT) *)
+call Adrs.setTypeAndClear_terminates.   (* setTypeAndClear terminates (AdrsT) *)
+call Adrs.adrs_clone_ll.                (* the copy of ADRS terminates (AdrsT) *)
+by auto.                                (* the rest are assignments *)
+qed.
+
+(* ------------------------------------------------------------------ *)
 (* Algorithm 6: wots_pkGen(SK.seed, PK.seed, ADRS): the WOTS+ public key,
    T_len of the len chain ends from the PRF-derived secret values.
 
@@ -926,7 +1059,12 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
 
 (* Termination: __wots_pkgen always terminates. *)
 lemma wots_pkGen_terminates : islossless M.__wots_pkgen.
-proof. admit. qed.
+proof.
+proc.               (* replace the procedure by its body *)
+wp.                 (* the copies of the result *)
+call wots_pkgen_ll. (* the one call terminates *)
+by auto.            (* the copies of the arguments *)
+qed.
 
 (* Correctness: if __wots_pkgen terminates, its result is the one of the
    specification (partial correctness). *)
@@ -952,6 +1090,365 @@ lemma wots_pkGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) :
 proof. by conseq wots_pkGen_terminates (wots_pkGen_correct _sk_seed _pk_seed _a). qed.
 
 (* ------------------------------------------------------------------ *)
+(* The refill loop of the chains always terminates: as for SHAKE, with
+   8 lanes and len = 35. The measure is the steps left in the lanes (lrem)
+   and in the queue (qrem); a round lowers it by the number of busy lanes,
+   which is act, nonzero while the loop runs. *)
+lemma wots_chains_refill_x8_ll : islossless M.wots_chains_refill_x8.
+proof.
+proc.                                                                                                               (* the procedure body *)
+while (true) (inc - i).                                                                                             (* the copy-out loop *)
+- by move=> z; auto => /#.                                                                                          (* counts up to inc *)
+wp.                                                                                                                 (* the last writes *)
+while (to_uint q_s <= to_uint nq_s <= 35
+    /\ queue.[to_uint nq_s] = W32.of_int 35
+    /\ st.[35] = W32.zero /\ en.[35] = W32.zero
+    /\ (forall k, to_uint q_s <= k < to_uint nq_s =>
+          to_uint st.[to_uint queue.[k]] < to_uint en.[to_uint queue.[k]])
+    /\ to_uint act = bcnt (fun k => lpos.[k]) (fun k => lstop.[k]) 8)
+  (lrem (fun k => lpos.[k]) (fun k => lstop.[k]) 8
+   + qrem (fun k => queue.[k]) (fun k => st.[k]) (fun k => en.[k]) (to_uint q_s) (to_uint nq_s)).                   (* the rounds: steps left drop by act *)
+- move=> z.                                                                                                         (* the steps left before the round *)
+  wp.                                                                                                               (* the end of the round *)
+  exists* lpos, lstop, q_s.                                                                                         (* the lanes and the queue head ... *)
+  elim* => lp0 ls0 qs0.                                                                                             (* ... before the round *)
+  while (0 <= j <= 8 /\ nq = nq_s /\ q_s = qs0 /\ one = W32.one
+      /\ to_uint qs0 <= to_uint q <= to_uint nq_s /\ to_uint nq_s <= 35
+      /\ queue.[to_uint nq_s] = W32.of_int 35
+      /\ st.[35] = W32.zero /\ en.[35] = W32.zero
+      /\ (forall k, to_uint qs0 <= k < to_uint nq_s =>
+            to_uint st.[to_uint queue.[k]] < to_uint en.[to_uint queue.[k]])
+      /\ (forall k, j <= k < 8 => lpos.[k] = lp0.[k] /\ lstop.[k] = ls0.[k])
+      /\ to_uint act = bcnt (fun k => lpos.[k]) (fun k => lstop.[k]) j /\ to_uint act <= j
+      /\ lrem (fun k => lpos.[k]) (fun k => lstop.[k]) 8
+         + qrem (fun k => queue.[k]) (fun k => st.[k]) (fun k => en.[k]) (to_uint q) (to_uint nq_s)
+         + bcnt (fun k => lp0.[k]) (fun k => ls0.[k]) j = z
+      /\ 1 <= bcnt (fun k => lp0.[k]) (fun k => ls0.[k]) 8)
+    (8 - j).                                                                                                        (* the lanes of the round *)
+  + move=> z0.                                                                                                      (* lanes left *)
+    wp.                                                                                                             (* the lane updates *)
+    while (true) (inc - w).                                                                                         (* the copy-in loop *)
+    * by move=> z1; auto => /#.                                                                                     (* counts up to inc *)
+    wp.                                                                                                             (* the queue head *)
+    while (true) (inc - w).                                                                                         (* the copy-out loop *)
+    * by move=> z1; auto => /#.                                                                                     (* counts up to inc *)
+    auto => &hr [#] hj0 hj1 hnq hqs hone hq0 hq1 hns hqn hst hen hpos hlan hact hact4 hsum hb1 hj4 hz0 /=.          (* the lane body *)
+    move=> w0.                                                                                                      (* first copy loop *)
+    split; 1: smt().                                                                                                (* it exits *)
+    move=> _ w1.                                                                                                    (* second copy loop *)
+    split; 1: smt().                                                                                                (* it exits *)
+    move=> _.                                                                                                       (* the lane step *)
+    have hjr : 0 <= j{hr} < 8 by smt().                                                                             (* j is a lane *)
+    have [hlp hls] := hlan j{hr} _; 1: smt().                                                                       (* lane j is as before the round *)
+    rewrite /SLH64.protect_32 hone hnq /= !to_uint_zeroextu64 !neq01 and01.                                         (* the flags as conditions *)
+    rewrite !(get_set8 _ j{hr}) //.                                                                                 (* the lanes as functions *)
+    pose p1 := lpos{hr}.[j{hr}] + (if lpos{hr}.[j{hr}] \ult lstop{hr}.[j{hr}] then W32.one else W32.zero).          (* the step *)
+    pose np := if p1 = lstop{hr}.[j{hr}] then st{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else p1.                   (* the new pos *)
+    pose ne := if p1 = lstop{hr}.[j{hr}] then en{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else lstop{hr}.[j{hr}].    (* the new stop *)
+    have := lane_step (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) (fun k => lp0.[k])
+      (fun k => ls0.[k]) (fun k => queue{hr}.[k]) (fun k => st{hr}.[k]) (fun k => en{hr}.[k])
+      (fun k => if k = j{hr} then np else lpos{hr}.[k])
+      (fun k => if k = j{hr} then ne else lstop{hr}.[k]) q{hr} nq_s{hr} qs0 act{hr} p1 np ne
+      (q{hr} + if p1 = lstop{hr}.[j{hr}] /\ q{hr} \ult nq_s{hr} then W32.one else W32.zero)
+      (act{hr} + if np \ult ne then W32.one else W32.zero) 8 j{hr} z
+      hjr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _.                                                                      (* one lane step *)
+    - done.                                                                                                         (* 8 lanes *)
+    - smt().                                                                                                        (* the queue head is in range *)
+    - smt().                                                                                                        (* nq is small *)
+    - by rewrite /= hqn W32.of_uintK modz_small 1:/# hst.                                                           (* the dummy chain starts at 0 *)
+    - by rewrite /= hqn W32.of_uintK modz_small 1:/# hen.                                                           (* and stops at 0 *)
+    - exact hpos.                                                                                                   (* queued chains have steps *)
+    - done.                                                                                                         (* lane j's pos is as before *)
+    - done.                                                                                                         (* lane j's stop is as before *)
+    - done.                                                                                                         (* act counts lanes 0 .. j - 1 *)
+    - done.                                                                                                         (* act <= j *)
+    - done.                                                                                                         (* the sum so far *)
+    - done.                                                                                                         (* the step *)
+    - done.                                                                                                         (* the new pos *)
+    - done.                                                                                                         (* the new stop *)
+    - done.                                                                                                         (* the new queue head *)
+    - done.                                                                                                         (* the new pos array *)
+    - done.                                                                                                         (* the new stop array *)
+    - done.                                                                                                         (* the new act *)
+    rewrite /SLH64.protect_32 /= -/np -/ne.                                                                         (* the goal in the same terms *)
+    move=> [#] c1 c2 c3 c4 c5.                                                                                      (* the lane-step facts *)
+    do! split; try done.                                                                                            (* most of the invariant *)
+    - smt().                                                                                                        (* 0 <= j + 1 *)
+    - smt().                                                                                                        (* j + 1 <= 8 *)
+    - move=> k hk.                                                                                                  (* the lanes after j ... *)
+      rewrite (_ : k <> j{hr}) 1:/# /=.                                                                             (* ... are unchanged ... *)
+      apply hlan.                                                                                                   (* ... so still as before *)
+      smt().                                                                                                        (* the round *)
+    - smt().                                                                                                        (* fewer lanes left *)
+  wp.                                                                                                               (* the hash of the round *)
+  call Hash.f_x8_io_ll.                                                                                             (* the 8-way hash terminates *)
+  while (true) (8 - j).                                                                                             (* the address loop *)
+  + by move=> z1; auto => /#.                                                                                       (* counts up to 8 *)
+  auto => &hr [#] <- <- <- hq hn hqn hst hen hpos hact hne hz /=.                                                   (* the round from the invariant *)
+  have hb0 : bcnt (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) 0 = 0.                                           (* no lanes counted yet *)
+  + by rewrite /bcnt StdBigop.Bigint.BIA.big_geq.                                                                   (* empty sum *)
+  have hact0 : to_uint act{hr} <> 0.                                                                                (* the loop runs: act <> 0 *)
+  + apply/negP => h.                                                                                                (* else act = 0 *)
+    by apply hne; apply W32.to_uint_eq; rewrite h W32.to_uint0.                                                     (* contradiction *)
+  move=> j0.                                                                                                        (* the address loop *)
+  split; 1: smt().                                                                                                  (* it exits *)
+  move=> _.                                                                                                         (* the lane loop *)
+  split.                                                                                                            (* its invariant holds at j = 0 *)
+  + have hb00 : bcnt ("_.[_]" lp0) ("_.[_]" ls0) 0 = 0.                                                             (* no lanes counted yet *)
+    * by rewrite /bcnt StdBigop.Bigint.BIA.big_geq.                                                                 (* empty sum *)
+    rewrite hb00 /=.                                                                                                (* the sum is the steps left *)
+    do! split => //.                                                                                                (* the facts carried over *)
+    case: (W32.to_uint_cmp act{hr}) => /= ha0 _.                                                                    (* act is a 32-bit value *)
+    rewrite -hact.                                                                                                  (* some lane is busy: *)
+    smt().                                                                                                          (* act <> 0 *)
+  move=> act0 j1 lpos0 lstop0 q0.                                                                                   (* after the lane loop *)
+  split; 1: smt().                                                                                                  (* it exits *)
+  move=> hj1 [#] hj0 hj4 hq0 hq1 _ _ _ _ _ _ hact1 _ hsum hb1.                                                      (* its invariant *)
+  have hj : j1 = 8 by smt().                                                                                        (* all 8 lanes done *)
+  move: hact1 hsum; rewrite hj => hact1 hsum.                                                                       (* at j = 8 *)
+  rewrite /SLH64.protect_32 hact1 hqn hst hen /=.                                                                   (* the outer invariant *)
+  do! split => //.                                                                                                  (* the facts carried over *)
+  - smt().                                                                                                          (* q_s <= q *)
+  smt().                                                                                                            (* the steps left dropped by the busy count >= 1 *)
+conseq (_ : true ==> to_uint q_s <= to_uint nq_s <= 35
+    /\ queue.[to_uint nq_s] = W32.of_int 35
+    /\ st.[35] = W32.zero /\ en.[35] = W32.zero
+    /\ (forall k, to_uint q_s <= k < to_uint nq_s =>
+          to_uint st.[to_uint queue.[k]] < to_uint en.[to_uint queue.[k]])
+    /\ to_uint act = bcnt (fun k => lpos.[k]) (fun k => lstop.[k]) 8).                                              (* the setup establishes the invariant *)
+- move=> _ _ act0 en0 lpos0 lstop0 nq_s0 q_s0 queue0 st0.                                                           (* the state after the setup *)
+  split; 1: by case.                                                                                                (* the invariant *)
+  move=> hI.                                                                                                        (* from the invariant *)
+  split; 1: exact hI.                                                                                               (* the invariant *)
+  move=> act1 lpos1 lstop1 q_s1.                                                                                    (* at the exit *)
+  split.                                                                                                            (* no steps left means act = 0 *)
+  + move=> [#] _ _ _ _ _ hq hact hv.                                                                                (* the invariant and measure <= 0 *)
+    have := bcnt_le_lrem (fun k => lpos1.[k]) (fun k => lstop1.[k]) 8.                                              (* busy count <= lane steps *)
+    have := qrem_ge0 (fun k => queue0.[k]) (fun k => st0.[k]) (fun k => en0.[k]) (to_uint q_s1) (to_uint nq_s0) hq. (* queue steps >= 0 *)
+    move=> hq0 hb.                                                                                                  (* the bounds *)
+    apply W32.to_uint_eq.                                                                                           (* as integers *)
+    rewrite W32.to_uint0.                                                                                           (* act = 0 *)
+    smt(bcnt_le_lrem lrem_ge0 W32.to_uint_cmp).                                                                     (* the busy count is 0 *)
+  by move=> _ _ i0; smt().                                                                                          (* the copy-out loop exits *)
+wp.                                                                                                                 (* the last writes *)
+while (0 <= j <= 8 /\ nq = nq_s /\ q_s = W32.zero /\ one = W32.one
+    /\ to_uint q <= to_uint nq_s /\ to_uint nq_s <= 35
+    /\ queue.[to_uint nq_s] = W32.of_int 35
+    /\ st.[35] = W32.zero /\ en.[35] = W32.zero
+    /\ (forall k, 0 <= k < to_uint nq_s =>
+          to_uint st.[to_uint queue.[k]] < to_uint en.[to_uint queue.[k]])
+    /\ (forall k, j <= k < 8 => lpos.[k] = W32.zero /\ lstop.[k] = W32.zero)
+    /\ to_uint act = bcnt (fun k => lpos.[k]) (fun k => lstop.[k]) j /\ to_uint act <= j)
+  (8 - j).                                                                                                          (* the first round: the lanes start idle *)
++ move=> z0.                                                                                                        (* lanes left *)
+  wp.                                                                                                               (* the lane updates *)
+  while (true) (inc - w).                                                                                           (* the copy-in loop *)
+  * by move=> z1; auto => /#.                                                                                       (* counts up to inc *)
+  wp.                                                                                                               (* the queue head *)
+  while (true) (inc - w).                                                                                           (* the copy-out loop *)
+  * by move=> z1; auto => /#.                                                                                       (* counts up to inc *)
+  auto => &hr [#] hj0 hj1 hnq hqs hone hq1 hns hqn hst hen hpos hlan hact hact4 hj4 hz0 /=.                         (* the lane body *)
+  move=> w0.                                                                                                        (* first copy loop *)
+  split; 1: smt().                                                                                                  (* it exits *)
+  move=> _ w1.                                                                                                      (* second copy loop *)
+  split; 1: smt().                                                                                                  (* it exits *)
+  move=> _.                                                                                                         (* the lane step *)
+  have hjr : 0 <= j{hr} < 8 by smt().                                                                               (* j is a lane *)
+  have [hlp hls] := hlan j{hr} _; 1: smt().                                                                         (* lane j is idle *)
+  rewrite /SLH64.protect_32 hone hnq /= !to_uint_zeroextu64 !neq01 and01.                                           (* the flags as conditions *)
+  rewrite !(get_set8 _ j{hr}) //.                                                                                   (* the lanes as functions *)
+  pose p1 := lpos{hr}.[j{hr}] + (if lpos{hr}.[j{hr}] \ult lstop{hr}.[j{hr}] then W32.one else W32.zero).            (* the step *)
+  pose np := if p1 = lstop{hr}.[j{hr}] then st{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else p1.                     (* the new pos *)
+  pose ne := if p1 = lstop{hr}.[j{hr}] then en{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else lstop{hr}.[j{hr}].      (* the new stop *)
+  have := lane_step (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) (fun _ => W32.zero)
+    (fun _ => W32.zero) (fun k => queue{hr}.[k]) (fun k => st{hr}.[k]) (fun k => en{hr}.[k])
+    (fun k => if k = j{hr} then np else lpos{hr}.[k])
+    (fun k => if k = j{hr} then ne else lstop{hr}.[k]) q{hr} nq_s{hr} W32.zero act{hr} p1 np ne
+    (q{hr} + if p1 = lstop{hr}.[j{hr}] /\ q{hr} \ult nq_s{hr} then W32.one else W32.zero)
+    (act{hr} + if np \ult ne then W32.one else W32.zero) 8 j{hr}
+    (lrem (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) 8
+     + qrem (fun k => queue{hr}.[k]) (fun k => st{hr}.[k]) (fun k => en{hr}.[k])
+         (to_uint q{hr}) (to_uint nq_s{hr})
+     + bcnt (fun _ => W32.zero) (fun _ => W32.zero) j{hr})
+    hjr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _.                                                                        (* one lane step, from idle lanes *)
+  - done.                                                                                                           (* 8 lanes *)
+  - smt(W32.to_uint0 W32.to_uint_cmp).                                                                              (* the queue head is in range *)
+  - smt().                                                                                                          (* nq is small *)
+  - by rewrite /= hqn W32.of_uintK modz_small 1:/# hst.                                                             (* the dummy chain starts at 0 *)
+  - by rewrite /= hqn W32.of_uintK modz_small 1:/# hen.                                                             (* and stops at 0 *)
+  - by move=> k hk; apply hpos; smt(W32.to_uint0).                                                                  (* queued chains have steps *)
+  - by rewrite /= hlp.                                                                                              (* lane j's pos is 0 *)
+  - by rewrite /= hls.                                                                                              (* lane j's stop is 0 *)
+  - done.                                                                                                           (* act counts lanes 0 .. j - 1 *)
+  - done.                                                                                                           (* act <= j *)
+  - done.                                                                                                           (* the sum (not used here) *)
+  - done.                                                                                                           (* the step *)
+  - done.                                                                                                           (* the new pos *)
+  - done.                                                                                                           (* the new stop *)
+  - done.                                                                                                           (* the new queue head *)
+  - done.                                                                                                           (* the new pos array *)
+  - done.                                                                                                           (* the new stop array *)
+  - done.                                                                                                           (* the new act *)
+  rewrite /SLH64.protect_32 /= -/np -/ne.                                                                           (* the goal in the same terms *)
+  move=> [#] c1 c2 c3 c4 c5.                                                                                        (* the lane-step facts *)
+  do! split; try done.                                                                                              (* most of the invariant *)
+  - smt().                                                                                                          (* 0 <= j + 1 *)
+  - smt().                                                                                                          (* j + 1 <= 8 *)
+  - move=> k hk.                                                                                                    (* the lanes after j ... *)
+    rewrite (_ : k <> j{hr}) 1:/# /=.                                                                               (* ... are unchanged ... *)
+    apply hlan.                                                                                                     (* ... so still idle *)
+    smt().                                                                                                          (* the round *)
+  - smt().                                                                                                          (* fewer lanes left *)
+wp.                                                                                                                 (* the queue head and act *)
+call Adrs.adrsc_x8_ll.                                                                                              (* the compressed addresses terminate (AdrsT) *)
+call Hash.sha256_x8_state_cache_ll.                                                                                 (* the cached state terminates (HashT) *)
+wp.                                                                                                                 (* the lane setup *)
+while (0 <= j <= 8 /\ forall k, 0 <= k < j => lpos.[k] = W32.zero /\ lstop.[k] = W32.zero) (8 - j).                 (* the lanes start idle *)
++ move=> z0.                                                                                                        (* lanes left *)
+  wp.                                                                                                               (* the lane writes *)
+  while (true) (inc - w).                                                                                           (* the clearing loop *)
+  * by move=> z1; auto => /#.                                                                                       (* counts up to inc *)
+  auto => &hr [#] hj0 hj1 hlan hj4 hz0 w0.                                                                          (* the lane body *)
+  move=> w1.                                                                                                        (* the clearing loop *)
+  split; 1: smt().                                                                                                  (* it exits *)
+  move=> _.                                                                                                         (* lane j set idle *)
+  do! split; 1,2,4: smt().                                                                                          (* bounds and fewer lanes left *)
+  move=> k hk.                                                                                                      (* lanes 0 .. j ... *)
+  rewrite !Array8.get_set_if.                                                                                       (* ... after the writes ... *)
+  smt().                                                                                                            (* ... are idle *)
+wp.                                                                                                                 (* the queue setup *)
+while (true) (inc - i).                                                                                             (* the zero-fill loop *)
++ by move=> z; auto => /#.                                                                                          (* counts up to inc *)
+wp.                                                                                                                 (* the copy-in *)
+while (true) (inc - i).                                                                                             (* the copy-in loop *)
++ by move=> z; auto => /#.                                                                                          (* counts up to inc *)
+wp.                                                                                                                 (* the queue end *)
+while (0 <= i <= 35 /\ ms = W64.zero /\ one = W32.one /\ to_uint nq <= i
+    /\ (forall k, 0 <= k < to_uint nq =>
+          to_uint queue.[k] < i
+          /\ to_uint st.[to_uint queue.[k]] < to_uint en.[to_uint queue.[k]]))
+  (35 - i).                                                                                                         (* the queue fill: chains with steps *)
++ move=> z.                                                                                                         (* chains left *)
+  auto => &hr [#] hi0 hi1 hms hone hnq hq hi hz /=.                                                                 (* the fill body *)
+  rewrite /SLH64.protect_32 hone to_uint_zeroextu64 W32.ultE.                                                       (* the flag as a condition *)
+  have hnqb : to_uint nq{hr} < 36 by smt().                                                                         (* nq is a queue slot *)
+  have hib : i{hr} < 36 by smt().                                                                                   (* and so is i *)
+  split; 2: smt().                                                                                                  (* fewer chains left *)
+  do! split; 1,2: smt().                                                                                            (* i stays in bounds *)
+  - exact hms.                                                                                                      (* ms is 0 *)
+  - case: (to_uint start{hr}.[i{hr}] < to_uint stop{hr}.[i{hr}]) => hb /=.                                          (* chain i has steps or not *)
+    + rewrite w32_incS 1:/#.                                                                                        (* it has: nq + 1 *)
+      smt().                                                                                                        (* <= i + 1 *)
+    smt().                                                                                                          (* it has not: nq <= i + 1 *)
+  - move=> k hk.                                                                                                    (* the queued chains *)
+    have hnq1 : to_uint (nq{hr} + if to_uint start{hr}.[i{hr}] < to_uint stop{hr}.[i{hr}] then W32.one else W32.zero)
+              = to_uint nq{hr} + b2i (to_uint start{hr}.[i{hr}] < to_uint stop{hr}.[i{hr}]).                        (* the new nq *)
+    + case: (to_uint start{hr}.[i{hr}] < to_uint stop{hr}.[i{hr}]) => hb.                                           (* chain i has steps or not *)
+      * by rewrite w32_incS 1:/#.                                                                                   (* nq + 1 *)
+      by rewrite w32_add0 /b2i.                                                                                     (* nq *)
+    move: hk; rewrite hnq1 => hk.                                                                                   (* k below the new nq *)
+    rewrite !Array36.get_set_if.                                                                                    (* the writes *)
+    case: (k = to_uint nq{hr}) => hkn.                                                                              (* the new chain or an old one *)
+    + have hb : to_uint start{hr}.[i{hr}] < to_uint stop{hr}.[i{hr}] by smt().                                      (* the new one has steps *)
+      have -> /= : 0 <= to_uint nq{hr} < 36 by smt(W32.to_uint_cmp).                                                (* the write lands *)
+      rewrite W32.of_uintK modz_small 1:/# /=.                                                                      (* it is chain i *)
+      smt().                                                                                                        (* below i + 1, with start < stop *)
+    have [hq1 hq2] := hq k _; 1: smt().                                                                             (* an old one: below i, with steps *)
+    smt().                                                                                                          (* untouched by the writes at i *)
+wp.                                                                                                                 (* the counters *)
+while (true) (inc - i).                                                                                             (* the queue init loop *)
++ by move=> z; auto => /#.                                                                                          (* counts up to inc *)
+auto => /=.                                                                                                         (* the start *)
+move=> i0.                                                                                                          (* the queue init loop *)
+split; 1: smt().                                                                                                    (* it exits *)
+move=> _.                                                                                                           (* the fill loop *)
+split; 1: smt().                                                                                                    (* its invariant holds at 0 *)
+move=> en0 i1 nq0 queue0 st0.                                                                                       (* after the fill loop *)
+split; 1: smt().                                                                                                    (* it exits *)
+move=> hi1 [#] hi0 hi1' hnq hq i2.                                                                                  (* its invariant *)
+split; 1: smt().                                                                                                    (* the copy-in loop exits *)
+move=> _ i3.                                                                                                        (* the zero-fill loop *)
+split; 1: smt().                                                                                                    (* it exits *)
+move=> _.                                                                                                           (* the lane setup *)
+split; 1: smt().                                                                                                    (* its invariant holds at 0 *)
+move=> j0 lp0 ls0.                                                                                                  (* after the lane setup *)
+split; 1: smt().                                                                                                    (* it exits *)
+move=> hj [#] hj0 hj1 hlan.                                                                                         (* its invariant *)
+have hnqb : to_uint nq0 < 36 by smt().                                                                              (* nq is a queue slot *)
+have hset : queue0.[to_uint nq0 <- W32.of_int 35].[to_uint nq0] = W32.of_int 35.                                    (* the dummy chain ends the queue *)
++ by rewrite Array36.get_set_if /=; smt(W32.to_uint_cmp).                                                           (* the write lands *)
+have hqk : forall k, 0 <= k < to_uint nq0 =>
+    to_uint st0.[35 <- W32.zero].[to_uint queue0.[to_uint nq0 <- W32.of_int 35].[k]]
+    < to_uint en0.[35 <- W32.zero].[to_uint queue0.[to_uint nq0 <- W32.of_int 35].[k]].                             (* queued chains still have steps *)
++ move=> k hk.                                                                                                      (* a queued chain *)
+  have [hk1 hk2] := hq k hk.                                                                                        (* below len, with steps *)
+  rewrite !Array36.get_set_if (_ : k <> to_uint nq0) 1:/# /=.                                                       (* untouched by the writes *)
+  smt().                                                                                                            (* at len *)
+rewrite /SLH64.protect_32 to_uint_zeroextu64 hset /=.                                                               (* the queue facts (the dummy chain's 0s by computation) *)
+split.                                                                                                              (* the first round's invariant at j = 0 *)
++ do! split => //; 1,2: smt(W32.to_uint_cmp).                                                                       (* the facts *)
+  - smt().                                                                                                          (* all lanes idle *)
+  by rewrite /bcnt StdBigop.Bigint.BIA.big_geq.                                                                     (* no lanes counted *)
+move=> act j lpos lstop q.                                                                                          (* after the first round *)
+split; 1: smt().                                                                                                    (* it exits *)
+move=> hj4 [#] hj0' hj1' hq0 hns hqk' hlz hact hact4.                                                               (* its invariant *)
+have hj' : j = 8 by smt().                                                                                          (* all 8 lanes done *)
+rewrite -hj'.                                                                                                       (* at j = 8 *)
+do! split => //.                                                                                                    (* the facts *)
+smt(W32.to_uint_cmp).                                                                                               (* the queued chains from q *)
+qed.
+
+(* The wrapper of the refill loop. *)
+lemma wots_chains_refill_x8_wrap_ll : islossless M.__wots_chains_refill_x8.
+proof.
+proc.                          (* replace the procedure by its body *)
+wp.                            (* the copies of the result *)
+call wots_chains_refill_x8_ll. (* the one call terminates *)
+by auto.                       (* the copies of the arguments *)
+qed.
+
+(* The body of __wots_sign. *)
+lemma wots_sign_ll : islossless M.wots_sign.
+proof.
+proc.                                   (* replace the procedure by its body *)
+wp.                                     (* the end *)
+call wots_chains_refill_x8_wrap_ll.     (* the chains terminate *)
+while (true) (35 - j).                  (* the start positions *)
+- by move=> z; auto => /#.              (* counts up to len *)
+wp.                                     (* the counters *)
+call wots_sk_x8_wrap_ll.                (* the secret values terminate *)
+call Adrs.setKeyPairAddress_terminates. (* setKeyPairAddress terminates (AdrsT) *)
+call Adrs.getKeyPairAddress_terminates. (* getKeyPairAddress terminates (AdrsT) *)
+call Adrs.setTypeAndClear_terminates.   (* setTypeAndClear terminates (AdrsT) *)
+call Adrs.adrs_clone_ll.                (* the copy of ADRS terminates (AdrsT) *)
+call Enc.wots_digits_terminates.        (* the digits terminate (EncodingT) *)
+by auto => /#.                          (* the rest are assignments *)
+qed.
+
+(* The body of __wots_pkfromsig. *)
+lemma wots_pkfromsig_ll : islossless M.wots_pkfromsig.
+proof.
+proc.                                   (* replace the procedure by its body *)
+wp.                                     (* the end *)
+call Hash.T_len_terminates.             (* T_len terminates (HashT) *)
+wp.                                     (* the public-key ADRS *)
+call Adrs.setKeyPairAddress_terminates. (* setKeyPairAddress terminates (AdrsT) *)
+call Adrs.getKeyPairAddress_terminates. (* getKeyPairAddress terminates (AdrsT) *)
+call Adrs.setTypeAndClear_terminates.   (* setTypeAndClear terminates (AdrsT) *)
+call Adrs.adrs_clone_ll.                (* the copy of ADRS terminates (AdrsT) *)
+wp.                                     (* the end of the chains *)
+call wots_chains_refill_x8_wrap_ll.     (* the chains terminate *)
+while (true) (35 - j).                  (* the stop positions *)
+- by move=> z; auto => /#.              (* counts up to len *)
+wp.                                     (* the counters *)
+while (true) (560 - j).                 (* the copy of the signature *)
+- by move=> z; auto => /#.              (* counts up to its size *)
+wp.                                     (* the counters *)
+call Enc.wots_digits_terminates.        (* the digits terminate (EncodingT) *)
+by auto => /#.                          (* the rest are assignments *)
+qed.
+
+(* ------------------------------------------------------------------ *)
 (* Algorithm 7: wots_sign(M, SK.seed, PK.seed, ADRS): the len chain values,
    chain i advanced by the i-th digit of wots_digits M.
 
@@ -961,7 +1458,12 @@ proof. by conseq wots_pkGen_terminates (wots_pkGen_correct _sk_seed _pk_seed _a)
 
 (* Termination: __wots_sign always terminates. *)
 lemma wots_sign_terminates : islossless M.__wots_sign.
-proof. admit. qed.
+proof.
+proc.              (* replace the procedure by its body *)
+wp.                (* the copies of the result *)
+call wots_sign_ll. (* the one call terminates *)
+by auto.           (* the copies of the arguments *)
+qed.
 
 (* Correctness: if __wots_sign terminates, its result is the one of the
    specification (partial correctness). *)
@@ -998,7 +1500,12 @@ proof. by conseq wots_sign_terminates (wots_sign_correct _m _sk_seed _pk_seed _a
 
 (* Termination: __wots_pkfromsig always terminates. *)
 lemma wots_pkFromSig_terminates : islossless M.__wots_pkfromsig.
-proof. admit. qed.
+proof.
+proc.                   (* replace the procedure by its body *)
+wp.                     (* the copies of the result *)
+call wots_pkfromsig_ll. (* the one call terminates *)
+by auto.                (* the copies of the arguments *)
+qed.
 
 (* Correctness: if __wots_pkfromsig terminates, its result is the one of the
    specification (partial correctness). *)
