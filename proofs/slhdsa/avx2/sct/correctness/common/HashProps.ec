@@ -246,3 +246,78 @@ case: (k = size x) => [-> /=|hne].                                              
 - by rewrite (_ : size x < size x + 1) 1:/#.                                                    (* trail: 0x1F *)
 by rewrite (_ : !(size x <= k < size x + 1)) 1:/#.                                              (* elsewhere: zero *)
 qed.
+
+(* ------------------------------------------------------------------ *)
+(* The AVX2 steps of thash_x4 (SHAKE), which builds four Keccak states
+   side by side, 64-bit lane l of each 256-bit word holding state l.
+   Each fact is checked bit by bit by the circuit tactic. *)
+
+(* VPSHUFB with the THASH_X4_BSWAP32 mask reverses the bytes of each
+   32-bit word: ADRS words are stored big-endian. *)
+lemma vpshufb_bswap32_bits8 (w : W256.t) (i : int) :
+  0 <= i < 32 =>
+  VPSHUFB_256 w (W256.of_int 5450820224535587589046646557282624883716316803370763927244989279700374323715) \bits8 i
+  = w \bits8 (4 * (i %/ 4) + 3 - i %% 4).
+proof.
+move=> hi.                                (* i is a byte of the word *)
+have : i \in iota_ 0 32 by smt(mem_iota). (* one of the 32 bytes *)
+move: i hi => i _.                        (* forget the bounds *)
+move: i.                                  (* for all i in the list *)
+apply/List.allP.                          (* check every listed i *)
+rewrite -iotaredE /=.                     (* the 32 values of i *)
+by circuit.                               (* bit by bit *)
+qed.
+
+(* VPERMQ with the immediates (j, j, j, j) broadcasts the 64-bit lane j. *)
+lemma VPERMQ_bcast0 (a : W256.t) : VPERMQ a (W8.of_int 0) = VPBROADCAST_4u64 (a \bits64 0).
+proof.
+by circuit. (* bit by bit *)
+qed.
+
+lemma VPERMQ_bcast1 (a : W256.t) : VPERMQ a (W8.of_int 85) = VPBROADCAST_4u64 (a \bits64 1).
+proof.
+by circuit. (* bit by bit *)
+qed.
+
+lemma VPERMQ_bcast2 (a : W256.t) : VPERMQ a (W8.of_int 170) = VPBROADCAST_4u64 (a \bits64 2).
+proof.
+by circuit. (* bit by bit *)
+qed.
+
+(* VMOV_64, VPINSR_2u64, zeroextu256 and VINSERTI128 put the four
+   64-bit words a, b, c, d in the four lanes. *)
+lemma u256_insert4 (a b c d : W64.t) :
+  let v = VINSERTI128 (zeroextu256 (VPINSR_2u64 (VMOV_64 a) b (W8.of_int 1)))
+              (VPINSR_2u64 (VMOV_64 c) d (W8.of_int 1)) (W8.of_int 1) in
+  v \bits64 0 = a /\ v \bits64 1 = b /\ v \bits64 2 = c /\ v \bits64 3 = d.
+proof.
+by circuit. (* bit by bit *)
+qed.
+
+(* THASH_X4_PAD_1F: the trail byte 0x1F in byte 0 of each lane ... *)
+lemma pad1F_bits8 (i : int) : 0 <= i < 32 =>
+  W256.of_int 194590153796987103689458225493986751267109480675054880555039 \bits8 i
+  = if i %% 8 = 0 then W8.of_int 31 else W8.zero.
+proof.
+move=> hi.                                (* i is a byte of the word *)
+have : i \in iota_ 0 32 by smt(mem_iota). (* one of the 32 bytes *)
+move: i hi => i _.                        (* forget the bounds *)
+move: i.                                  (* for all i in the list *)
+apply/List.allP.                          (* check every listed i *)
+rewrite -iotaredE /=.                     (* the 32 values of i *)
+by circuit.                               (* bit by bit *)
+qed.
+
+(* ... and THASH_X4_PAD_80: the rate bit 0x80 in byte 7 of each lane. *)
+lemma pad80_bits8 (i : int) : 0 <= i < 32 =>
+  W256.of_int (-57896044618658097708646941636650613544546956437755979579936703605971808681984) \bits8 i
+  = if i %% 8 = 7 then W8.of_int 128 else W8.zero.
+proof.
+move=> hi.                                (* i is a byte of the word *)
+have : i \in iota_ 0 32 by smt(mem_iota). (* one of the 32 bytes *)
+move: i hi => i _.                        (* forget the bounds *)
+move: i.                                  (* for all i in the list *)
+apply/List.allP.                          (* check every listed i *)
+rewrite -iotaredE /=.                     (* the 32 values of i *)
+by circuit.                               (* bit by bit *)
+qed.

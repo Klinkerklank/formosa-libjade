@@ -165,3 +165,25 @@ lemma truncateu8_bits8 (w : W32.t) : truncateu8 w = w \bits8 0.
 proof.
 by rewrite /truncateu8 W4u8.bits8_div //=. (* both are to_uint w, cut to 8 bits *)
 qed.
+
+(* Byte j of the ADRS bytes is byte 3 - j mod 4 of word j / 4: each word
+   is stored big-endian. *)
+lemma nth_adrs_of (a : W32.t Array8.t) (j : int) :
+  0 <= j < 32 => nth W8.zero (adrs_of a) j = a.[j %/ 4] \bits8 (3 - j %% 4).
+proof.
+move=> hj.                                                                              (* j is one of the 32 bytes *)
+rewrite /adrs_of (BitEncoding.BitChunking.nth_flatten W8.zero 4).                       (* byte j mod 4 of the j / 4-th encoding *)
+- apply/List.allP => l /mapP [w [_ ->]].                                                (* each encoding ... *)
+  beta.                                                                                 (* ... of a word w ... *)
+  by rewrite size_toByte4.                                                              (* ... has 4 bytes *)
+rewrite (nth_map W32.zero) 1:Array8.size_to_list 1:/#.                                  (* the encoding of word j / 4 *)
+beta.                                                                                   (* applied *)
+have -> : nth W32.zero (to_list a) (j %/ 4) = a.[j %/ 4].                               (* word j / 4 of the list is a.[j / 4] *)
+- rewrite -Array8.get_to_list.       (* the list of a at j / 4 ... *)
+  apply nth_change_dfl.              (* ... whatever the default ... *)
+  by rewrite Array8.size_to_list /#. (* ... as j / 4 is in range *)
+rewrite toByte_w32 /w32_be nth_rev.                                                     (* the bytes of the word, reversed *)
+- by rewrite W4u8.size_to_list /#.                                                      (* j mod 4 is in range *)
+rewrite W4u8.size_to_list.                                                              (* the word has 4 bytes *)
+by rewrite W4u8.nth_to_list /#.                                                         (* byte 3 - j mod 4 *)
+qed.
