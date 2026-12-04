@@ -214,3 +214,35 @@ apply labsorb_prefix => // k hk. (* byte k of st is byte k of p ... *)
 rewrite hq 1://.                 (* ... by qprefix ... *)
 smt(nth_out).                    (* ... also past the end of p *)
 qed.
+
+(* The bytes of a short absorb, as the thash_x4 code builds its state by
+   hand: the message x, the trail byte 0x1F right after it, the rate bit 0x80
+   at byte 135, and zeros elsewhere. *)
+lemma absorb_short_bytes (x : W8.t list) (k : int) :
+  0 < size x < 135 => 0 <= k < 200 =>
+  (stbytes (ABSORB1600 (W8.of_int 31) 136 x)).[k]
+  = if k < size x then nth W8.zero x k
+    else if k = size x then W8.of_int 31
+    else if k = 135 then W8.of_int 128 else W8.zero.
+proof.
+move=> hx hk.                                                                                   (* x is short; k is a state byte *)
+pose st := stwords (WArray200.init (fun i => if i < size x then nth W8.zero x i else W8.zero)). (* the state holding x *)
+have hq : qprefix x (size x) st.                                                                (* st holds the bytes of x *)
+- move=> j hj.                                                                                  (* byte j of st *)
+  by rewrite /st stwordsK WArray200.initiE.                                                     (* is byte j of x, or zero *)
+have hl := qprefix_labsorb x st _ hq.                                                           (* st has lazily absorbed x *)
+- smt().                                                                                        (* x is short *)
+rewrite -(labsorb_finish _ _ _ hl) (_ : !(136 <= size x)) 1:/# /=.                              (* absorb = trail byte, rate bit *)
+rewrite -addratebit_set8 stwordsK /set8 /get8 WArray200.get_setE 1:// /=.                       (* the rate bit, bytewise *)
+rewrite /addstate_at !stwordsK !WArray200.filliE 1,2:// /=.                                     (* the trail byte, bytewise *)
+rewrite WArray200.initiE 1:// /=.                                                               (* the bytes of st *)
+case: (k = 135) => [->|h135] /=.                                                                (* the rate byte or not *)
+- rewrite (_ : !(size x <= 135 < size x + 1)) 1:/# (_ : !(135 < size x)) 1:/#
+          (_ : 135 <> size x) 1:/# /=.                                                          (* 0 ^ 0x80 *)
+  by [].                                                                                        (* is 0x80 *)
+case: (k < size x) => hlt.                                                                      (* inside x or not *)
+- by rewrite (_ : !(size x <= k < size x + 1)) 1:/#.                                            (* inside: byte k of x *)
+case: (k = size x) => [-> /=|hne].                                                              (* the trail byte or not *)
+- by rewrite (_ : size x < size x + 1) 1:/#.                                                    (* trail: 0x1F *)
+by rewrite (_ : !(size x <= k < size x + 1)) 1:/#.                                              (* elsewhere: zero *)
+qed.
