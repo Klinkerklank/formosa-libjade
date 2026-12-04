@@ -20,7 +20,10 @@
    the lemmas are stated once per family: <Layer>ShakeT, <Layer>Sha2sT and
    <Layer>Sha2lT. The Sha2s and Sha2l code is the same Jasmin source; their
    models differ only where SHA-512 replaces SHA-256 (H, T_l, H_msg and
-   PRF_msg for n = 24 and 32). *)
+   PRF_msg for n = 24 and 32).
+
+   The SHA2 lemmas (HashSha2sT, HashSha2lT) stay admitted until the SHA2
+   code is integrated into libjade; see ../HASH_PLAN.md. *)
 
 require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
@@ -35,7 +38,10 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
 require import FIPS205_External.
 require import SlhdsaRepr.
-require BaseShakeT BaseSha2sT BaseSha2lT.
+from JazzEC require import Keccak1600_Jazz.
+from Keccak require import Keccak1600_fixedsizes_avx2.
+from Keccak require Keccakf1600 Keccak1600_ref.
+require BaseShakeT BaseSha2sT BaseSha2lT AdrsT.
 
 (* The parallel variants (thash_x4 and t_len_x4 for SHAKE; __F_x8,
    __T_len_x8, __H_lanes and the other x8 procedures for SHA2) compute
@@ -60,6 +66,227 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
 
 (* ------------------------------------------------------------------ *)
+(* The Keccak code. The SHAKE hash functions call the Keccak procedures
+   of src/fips202, whose correctness proofs/fips202 proves. M has its own
+   copy of each procedure; the equivalences below (by sim: the code is the
+   same) identify it with the procedure proved there, so the fips202
+   lemmas carry over to M. *)
+
+(* The sizes of the absorbed arrays fit in a 64-bit word: n ... *)
+lemma spx_n_u64 : spx_n < W64.modulus.
+proof.
+rewrite /spx_n.                             (* unfold spx_n to a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s /=; smt(). (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f /=; smt(). (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s /=; smt(). (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f /=; smt(). (* shake256f: compute *)
+qed.
+
+(* ... len * n ... *)
+lemma wots_sig_u64 : wots_sig < W64.modulus.
+proof.
+rewrite /wots_sig /spx_len /spx_len1 /spx_n. (* unfold wots_sig to fields of p *)
+case: p_family => [|[|[|[|[|]]]]] ->.        (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt().  (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f /=; smt().  (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s /=; smt().  (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f /=; smt().  (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s /=; smt().  (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f /=; smt().  (* shake256f: compute *)
+qed.
+
+(* ... and k * n. *)
+lemma fors_roots_u64 : fors_roots < W64.modulus.
+proof.
+rewrite /fors_roots /spx_k /spx_n.          (* unfold fors_roots to fields of p *)
+case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s /=; smt(). (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f /=; smt(). (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s /=; smt(). (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f /=; smt(). (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s /=; smt(). (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f /=; smt(). (* shake256f: compute *)
+qed.
+
+(* The fixed-size AVX2 absorb and squeeze of fips202, once per array
+   size: n bytes (PK.seed, SK.seed, M_1, the output), 32 bytes (ADRS),
+   len * n bytes (T_len) and k * n bytes (T_k). *)
+clone KeccakArrayAvx2 as AN
+ with op _ASIZE <- spx_n,
+      theory A <- Array_spx_n,
+      theory WA <- WArray_spx_n
+      proof _ASIZE_ge0 by exact ge0_spx_n
+      proof _ASIZE_u64 by exact spx_n_u64.
+
+clone KeccakArrayAvx2 as A32
+ with op _ASIZE <- 32,
+      theory A <- Array32,
+      theory WA <- WArray32
+      proof _ASIZE_ge0 by done
+      proof _ASIZE_u64 by done.
+
+clone KeccakArrayAvx2 as ALENN
+ with op _ASIZE <- wots_sig,
+      theory A <- Array_wots_sig,
+      theory WA <- WArray_wots_sig
+      proof _ASIZE_ge0 by exact ge0_wots_sig
+      proof _ASIZE_u64 by exact wots_sig_u64.
+
+clone KeccakArrayAvx2 as AKN
+ with op _ASIZE <- fors_roots,
+      theory A <- Array_fors_roots,
+      theory WA <- WArray_fors_roots
+      proof _ASIZE_ge0 by exact ge0_fors_roots
+      proof _ASIZE_u64 by exact fors_roots_u64.
+
+(* M's Keccak procedures are those of fips202: __state_init ... *)
+equiv state_init_eq :
+  M.__state_init ~ Keccak1600_Jazz.M.__state_init : ={arg} ==> ={res}.
+proof.
+by sim. (* the two bodies are the same code *)
+qed.
+
+(* ... Keccak-f[1600] ... *)
+equiv keccakf1600_eq :
+  M._keccakf1600 ~ Keccak1600_Jazz.M._keccakf1600 : ={arg} ==> ={res}.
+proof.
+by sim. (* the two bodies are the same code *)
+qed.
+
+(* ... the zero AVX2 state ... *)
+equiv state_init_avx2_eq :
+  M.__state_init_avx2 ~ Keccak1600_Jazz.M.__state_init_avx2 : ={arg} ==> ={res}.
+proof.
+by sim. (* the two bodies are the same code *)
+qed.
+
+(* ... the absorb of n bytes ... *)
+equiv absorb_N_eq :
+  M.a_N____absorb_avx2 ~ AN.MM.__absorb_avx2 : ={arg} ==> ={res}.
+proof.
+by sim. (* the two bodies are the same code *)
+qed.
+
+(* ... of 32 bytes ... *)
+equiv absorb_32_eq :
+  M.a_32____absorb_avx2 ~ A32.MM.__absorb_avx2 : ={arg} ==> ={res}.
+proof.
+by sim. (* the two bodies are the same code *)
+qed.
+
+(* ... of len * n bytes ... *)
+equiv absorb_LENN_eq :
+  M.a_LENN____absorb_avx2 ~ ALENN.MM.__absorb_avx2 : ={arg} ==> ={res}.
+proof.
+by sim. (* the two bodies are the same code *)
+qed.
+
+(* ... of k * n bytes ... *)
+equiv absorb_KN_eq :
+  M.a_KN____absorb_avx2 ~ AKN.MM.__absorb_avx2 : ={arg} ==> ={res}.
+proof.
+by sim. (* the two bodies are the same code *)
+qed.
+
+(* ... and the squeeze of n bytes. *)
+equiv squeeze_N_eq :
+  M.a_N____squeeze_avx2 ~ AN.MM.__squeeze_avx2 : ={arg} ==> ={res}.
+proof.
+by sim. (* the two bodies are the same code *)
+qed.
+
+(* M's Keccak procedures always terminate, as their fips202 counterparts
+   do: each fips202 losslessness lemma carries over through the
+   equivalence (conseq: for every argument of M's procedure, the fips202
+   one runs on the same argument). The zero state: *)
+lemma state_init_ll : islossless M.__state_init.
+proof.
+conseq state_init_eq Keccak1600_ref.state_init_ll => //. (* lossless as fips202's __state_init *)
+by move=> &1 _; exists arg{1}.                           (* run it on the same argument *)
+qed.
+
+(* Keccak-f[1600] always terminates *)
+lemma keccakf1600_ll : islossless M._keccakf1600.
+proof.
+conseq keccakf1600_eq Keccakf1600.keccakf1600_ll => //. (* lossless as fips202's _keccakf1600 *)
+by move=> &1 _; exists arg{1}.                          (* run it on the same argument *)
+qed.
+
+(* the zero AVX2 state always terminates *)
+lemma state_init_avx2_ll : islossless M.__state_init_avx2.
+proof.
+by conseq state_init_avx2_eq Keccak1600_avx2.state_init_avx2_ll. (* lossless as fips202's __state_init_avx2 (it has no argument) *)
+qed.
+
+(* the absorb of n bytes always terminates *)
+lemma absorb_N_ll : islossless M.a_N____absorb_avx2.
+proof.
+conseq absorb_N_eq AN.absorb_avx2_ll => //. (* lossless as fips202's __absorb_avx2 (n bytes) *)
+by move=> &1 _; exists arg{1}.              (* run it on the same argument *)
+qed.
+
+(* the absorb of 32 bytes always terminates *)
+lemma absorb_32_ll : islossless M.a_32____absorb_avx2.
+proof.
+conseq absorb_32_eq A32.absorb_avx2_ll => //. (* lossless as fips202's __absorb_avx2 (32 bytes) *)
+by move=> &1 _; exists arg{1}.                (* run it on the same argument *)
+qed.
+
+(* the absorb of len * n bytes always terminates *)
+lemma absorb_LENN_ll : islossless M.a_LENN____absorb_avx2.
+proof.
+conseq absorb_LENN_eq ALENN.absorb_avx2_ll => //. (* lossless as fips202's __absorb_avx2 (len * n bytes) *)
+by move=> &1 _; exists arg{1}.                    (* run it on the same argument *)
+qed.
+
+(* the absorb of k * n bytes always terminates *)
+lemma absorb_KN_ll : islossless M.a_KN____absorb_avx2.
+proof.
+conseq absorb_KN_eq AKN.absorb_avx2_ll => //. (* lossless as fips202's __absorb_avx2 (k * n bytes) *)
+by move=> &1 _; exists arg{1}.                (* run it on the same argument *)
+qed.
+
+(* the squeeze of n bytes always terminates *)
+lemma squeeze_N_ll : islossless M.a_N____squeeze_avx2.
+proof.
+conseq squeeze_N_eq AN.squeeze_avx2_ll => //. (* lossless as fips202's __squeeze_avx2 (n bytes) *)
+by move=> &1 _; exists arg{1}.                (* run it on the same argument *)
+qed.
+
+(* The ADRS lemmas of AdrsT, about this same model M. *)
+clone AdrsT.AdrsShakeT as Adrs with theory B <- B.
+
+(* __shake256_consider_permute (permute when the block is full) always
+   terminates. *)
+lemma consider_permute_ll : islossless M.__shake256_consider_permute.
+proof.
+proc.                  (* replace the procedure by its body *)
+if.                    (* the block is full, or not *)
+- wp.                  (* full: reset the offset ... *)
+  call keccakf1600_ll. (* ... after Keccak-f, which terminates *)
+  skip.                (* nothing before it *)
+  done.                (* true implies true *)
+- skip.                (* not full: nothing to do *)
+  done.                (* true implies true *)
+qed.
+
+(* A byte loop `while (off \ult len) { ...; off <- off + 1; ... }`
+   brings its variant len - off (as integers) down at every step. *)
+lemma ult_incr (x y : W64.t) :
+  x \ult y => to_uint y - to_uint (x + W64.one) < to_uint y - to_uint x.
+proof.
+rewrite W64.ultE.                  (* x < y as integers *)
+move=> hlt.                        (* call it hlt *)
+rewrite W64.to_uintD_small /=.     (* x + 1 does not wrap around ... *)
+- move: (W64.to_uint_cmp y) => /=. (* ... as x < y < 2^64 *)
+  smt().                           (* so x + 1 < 2^64 *)
+smt().                             (* and then y - (x + 1) < y - x *)
+qed.
+
+(* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: PRF_msg(SK.prf, opt_rand, M') with M' = toByte(0, 1)
    || toByte(|ctx|, 1) || ctx || M read from memory: the randomizer R of
    Algorithm 19 line 3. SHAKE256 for SHAKE, HMAC-SHA-256 (n = 16) or HMAC-
@@ -71,7 +298,71 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 
 (* Termination: __PRF_msg always terminates. *)
 lemma PRF_msg_terminates : islossless M.__PRF_msg.
-proof. admit. qed.
+proof.
+proc.                                                   (* replace the procedure by its body *)
+inline M.pRF_msg.                                       (* inline the hash function it wraps *)
+wp.                                                     (* the copy of the result terminates *)
+seq 28 : true 1%r 1%r 0%r _ => //.                      (* split off the code up to the last permutation *)
+- call keccakf1600_ll.                                  (* the final permutation terminates (fips202) *)
+  wp.                                                   (* XOR 0x80 into byte 135 *)
+  call consider_permute_ll.                             (* permute if the block is full: terminates *)
+  wp.                                                   (* XOR the trail byte 0x1F *)
+  call consider_permute_ll.                             (* permute if the block is full: terminates *)
+  while (true) (to_uint msg_len0 - to_uint msg_offset). (* the message loop: variant msg_len0 - msg_offset, as integers *)
+  + move=> z.                                           (* the body; z is the variant before it *)
+    wp.                                                 (* the byte XOR and the counter steps *)
+    if.                                                 (* a full block first: permute, or not *)
+    * wp.                                               (* permute ... *)
+      call keccakf1600_ll.                              (* ... with Keccak-f, which terminates (fips202) *)
+      auto.                                             (* the rest of the body *)
+      smt(ult_incr).                                    (* msg_offset < msg_len0, so msg_offset + 1 shrinks the variant *)
+    * auto.                                             (* no permutation: the rest of the body *)
+      smt(ult_incr).                                    (* msg_offset < msg_len0, so msg_offset + 1 shrinks the variant *)
+  wp.                                                   (* msg_offset <- 0 *)
+  while (true) (to_uint ctx_len0 - to_uint ctx_offset). (* the context loop: variant ctx_len0 - ctx_offset, as integers *)
+  + move=> z.                                           (* the body; z is the variant before it *)
+    wp.                                                 (* the byte XOR and the counter steps *)
+    if.                                                 (* a full block first: permute, or not *)
+    * wp.                                               (* permute ... *)
+      call keccakf1600_ll.                              (* ... with Keccak-f, which terminates (fips202) *)
+      auto.                                             (* the rest of the body *)
+      smt(ult_incr).                                    (* ctx_offset < ctx_len0, so ctx_offset + 1 shrinks the variant *)
+    * auto.                                             (* no permutation: the rest of the body *)
+      smt(ult_incr).                                    (* ctx_offset < ctx_len0, so ctx_offset + 1 shrinks the variant *)
+  wp.                                                   (* ctx_offset <- 0 *)
+  conseq (_ : true ==> true).                           (* forget the loop exit conditions ... *)
+  + smt(W64.ultE).                                      (* ... which hold once the variants are <= 0 *)
+  seq 16 : true 1%r 1%r 0%r _ => //.                    (* split off the code up to __state_init *)
+  + call state_init_ll.                                 (* the zero state: terminates (fips202) *)
+    auto.                                               (* the argument copies before it terminate *)
+  if.                                                   (* write the prefix SK.prf || opt_rand || 0 || |ctx|: n = 16 ... *)
+  + auto.                                               (* ... with two 16-byte writes *)
+  if.                                                   (* n = 24 ... *)
+  + wp.                                                 (* ... with the two byte writes and the offset after the loops *)
+    while (true) (24 - i).                              (* copy opt_rand byte by byte: variant 24 - i *)
+    * move=> z.                                         (* the body; z is the variant before it *)
+      auto.                                             (* one byte; i grows by 1 *)
+      smt().                                            (* so 24 - i shrinks *)
+    wp.                                                 (* i <- 0 *)
+    while (true) (24 - i).                              (* copy SK.prf byte by byte: variant 24 - i *)
+    * move=> z.                                         (* the body; z is the variant before it *)
+      auto.                                             (* one byte; i grows by 1 *)
+      smt().                                            (* so 24 - i shrinks *)
+    auto.                                               (* i <- 0 *)
+    smt().                                              (* the variant is <= 0 once i >= 24 *)
+  auto.                                                 (* n = 32: two 32-byte writes *)
+if.                                                     (* read the n output bytes: n = 16 ... *)
+- auto.                                                 (* ... as one 16-byte read *)
+if.                                                     (* n = 24 ... *)
+- wp.                                                   (* ... byte by byte *)
+  while (true) (24 - i).                                (* copy the output byte by byte: variant 24 - i *)
+  + move=> z.                                           (* the body; z is the variant before it *)
+    auto.                                               (* one byte; i grows by 1 *)
+    smt().                                              (* so 24 - i shrinks *)
+  auto.                                                 (* i <- 0 *)
+  smt().                                                (* the variant is <= 0 once i >= 24 *)
+auto.                                                   (* n = 32: one 32-byte read *)
+qed.
 
 (* Correctness: if __PRF_msg terminates, its result is the one of the
    specification (partial correctness). *)
@@ -113,7 +404,69 @@ proof. by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg). qe
 
 (* Termination: __H_msg always terminates. *)
 lemma H_msg_terminates : islossless M.__H_msg.
-proof. admit. qed.
+proof.
+proc.                                                 (* replace the procedure by its body *)
+inline M.h_msg.                                       (* inline the hash function it wraps *)
+wp.                                                   (* the copy of the result terminates *)
+while (true) (spx_m - i).                             (* read the m output bytes: variant m - i *)
+- move=> z.                                           (* the body; z is the variant before it *)
+  auto.                                               (* one byte; i grows by 1 *)
+  smt().                                              (* so m - i shrinks *)
+wp.                                                   (* i <- 0 *)
+call keccakf1600_ll.                                  (* the final permutation terminates (fips202) *)
+wp.                                                   (* XOR 0x80 into byte 135 *)
+call consider_permute_ll.                             (* permute if the block is full: terminates *)
+wp.                                                   (* XOR the trail byte 0x1F *)
+call consider_permute_ll.                             (* permute if the block is full: terminates *)
+while (true) (to_uint msg_len0 - to_uint msg_offset). (* the message loop: variant msg_len0 - msg_offset, as integers *)
+- move=> z.                                           (* the body; z is the variant before it *)
+  wp.                                                 (* the byte XOR and the counter steps *)
+  if.                                                 (* a full block first: permute, or not *)
+  + wp.                                               (* permute ... *)
+    call keccakf1600_ll.                              (* ... with Keccak-f, which terminates (fips202) *)
+    auto.                                             (* the rest of the body *)
+    smt(ult_incr).                                    (* msg_offset < msg_len0, so msg_offset + 1 shrinks the variant *)
+  + auto.                                             (* no permutation: the rest of the body *)
+    smt(ult_incr).                                    (* msg_offset < msg_len0, so msg_offset + 1 shrinks the variant *)
+wp.                                                   (* msg_offset <- 0 *)
+while (true) (to_uint ctx_len0 - to_uint ctx_offset). (* the context loop: variant ctx_len0 - ctx_offset, as integers *)
+- move=> z.                                           (* the body; z is the variant before it *)
+  wp.                                                 (* the byte XOR and the counter steps *)
+  if.                                                 (* a full block first: permute, or not *)
+  + wp.                                               (* permute ... *)
+    call keccakf1600_ll.                              (* ... with Keccak-f, which terminates (fips202) *)
+    auto.                                             (* the rest of the body *)
+    smt(ult_incr).                                    (* ctx_offset < ctx_len0, so ctx_offset + 1 shrinks the variant *)
+  + auto.                                             (* no permutation: the rest of the body *)
+    smt(ult_incr).                                    (* ctx_offset < ctx_len0, so ctx_offset + 1 shrinks the variant *)
+wp.                                                   (* ctx_offset <- 0 *)
+conseq (_ : true ==> true).                           (* forget the loop exit conditions ... *)
+- smt(W64.ultE).                                      (* ... which hold once the variants are <= 0 *)
+seq 18 : true 1%r 1%r 0%r _ => //.                    (* split off the code up to __state_init *)
+- call state_init_ll.                                 (* the zero state: terminates (fips202) *)
+  auto.                                               (* the argument copies before it terminate *)
+if.                                                   (* write the prefix R || PK.seed || PK.root || 0 || |ctx|: n = 16 ... *)
+- auto.                                               (* ... with three 16-byte writes *)
+if.                                                   (* n = 24 ... *)
+- wp.                                                 (* ... with the two byte writes and the offset after the loops *)
+  while (true) (24 - i).                              (* copy PK.root byte by byte: variant 24 - i *)
+  + move=> z.                                         (* the body; z is the variant before it *)
+    auto.                                             (* one byte; i grows by 1 *)
+    smt().                                            (* so 24 - i shrinks *)
+  wp.                                                 (* i <- 0 *)
+  while (true) (24 - i).                              (* copy PK.seed byte by byte: variant 24 - i *)
+  + move=> z.                                         (* the body; z is the variant before it *)
+    auto.                                             (* one byte; i grows by 1 *)
+    smt().                                            (* so 24 - i shrinks *)
+  wp.                                                 (* i <- 0 *)
+  while (true) (24 - i).                              (* copy R byte by byte: variant 24 - i *)
+  + move=> z.                                         (* the body; z is the variant before it *)
+    auto.                                             (* one byte; i grows by 1 *)
+    smt().                                            (* so 24 - i shrinks *)
+  auto.                                               (* i <- 0 *)
+  smt().                                              (* the variant is <= 0 once i >= 24 *)
+- auto.                                               (* n = 32: three 32-byte writes *)
+qed.
 
 (* Correctness: if __H_msg terminates, its result is the one of the
    specification (partial correctness). *)
@@ -156,7 +509,18 @@ proof. by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg). qed
 
 (* Termination: __PRF always terminates. *)
 lemma PRF_terminates : islossless M.__PRF.
-proof. admit. qed.
+proof.
+proc.                              (* replace the procedure by its body *)
+inline M.pRF.                      (* inline the hash function it wraps *)
+wp.                                (* the copies after the last call terminate *)
+call squeeze_N_ll.                 (* squeeze the n output bytes: terminates (fips202) *)
+call absorb_N_ll.                  (* absorb SK.seed and the trail byte: terminates (fips202) *)
+call absorb_32_ll.                 (* absorb ADRS: terminates (fips202) *)
+call Adrs.adrs_toBytes_terminates. (* ADRS to 32 bytes: terminates (AdrsT) *)
+call absorb_N_ll.                  (* absorb PK.seed: terminates (fips202) *)
+call state_init_avx2_ll.           (* the zero state: terminates (fips202) *)
+auto.                              (* the argument copies before it terminate *)
+qed.
 
 (* Correctness: if __PRF terminates, its result is the one of the
    specification (partial correctness). *)
@@ -192,7 +556,18 @@ proof. by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a). qed.
 
 (* Termination: __F always terminates. *)
 lemma F_terminates : islossless M.__F.
-proof. admit. qed.
+proof.
+proc.                              (* replace the procedure by its body *)
+inline M.f.                        (* inline the hash function it wraps *)
+wp.                                (* the copies after the last call terminate *)
+call squeeze_N_ll.                 (* squeeze the n output bytes: terminates (fips202) *)
+call absorb_N_ll.                  (* absorb M_1 and the trail byte: terminates (fips202) *)
+call absorb_32_ll.                 (* absorb ADRS: terminates (fips202) *)
+call Adrs.adrs_toBytes_terminates. (* ADRS to 32 bytes: terminates (AdrsT) *)
+call absorb_N_ll.                  (* absorb PK.seed: terminates (fips202) *)
+call state_init_avx2_ll.           (* the zero state: terminates (fips202) *)
+auto.                              (* the argument copies before it terminate *)
+qed.
 
 (* Correctness: if __F terminates, its result is the one of the
    specification (partial correctness). *)
@@ -227,7 +602,19 @@ proof. by conseq F_terminates (F_correct _pk_seed _a _m1). qed.
 
 (* Termination: __H always terminates. *)
 lemma H_terminates : islossless M.__H.
-proof. admit. qed.
+proof.
+proc.                              (* replace the procedure by its body *)
+inline M.h.                        (* inline the hash function it wraps *)
+wp.                                (* the copies after the last call terminate *)
+call squeeze_N_ll.                 (* squeeze the n output bytes: terminates (fips202) *)
+call absorb_N_ll.                  (* absorb its second half and the trail byte: terminates (fips202) *)
+call absorb_N_ll.                  (* absorb M_2's first half: terminates (fips202) *)
+call absorb_32_ll.                 (* absorb ADRS: terminates (fips202) *)
+call Adrs.adrs_toBytes_terminates. (* ADRS to 32 bytes: terminates (AdrsT) *)
+call absorb_N_ll.                  (* absorb PK.seed: terminates (fips202) *)
+call state_init_avx2_ll.           (* the zero state: terminates (fips202) *)
+auto.                              (* the argument copies before it terminate *)
+qed.
 
 (* Correctness: if __H terminates, its result is the one of the
    specification (partial correctness). *)
@@ -264,7 +651,18 @@ proof. by conseq H_terminates (H_correct _pk_seed _a _m1 _m2). qed.
 
 (* Termination: __T_len always terminates. *)
 lemma T_len_terminates : islossless M.__T_len.
-proof. admit. qed.
+proof.
+proc.                              (* replace the procedure by its body *)
+inline M.t_len.                    (* inline the hash function it wraps *)
+wp.                                (* the copies after the last call terminate *)
+call squeeze_N_ll.                 (* squeeze the n output bytes: terminates (fips202) *)
+call absorb_LENN_ll.               (* absorb the len chain values and the trail byte: terminates (fips202) *)
+call absorb_32_ll.                 (* absorb ADRS: terminates (fips202) *)
+call Adrs.adrs_toBytes_terminates. (* ADRS to 32 bytes: terminates (AdrsT) *)
+call absorb_N_ll.                  (* absorb PK.seed: terminates (fips202) *)
+call state_init_avx2_ll.           (* the zero state: terminates (fips202) *)
+auto.                              (* the argument copies before it terminate *)
+qed.
 
 (* Correctness: if __T_len terminates, its result is the one of the
    specification (partial correctness). *)
@@ -297,7 +695,18 @@ proof. by conseq T_len_terminates (T_len_correct _pk_seed _a _ml). qed.
 
 (* Termination: __T_k always terminates. *)
 lemma T_k_terminates : islossless M.__T_k.
-proof. admit. qed.
+proof.
+proc.                              (* replace the procedure by its body *)
+inline M.t_k.                      (* inline the hash function it wraps *)
+wp.                                (* the copies after the last call terminate *)
+call squeeze_N_ll.                 (* squeeze the n output bytes: terminates (fips202) *)
+call absorb_KN_ll.                 (* absorb the k roots and the trail byte: terminates (fips202) *)
+call absorb_32_ll.                 (* absorb ADRS: terminates (fips202) *)
+call Adrs.adrs_toBytes_terminates. (* ADRS to 32 bytes: terminates (AdrsT) *)
+call absorb_N_ll.                  (* absorb PK.seed: terminates (fips202) *)
+call state_init_avx2_ll.           (* the zero state: terminates (fips202) *)
+auto.                              (* the argument copies before it terminate *)
+qed.
 
 (* Correctness: if __T_k terminates, its result is the one of the
    specification (partial correctness). *)
