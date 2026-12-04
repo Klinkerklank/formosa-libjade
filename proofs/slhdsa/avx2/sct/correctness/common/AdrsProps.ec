@@ -5,7 +5,7 @@
 require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
 require import Array3 Array8 Array22 Array32 WArray22 WArray32.
-require import Bytes FIPS180_SHA2 FIPS205_Encoding FIPS205_Address_Props SlhdsaRepr.
+require import Bytes FIPS180_SHA2 FIPS205_Encoding FIPS205_Address FIPS205_Address_Props SlhdsaRepr.
 
 (* A 64-bit write of zero at byte offset o, read back as 32-bit words,
    clears the two words o/4 and o/4 + 1 (__adrs_init and
@@ -203,4 +203,29 @@ proof.
 move=> ht.                                                            (* t is a byte of the load *)
 rewrite /get256_direct W32u8.pack32bE 1:// W32u8.Pack.initiE 1:// /=. (* byte t of the byte view *)
 by rewrite /init32 WArray32.initiE 1:/#.                              (* is byte t mod 4 of word t / 4 *)
+qed.
+
+(* The address of lane j of the x4/x8 hashes: ADRS with word 6 (chain
+   address) and word 7 (hash address) replaced. *)
+lemma adrs_of_chain_hash (a : W32.t Array8.t) (c h : W32.t) :
+  adrs_of a.[6 <- c].[7 <- h]
+  = setHashAddress (setChainAddress (adrs_of a) (W32.to_uint c)) (W32.to_uint h).
+proof.
+rewrite /adrs_of /setChainAddress /setHashAddress /to_list /mkseq -iotaredE /=. (* both sides as lists *)
+rewrite !get_setE //=.                                                          (* words 6 and 7 are c and h *)
+rewrite /slice /flatten /=.                                                     (* slice as take and drop, flatten as ++ *)
+rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.                            (* the slices of the words *)
+rewrite !take0 !drop0 !cats0 !size_cat !size_toByte4 /=.                        (* keep words 0 .. 5 *)
+rewrite take0 cats0.                                                            (* drop the old hash address *)
+by rewrite -!catA.                                                              (* the same list *)
+qed.
+
+(* Setting the hash address twice keeps the second. *)
+lemma setHashAddress_twice (x : W8.t list) (j k : int) :
+  size x = 32 => setHashAddress (setHashAddress x j) k = setHashAddress x k.
+proof.
+move=> hx.                                (* an address of 32 bytes *)
+rewrite /setHashAddress /slice /= !drop0. (* bytes 0 .. 27, then the new word *)
+rewrite take_cat size_take 1:// hx /=.    (* the first 28 bytes of the first update *)
+by rewrite take0 cats0.                   (* are those of x *)
 qed.
