@@ -79,3 +79,13 @@ move=> hs hb hsb.
 rewrite (_ : W32.modulus = 2 ^ 32) // modz_pow2_div 1:/#.
 by rewrite modz_mod_pow2; congr; smt().
 qed.
+
+(* Every digit of base_2b(X, b, n) is below 2^b. *)
+lemma base_2b_range (x : bytes) (b n j : int) :
+  0 < b => 0 <= j < n => cdiv (n * b) 8 <= size x =>
+  0 <= nth 0 (base_2b x b n) j < 2 ^ b.
+proof.
+move=> hb hj hsz.                                    (* a digit index within the n digits *)
+rewrite nth_base_2b // /digit /=.                    (* digit j in closed form: a value mod 2^b *)
+smt(modz_ge0 ltz_pmod StdOrder.IntOrder.expr_gt0).   (* so it lies in [0, 2^b) *)
+qed.
