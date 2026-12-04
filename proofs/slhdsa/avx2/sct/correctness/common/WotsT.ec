@@ -761,6 +761,56 @@ do! split => //.                                                                
 smt(W32.to_uint_cmp).                                                                                               (* the queued chains from q *)
 qed.
 
+(* The wrapper of the refill loop. *)
+lemma wots_chains_refill_x4_wrap_ll : islossless M.__wots_chains_refill_x4.
+proof.
+proc.                          (* replace the procedure by its body *)
+wp.                            (* the copies of the result *)
+call wots_chains_refill_x4_ll. (* the one call terminates *)
+by auto.                       (* the copies of the arguments *)
+qed.
+
+(* The body of __wots_sign. *)
+lemma wots_sign_ll : islossless M.wots_sign.
+proof.
+proc.                                   (* replace the procedure by its body *)
+wp.                                     (* the end *)
+call wots_chains_refill_x4_wrap_ll.     (* the chains terminate *)
+while (true) (spx_len - j).             (* the start positions *)
+- by move=> z; auto => /#.              (* counts up to len *)
+wp.                                     (* the counters *)
+call wots_sk_x4_wrap_ll.                (* the secret values terminate *)
+call Adrs.setKeyPairAddress_terminates. (* setKeyPairAddress terminates (AdrsT) *)
+call Adrs.getKeyPairAddress_terminates. (* getKeyPairAddress terminates (AdrsT) *)
+call Adrs.setTypeAndClear_terminates.   (* setTypeAndClear terminates (AdrsT) *)
+call Adrs.adrs_clone_ll.                (* the copy of ADRS terminates (AdrsT) *)
+call Enc.wots_digits_terminates.        (* the digits terminate (EncodingT) *)
+by auto => /#.                          (* the rest are assignments *)
+qed.
+
+(* The body of __wots_pkfromsig. *)
+lemma wots_pkfromsig_ll : islossless M.wots_pkfromsig.
+proof.
+proc.                                   (* replace the procedure by its body *)
+wp.                                     (* the end *)
+call Hash.T_len_terminates.             (* T_len terminates (HashT) *)
+wp.                                     (* the public-key ADRS *)
+call Adrs.setKeyPairAddress_terminates. (* setKeyPairAddress terminates (AdrsT) *)
+call Adrs.getKeyPairAddress_terminates. (* getKeyPairAddress terminates (AdrsT) *)
+call Adrs.setTypeAndClear_terminates.   (* setTypeAndClear terminates (AdrsT) *)
+call Adrs.adrs_clone_ll.                (* the copy of ADRS terminates (AdrsT) *)
+wp.                                     (* the end of the chains *)
+call wots_chains_refill_x4_wrap_ll.     (* the chains terminate *)
+while (true) (spx_len - j).             (* the stop positions *)
+- by move=> z; auto => /#.              (* counts up to len *)
+wp.                                     (* the counters *)
+while (true) (wots_sig - j).            (* the copy of the signature *)
+- by move=> z; auto => /#.              (* counts up to its size *)
+wp.                                     (* the counters *)
+call Enc.wots_digits_terminates.        (* the digits terminate (EncodingT) *)
+by auto => /#.                          (* the rest are assignments *)
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* Algorithm 7: wots_sign(M, SK.seed, PK.seed, ADRS): the len chain values,
    chain i advanced by the i-th digit of wots_digits M.
@@ -771,7 +821,12 @@ qed.
 
 (* Termination: __wots_sign always terminates. *)
 lemma wots_sign_terminates : islossless M.__wots_sign.
-proof. admit. qed.
+proof.
+proc.              (* replace the procedure by its body *)
+wp.                (* the copies of the result *)
+call wots_sign_ll. (* the one call terminates *)
+by auto.           (* the copies of the arguments *)
+qed.
 
 (* Correctness: if __wots_sign terminates, its result is the one of the
    specification (partial correctness). *)
@@ -808,7 +863,12 @@ proof. by conseq wots_sign_terminates (wots_sign_correct _m _sk_seed _pk_seed _a
 
 (* Termination: __wots_pkfromsig always terminates. *)
 lemma wots_pkFromSig_terminates : islossless M.__wots_pkfromsig.
-proof. admit. qed.
+proof.
+proc.                   (* replace the procedure by its body *)
+wp.                     (* the copies of the result *)
+call wots_pkfromsig_ll. (* the one call terminates *)
+by auto.                (* the copies of the arguments *)
+qed.
 
 (* Correctness: if __wots_pkfromsig terminates, its result is the one of the
    specification (partial correctness). *)
