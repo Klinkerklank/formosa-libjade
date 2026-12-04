@@ -514,6 +514,18 @@ lemma adrs_toBytes_complete (_a : adrs) :
        to_list res = _a ] = 1%r.
 proof. by conseq adrs_toBytes_terminates (adrs_toBytes_correct _a). qed.
 
+(* ------------------------------------------------------------------ *)
+(* Supporting lemmas, for WotsT, XmssT, HtT and ForsT. *)
+
+(* The copy of an ADRS always terminates: four 64-bit words. *)
+lemma adrs_clone_ll : islossless M.__adrs_clone.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (4 - i).      (* the words: variant 4 - i *)
+- by move=> z; auto => /#. (* one word: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
+
 end AdrsShakeT.
 
 (* ==================================================================== *)
@@ -984,6 +996,48 @@ lemma compress_complete (_a : adrs) :
     ==>
        to_list res = compress _a ] = 1%r.
 proof. by conseq compress_terminates (compress_correct _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Supporting lemmas, for WotsT, XmssT, HtT and ForsT. *)
+
+(* The copy of an ADRS always terminates: four 64-bit words. *)
+lemma adrs_clone_ll : islossless M.__adrs_clone.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (4 - i).      (* the words: variant 4 - i *)
+- by move=> z; auto => /#. (* one word: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
+
+(* The compressed ADRS in eight lanes always terminates: one compression,
+   then seven copies of it. *)
+lemma adrsc_x8_ll : islossless M.__adrsc_x8.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (8 - j).      (* the copies: variant 8 - j *)
+- by move=> z; auto => /#. (* one copy: the variant decreases *)
+wp.                        (* the first lane and its words *)
+call compress_terminates.  (* the compression terminates *)
+by auto => /#.             (* the loop ends *)
+qed.
+
+(* Setting the chain address of the eight lanes always terminates ... *)
+lemma adrsc_x8_set_chain_addr_ll : islossless M.__adrsc_x8_set_chain_addr.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (8 - j).      (* the lanes: variant 8 - j *)
+- by move=> z; auto => /#. (* one lane: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
+
+(* ... and so does setting their hash address. *)
+lemma adrsc_x8_set_hash_addr_ll : islossless M.__adrsc_x8_set_hash_addr.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (8 - j).      (* the lanes: variant 8 - j *)
+- by move=> z; auto => /#. (* one lane: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
 
 end AdrsSha2sT.
 
@@ -1463,5 +1517,47 @@ lemma compress_complete (_a : adrs) :
     ==>
        to_list res = compress _a ] = 1%r.
 proof. by conseq compress_terminates (compress_correct _a). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Supporting lemmas, for WotsT, XmssT, HtT and ForsT. *)
+
+(* The copy of an ADRS always terminates: four 64-bit words. *)
+lemma adrs_clone_ll : islossless M.__adrs_clone.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (4 - i).      (* the words: variant 4 - i *)
+- by move=> z; auto => /#. (* one word: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
+
+(* The compressed ADRS in eight lanes always terminates: one compression,
+   then seven copies of it. *)
+lemma adrsc_x8_ll : islossless M.__adrsc_x8.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (8 - j).      (* the copies: variant 8 - j *)
+- by move=> z; auto => /#. (* one copy: the variant decreases *)
+wp.                        (* the first lane and its words *)
+call compress_terminates.  (* the compression terminates *)
+by auto => /#.             (* the loop ends *)
+qed.
+
+(* Setting the chain address of the eight lanes always terminates ... *)
+lemma adrsc_x8_set_chain_addr_ll : islossless M.__adrsc_x8_set_chain_addr.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (8 - j).      (* the lanes: variant 8 - j *)
+- by move=> z; auto => /#. (* one lane: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
+
+(* ... and so does setting their hash address. *)
+lemma adrsc_x8_set_hash_addr_ll : islossless M.__adrsc_x8_set_hash_addr.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (8 - j).      (* the lanes: variant 8 - j *)
+- by move=> z; auto => /#. (* one lane: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
 
 end AdrsSha2lT.

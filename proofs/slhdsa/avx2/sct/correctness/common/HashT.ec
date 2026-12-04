@@ -23,7 +23,7 @@
    PRF_msg for n = 24 and 32).
 
    The SHA2 lemmas (HashSha2sT, HashSha2lT) stay admitted until the SHA2
-   code is integrated into libjade; see ../HASH_PLAN.md. *)
+   code is integrated into libjade. *)
 
 require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
@@ -40,15 +40,15 @@ require import FIPS205_External.
 require import SlhdsaRepr.
 from JazzEC require import Keccak1600_Jazz.
 from Keccak require import Keccak1600_fixedsizes_avx2.
-from Keccak require Keccakf1600 Keccak1600_ref.
+from Keccak require Keccakf1600 Keccak1600_ref Keccakf1600_avx2x4.
 require BaseShakeT BaseSha2sT BaseSha2lT AdrsT.
 require import HashProps.
 
 (* The parallel variants (thash_x4 and t_len_x4 for SHAKE; __F_x8,
    __T_len_x8, __H_lanes and the other x8 procedures for SHA2) compute
    several of these hashes at once. They are not specification functions:
-   their lemmas (every lane is F, H or T_l) are supporting lemmas of
-   WotsT, XmssT and ForsT. *)
+   their lemmas (they terminate; every lane is F, H or T_l) are supporting
+   lemmas of WotsT, XmssT and ForsT, stated at the end of each theory. *)
 
 (* ==================================================================== *)
 (* Hash, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
@@ -1810,6 +1810,73 @@ lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
        to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
 proof. by conseq T_k_terminates (T_k_correct _pk_seed _a _ml). qed.
 
+(* ------------------------------------------------------------------ *)
+(* The parallel hashes: thash_x4 computes F (or PRF) on four lanes at
+   once, in a 4-way Keccak state. Their termination is a supporting
+   lemma of WotsT, XmssT and ForsT. *)
+
+(* M's 4-way Keccak-f[1600] is that of fips202 ... *)
+equiv keccakf1600_avx2x4_eq :
+  M._keccakf1600_avx2x4 ~ Keccak1600_Jazz.M._keccakf1600_avx2x4 : ={arg} ==> ={res}.
+proof.
+by sim. (* the two bodies are the same code *)
+qed.
+
+(* ... so it always terminates. *)
+lemma keccakf1600_avx2x4_ll : islossless M._keccakf1600_avx2x4.
+proof.
+conseq keccakf1600_avx2x4_eq Keccakf1600_avx2x4.keccakf1600_avx2x4_ll => //. (* lossless as fips202's _keccakf1600_avx2x4 *)
+by move=> &1 _; exists arg{1}.                                               (* run it on the same argument *)
+qed.
+
+(* thash_x4 always terminates: it fills the 4-way state, permutes it once
+   and copies out the four lanes, all in loops of fixed length. *)
+lemma thash_x4_ll : islossless M.thash_x4_n____thash_x4.
+proof.
+proc.                         (* replace the procedure by its body *)
+while (true) (4 - l).         (* the copy of the four lanes: variant 4 - l *)
+- move=> z.                   (* one lane; z is the variant before it *)
+  wp.                         (* the lane counter *)
+  while (true) (inc - k).     (* its n/8 words: variant inc - k *)
+  + by move=> z'; auto => /#. (* one word: the variant decreases *)
+  by auto => /#.              (* the lane: the variant decreases *)
+wp.                           (* the lane counter starts at 0 *)
+call keccakf1600_avx2x4_ll.   (* the permutation terminates (fips202) *)
+while (true) (25 - k).        (* the zero words up to 25: variant 25 - k *)
+- by move=> z; auto => /#.    (* one word: the variant decreases *)
+wp.                           (* the padding *)
+while (true) (inc - k).       (* the four inputs, word by word: variant inc - k *)
+- by move=> z; auto => /#.    (* one word: the variant decreases *)
+wp.                           (* ADRS and the chain and hash addresses *)
+while (true) (inc - k).       (* PK.seed, word by word: variant inc - k *)
+- by move=> z; auto => /#.    (* one word: the variant decreases *)
+by auto => /#.                (* the loops end *)
+qed.
+
+(* Its two wrappers: out-of-place ... *)
+lemma thash_x4_wrap_ll : islossless M.thash_x4_n__thash_x4.
+proof.
+proc.                (* replace the procedure by its body *)
+by call thash_x4_ll. (* the one call terminates *)
+qed.
+
+(* ... and in place. *)
+lemma thash_x4_io_ll : islossless M.thash_x4_n__thash_x4_io.
+proof.
+proc.                (* replace the procedure by its body *)
+wp.                  (* the copy back into io *)
+by call thash_x4_ll. (* the one call terminates *)
+qed.
+
+(* The copy of n bytes always terminates: n/8 words. *)
+lemma copy_nbytes_ll : islossless M.__copy_nbytes.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (inc - i).    (* the words: variant inc - i *)
+- by move=> z; auto => /#. (* one word: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
+
 end HashShakeT.
 
 (* ==================================================================== *)
@@ -2087,6 +2154,51 @@ lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
     ==>
        to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
 proof. by conseq T_k_terminates (T_k_correct _pk_seed _a _ml). qed.
+
+(* ------------------------------------------------------------------ *)
+(* The parallel hashes: f_x8 computes F (or PRF) on eight lanes at once,
+   with SHA-256 on 8-way AVX2 vectors. Their termination is a supporting
+   lemma of WotsT, XmssT and ForsT. *)
+
+(* __F_x8 always terminates. Admitted with the other SHA2 lemmas: its
+   loops count bytes of the SHA-256 blocks. *)
+lemma F_x8_ll : islossless M.__F_x8.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
+qed.
+
+(* Its two wrappers: out-of-place ... *)
+lemma f_x8_ll : islossless M.f_x8.
+proof.
+proc.            (* replace the procedure by its body *)
+by call F_x8_ll. (* the one call terminates *)
+qed.
+
+(* ... and in place. *)
+lemma f_x8_io_ll : islossless M.f_x8_io.
+proof.
+proc.            (* replace the procedure by its body *)
+by call F_x8_ll. (* the one call terminates *)
+qed.
+
+(* The 8-way copy of the cached SHA-256 state always terminates: 8
+   words. *)
+lemma sha256_x8_state_cache_ll : islossless M.__sha256_x8_state_cache.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (inc - i).    (* the words: variant inc - i *)
+- by move=> z; auto => /#. (* one word: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
+
+(* The copy of n bytes always terminates: n/8 words. *)
+lemma copy_nbytes_ll : islossless M.__copy_nbytes.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (inc - i).    (* the words: variant inc - i *)
+- by move=> z; auto => /#. (* one word: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
 
 end HashSha2sT.
 
@@ -2373,5 +2485,50 @@ lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
     ==>
        to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
 proof. by conseq T_k_terminates (T_k_correct _pk_seed _a _ml). qed.
+
+(* ------------------------------------------------------------------ *)
+(* The parallel hashes: f_x8 computes F (or PRF) on eight lanes at once,
+   with SHA-256 on 8-way AVX2 vectors. Their termination is a supporting
+   lemma of WotsT, XmssT and ForsT. *)
+
+(* __F_x8 always terminates. Admitted with the other SHA2 lemmas: its
+   loops count bytes of the SHA-256 blocks. *)
+lemma F_x8_ll : islossless M.__F_x8.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
+qed.
+
+(* Its two wrappers: out-of-place ... *)
+lemma f_x8_ll : islossless M.f_x8.
+proof.
+proc.            (* replace the procedure by its body *)
+by call F_x8_ll. (* the one call terminates *)
+qed.
+
+(* ... and in place. *)
+lemma f_x8_io_ll : islossless M.f_x8_io.
+proof.
+proc.            (* replace the procedure by its body *)
+by call F_x8_ll. (* the one call terminates *)
+qed.
+
+(* The 8-way copy of the cached SHA-256 state always terminates: 8
+   words. *)
+lemma sha256_x8_state_cache_ll : islossless M.__sha256_x8_state_cache.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (inc - i).    (* the words: variant inc - i *)
+- by move=> z; auto => /#. (* one word: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
+
+(* The copy of n bytes always terminates: n/8 words. *)
+lemma copy_nbytes_ll : islossless M.__copy_nbytes.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (inc - i).    (* the words: variant inc - i *)
+- by move=> z; auto => /#. (* one word: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
 
 end HashSha2lT.
