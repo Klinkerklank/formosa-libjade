@@ -2350,6 +2350,33 @@ rewrite squeeze_one_block 1,2:/#.                                               
 by rewrite Keccak1600_updstate.stbytes_get 1:/#.                                                                                     (* the same state byte *)
 qed.
 
+(* Its two wrappers: out-of-place ... *)
+lemma thash_x4_wrap_correct (_ps : bytes) (_a _w : W32.t Array8.t) (_x : W8.t Array_sk_bytes.t) :
+  hoare [ M.thash_x4_n__thash_x4 :
+    to_list pkseed = _ps /\ adrs = _a /\ w67 = _w /\ in_0 = _x ==>
+    forall l, 0 <= l < 4 => lane res l = F R.p _ps (adrs_of (lane_adrs _a _w l)) (lane _x l) ].
+proof.
+proc.                                    (* replace the procedure by its body *)
+by call (thash_x4_correct _ps _a _w _x). (* the one call *)
+qed.
+
+(* ... and in place: the four lanes of io are hashed. *)
+lemma thash_x4_io_correct (_ps : bytes) (_a _w : W32.t Array8.t) (_x : W8.t Array_sk_bytes.t) :
+  hoare [ M.thash_x4_n__thash_x4_io :
+    to_list pkseed = _ps /\ adrs = _a /\ w67 = _w /\ io = _x ==>
+    forall l, 0 <= l < 4 => lane res l = F R.p _ps (adrs_of (lane_adrs _a _w l)) (lane _x l) ].
+proof.
+proc.                                        (* replace the procedure by its body *)
+wp.                                          (* the copy back into io *)
+call (thash_x4_correct _ps _a _w _x).        (* the hash of the lanes of io *)
+auto.                                        (* the argument copies *)
+move=> &hr [#] -> -> -> -> /= r hr l hl.     (* the hashed lanes r; lane l *)
+rewrite -hr 1://.                            (* lane l of r *)
+congr.                                       (* the same buffer: *)
+apply Array_sk_bytes.tP => i hi.             (* byte i *)
+by rewrite Array_sk_bytes.initiE 1:// /= hi. (* is copied from r *)
+qed.
+
 end HashShakeT.
 
 (* ==================================================================== *)
