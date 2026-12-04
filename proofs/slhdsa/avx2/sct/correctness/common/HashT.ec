@@ -342,6 +342,38 @@ conseq absorb_32_eq (A32.absorb_avx2_h _l _buf _tb _r8). (* fips202's contract, 
 - by move=> &1 &2 ->.                                    (* the same result *)
 qed.
 
+(* ... the same for len * n bytes (the WOTS+ chain ends of T_len) ... *)
+hoare absorb_LENN_h _l _buf _tb _r8 :
+  M.a_LENN____absorb_avx2 :
+       aT = size _l %% _r8 /\ buf = _buf /\ _RATE8 = _r8 /\ _TRAILB = _tb
+    /\ pabsorb_spec_avx2 _r8 _l st /\ 0 <= _tb < 256
+    ==>
+       if _tb <> 0
+       then absorb_spec_avx2 _r8 _tb (_l ++ to_list _buf) res.`1
+       else pabsorb_spec_avx2 _r8 (_l ++ to_list _buf) res.`1
+            /\ res.`2 = (size _l + wots_sig) %% _r8.
+proof.
+conseq absorb_LENN_eq (ALENN.absorb_avx2_h _l _buf _tb _r8). (* fips202's contract, through the equivalence *)
+- by move=> &1 /> *; exists arg{1}.                          (* run it on the same argument *)
+- by move=> &1 &2 ->.                                        (* the same result *)
+qed.
+
+(* ... and for k * n bytes (the FORS roots of T_k) ... *)
+hoare absorb_KN_h _l _buf _tb _r8 :
+  M.a_KN____absorb_avx2 :
+       aT = size _l %% _r8 /\ buf = _buf /\ _RATE8 = _r8 /\ _TRAILB = _tb
+    /\ pabsorb_spec_avx2 _r8 _l st /\ 0 <= _tb < 256
+    ==>
+       if _tb <> 0
+       then absorb_spec_avx2 _r8 _tb (_l ++ to_list _buf) res.`1
+       else pabsorb_spec_avx2 _r8 (_l ++ to_list _buf) res.`1
+            /\ res.`2 = (size _l + fors_roots) %% _r8.
+proof.
+conseq absorb_KN_eq (AKN.absorb_avx2_h _l _buf _tb _r8). (* fips202's contract, through the equivalence *)
+- by move=> &1 /> *; exists arg{1}.                      (* run it on the same argument *)
+- by move=> &1 &2 ->.                                    (* the same result *)
+qed.
+
 (* ... and squeezing n bytes from an absorbed state gives the first n
    bytes of the sponge output. *)
 hoare squeeze_N_h _buf _st _r8 :
@@ -630,7 +662,40 @@ lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res = PRF R.p _pk_seed _sk_seed _a ].
-proof. admit. qed.
+proof.
+proc.                                                                       (* replace the procedure by its body *)
+inline M.pRF.                                                               (* inline the hash function it wraps *)
+wp.                                                                         (* the copies of the result *)
+ecall (squeeze_N_h out0 st 136).                                            (* squeeze n bytes from the final state *)
+ecall (absorb_N_h (_pk_seed ++ _a) skseed0 31 136).                         (* absorb SK.seed with the trail byte: the full absorb *)
+ecall (absorb_32_h _pk_seed adrs_bytes 0 136).                              (* absorb the ADRS bytes after PK.seed *)
+ecall (Adrs.adrs_toBytes_correct _a).                                       (* the ADRS bytes are the address ADRS *)
+ecall (absorb_N_h [] pkseed0 0 136).                                        (* absorb PK.seed into the zero state *)
+ecall (state_init_avx2_h 136).                                              (* the zero state: nothing absorbed *)
+auto.                                                                       (* the argument copies before it *)
+have hn := spx_n_bounds.                                                    (* 16 <= n <= 32 *)
+move=> &hr [#] hpk hsk ha st0 hst0.                                         (* the inputs, and the zero state st0 *)
+split.                                                                      (* absorb PK.seed: its precondition ... *)
+- done.                                                                     (* ... the zero state has absorbed [] *)
+move=> _ st1 [hst1 _].                                                      (* st1: PK.seed absorbed *)
+split.                                                                      (* ADRS to bytes: its precondition ... *)
+- done.                                                                     (* ... the input address *)
+move=> _ ab hab.                                                            (* ab: the 32 bytes of ADRS *)
+have hsza : size _a = 32 by rewrite -hab Array32.size_to_list.              (* ADRS has 32 bytes *)
+have hszp : size _pk_seed = spx_n by rewrite -hpk Array_spx_n.size_to_list. (* PK.seed has n bytes *)
+split.                                                                      (* absorb ADRS: the offset is |PK.seed| mod 136 ... *)
+- by rewrite hszp modz_small 1:/# -hpk.                                     (* ... = n, as n < 136 *)
+move=> _ st2 [hst2 _].                                                      (* st2: PK.seed || ADRS absorbed *)
+split.                                                                      (* absorb SK.seed: the offset is |PK.seed || ADRS| mod 136 ... *)
+- by rewrite size_cat hszp hsza modz_small 1:/# -hab.                       (* ... = n + 32, as n + 32 < 136 *)
+move=> _ st3 hst3.                                                          (* st3: PK.seed || ADRS || SK.seed absorbed, padded, permuted *)
+split.                                                                      (* squeeze: its precondition ... *)
+- by rewrite hst3 stavx2INV_from_st25.                                      (* ... st3 is a well-formed AVX2 state *)
+move=> _ sq ->.                                                             (* the squeezed output *)
+rewrite hst3 stavx2_from_st25K hsk Array_spx_n.of_listK.                    (* the output is SQUEEZE1600 of ABSORB1600 of the input ... *)
+- by rewrite size_SQUEEZE1600 /#.                                           (* ... a list of exactly n bytes *)
+by rewrite /PRF p_shake /= -/spx_n shake_n.                                 (* which is PRF: SHAKE256 of the input, n bytes *)
+qed.
 
 (* Completeness: __PRF always terminates, with the result of the
    specification (total correctness: PRF_terminates and
@@ -845,7 +910,40 @@ lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
     /\ to_list chains = _ml
     ==>
        to_list res = T_l R.p _pk_seed _a _ml ].
-proof. admit. qed.
+proof.
+proc.                                                                       (* replace the procedure by its body *)
+inline M.t_len.                                                             (* inline the hash function it wraps *)
+wp.                                                                         (* the copies of the result *)
+ecall (squeeze_N_h out0 st 136).                                            (* squeeze n bytes from the final state *)
+ecall (absorb_LENN_h (_pk_seed ++ _a) chains0 31 136).                      (* absorb the len chain ends with the trail byte: the full absorb *)
+ecall (absorb_32_h _pk_seed adrs_bytes 0 136).                              (* absorb the ADRS bytes after PK.seed *)
+ecall (Adrs.adrs_toBytes_correct _a).                                       (* the ADRS bytes are the address ADRS *)
+ecall (absorb_N_h [] pkseed0 0 136).                                        (* absorb PK.seed into the zero state *)
+ecall (state_init_avx2_h 136).                                              (* the zero state: nothing absorbed *)
+auto.                                                                       (* the argument copies before it *)
+have hn := spx_n_bounds.                                                    (* 16 <= n <= 32 *)
+move=> &hr [#] hpk ha hm st0 hst0.                                          (* the inputs, and the zero state st0 *)
+split.                                                                      (* absorb PK.seed: its precondition ... *)
+- done.                                                                     (* ... the zero state has absorbed [] *)
+move=> _ st1 [hst1 _].                                                      (* st1: PK.seed absorbed *)
+split.                                                                      (* ADRS to bytes: its precondition ... *)
+- done.                                                                     (* ... the input address *)
+move=> _ ab hab.                                                            (* ab: the 32 bytes of ADRS *)
+have hsza : size _a = 32 by rewrite -hab Array32.size_to_list.              (* ADRS has 32 bytes *)
+have hszp : size _pk_seed = spx_n by rewrite -hpk Array_spx_n.size_to_list. (* PK.seed has n bytes *)
+split.                                                                      (* absorb ADRS: the offset is |PK.seed| mod 136 ... *)
+- by rewrite hszp modz_small 1:/# -hpk.                                     (* ... = n, as n < 136 *)
+move=> _ st2 [hst2 _].                                                      (* st2: PK.seed || ADRS absorbed *)
+split.                                                                      (* absorb the len chain ends: the offset is |PK.seed || ADRS| mod 136 ... *)
+- by rewrite size_cat hszp hsza modz_small 1:/# -hab.                       (* ... = n + 32, as n + 32 < 136 *)
+move=> _ st3 hst3.                                                          (* st3: PK.seed || ADRS || the len chain ends absorbed, padded, permuted *)
+split.                                                                      (* squeeze: its precondition ... *)
+- by rewrite hst3 stavx2INV_from_st25.                                      (* ... st3 is a well-formed AVX2 state *)
+move=> _ sq ->.                                                             (* the squeezed output *)
+rewrite hst3 stavx2_from_st25K hm Array_spx_n.of_listK.                     (* the output is SQUEEZE1600 of ABSORB1600 of the input ... *)
+- by rewrite size_SQUEEZE1600 /#.                                           (* ... a list of exactly n bytes *)
+by rewrite /T_l p_shake /= -/spx_n shake_n.                                 (* which is T_l: SHAKE256 of the input, n bytes *)
+qed.
 
 (* Completeness: __T_len always terminates, with the result of the
    specification (total correctness: T_len_terminates and
@@ -889,7 +987,40 @@ lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
     /\ to_list roots = _ml
     ==>
        to_list res = T_l R.p _pk_seed _a _ml ].
-proof. admit. qed.
+proof.
+proc.                                                                       (* replace the procedure by its body *)
+inline M.t_k.                                                               (* inline the hash function it wraps *)
+wp.                                                                         (* the copies of the result *)
+ecall (squeeze_N_h out0 st 136).                                            (* squeeze n bytes from the final state *)
+ecall (absorb_KN_h (_pk_seed ++ _a) roots0 31 136).                         (* absorb the k roots with the trail byte: the full absorb *)
+ecall (absorb_32_h _pk_seed adrs_bytes 0 136).                              (* absorb the ADRS bytes after PK.seed *)
+ecall (Adrs.adrs_toBytes_correct _a).                                       (* the ADRS bytes are the address ADRS *)
+ecall (absorb_N_h [] pkseed0 0 136).                                        (* absorb PK.seed into the zero state *)
+ecall (state_init_avx2_h 136).                                              (* the zero state: nothing absorbed *)
+auto.                                                                       (* the argument copies before it *)
+have hn := spx_n_bounds.                                                    (* 16 <= n <= 32 *)
+move=> &hr [#] hpk ha hm st0 hst0.                                          (* the inputs, and the zero state st0 *)
+split.                                                                      (* absorb PK.seed: its precondition ... *)
+- done.                                                                     (* ... the zero state has absorbed [] *)
+move=> _ st1 [hst1 _].                                                      (* st1: PK.seed absorbed *)
+split.                                                                      (* ADRS to bytes: its precondition ... *)
+- done.                                                                     (* ... the input address *)
+move=> _ ab hab.                                                            (* ab: the 32 bytes of ADRS *)
+have hsza : size _a = 32 by rewrite -hab Array32.size_to_list.              (* ADRS has 32 bytes *)
+have hszp : size _pk_seed = spx_n by rewrite -hpk Array_spx_n.size_to_list. (* PK.seed has n bytes *)
+split.                                                                      (* absorb ADRS: the offset is |PK.seed| mod 136 ... *)
+- by rewrite hszp modz_small 1:/# -hpk.                                     (* ... = n, as n < 136 *)
+move=> _ st2 [hst2 _].                                                      (* st2: PK.seed || ADRS absorbed *)
+split.                                                                      (* absorb the k roots: the offset is |PK.seed || ADRS| mod 136 ... *)
+- by rewrite size_cat hszp hsza modz_small 1:/# -hab.                       (* ... = n + 32, as n + 32 < 136 *)
+move=> _ st3 hst3.                                                          (* st3: PK.seed || ADRS || the k roots absorbed, padded, permuted *)
+split.                                                                      (* squeeze: its precondition ... *)
+- by rewrite hst3 stavx2INV_from_st25.                                      (* ... st3 is a well-formed AVX2 state *)
+move=> _ sq ->.                                                             (* the squeezed output *)
+rewrite hst3 stavx2_from_st25K hm Array_spx_n.of_listK.                     (* the output is SQUEEZE1600 of ABSORB1600 of the input ... *)
+- by rewrite size_SQUEEZE1600 /#.                                           (* ... a list of exactly n bytes *)
+by rewrite /T_l p_shake /= -/spx_n shake_n.                                 (* which is T_l: SHAKE256 of the input, n bytes *)
+qed.
 
 (* Completeness: __T_k always terminates, with the result of the
    specification (total correctness: T_k_terminates and
