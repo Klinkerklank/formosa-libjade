@@ -309,14 +309,6 @@ qed.
    the hash address of the chain ADRS afresh, so step s uses hash address
    s, whatever the earlier steps did. *)
 
-(* Setting the hash address keeps an ADRS at 32 bytes. *)
-lemma size_setHashAddress (a : adrs) (j : int) : size a = 32 => size (setHashAddress a j) = 32.
-proof.
-move=> ha.                                     (* ADRS has 32 bytes *)
-rewrite /setHashAddress size_cat size_toByte4. (* 28 bytes kept, then 4 *)
-by rewrite size_slice /#.                      (* 28 + 4 *)
-qed.
-
 (* Setting the chain address keeps an ADRS at 32 bytes. *)
 lemma size_setChainAddress (a : adrs) (j : int) : size a = 32 => size (setChainAddress a j) = 32.
 proof.
@@ -324,48 +316,9 @@ move=> ha.                                                      (* ADRS has 32 b
 rewrite /setChainAddress !size_cat size_toByte4 !size_slice /#. (* 24 + 4 + 4 *)
 qed.
 
-(* The first s steps of the chain give the chain value and, after at least
-   one step, ADRS with hash address s - 1. *)
-lemma chain_fold (p : params) (x ps : bytes) (a : adrs) (s : int) :
-  size a = 32 => 0 <= s =>
-  foldl (fun (st : bytes * adrs) (j : int) =>
-           let a' = setHashAddress st.`2 j in (F p ps a' st.`1, a'))
-        (x, a) (range 0 s)
-  = (chain p x 0 s ps a, if s = 0 then a else setHashAddress a (s - 1)).
-proof.
-move=> ha; elim: s => [|s hs ih].              (* induction on s *)
-- by rewrite range_geq //= /chain range_geq.   (* no step: x and a *)
-rewrite rangeSr 1:// foldl_rcons ih /=.        (* s + 1 steps: s steps, then step s *)
-rewrite /chain /= rangeSr 1:// foldl_rcons /=. (* the same for the chain value *)
-move: ih => /= ih.                             (* the induction hypothesis, its let unfolded *)
-rewrite ih /=.                                 (* the first s steps *)
-case: (s = 0) => [-> /=|hs0]; 1: smt().        (* s = 0: hash address 0 of a *)
-rewrite setHashAddress_twice 1:// /#.          (* else: the last hash address wins (AdrsProps) *)
-qed.
-
-(* Step s of the chain: F with hash address s on the chain value after s
-   steps. *)
-lemma chain_step (p : params) (x ps : bytes) (a : adrs) (s : int) :
-  size a = 32 => 0 <= s =>
-  chain p x 0 (s + 1) ps a = F p ps (setHashAddress a s) (chain p x 0 s ps a).
-proof.
-move=> ha hs.                                     (* ADRS has 32 bytes, s >= 0 *)
-rewrite {1}/chain /= rangeSr 1:// foldl_rcons /=. (* s steps, then step s *)
-have := chain_fold p x ps a s ha hs.              (* the first s steps *)
-move=> /= ->.                                     (* give the chain value and ADRS *)
-case: (s = 0) => [-> /=|hs0]; 1: by [].           (* s = 0: hash address 0 of a *)
-by rewrite setHashAddress_twice.                  (* else: the last hash address wins (AdrsProps) *)
-qed.
-
-(* No step of the chain: its start value. *)
-lemma chain0 (p : params) (x ps : bytes) (a : adrs) : chain p x 0 0 ps a = x.
-proof.
-by rewrite /chain range_geq. (* the range is empty *)
-qed.
-
-(* The same three facts for a chain started at index i (Algorithm 8 starts
-   chain i at its digit): the first s steps from index i ... *)
-lemma chain_fold_from (p : params) (x ps : bytes) (a : adrs) (i s : int) :
+(* The first s steps of the chain from index i give the chain value and,
+   after at least one step, ADRS with hash address i + s - 1 ... *)
+lemma chain_fold (p : params) (x ps : bytes) (a : adrs) (i s : int) :
   size a = 32 => 0 <= s =>
   foldl (fun (st : bytes * adrs) (j : int) =>
            let a' = setHashAddress st.`2 j in (F p ps a' st.`1, a'))
@@ -383,20 +336,20 @@ rewrite setHashAddress_twice 1:// /#.                                           
 qed.
 
 (* ... step i + s: F with hash address i + s on the value after s steps ... *)
-lemma chain_step_from (p : params) (x ps : bytes) (a : adrs) (i s : int) :
+lemma chain_step (p : params) (x ps : bytes) (a : adrs) (i s : int) :
   size a = 32 => 0 <= s =>
   chain p x i (s + 1) ps a = F p ps (setHashAddress a (i + s)) (chain p x i s ps a).
 proof.
 move=> ha hs.                                                                          (* ADRS has 32 bytes, s >= 0 *)
 rewrite {1}/chain /= (_ : i + (s + 1) = (i + s) + 1) 1:/# rangeSr 1:/# foldl_rcons /=. (* s steps, then step i + s *)
-have := chain_fold_from p x ps a i s ha hs.                                            (* the first s steps *)
+have := chain_fold p x ps a i s ha hs.                                            (* the first s steps *)
 move=> /= ->.                                                                          (* give the chain value and ADRS *)
 case: (s = 0) => [-> /=|hs0]; 1: by [].                                                (* s = 0: hash address i of a *)
 by rewrite setHashAddress_twice.                                                       (* else: the last hash address wins (AdrsProps) *)
 qed.
 
 (* ... and no step: the start value. *)
-lemma chain0_from (p : params) (x ps : bytes) (a : adrs) (i : int) : chain p x i 0 ps a = x.
+lemma chain0 (p : params) (x ps : bytes) (a : adrs) (i : int) : chain p x i 0 ps a = x.
 proof.
 by rewrite /chain range_geq. (* the range is empty *)
 qed.
@@ -425,6 +378,21 @@ have dX : drop 28 X = drop 28 K.                                                
   by rewrite drop0 slice_drop.                                                   (* at the same place *)
 rewrite /setHashAddress -/X /slice drop0 /=.                                     (* the first 28 bytes of X, then 4 zero bytes *)
 by rewrite -dT -dK -dX cat_take_drop.                                            (* are X *)
+qed.
+
+(* setTypeAndClear forgets an earlier setTypeAndClear and key pair address. *)
+lemma clear_keypair (a : adrs) (y k z : int) : size a = 32 =>
+  setTypeAndClear (setKeyPairAddress (setTypeAndClear a y) k) z = setTypeAndClear a z.
+proof.
+move=> ha.                                                                                                                                       (* a 32-byte ADRS *)
+rewrite /setTypeAndClear /setKeyPairAddress.                                                                                                     (* as slices *)
+congr; congr.                                                                                                                                    (* the first 16 bytes *)
+have h16 : size (slice a 0 16) = 16 by rewrite size_slice /#.                                                                                    (* 16 bytes kept *)
+have h20 : size (slice (slice a 0 16 ++ toByte y 4 ++ toByte 0 12) 0 20) = 20 by rewrite size_slice // !size_cat h16 size_toByte4 size_toByte12. (* the first 20 of the cleared ADRS *)
+rewrite slice_cat_l; 1: by rewrite !size_cat h20 size_toByte4.                                                                                   (* the first 16 bytes are in the first 20 *)
+rewrite slice_cat_l; 1: by rewrite h20.                                                                                                          (* and in the cleared ADRS *)
+rewrite {1}/slice drop0 take_take //.                                                                                                            (* so its first 16 *)
+by rewrite /slice drop0 -catA take_cat h16 /= take0 cats0.                                                                                       (* which are those of a *)
 qed.
 
 (* ==================================================================== *)
@@ -784,6 +752,146 @@ qed.
 op chain_in (ch : W8.t Array_wots_sig.t) (c : int) : bytes =
   mkseq (fun k => if c < spx_len then ch.[c * spx_n + k] else W8.zero) spx_n.
 
+(* ------------------------------------------------------------------ *)
+(* The parameters of the specification as the model's constants, and the
+   facts shared by the proofs of Algorithms 6 to 8. *)
+
+(* lg w = 4 in every parameter set. *)
+lemma p_lgw : R.p.`lgw = 4.
+proof.
+by smt(p_family). (* every family has lg w = 4 *)
+qed.
+
+(* n is the model's spx_n. *)
+lemma p_n : R.p.`n = spx_n.
+proof.
+by rewrite /spx_n; smt(p_family). (* per family *)
+qed.
+
+(* w - 1 = 15. *)
+lemma p_w1 : w R.p - 1 = 15.
+proof.
+by rewrite /w p_lgw. (* 2^4 - 1 *)
+qed.
+
+(* len = len_1 + len_2 is the model's spx_len. *)
+lemma p_len : len R.p = spx_len.
+proof.
+rewrite /len /spx_len.                                                                                               (* len_1 + len_2 *)
+have -> : len1 R.p = spx_len1 by rewrite /len1 /spx_len1 /spx_n /cdiv p_lgw; smt(p_family).                          (* len_1 = 2n *)
+by rewrite /len2; smt(p_family Validate_Params.gen_len2_16 Validate_Params.gen_len2_24 Validate_Params.gen_len2_32). (* len_2 = 3 (Validate_Params) *)
+qed.
+
+(* A WOTS+ signature is len blocks of n bytes. *)
+lemma wots_sigE : wots_sig = spx_len * spx_n.
+proof.
+by rewrite /wots_sig. (* by definition *)
+qed.
+
+(* PRF gives n bytes. *)
+lemma size_PRF (ps s : bytes) (a : adrs) : size (PRF R.p ps s a) = spx_n.
+proof.
+rewrite /PRF Hash.p_shake /= FIPS202_Bytes.size_shake256. (* SHAKE256 to n bytes *)
+- smt(p_n Hash.spx_n_bounds).                             (* n >= 0 *)
+by rewrite p_n.                                           (* n is spx_n *)
+qed.
+
+(* A chain keeps n bytes. *)
+lemma size_chain (x : bytes) (i d : int) (ps : bytes) (a : adrs) :
+  size x = spx_n => 0 <= d => size a = 32 => size (chain R.p x i d ps a) = spx_n.
+proof.
+move=> hx hd ha.                                                           (* d steps from i *)
+case: (d = 0) => [-> | hd0]; 1: by rewrite chain0.                         (* none: the input *)
+rewrite (_ : d = (d - 1) + 1) 1:/# chain_step //; 1: smt().                (* else the last step *)
+rewrite /F Hash.p_shake /= FIPS202_Bytes.size_shake256; 2: by rewrite p_n. (* is SHAKE256 to n bytes *)
+smt(p_n Hash.spx_n_bounds).                                                (* n >= 0 *)
+qed.
+
+(* The digits of __chain_lengths, entry by entry. *)
+lemma digitsE (lens : W32.t Array_spx_len.t) (m : bytes) (c : int) :
+  map W32.to_uint (to_list lens) = wots_digits R.p m => 0 <= c < spx_len =>
+  to_uint lens.[c] = nth 0 (wots_digits R.p m) c.
+proof.
+move=> <- hc.                                                                                    (* the digits are the array *)
+by rewrite (nth_map W32.zero) ?Array_spx_len.size_to_list 1:/# /Array_spx_len.to_list nth_mkseq. (* entry c of it *)
+qed.
+
+(* Every WOTS digit of an n-byte message is a base-w digit: 0 <= d < w = 16. *)
+lemma wots_digits_range (m : W8.t Array_spx_n.t) (c : int) :
+  0 <= c < spx_len => 0 <= nth 0 (wots_digits R.p (to_list m)) c < 16.
+proof.
+move=> hc.                                                                                                                                   (* a chain index *)
+have hn := Hash.spx_n_cases.                                                                                                                 (* n is 16, 24 or 32 *)
+have hl1 : len1 R.p = spx_len1 by rewrite /len1 /spx_len1 /spx_n /cdiv p_lgw; smt(p_family).                                                 (* len_1 = 2n *)
+have hl2 : len2 R.p = 3 by rewrite /len2; smt(p_family Validate_Params.gen_len2_16 Validate_Params.gen_len2_24 Validate_Params.gen_len2_32). (* len_2 = 3 *)
+have hs1 : spx_len1 = 2 * spx_n by rewrite /spx_len1; smt().                                                                                 (* 2n digits of 4 bits *)
+rewrite /wots_digits /= p_lgw hl1 hl2.                                                                                                       (* message digits, then checksum digits *)
+have hm1 : cdiv (spx_len1 * 4) 8 <= size (to_list m) by rewrite hs1 Array_spx_n.size_to_list /cdiv; smt().                                   (* the message has the bytes for them *)
+have hsz : size (base_2b (to_list m) 4 spx_len1) = spx_len1.                                                                                 (* there are len_1 message digits *)
+- rewrite /base_2b base_2b_state //.                                                                                                         (* the closed form of base_2b *)
+  by rewrite /= size_mkseq /#.                                                                                                               (* a sequence of len_1 *)
+rewrite nth_cat hsz.                                                                                                                         (* digit c is in one of the two parts *)
+case: (c < spx_len1) => hc1.                                                                                                                 (* a message digit *)
+- by have := base_2b_range (to_list m) 4 spx_len1 c _ _ _ => //; smt().                                                                      (* is 4 bits *)
+pose cs := toByte _ _.                                                                                                                       (* or a checksum digit *)
+have := base_2b_range cs 4 3 (c - spx_len1) _ _ _ => //.                                                                                     (* also 4 bits *)
+- smt(spx_len_bounds).                                                                                                                       (* one of the 3 *)
+- by rewrite /cs size_toByte.                                                                                                                (* of the 2 checksum bytes *)
+qed.
+
+(* A signature-sized array is the concatenation of its len blocks. *)
+lemma to_list_blocks (r : W8.t Array_wots_sig.t) (f : int -> bytes) :
+  (forall c, 0 <= c < spx_len => size (f c) = spx_n) =>
+  (forall c t, 0 <= c < spx_len => 0 <= t < spx_n => r.[c * spx_n + t] = nth W8.zero (f c) t) =>
+  to_list r = flatten (map f (range 0 spx_len)).
+proof.
+move=> hf hr.                                                                                            (* n bytes per block, byte by byte *)
+have hn := Hash.spx_n_bounds.                                                                            (* n >= 16 *)
+have hsz : forall x, x \in map f (range 0 spx_len) => size x = spx_n.                                    (* every block has n bytes *)
+- by move=> x /mapP [c [/mem_range hc ->]]; apply hf.                                                    (* by hf *)
+apply (eq_from_nth W8.zero).                                                                             (* byte by byte *)
+- rewrite Array_wots_sig.size_to_list (EclibExtra.size_flatten' spx_n) // size_map size_range wots_sigE. (* len n bytes *)
+  smt(spx_len_bounds).                                                                                   (* on both sides *)
+move=> i; rewrite Array_wots_sig.size_to_list wots_sigE => hi.                                           (* byte i *)
+have hc : 0 <= i %/ spx_n < spx_len by split; [smt(divz_ge0) | move=> _; rewrite ltz_divLR /#].          (* is in block i div n *)
+rewrite (BitEncoding.BitChunking.nth_flatten W8.zero spx_n); 1: by apply/List.allP.                      (* byte i mod n of it *)
+rewrite (nth_map 0 []) 1:size_range 1:/# nth_range 1:/# /=.                                              (* block i div n is f (i div n) *)
+rewrite -hr 1,2:/#.                                                                                      (* by hr *)
+by rewrite /Array_wots_sig.to_list nth_mkseq /= -?divz_eq //; smt(wots_sigE).                            (* at (i div n) n + i mod n = i *)
+qed.
+
+(* Chain start c is block c of the array. *)
+lemma chain_in_slice (ch : W8.t Array_wots_sig.t) (c : int) :
+  0 <= c < spx_len => chain_in ch c = slice (to_list ch) (c * spx_n) ((c + 1) * spx_n).
+proof.
+move=> hc.                                                                                              (* a chain *)
+have hn := Hash.spx_n_bounds.                                                                           (* n >= 16 *)
+have hlt : (c + 1) * spx_n <= wots_sig by rewrite wots_sigE; apply StdOrder.IntOrder.ler_pmul2r; smt(). (* block c is in the array *)
+apply (eq_from_nth W8.zero).                                                                            (* byte by byte *)
+- rewrite /chain_in size_mkseq size_slice ?Array_wots_sig.size_to_list; smt().                          (* n bytes each *)
+move=> k; rewrite /chain_in size_mkseq => hk.                                                           (* byte k *)
+rewrite nth_mkseq 1:/# /= (_ : c < spx_len) 1:/# /=.                                                    (* of the chain start *)
+rewrite /slice nth_take 1,2:/# nth_drop 1,2:/#.                                                         (* and of the slice *)
+by rewrite /Array_wots_sig.to_list nth_mkseq //; smt().                                                 (* are byte c n + k *)
+qed.
+
+(* The secret values of wots_sk_x4 are the chain starts of Algorithms 6
+   and 7: PRF with the secret-key ADRS, chain address c. *)
+lemma chain_in_PRF (sk : W8.t Array_wots_sig.t) (ps ss : bytes) (ak : W32.t Array8.t) (a : adrs) (y k c : int) :
+  adrs_of ak = setKeyPairAddress (setTypeAndClear a y) k => size a = 32 => 0 <= c < spx_len =>
+  (forall c t, 0 <= c < spx_len => 0 <= t < spx_n =>
+     sk.[c * spx_n + t] = nth W8.zero (PRF R.p ps ss (adrs_of ak.[6 <- W32.of_int c].[7 <- W32.zero])) t) =>
+  chain_in sk c = PRF R.p ps ss (setChainAddress (adrs_of ak) c).
+proof.
+move=> hak ha hc hsk.                                                                    (* a keyed ADRS, chain c *)
+apply (eq_from_nth W8.zero).                                                             (* byte by byte *)
+- by rewrite /chain_in size_mkseq size_PRF /#.                                           (* n bytes each *)
+move=> t; rewrite /chain_in size_mkseq => ht.                                            (* byte t *)
+rewrite nth_mkseq 1:/# /= (_ : c < spx_len) 1:/# /= hsk 1,2:/#.                            (* of the PRF output *)
+rewrite adrs_of_chain_hash W32.to_uint0 W32.of_uintK modz_small; 1: smt(spx_len_bounds). (* chain address c, hash address 0 (AdrsProps) *)
+by rewrite hak keyed_hash0.                                                              (* whose hash address is already 0 *)
+qed.
+
 (* The len chains (wots_chains_x4): chain c of the result is chain c of
    the input taken w - 1 = 15 steps, with chain address c in ADRS
    (Algorithm 6, lines 7-8). Four chains per batch, each step a thash_x4
@@ -1053,95 +1161,36 @@ lemma wots_pkGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) :
     ==>
        to_list res.`1 = wots_pkGen R.p _sk_seed _pk_seed _a ].
 proof.
-proc.                                                                                                                                    (* replace the procedure by its body *)
-inline M.wots_pkgen.                                                                                                                     (* and the procedure it wraps *)
-wp.                                                                                                                                      (* the copies of the result *)
-ecall (Hash.T_len_correct (to_list pkseed0) (adrs_of adrs_key) (to_list chains)).                                                        (* line 13: T_len of the chain ends (HashT) *)
-wp.                                                                                                                                      (* the msf *)
-ecall (Adrs.setKeyPairAddress_correct (adrs_of adrs_key) (to_uint kpa)).                                                                 (* line 12: the key pair address (AdrsT) *)
-ecall (Adrs.getKeyPairAddress_correct (adrs_of adrs0)).                                                                                  (* line 12: of ADRS (AdrsT) *)
-ecall (Adrs.setTypeAndClear_correct (adrs_of adrs_key) 1).                                                                               (* line 11: type WOTS_PK (AdrsT) *)
-wp.                                                                                                                                      (* the msf *)
-ecall (wots_chains_x4_wrap_correct chains pkseed0 adrs0).                                                                                (* lines 7-8: the chains *)
-wp.                                                                                                                                      (* the msf *)
-ecall (wots_sk_x4_wrap_correct skseed0 pkseed0 adrs_key).                                                                                (* lines 5-6: the secret values *)
-ecall (Adrs.setKeyPairAddress_correct (adrs_of adrs_key) (to_uint kpa)).                                                                 (* line 3: the key pair address (AdrsT) *)
-ecall (Adrs.getKeyPairAddress_correct (adrs_of adrs0)).                                                                                  (* line 3: of ADRS (AdrsT) *)
-ecall (Adrs.setTypeAndClear_correct (adrs_of adrs_key) 5).                                                                               (* line 2: type WOTS_PRF (AdrsT) *)
-ecall (Adrs.adrs_clone_correct adrs0).                                                                                                   (* line 1: the copy of ADRS (AdrsT) *)
-wp.                                                                                                                                      (* the copies of the arguments *)
-skip.                                                                                                                                    (* no code left *)
-move=> &hr [#] hsk hps ha /=.                                                                                                            (* the arguments *)
-move=> _ -> ak5 hak5 kpa1 hkpa1 ak hak sk hsk' ch hch ak1 hak1 kpa2 hkpa2 ak' hak' pk hpk.                                               (* the results of the calls *)
-rewrite hpk /wots_pkGen /=.                                                                                                              (* T_len against the specification's T_l *)
-have hsz : size _a = 32 by rewrite -ha /= size_adrs_of.                                                                                  (* ADRS has 32 bytes *)
-have hclr : forall (x : adrs) y k z, size x = 32 => setTypeAndClear (setKeyPairAddress (setTypeAndClear x y) k) z = setTypeAndClear x z. (* setTypeAndClear forgets an earlier type and key pair address *)
-+ move=> x y k z hx.                                                                                                                     (* a 32-byte ADRS *)
-  rewrite /setTypeAndClear /setKeyPairAddress.                                                                                           (* as slices *)
-  congr; congr.                                                                                                                          (* the first 16 bytes *)
-  have h16 : size (slice x 0 16) = 16 by rewrite size_slice /#.                                                                          (* 16 bytes kept *)
-  have hT : size (slice x 0 16 ++ toByte y 4 ++ toByte 0 12) = 32 by rewrite !size_cat h16 size_toByte4 size_toByte12.                   (* the cleared ADRS *)
-  have h20 : size (slice (slice x 0 16 ++ toByte y 4 ++ toByte 0 12) 0 20) = 20 by rewrite size_slice /#.                                (* its first 20 bytes *)
-  rewrite slice_cat_l; 1: by rewrite !size_cat h20 size_toByte4.                                                                         (* the first 16 bytes are in the first 24 *)
-  rewrite slice_cat_l; 1: by rewrite h20.                                                                                                (* and in the first 20 *)
-  rewrite {1}/slice drop0 take_take //.                                                                                                  (* so in the cleared ADRS *)
-  rewrite /slice drop0 -catA take_cat h16 /= take0 cats0.                                                                                (* where they are those of x *)
-  by [].                                                                                                                                 (* the same *)
-congr.                                                                                                                                   (* T_l of the same arguments *)
-- by rewrite -hps.                                                                                                                       (* PK.seed *)
-- by rewrite hak' hak1 hak hak5 hclr ?size_adrs_of // hkpa2 ha.                                                                          (* the public-key ADRS (lines 10-12) *)
-have hl := spx_len_bounds.                                                                                                               (* 35 <= len <= 67 *)
-have hn := Hash.spx_n_cases.                                                                                                             (* n is 16, 24 or 32 *)
-have hlgw : R.p.`lgw = 4 by smt(p_family).                                                                                               (* lg_w = 4 in every parameter set *)
-have hw : w R.p - 1 = 15 by rewrite /w hlgw.                                                                                             (* w - 1 = 15 *)
-have hlen : len R.p = spx_len.                                                                                                           (* the spec's len is the model's *)
-+ rewrite /len /spx_len.                                                                                                                 (* len_1 + len_2 *)
-  have -> : len1 R.p = spx_len1 by rewrite /len1 /spx_len1 /spx_n /cdiv hlgw; smt(p_family).                                             (* len_1 is the model's spx_len1 *)
-  by rewrite /len2; smt(p_family Validate_Params.gen_len2_16 Validate_Params.gen_len2_24 Validate_Params.gen_len2_32).                   (* len_2 = 3 (Validate_Params) *)
-rewrite hw hlen.                                                                                                                         (* as the model's constants *)
-have hsizeP : forall ps s a, size (PRF R.p ps s a) = spx_n.                                                                              (* PRF gives n bytes *)
-+ by move=> ps s a; rewrite /PRF Hash.p_shake /= FIPS202_Bytes.size_shake256 /#.                                                         (* SHAKE256 to 8n bits *)
-have hsizeC : forall x ps a, size a = 32 => size (chain R.p x 0 15 ps a) = spx_n.                                                        (* a chain end has n bytes *)
-+ move=> x ps a ha'.                                                                                                                     (* a 32-byte ADRS *)
-  rewrite (_ : 15 = 14 + 1) // chain_step //.                                                                                            (* the last step is an F *)
-  by rewrite /F Hash.p_shake /= FIPS202_Bytes.size_shake256 /#.                                                                          (* SHAKE256 to 8n bits *)
-have hws : wots_sig = spx_len * spx_n by rewrite /wots_sig.                                                                              (* the size of the chains *)
-apply (eq_from_nth W8.zero).                                                                                                             (* the chain ends, byte by byte *)
-- rewrite Array_wots_sig.size_to_list (EclibExtra.size_flatten' spx_n).                                                                  (* len n bytes on both sides *)
-  + move=> x /mapP [c [_ ->]] /=.                                                                                                        (* each chain end *)
-    by rewrite hsizeC 1:size_setChainAddress.                                                                                            (* has n bytes *)
-  by rewrite size_map size_range /#.                                                                                                     (* and there are len of them *)
-move=> i; rewrite Array_wots_sig.size_to_list => hi.                                                                                     (* byte i *)
-pose c := i %/ spx_n.                                                                                                                    (* of chain i / n *)
-pose t := i %% spx_n.                                                                                                                    (* at i mod n *)
-have hct : i = spx_n * c + t by rewrite /c /t; smt(divz_eq).                                                                             (* i = n c + t *)
-have hc : 0 <= c < spx_len.                                                                                                              (* c is a chain *)
-+ rewrite /c; split; 1: smt(divz_ge0).                                                                                                   (* c >= 0 *)
-  by move=> _; rewrite ltz_divLR /#.                                                                                                     (* c < len, as i < len n *)
-have ht : 0 <= t < spx_n by rewrite /t; smt(modz_ge0 ltz_pmod).                                                                          (* t is a byte of it *)
-rewrite (BitEncoding.BitChunking.nth_flatten W8.zero spx_n).                                                                             (* byte t of chain end c *)
-- apply/List.allP => x /mapP [c' [_ ->]] /=.                                                                                             (* each chain end *)
-  by rewrite hsizeC 1:size_setChainAddress.                                                                                              (* has n bytes *)
-rewrite -/c -/t.                                                                                                                         (* as c and t *)
-rewrite (nth_map 0) /=; last first.                                                                                                      (* byte i of the result *)
-rewrite nth_iota 1:/# /=.                                                                                                                (* is ch.[i] *)
-rewrite (nth_map 0) /=; last first.                                                                                                      (* chain end c of the specification *)
-rewrite nth_range 1:/# /=.                                                                                                               (* for chain c *)
-rewrite hct (mulzC spx_n) hch 1,2://.                                                                                                    (* byte t of chain end c of the model (wots_chains_x4) *)
-rewrite -hps -ha /=.                                                                                                                     (* PK.seed and ADRS *)
-congr; congr.                                                                                                                            (* the same chain, from the same secret value *)
-apply (eq_from_nth W8.zero).                                                                                                             (* the secret values, byte by byte *)
-- by rewrite /chain_in size_mkseq hsizeP /#.                                                                                             (* n bytes each *)
-move=> k; rewrite /chain_in size_mkseq => hk.                                                                                            (* byte k *)
-rewrite nth_mkseq 1:/# /= (_ : c < spx_len) 1:/# /= hsk' 1,2:/#.                                                                         (* byte k of secret value c (wots_sk_x4) *)
-rewrite hsk.                                                                                                                             (* SK.seed *)
-congr.                                                                                                                                   (* the same PRF *)
-congr.                                                                                                                                   (* on the same ADRS *)
-rewrite adrs_of_chain_hash W32.to_uint0 W32.of_uintK modz_small 1:/#.                                                                    (* chain address c, hash address 0 (AdrsProps) *)
-rewrite hak hak5 hkpa1 /WOTS_PRF.                                                                                                        (* of the secret-key ADRS (lines 1-3) *)
-by rewrite keyed_hash0 1:size_adrs_of.                                                                                                   (* whose hash address is already 0 *)
-- by rewrite size_range /#.                                                                                                              (* c is in the range *)
-- by rewrite size_iota /#.                                                                                                               (* i is in the range *)
+proc.                                                                                        (* replace the procedure by its body *)
+inline M.wots_pkgen.                                                                         (* and the procedure it wraps *)
+wp.                                                                                          (* the copies of the result *)
+ecall (Hash.T_len_correct (to_list pkseed0) (adrs_of adrs_key) (to_list chains)).            (* line 13: T_len of the chain ends (HashT) *)
+wp.                                                                                          (* the msf *)
+ecall (Adrs.setKeyPairAddress_correct (adrs_of adrs_key) (to_uint kpa)).                     (* line 12: the key pair address (AdrsT) *)
+ecall (Adrs.getKeyPairAddress_correct (adrs_of adrs0)).                                      (* line 12: of ADRS (AdrsT) *)
+ecall (Adrs.setTypeAndClear_correct (adrs_of adrs_key) 1).                                   (* line 11: type WOTS_PK (AdrsT) *)
+wp.                                                                                          (* the msf *)
+ecall (wots_chains_x4_wrap_correct chains pkseed0 adrs0).                                    (* lines 7-8: the chains *)
+wp.                                                                                          (* the msf *)
+ecall (wots_sk_x4_wrap_correct skseed0 pkseed0 adrs_key).                                    (* lines 5-6: the secret values *)
+ecall (Adrs.setKeyPairAddress_correct (adrs_of adrs_key) (to_uint kpa)).                     (* line 3: the key pair address (AdrsT) *)
+ecall (Adrs.getKeyPairAddress_correct (adrs_of adrs0)).                                      (* line 3: of ADRS (AdrsT) *)
+ecall (Adrs.setTypeAndClear_correct (adrs_of adrs_key) 5).                                   (* line 2: type WOTS_PRF (AdrsT) *)
+ecall (Adrs.adrs_clone_correct adrs0).                                                       (* line 1: the copy of ADRS (AdrsT) *)
+wp.                                                                                          (* the copies of the arguments *)
+skip.                                                                                        (* no code left *)
+move=> &hr [#] hsk hps ha /=.                                                                (* the arguments *)
+move=> _ -> ak5 hak5 kpa1 hkpa1 ak hak sk hsk' ch hch ak1 hak1 kpa2 hkpa2 ak' hak' pk hpk.   (* the results of the calls *)
+rewrite hpk /wots_pkGen /= -hps -hsk -ha /= p_w1 p_len.                                      (* T_len against the spec's T_l, w - 1 = 15, len *)
+have hsz : size (adrs_of adrs{hr}) = 32 by rewrite size_adrs_of.                             (* ADRS has 32 bytes *)
+congr.                                                                                       (* T_l of the same arguments *)
+- by rewrite hak' hak1 hak hak5 clear_keypair // hkpa2.                                      (* the public-key ADRS (lines 10-12) *)
+apply to_list_blocks.                                                                        (* the chain ends, block by block *)
+- by move=> c hc /=; rewrite size_chain 1:size_PRF // size_setChainAddress.                  (* each n bytes *)
+move=> c t hc ht /=.                                                                         (* byte t of chain end c *)
+rewrite hch // (chain_in_PRF sk _ _ ak (adrs_of adrs{hr}) 5 (to_uint kpa1) c _ hsz hc hsk'). (* the chain from the secret value (lines 5-8) *)
+- by rewrite hak hak5.                                                                       (* the secret-key ADRS is keyed *)
+by rewrite hak hak5 hkpa1.                                                                   (* and is skADRS (lines 1-3) *)
 qed.
 
 (* Completeness: __wots_pkgen always terminates, with the result of the
@@ -1939,7 +1988,7 @@ rewrite hh hcur /Hash.lane_adrs hwc hwp adrs_of_chain_hash /= /cval. (* the hash
 pose s := to_uint sta.[to_uint lchain.[k]].                          (* the chain start *)
 pose t := to_uint lpos.[k].                                          (* the lane position *)
 rewrite (_ : t + 1 - s = (t - s) + 1) 1:/#.                          (* one more step *)
-rewrite (chain_step_from _ _ _ _ s (t - s)).                         (* the last step is F *)
+rewrite (chain_step _ _ _ _ s (t - s)).                         (* the last step is F *)
 - by apply size_setChainAddress; apply size_adrs_of.                 (* ADRS has 32 bytes *)
 - smt().                                                             (* lpos >= start *)
 by congr; congr; ring.                                               (* at hash address lpos *)
@@ -2429,7 +2478,7 @@ seq 6 : (qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ to_uint
     split; last by rewrite /bcnt StdBigop.Bigint.BIA.big_geq.                                                                    (* no busy lane counted *)
     rewrite /work_ok => c hc.                                                                                                    (* slot c *)
     have hsl : slot work{hr} c = cval _ch _st (to_list _ps) (adrs_of _a) c (to_uint _st.[c]).                                    (* holds the chain input *)
-    * by rewrite hw // /cval /= chain0_from.                                                                                     (* zero steps *)
+    * by rewrite hw // /cval /= chain0.                                                                                     (* zero steps *)
     split; 1: by move=> _; exact hsl.                                                                                            (* waiting: at its start *)
     move=> hnw _.                                                                                                                (* not waiting *)
     have hse' : to_uint _st.[c] = to_uint _en.[c].                                                                               (* then start = stop *)
@@ -2707,12 +2756,14 @@ lemma wots_chains_refill_x4_wrap_correct (_ch : W8.t Array_wots_sig.t) (_st _en 
        chains = _ch /\ start = _st /\ stop = _en /\ pkseed = _ps /\ adrs = _a
     /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
     ==>
-       forall c, 0 <= c < spx_len =>
-         mkseq (fun t => res.[c * spx_n + t]) spx_n = cval _ch _st (to_list _ps) (adrs_of _a) c (to_uint _en.[c]) ].
+       forall c t, 0 <= c < spx_len => 0 <= t < spx_n =>
+         res.[c * spx_n + t] = nth W8.zero (cval _ch _st (to_list _ps) (adrs_of _a) c (to_uint _en.[c])) t ].
 proof.
-proc.                                                             (* replace the procedure by its body *)
-wp.                                                               (* the copy of the result *)
-by call (wots_chains_refill_x4_correct _ch _st _en _ps _a); auto. (* the one call *)
+proc.                                                    (* replace the procedure by its body *)
+wp.                                                      (* the copy of the result *)
+call (wots_chains_refill_x4_correct _ch _st _en _ps _a). (* the one call *)
+auto => /> _ r hr c t hc0 hc1 ht0 ht1.                               (* chain c, byte t *)
+by rewrite -(hr c _) // nth_mkseq.                         (* byte t of the chain *)
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -2743,92 +2794,42 @@ lemma wots_sign_correct (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
     ==>
        to_list res.`1 = wots_sign R.p _m _sk_seed _pk_seed _a ].
 proof.
-proc.                                                                                                                  (* the wrapper *)
-inline M.wots_sign.                                                                                                    (* and the signing body *)
-wp.                                                                                                                    (* the copy of the signature *)
-ecall (wots_chains_refill_x4_wrap_correct sig_wots0 start lengths pkseed0 adrs0).                                      (* the chains from 0 to the digits *)
-while (0 <= j <= spx_len /\ pos = W32.zero /\ forall k, 0 <= k < j => start.[k] = W32.zero).                           (* every chain starts at 0 *)
-- auto => &hr [#] hj0 hj1 -> hst hj /=.                                                                                (* one start set to 0 *)
-  split; 1: smt().                                                                                                     (* j stays in range *)
-  move=> k hk.                                                                                                         (* start k *)
-  rewrite Array_spx_len.get_setE 1:/#.                                                                                 (* is the new or an old entry *)
-  smt().                                                                                                               (* both 0 *)
-wp.                                                                                                                    (* the loop counter *)
-ecall (wots_sk_x4_wrap_correct skseed0 pkseed0 skadrs).                                                                (* the secret chain starts (PRF) *)
-ecall (Adrs.setKeyPairAddress_correct (adrs_of skadrs) (to_uint kpa)).                                                 (* skADRS keypair address *)
-ecall (Adrs.getKeyPairAddress_correct (adrs_of adrs0)).                                                                (* the keypair address of ADRS *)
-ecall (Adrs.setTypeAndClear_correct (adrs_of skadrs) 5).                                                               (* skADRS type WOTS_PRF *)
-ecall (Adrs.adrs_clone_correct adrs0).                                                                                 (* skADRS a copy of ADRS *)
-ecall (Enc.wots_digits_correct (to_list m0)).                                                                          (* the base-w digits of the message *)
-wp.                                                                                                                    (* the argument copies *)
-skip.                                                                                                                  (* to the logic *)
-move=> &hr [#] hm hsk hps ha /=.                                                                                       (* the arguments *)
-move=> lens hlens _ -> ak5 hak5 kpa1 hkpa1 ak hak sk hsk'.                                                             (* the call results *)
-split; 1: smt().                                                                                                       (* the loop invariant holds at entry *)
-move=> j0 st0 hj [#] hj0 hj1 hst.                                                                                      (* the state after the loop *)
-have hst0 : forall c, 0 <= c < spx_len => st0.[c] = W32.zero by smt().                                                 (* all starts are 0 *)
-split; 1: by move=> c hc; rewrite hst0 //; smt(W32.to_uint_cmp).                                                       (* so start <= stop *)
-move=> _ r hr.                                                                                                         (* the chain ends r *)
-have hl := spx_len_bounds.                                                                                             (* len is 35..67 *)
-have hn := Hash.spx_n_cases.                                                                                           (* n is 16, 24 or 32 *)
-have hlgw : R.p.`lgw = 4 by smt(p_family).                                                                             (* lg w = 4 *)
-have hlen : len R.p = spx_len.                                                                                         (* len of the spec *)
-- rewrite /len /spx_len.                                                                                               (* is len1 + len2 *)
-  have -> : len1 R.p = spx_len1 by rewrite /len1 /spx_len1 /spx_n /cdiv hlgw; smt(p_family).                           (* len_1 = 2n *)
-  by rewrite /len2; smt(p_family Validate_Params.gen_len2_16 Validate_Params.gen_len2_24 Validate_Params.gen_len2_32). (* len_2 = 3 *)
-have hsizeP : forall ps s a, size (PRF R.p ps s a) = spx_n.                                                            (* PRF gives n bytes *)
-- by move=> ps s a; rewrite /PRF Hash.p_shake /= FIPS202_Bytes.size_shake256 /#.                                       (* SHAKE256 to n bytes *)
-have hsizeC : forall x d ps a, size x = spx_n => 0 <= d => size a = 32 => size (chain R.p x 0 d ps a) = spx_n.         (* a chain keeps n bytes *)
-- move=> x d ps a hx hd ha'.                                                                                           (* d steps *)
-  case: (d = 0) => [-> | hd0]; 1: by rewrite chain0.                                                                   (* none: the input *)
-  rewrite (_ : d = (d - 1) + 1) 1:/# chain_step //; 1: smt().                                                          (* else the last step *)
-  by rewrite /F Hash.p_shake /= FIPS202_Bytes.size_shake256 /#.                                                        (* is SHAKE256 to n bytes *)
-have hdig : forall c, 0 <= c < spx_len => to_uint lens.[c] = nth 0 (wots_digits R.p _m) c.                             (* the digits are the spec's *)
-- move=> c hc.                                                                                                         (* digit c *)
-  have := congr1 (fun l => nth 0 l c) _ _ hlens.                                                                       (* entry c of both lists *)
-  rewrite /= (nth_map W32.zero) ?Array_spx_len.size_to_list 1:/#.                                                      (* of the mapped array *)
-  rewrite /Array_spx_len.to_list nth_mkseq 1:/# /= => ->.                                                              (* is lens.[c] *)
-  by rewrite -hm.                                                                                                      (* of the message _m *)
-have hws : wots_sig = spx_len * spx_n by rewrite /wots_sig.                                                            (* the size of a signature *)
-rewrite /wots_sign /= hlen.                                                                                            (* the spec signature *)
-apply (eq_from_nth W8.zero).                                                                                           (* byte by byte *)
-- rewrite Array_wots_sig.size_to_list (EclibExtra.size_flatten' spx_n).                                                (* len n bytes *)
-  + move=> x /mapP [c [hc ->]] /=.                                                                                     (* each chain *)
-    apply hsizeC; 1: exact hsizeP.                                                                                     (* has n bytes *)
-    * by have := hdig c _; [smt(mem_range) | smt(W32.to_uint_cmp)].                                                    (* a digit is >= 0 *)
-    by apply size_setChainAddress; rewrite -ha /= size_adrs_of.                                                        (* an ADRS is 32 bytes *)
-  by rewrite size_map size_range /#.                                                                                   (* and there are len chains *)
-move=> i; rewrite Array_wots_sig.size_to_list => hi.                                                                   (* byte i *)
-pose c := i %/ spx_n.                                                                                                  (* of chain i div n *)
-pose t := i %% spx_n.                                                                                                  (* at i mod n *)
-have hct : i = c * spx_n + t by rewrite /c /t; smt(divz_eq).                                                           (* i = c n + t *)
-have hc : 0 <= c < spx_len.                                                                                            (* c is a chain *)
-- rewrite /c; split; 1: smt(divz_ge0).                                                                                 (* c >= 0 *)
-  by move=> _; rewrite ltz_divLR /#.                                                                                   (* c < len, as i < len n *)
-have ht : 0 <= t < spx_n by rewrite /t; smt(modz_ge0 ltz_pmod).                                                        (* t is a byte of it *)
-rewrite (BitEncoding.BitChunking.nth_flatten W8.zero spx_n).                                                           (* byte t of chain c *)
-- apply/List.allP => x /mapP [c' [hc' ->]] /=.                                                                         (* each chain *)
-  apply hsizeC; 1: exact hsizeP.                                                                                       (* has n bytes *)
-  + by have := hdig c' _; [smt(mem_range) | smt(W32.to_uint_cmp)].                                                     (* a digit is >= 0 *)
-  by apply size_setChainAddress; rewrite -ha /= size_adrs_of.                                                          (* an ADRS is 32 bytes *)
-rewrite -/c -/t.                                                                                                       (* as c and t *)
-rewrite (nth_map 0 []) /=; 1: by rewrite size_range /#.                                                                (* the spec chain c *)
-rewrite nth_range 1:/# /=.                                                                                             (* for chain index c *)
-rewrite /Array_wots_sig.to_list nth_mkseq 1:/# /=.                                                                     (* byte i of r *)
-have -> : r.[i] = nth W8.zero (cval sk st0 (to_list pkseed{hr}) (adrs_of adrs{hr}) c (to_uint lens.[c])) t.            (* is byte t of chain c of r *)
-- by rewrite -(hr c hc) nth_mkseq //= hct.                                                                             (* by the refill *)
-rewrite /cval hst0 // W32.to_uint0 /= hdig // -hps -ha /=.                                                             (* chain c from 0, digit c steps *)
-congr; congr.                                                                                                          (* the same chain on the same input *)
-apply (eq_from_nth W8.zero).                                                                                           (* the secret chain start *)
-- by rewrite /chain_in size_mkseq hsizeP /#.                                                                           (* n bytes each *)
-move=> k; rewrite /chain_in size_mkseq => hk.                                                                          (* byte k *)
-rewrite nth_mkseq 1:/# /= (_ : c < spx_len) 1:/# /= hsk' 1,2:/#.                                                       (* byte k of the PRF output *)
-rewrite -hsk /=.                                                                                                       (* SK.seed *)
-congr.                                                                                                                 (* the same PRF *)
-congr.                                                                                                                 (* on the same ADRS *)
-rewrite adrs_of_chain_hash W32.to_uint0 W32.of_uintK modz_small 1:/#.                                                  (* chain address c, hash address 0 *)
-rewrite hak hak5 hkpa1 /WOTS_PRF.                                                                                      (* of the secret-key ADRS *)
-by rewrite keyed_hash0 1:size_adrs_of.                                                                                 (* whose hash address is already 0 *)
+proc.                                                                                                                           (* the wrapper *)
+inline M.wots_sign.                                                                                                             (* and the signing body *)
+wp.                                                                                                                             (* the copy of the signature *)
+ecall (wots_chains_refill_x4_wrap_correct sig_wots0 start lengths pkseed0 adrs0).                                               (* the chains from 0 to the digits *)
+while (0 <= j <= spx_len /\ pos = W32.zero /\ forall k, 0 <= k < j => start.[k] = W32.zero).                                    (* every chain starts at 0 *)
+- auto => &hr [#] hj0 hj1 -> hst hj /=.                                                                                         (* one start set to 0 *)
+  split; 1: smt().                                                                                                              (* j stays in range *)
+  move=> k hk.                                                                                                                  (* start k *)
+  rewrite Array_spx_len.get_setE 1:/#.                                                                                          (* is the new or an old entry *)
+  smt().                                                                                                                        (* both 0 *)
+wp.                                                                                                                             (* the loop counter *)
+ecall (wots_sk_x4_wrap_correct skseed0 pkseed0 skadrs).                                                                         (* the secret chain starts (PRF) *)
+ecall (Adrs.setKeyPairAddress_correct (adrs_of skadrs) (to_uint kpa)).                                                          (* skADRS keypair address *)
+ecall (Adrs.getKeyPairAddress_correct (adrs_of adrs0)).                                                                         (* the keypair address of ADRS *)
+ecall (Adrs.setTypeAndClear_correct (adrs_of skadrs) 5).                                                                        (* skADRS type WOTS_PRF *)
+ecall (Adrs.adrs_clone_correct adrs0).                                                                                          (* skADRS a copy of ADRS *)
+ecall (Enc.wots_digits_correct (to_list m0)).                                                                                   (* the base-w digits of the message *)
+wp.                                                                                                                             (* the argument copies *)
+skip.                                                                                                                           (* to the logic *)
+move=> &hr [#] hm hsk hps ha /=.                                                                                                (* the arguments *)
+move=> lens hlens _ -> ak5 hak5 kpa1 hkpa1 ak hak sk hsk'.                                                                      (* the call results *)
+split; 1: smt().                                                                                                                (* the loop invariant holds at entry *)
+move=> j0 st0 hj [#] hj0 hj1 hst.                                                                                               (* the state after the loop *)
+have hst0 : forall c, 0 <= c < spx_len => st0.[c] = W32.zero by smt().                                                          (* all starts are 0 *)
+split; 1: by move=> c hc; rewrite hst0 //; smt(W32.to_uint_cmp).                                                                (* so start <= stop *)
+move=> _ r hr.                                                                                                                  (* the chain ends r *)
+rewrite /wots_sign /= -hm -hsk -hps -ha /= p_len.                                                                               (* the spec signature, len *)
+have hsz : size (adrs_of adrs{hr}) = 32 by rewrite size_adrs_of.                                                                (* ADRS has 32 bytes *)
+apply to_list_blocks.                                                                                                           (* the chain ends, block by block *)
+- move=> c hc /=.                                                                                                               (* chain c *)
+  apply size_chain; [exact size_PRF | rewrite -(digitsE lens _ c hlens hc); smt(W32.to_uint_cmp) | exact size_setChainAddress]. (* has n bytes *)
+move=> c t hc ht /=.                                                                                                            (* byte t of chain end c *)
+rewrite hr // /cval hst0 // W32.to_uint0 /= (digitsE lens _ c hlens hc).                                                        (* the chain from 0, digit c steps (lines 14-15) *)
+rewrite (chain_in_PRF sk _ _ ak (adrs_of adrs{hr}) 5 (to_uint kpa1) c _ hsz hc hsk').                                           (* from the secret value (lines 12-13) *)
+- by rewrite hak hak5.                                                                                                          (* the secret-key ADRS is keyed *)
+by rewrite hak hak5 hkpa1.                                                                                                      (* and is skADRS (lines 8-10) *)
 qed.
 
 (* Completeness: __wots_sign always terminates, with the result of the
@@ -2861,30 +2862,6 @@ call wots_pkfromsig_ll. (* the one call terminates *)
 by auto.                (* the copies of the arguments *)
 qed.
 
-(* Every WOTS digit of an n-byte message is a base-w digit: 0 <= d < w = 16. *)
-lemma wots_digits_range (_m : bytes) (c : int) :
-  size _m = spx_n => 0 <= c < spx_len => 0 <= nth 0 (wots_digits R.p _m) c < 16.
-proof.
-move=> hm hc.                                                                                                                                (* an n-byte message, a chain index *)
-have hn := Hash.spx_n_cases.                                                                                                                 (* n is 16, 24 or 32 *)
-have hlgw : R.p.`lgw = 4 by smt(p_family).                                                                                                   (* lg w = 4 *)
-have hl1 : len1 R.p = spx_len1 by rewrite /len1 /spx_len1 /spx_n /cdiv hlgw; smt(p_family).                                                  (* len_1 = 2n *)
-have hl2 : len2 R.p = 3 by rewrite /len2; smt(p_family Validate_Params.gen_len2_16 Validate_Params.gen_len2_24 Validate_Params.gen_len2_32). (* len_2 = 3 *)
-have hs1 : spx_len1 = 2 * spx_n by rewrite /spx_len1; smt().                                                                                 (* 2n digits of 4 bits *)
-rewrite /wots_digits /= hlgw hl1 hl2.                                                                                                        (* message digits, then checksum digits *)
-have hm1 : cdiv (spx_len1 * 4) 8 <= size _m by rewrite hs1 hm /cdiv; smt().                                                                  (* the message has the bytes for them *)
-have hsz : size (base_2b _m 4 spx_len1) = spx_len1.                                                                                          (* there are len_1 message digits *)
-- rewrite /base_2b base_2b_state //.                                                                                                         (* the closed form of base_2b *)
-  by rewrite /= size_mkseq /#.                                                                                                               (* a sequence of len_1 *)
-rewrite nth_cat hsz.                                                                                                                         (* digit c is in one of the two parts *)
-case: (c < spx_len1) => hc1.                                                                                                                 (* a message digit *)
-- by have := base_2b_range _m 4 spx_len1 c _ _ _ => //; smt().                                                                               (* is 4 bits *)
-pose cs := toByte _ _.                                                                                                                       (* or a checksum digit *)
-have := base_2b_range cs 4 3 (c - spx_len1) _ _ _ => //.                                                                                     (* also 4 bits *)
-- smt(spx_len_bounds).                                                                                                                       (* one of the 3 *)
-- by rewrite /cs size_toByte.                                                                                                                (* of the 2 checksum bytes *)
-qed.
-
 (* Correctness: if __wots_pkfromsig terminates, its result is the one of the
    specification (partial correctness). *)
 lemma wots_pkFromSig_correct (_sig _m _pk_seed : bytes) (_a : adrs) :
@@ -2896,115 +2873,53 @@ lemma wots_pkFromSig_correct (_sig _m _pk_seed : bytes) (_a : adrs) :
     ==>
        to_list res.`1 = wots_pkFromSig R.p _sig _m _pk_seed _a ].
 proof.
-proc.                                                                                                                  (* the wrapper *)
-inline M.wots_pkfromsig.                                                                                               (* and the body *)
-wp.                                                                                                                    (* the copy of the result *)
-ecall (Hash.T_len_correct (to_list pkseed0) (adrs_of wotspkADRS) (to_list sigvals)).                                   (* line 15: T_len of the chain ends (HashT) *)
-wp.                                                                                                                    (* the msf *)
-ecall (Adrs.setKeyPairAddress_correct (adrs_of wotspkADRS) (to_uint kpa)).                                             (* line 14: the key pair address (AdrsT) *)
-ecall (Adrs.getKeyPairAddress_correct (adrs_of adrs0)).                                                                (* line 14: of ADRS (AdrsT) *)
-ecall (Adrs.setTypeAndClear_correct (adrs_of wotspkADRS) 1).                                                           (* line 13: type WOTS_PK (AdrsT) *)
-ecall (Adrs.adrs_clone_correct adrs0).                                                                                 (* line 12: a copy of ADRS (AdrsT) *)
-wp.                                                                                                                    (* the msf *)
-ecall (wots_chains_refill_x4_wrap_correct sigvals lengths stop pkseed0 adrs0).                                         (* lines 8-11: the chains from the digits to w - 1 *)
-while (0 <= j <= spx_len /\ pos = W32.of_int 15 /\ forall k, 0 <= k < j => stop.[k] = W32.of_int 15).                  (* every chain stops at 15 *)
-- auto => &hr [#] hj0 hj1 -> hst hj /=.                                                                                (* one stop set to 15 *)
-  split; 1: smt().                                                                                                     (* j stays in range *)
-  move=> k hk.                                                                                                         (* stop k *)
-  rewrite Array_spx_len.get_setE 1:/#.                                                                                 (* is the new or an old entry *)
-  smt().                                                                                                               (* both 15 *)
-wp.                                                                                                                    (* the value 15 *)
-while (0 <= j <= wots_sig /\ forall k, 0 <= k < j => sigvals.[k] = sig_wots0.[k]).                                     (* the copy of the signature *)
-- auto => &hr [#] hj0 hj1 hsv hj /=.                                                                                   (* one byte copied *)
-  split; 1: smt().                                                                                                     (* j stays in range *)
-  move=> k hk.                                                                                                         (* byte k *)
-  rewrite Array_wots_sig.get_setE 1:/#.                                                                                (* is the new or an old one *)
-  smt().                                                                                                               (* both copies *)
-wp.                                                                                                                    (* the loop counter *)
-ecall (Enc.wots_digits_correct (to_list m0)).                                                                          (* lines 1-7: the base-w digits of the message (EncodingT) *)
-wp.                                                                                                                    (* the argument copies *)
-skip.                                                                                                                  (* to the logic *)
-move=> &hr [#] hsig hm hps ha /=.                                                                                      (* the arguments *)
-move=> lens hlens.                                                                                                     (* the digits *)
-split; 1: smt().                                                                                                       (* the copy invariant holds at entry *)
-move=> j0 sv hj [#] hj0 hj1 hsv.                                                                                       (* the state after the copy *)
-have hsv0 : forall k, 0 <= k < wots_sig => sv.[k] = sig_wots{hr}.[k] by smt().                                         (* sv is the signature *)
-split; 1: smt().                                                                                                       (* the stop invariant holds at entry *)
-move=> j1 st hj' [#] hj1' hj2' hst.                                                                                    (* the state after the stops *)
-have hst0 : forall c, 0 <= c < spx_len => st.[c] = W32.of_int 15 by smt().                                             (* all stops are 15 *)
-have hl := spx_len_bounds.                                                                                             (* len is 35..67 *)
-have hn := Hash.spx_n_cases.                                                                                           (* n is 16, 24 or 32 *)
-have hlgw : R.p.`lgw = 4 by smt(p_family).                                                                             (* lg w = 4 *)
-have hdig : forall c, 0 <= c < spx_len => to_uint lens.[c] = nth 0 (wots_digits R.p _m) c.                             (* the digits are the spec's *)
-- move=> c hc.                                                                                                         (* digit c *)
-  have := congr1 (fun l => nth 0 l c) _ _ hlens.                                                                       (* entry c of both lists *)
-  rewrite /= (nth_map W32.zero) ?Array_spx_len.size_to_list 1:/#.                                                      (* of the mapped array *)
-  rewrite /Array_spx_len.to_list nth_mkseq 1:/# /= => ->.                                                              (* is lens.[c] *)
-  by rewrite -hm.                                                                                                      (* of the message _m *)
-have hdr : forall c, 0 <= c < spx_len => 0 <= nth 0 (wots_digits R.p _m) c < 16.                                       (* every digit is below w *)
-- by move=> c hc; apply wots_digits_range => //; rewrite -hm /= Array_spx_n.size_to_list.                              (* of an n-byte message *)
-split; 1: by move=> c hc; rewrite hst0 // hdig // W32.of_uintK modz_small /#.                                          (* so start <= stop *)
-move=> _ r hr _ -> ak1 hak1 kpa hkpa ak hak pk hpk.                                                                    (* the call results *)
-rewrite hpk /wots_pkFromSig /=.                                                                                        (* T_len against the spec's T_l *)
-congr.                                                                                                                 (* T_l of the same arguments *)
-- by rewrite -hps.                                                                                                     (* PK.seed *)
-- by rewrite hak hak1 hkpa -ha.                                                                                        (* the public-key ADRS (lines 12-14) *)
-have hpn : R.p.`n = spx_n by smt(p_family).                                                                            (* n of the spec *)
-have hw : w R.p - 1 = 15 by rewrite /w hlgw.                                                                           (* w - 1 = 15 *)
-have hlen : len R.p = spx_len.                                                                                         (* len of the spec *)
-- rewrite /len /spx_len.                                                                                               (* is len1 + len2 *)
-  have -> : len1 R.p = spx_len1 by rewrite /len1 /spx_len1 /spx_n /cdiv hlgw; smt(p_family).                           (* len_1 = 2n *)
-  by rewrite /len2; smt(p_family Validate_Params.gen_len2_16 Validate_Params.gen_len2_24 Validate_Params.gen_len2_32). (* len_2 = 3 *)
-have hsizeC : forall x i d ps a, size x = spx_n => 0 <= d => size a = 32 => size (chain R.p x i d ps a) = spx_n.       (* a chain keeps n bytes *)
-- move=> x i d ps a hx hd ha'.                                                                                         (* d steps from i *)
-  case: (d = 0) => [-> | hd0]; 1: by rewrite chain0_from.                                                              (* none: the input *)
-  rewrite (_ : d = (d - 1) + 1) 1:/# chain_step_from //; 1: smt().                                                     (* else the last step *)
-  by rewrite /F Hash.p_shake /= FIPS202_Bytes.size_shake256 /#.                                                        (* is SHAKE256 to n bytes *)
-have hws : wots_sig = spx_len * spx_n by rewrite /wots_sig.                                                            (* the size of a signature *)
-have hss : forall c, 0 <= c < spx_len => size (slice _sig (c * spx_n) ((c + 1) * spx_n)) = spx_n.                      (* each signature block is n bytes *)
-- move=> c hc; rewrite size_slice; 2: by ring.                                                                         (* (c + 1) n - c n *)
-  by rewrite -hsig /= Array_wots_sig.size_to_list; smt().                                                              (* within the signature *)
-rewrite hpn hw hlen.                                                                                                   (* the spec's constants *)
-apply (eq_from_nth W8.zero).                                                                                           (* byte by byte *)
-- rewrite Array_wots_sig.size_to_list (EclibExtra.size_flatten' spx_n).                                                (* len n bytes *)
-  + move=> x /mapP [c [hc ->]] /=.                                                                                     (* each chain *)
-    have hc' : 0 <= c < spx_len by smt(mem_range).                                                                     (* c is a chain *)
-    apply hsizeC; 1: exact hss.                                                                                        (* has n bytes *)
-    * smt().                                                                                                           (* 15 - digit >= 0 *)
-    by apply size_setChainAddress; rewrite -ha /= size_adrs_of.                                                        (* an ADRS is 32 bytes *)
-  by rewrite size_map size_range /#.                                                                                   (* and there are len chains *)
-move=> i; rewrite Array_wots_sig.size_to_list => hi.                                                                   (* byte i *)
-pose c := i %/ spx_n.                                                                                                  (* of chain i div n *)
-pose t := i %% spx_n.                                                                                                  (* at i mod n *)
-have hct : i = c * spx_n + t by rewrite /c /t; smt(divz_eq).                                                           (* i = c n + t *)
-have hc : 0 <= c < spx_len.                                                                                            (* c is a chain *)
-- rewrite /c; split; 1: smt(divz_ge0).                                                                                 (* c >= 0 *)
-  by move=> _; rewrite ltz_divLR /#.                                                                                   (* c < len, as i < len n *)
-have ht : 0 <= t < spx_n by rewrite /t; smt(modz_ge0 ltz_pmod).                                                        (* t is a byte of it *)
-rewrite (BitEncoding.BitChunking.nth_flatten W8.zero spx_n).                                                           (* byte t of chain c *)
-- apply/List.allP => x /mapP [c' [hc' ->]] /=.                                                                         (* each chain *)
-  have hc'' : 0 <= c' < spx_len by smt(mem_range).                                                                     (* c' is a chain *)
-  apply hsizeC; 1: exact hss.                                                                                          (* has n bytes *)
-  + smt().                                                                                                             (* 15 - digit >= 0 *)
-  by apply size_setChainAddress; rewrite -ha /= size_adrs_of.                                                          (* an ADRS is 32 bytes *)
-rewrite -/c -/t.                                                                                                       (* as c and t *)
-rewrite (nth_map 0 []) /=; 1: by rewrite size_range /#.                                                                (* the spec chain c *)
-rewrite nth_range 1:/# /=.                                                                                             (* for chain index c *)
-rewrite /Array_wots_sig.to_list nth_mkseq 1:/# /=.                                                                     (* byte i of r *)
-have -> : r.[i] = nth W8.zero (cval sv lens (to_list pkseed{hr}) (adrs_of adrs{hr}) c (to_uint st.[c])) t.             (* is byte t of chain c of r *)
-- by rewrite -(hr c hc) nth_mkseq //= hct.                                                                             (* by the refill *)
-rewrite /cval hst0 // W32.of_uintK modz_small 1:// hdig // -hps -ha /=.                                                (* chain c from its digit to 15 *)
-congr; congr.                                                                                                          (* the same chain on the same input *)
-apply (eq_from_nth W8.zero).                                                                                           (* the chain start *)
-- by rewrite /chain_in size_mkseq hss /#.                                                                              (* n bytes each *)
-move=> k; rewrite /chain_in size_mkseq => hk.                                                                          (* byte k *)
-rewrite nth_mkseq 1:/# /= (_ : c < spx_len) 1:/# /=.                                                                   (* of the copy sv *)
-rewrite /slice nth_take 1,2:/# nth_drop 1,2:/#.                                                                        (* against byte c n + k of the signature *)
-have hck : 0 <= c * spx_n + k < wots_sig.                                                                              (* which is in range *)
-- have h0 : 0 <= c * spx_n by apply StdOrder.IntOrder.mulr_ge0; smt().                                                 (* c n >= 0 *)
-  have h1 : (c + 1) * spx_n <= spx_len * spx_n by apply StdOrder.IntOrder.ler_pmul2r; smt().                           (* c n + n <= len n *)
-  by rewrite hws; smt().                                                                                               (* so c n + k is in the signature *)
-rewrite hsv0 // -hsig /Array_wots_sig.to_list nth_mkseq //.                                                            (* the copy is the signature *)
+proc.                                                                                                                                               (* the wrapper *)
+inline M.wots_pkfromsig.                                                                                                                            (* and the body *)
+wp.                                                                                                                                                 (* the copy of the result *)
+ecall (Hash.T_len_correct (to_list pkseed0) (adrs_of wotspkADRS) (to_list sigvals)).                                                                (* line 15: T_len of the chain ends (HashT) *)
+wp.                                                                                                                                                 (* the msf *)
+ecall (Adrs.setKeyPairAddress_correct (adrs_of wotspkADRS) (to_uint kpa)).                                                                          (* line 14: the key pair address (AdrsT) *)
+ecall (Adrs.getKeyPairAddress_correct (adrs_of adrs0)).                                                                                             (* line 14: of ADRS (AdrsT) *)
+ecall (Adrs.setTypeAndClear_correct (adrs_of wotspkADRS) 1).                                                                                        (* line 13: type WOTS_PK (AdrsT) *)
+ecall (Adrs.adrs_clone_correct adrs0).                                                                                                              (* line 12: a copy of ADRS (AdrsT) *)
+wp.                                                                                                                                                 (* the msf *)
+ecall (wots_chains_refill_x4_wrap_correct sigvals lengths stop pkseed0 adrs0).                                                                      (* lines 8-11: the chains from the digits to w - 1 *)
+while (0 <= j <= spx_len /\ pos = W32.of_int 15 /\ forall k, 0 <= k < j => stop.[k] = W32.of_int 15).                                               (* every chain stops at 15 *)
+- auto => &hr [#] hj0 hj1 -> hst hj /=.                                                                                                             (* one stop set to 15 *)
+  split; 1: smt().                                                                                                                                  (* j stays in range *)
+  move=> k hk.                                                                                                                                      (* stop k *)
+  rewrite Array_spx_len.get_setE 1:/#.                                                                                                              (* is the new or an old entry *)
+  smt().                                                                                                                                            (* both 15 *)
+wp.                                                                                                                                                 (* the value 15 *)
+while (0 <= j <= wots_sig /\ forall k, 0 <= k < j => sigvals.[k] = sig_wots0.[k]).                                                                  (* the copy of the signature *)
+- auto => &hr [#] hj0 hj1 hsv hj /=.                                                                                                                (* one byte copied *)
+  split; 1: smt().                                                                                                                                  (* j stays in range *)
+  move=> k hk.                                                                                                                                      (* byte k *)
+  rewrite Array_wots_sig.get_setE 1:/#.                                                                                                             (* is the new or an old one *)
+  smt().                                                                                                                                            (* both copies *)
+wp.                                                                                                                                                 (* the loop counter *)
+ecall (Enc.wots_digits_correct (to_list m0)).                                                                                                       (* lines 1-7: the base-w digits of the message (EncodingT) *)
+wp.                                                                                                                                                 (* the argument copies *)
+skip.                                                                                                                                               (* to the logic *)
+move=> &hr [#] hsig hm hps ha /=.                                                                                                                   (* the arguments *)
+move=> lens hlens.                                                                                                                                  (* the digits *)
+split; 1: smt().                                                                                                                                    (* the copy invariant holds at entry *)
+move=> j0 sv hj [#] hj0 hj1 hsv.                                                                                                                    (* the state after the copy *)
+have -> : sv = sig_wots{hr} by apply Array_wots_sig.ext_eq; smt().                                                                                  (* the copy is the signature *)
+split; 1: smt().                                                                                                                                    (* the stop invariant holds at entry *)
+move=> j1 st hj' [#] hj1' hj2' hst.                                                                                                                 (* the state after the stops *)
+have hst0 : forall c, 0 <= c < spx_len => st.[c] = W32.of_int 15 by smt().                                                                          (* all stops are 15 *)
+have hdr := wots_digits_range m{hr}.                                                                                                                (* every digit is below w *)
+split; 1: by move=> c hc; rewrite hst0 // (digitsE lens _ c hlens hc) W32.of_uintK modz_small // /#.                                                (* so start <= stop *)
+move=> _ r hr _ -> ak1 hak1 kpa hkpa ak hak pk hpk.                                                                                                 (* the call results *)
+rewrite hpk /wots_pkFromSig /= -hsig -hm -hps -ha /= p_n p_w1 p_len.                                                                                (* T_len against the spec's T_l, n, w - 1, len *)
+congr.                                                                                                                                              (* T_l of the same arguments *)
+- by rewrite hak hak1 hkpa.                                                                                                                         (* the public-key ADRS (lines 12-14) *)
+apply to_list_blocks.                                                                                                                               (* the chain ends, block by block *)
+- move=> c hc /=.                                                                                                                                   (* chain c *)
+  apply size_chain; [by rewrite -chain_in_slice // /chain_in size_mkseq; smt(Hash.spx_n_bounds) | smt() | apply/size_setChainAddress/size_adrs_of]. (* has n bytes *)
+move=> c t hc ht /=.                                                                                                                                (* byte t of chain end c *)
+by rewrite hr // /cval hst0 // W32.of_uintK modz_small 1:// (digitsE lens _ c hlens hc) chain_in_slice.                                             (* the chain from the digit to 15 on signature block c (lines 8-11) *)
 qed.
 
 (* Completeness: __wots_pkfromsig always terminates, with the result of the
