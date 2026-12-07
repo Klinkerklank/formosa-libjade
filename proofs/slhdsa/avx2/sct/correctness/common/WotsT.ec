@@ -363,6 +363,44 @@ proof.
 by rewrite /chain range_geq. (* the range is empty *)
 qed.
 
+(* The same three facts for a chain started at index i (Algorithm 8 starts
+   chain i at its digit): the first s steps from index i ... *)
+lemma chain_fold_from (p : params) (x ps : bytes) (a : adrs) (i s : int) :
+  size a = 32 => 0 <= s =>
+  foldl (fun (st : bytes * adrs) (j : int) =>
+           let a' = setHashAddress st.`2 j in (F p ps a' st.`1, a'))
+        (x, a) (range i (i + s))
+  = (chain p x i s ps a, if s = 0 then a else setHashAddress a (i + s - 1)).
+proof.
+move=> ha; elim: s => [|s hs ih].                                                   (* induction on s *)
+- by rewrite range_geq //= /chain range_geq.                                        (* no step: x and a *)
+rewrite (_ : i + (s + 1) = (i + s) + 1) 1:/# rangeSr 1:/# foldl_rcons ih /=.        (* s + 1 steps: s steps, then step i + s *)
+rewrite /chain /= (_ : i + (s + 1) = (i + s) + 1) 1:/# rangeSr 1:/# foldl_rcons /=. (* the same for the chain value *)
+move: ih => /= ih.                                                                  (* the induction hypothesis, its let unfolded *)
+rewrite ih /=.                                                                      (* the first s steps *)
+case: (s = 0) => [-> /=|hs0]; 1: smt().                                             (* s = 0: hash address i of a *)
+rewrite setHashAddress_twice 1:// /#.                                               (* else: the last hash address wins (AdrsProps) *)
+qed.
+
+(* ... step i + s: F with hash address i + s on the value after s steps ... *)
+lemma chain_step_from (p : params) (x ps : bytes) (a : adrs) (i s : int) :
+  size a = 32 => 0 <= s =>
+  chain p x i (s + 1) ps a = F p ps (setHashAddress a (i + s)) (chain p x i s ps a).
+proof.
+move=> ha hs.                                                                          (* ADRS has 32 bytes, s >= 0 *)
+rewrite {1}/chain /= (_ : i + (s + 1) = (i + s) + 1) 1:/# rangeSr 1:/# foldl_rcons /=. (* s steps, then step i + s *)
+have := chain_fold_from p x ps a i s ha hs.                                            (* the first s steps *)
+move=> /= ->.                                                                          (* give the chain value and ADRS *)
+case: (s = 0) => [-> /=|hs0]; 1: by [].                                                (* s = 0: hash address i of a *)
+by rewrite setHashAddress_twice.                                                       (* else: the last hash address wins (AdrsProps) *)
+qed.
+
+(* ... and no step: the start value. *)
+lemma chain0_from (p : params) (x ps : bytes) (a : adrs) (i : int) : chain p x i 0 ps a = x.
+proof.
+by rewrite /chain range_geq. (* the range is empty *)
+qed.
+
 (* The secret-key and public-key ADRS of wots_pkGen (setTypeAndClear,
    then setKeyPairAddress) have hash address 0, whatever chain address is
    set: setting it to 0 changes nothing. *)
@@ -1461,6 +1499,1205 @@ while (true) (wots_sig - j).            (* the copy of the signature *)
 wp.                                     (* the counters *)
 call Enc.wots_digits_terminates.        (* the digits terminate (EncodingT) *)
 by auto => /#.                          (* the rest are assignments *)
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* The refilled chains (wots_chains_refill_x4), used by wots_sign
+   (start 0, stop the digit) and wots_pkFromSig (start the digit, stop
+   w - 1). Chain c of the result is chain c of the input taken from
+   index start c to index stop c.
+
+   The four lanes take the chains from a queue of the chains with a step
+   to take. A chain is waiting in the queue (its work slot holds its start
+   value), in a lane (the lane holds its value at the lane's pos), or done
+   (its work slot holds its final value). *)
+
+(* The value of chain c at index p: from its start value, p - start steps
+   from index start. *)
+op cval (ch : W8.t Array_wots_sig.t) (st : W32.t Array_spx_len.t) (ps : bytes) (a : adrs) (c p : int) : bytes =
+  chain R.p (chain_in ch c) (to_uint st.[c]) (p - to_uint st.[c]) ps (setChainAddress a c).
+
+(* The work slot of chain c. *)
+op slot (work : W8.t Array_wots_lanes_bytes.t) (c : int) : bytes = mkseq (fun t => work.[c * spx_n + t]) spx_n.
+
+(* Chain c is waiting in the queue, between the head q and the end nq. *)
+op waiting (queue : W32.t Array_wots_lanes.t) (q nq : W32.t) (c : int) : bool =
+  exists k, to_uint q <= k < to_uint nq /\ to_uint queue.[k] = c.
+
+(* The queue as built: queue.[0 .. nq) holds each chain with a step to take
+   once, queue.[nq] the dummy chain len, whose start and stop are 0; st and
+   en hold the start and stop of every chain. *)
+op qbuilt (queue st en : W32.t Array_wots_lanes.t) (nq : W32.t) (sta ena : W32.t Array_spx_len.t) : bool =
+     to_uint nq <= spx_len
+  /\ queue.[to_uint nq] = W32.of_int spx_len
+  /\ st.[spx_len] = W32.zero
+  /\ en.[spx_len] = W32.zero
+  /\ (forall c, 0 <= c < spx_len => st.[c] = sta.[c] /\ en.[c] = ena.[c])
+  /\ (forall k, 0 <= k < to_uint nq =>
+        to_uint queue.[k] < spx_len /\ to_uint sta.[to_uint queue.[k]] < to_uint ena.[to_uint queue.[k]])
+  /\ (forall k1 k2, 0 <= k1 < to_uint nq => 0 <= k2 < to_uint nq => queue.[k1] = queue.[k2] => k1 = k2)
+  /\ (forall c, 0 <= c < spx_len => to_uint sta.[c] < to_uint ena.[c] =>
+        exists k, 0 <= k < to_uint nq /\ to_uint queue.[k] = c).
+
+(* Lane j is idle on the dummy chain, or holds chain c = lchain j, not
+   waiting, at index lpos j below its stop, lane j of cur its value d steps
+   further (d = 0 at the start of a round, 1 after the round's hash). *)
+op lane_at (ch : W8.t Array_wots_sig.t) (sta ena : W32.t Array_spx_len.t) (ps : bytes) (a : adrs)
+           (queue : W32.t Array_wots_lanes.t) (q nq : W32.t)
+           (lpos lstop lchain : W32.t Array4.t) (cur : W8.t Array_sk_bytes.t) (d j : int) : bool =
+     (to_uint lchain.[j] = spx_len /\ lpos.[j] = W32.zero /\ lstop.[j] = W32.zero)
+  \/ (to_uint lchain.[j] < spx_len
+      /\ to_uint sta.[to_uint lchain.[j]] <= to_uint lpos.[j] < to_uint ena.[to_uint lchain.[j]]
+      /\ lstop.[j] = ena.[to_uint lchain.[j]]
+      /\ Hash.lane cur j = cval ch sta ps a (to_uint lchain.[j]) (to_uint lpos.[j] + d)
+      /\ !waiting queue q nq (to_uint lchain.[j])).
+
+(* No two lanes hold the same chain. *)
+op ldistinct (lchain : W32.t Array4.t) : bool =
+  forall j1 j2, 0 <= j1 < 4 => 0 <= j2 < 4 => j1 <> j2 => to_uint lchain.[j1] < spx_len => lchain.[j1] <> lchain.[j2].
+
+(* The work slots: a waiting chain's holds its start value, a done chain's
+   (neither waiting nor in a lane) its final value. *)
+op work_ok (ch : W8.t Array_wots_sig.t) (sta ena : W32.t Array_spx_len.t) (ps : bytes) (a : adrs)
+           (queue : W32.t Array_wots_lanes.t) (q nq : W32.t) (lchain : W32.t Array4.t)
+           (work : W8.t Array_wots_lanes_bytes.t) : bool =
+  forall c, 0 <= c < spx_len =>
+     (waiting queue q nq c => slot work c = cval ch sta ps a c (to_uint sta.[c]))
+  /\ (!waiting queue q nq c => (forall j, 0 <= j < 4 => to_uint lchain.[j] <> c) =>
+        slot work c = cval ch sta ps a c (to_uint ena.[c])).
+
+(* Block a of size n holds index b * n + t (0 <= t < n) only if a = b. *)
+lemma blk_range (n a b t : int) :
+  0 <= t < n => (a * n <= b * n + t < a * n + n) <=> a = b.
+proof.
+move=> ht.                                                                   (* t inside a block *)
+split => [hab | ->]; last smt().                                             (* same block is trivial *)
+case: (b < a) => hba.                                                        (* block b below a ... *)
+- have : (b + 1) * n <= a * n by apply StdOrder.IntOrder.ler_wpmul2r; smt(). (* ... ends before block a *)
+  smt().                                                                     (* contradiction *)
+case: (a < b) => hab'.                                                       (* block b above a ... *)
+- have : (a + 1) * n <= b * n by apply StdOrder.IntOrder.ler_wpmul2r; smt(). (* ... starts after block a *)
+  smt().                                                                     (* contradiction *)
+smt().                                                                       (* so a = b *)
+qed.
+
+(* The two inner copy loops of a lane step: work with slot c set to lane j
+   of cur, and cur with lane j set to slot c of work. *)
+op wput (work : W8.t Array_wots_lanes_bytes.t) (c : int) (cur : W8.t Array_sk_bytes.t) (j : int) : W8.t Array_wots_lanes_bytes.t =
+  Array_wots_lanes_bytes.init (fun k => if c * spx_n <= k < c * spx_n + spx_n then cur.[j * spx_n + (k - c * spx_n)] else work.[k]).
+op cget (cur : W8.t Array_sk_bytes.t) (j : int) (work : W8.t Array_wots_lanes_bytes.t) (c : int) : W8.t Array_sk_bytes.t =
+  Array_sk_bytes.init (fun k => if j * spx_n <= k < j * spx_n + spx_n then work.[c * spx_n + (k - j * spx_n)] else cur.[k]).
+
+(* wput changes slot c only, to lane j of cur. *)
+lemma slot_wput (work : W8.t Array_wots_lanes_bytes.t) (cur : W8.t Array_sk_bytes.t) (c j c' : int) :
+  0 <= c <= spx_len => 0 <= c' <= spx_len => 0 <= j < 4 =>
+  slot (wput work c cur j) c' = if c' = c then Hash.lane cur j else slot work c'.
+proof.
+move=> hc hc' hj.                                                                                 (* slots c, c' and lane j *)
+have hn := Hash.spx_n_cases.                                                                      (* n is 16, 24 or 32 *)
+have hwb : wots_lanes_bytes = (spx_len + 1) * spx_n.                                              (* len + 1 slots *)
+- rewrite /wots_lanes_bytes /wots_lanes /spx_len /spx_len1; smt().                                (* for every parameter set *)
+rewrite /slot /wput /Hash.lane.                                                                   (* bytewise *)
+case: (c' = c) => hcc /=.                                                                         (* the written slot or not *)
+- apply eq_in_mkseq => t ht /=.                                                                   (* byte t of slot c *)
+  have : (c' + 1) * spx_n <= (spx_len + 1) * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt(). (* inside work *)
+  rewrite Array_wots_lanes_bytes.initiE 1:/# /= hcc.                                              (* read the init *)
+  by rewrite (_ : c * spx_n <= c * spx_n + t < c * spx_n + spx_n) 1:/# /= /#.                     (* byte t of lane j *)
+apply eq_in_mkseq => t ht /=.                                                                     (* byte t of another slot *)
+have : (c' + 1) * spx_n <= (spx_len + 1) * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt().   (* inside work *)
+rewrite Array_wots_lanes_bytes.initiE 1:/# /=.                                                    (* read the init *)
+by rewrite (blk_range spx_n c c' t) 1:// (eq_sym c c') hcc.                                       (* outside slot c *)
+qed.
+
+(* cget changes lane j only, to slot c of work. *)
+lemma lane_cget (cur : W8.t Array_sk_bytes.t) (work : W8.t Array_wots_lanes_bytes.t) (j c k : int) :
+  0 <= j < 4 => 0 <= k < 4 =>
+  Hash.lane (cget cur j work c) k = if k = j then slot work c else Hash.lane cur k.
+proof.
+move=> hj hk.                                                                        (* lanes j and k *)
+have hsk : sk_bytes = 4 * spx_n by rewrite /sk_bytes.                                (* four lanes *)
+have hn := Hash.spx_n_cases.                                                         (* n is 16, 24 or 32 *)
+rewrite /slot /cget /Hash.lane.                                                      (* bytewise *)
+case: (k = j) => hkj /=.                                                             (* the written lane or not *)
+- apply eq_in_mkseq => t ht /=.                                                      (* byte t of lane j *)
+  have : (k + 1) * spx_n <= 4 * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt(). (* inside cur *)
+  rewrite Array_sk_bytes.initiE 1:/# /= hkj.                                         (* read the init *)
+  by rewrite (_ : j * spx_n <= j * spx_n + t < j * spx_n + spx_n) 1:/# /= /#.        (* byte t of slot c *)
+apply eq_in_mkseq => t ht /=.                                                        (* byte t of another lane *)
+have : (k + 1) * spx_n <= 4 * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt().   (* inside cur *)
+rewrite Array_sk_bytes.initiE 1:/# /=.                                               (* read the init *)
+by rewrite (blk_range spx_n j k t) 1:// (eq_sym j k) hkj.                            (* outside lane j *)
+qed.
+
+(* The state of the lane loop. *)
+type lstate = {
+  ls_pos   : W32.t Array4.t;
+  ls_stop  : W32.t Array4.t;
+  ls_chain : W32.t Array4.t;
+  ls_cur   : W8.t Array_sk_bytes.t;
+  ls_work  : W8.t Array_wots_lanes_bytes.t;
+  ls_q     : W32.t;
+  ls_act   : W32.t;
+}.
+
+(* One step of the lane loop, on lane j: the lane advances; its value goes
+   to its chain's slot; at its stop it takes the chain at the queue head
+   (start value from its slot), and act counts it if it is busy. *)
+op lstep (queue st en : W32.t Array_wots_lanes.t) (nq : W32.t) (s : lstate) (j : int) : lstate =
+  let lp = fun k => s.`ls_pos.[k] in
+  let ls = fun k => s.`ls_stop.[k] in
+  let nc = queue.[to_uint s.`ls_q] in
+  let p = nposj lp ls (fun k => queue.[k]) (fun k => st.[k]) s.`ls_q j in
+  let e = nstopj lp ls (fun k => queue.[k]) (fun k => en.[k]) s.`ls_q j in
+  let w = wput s.`ls_work (to_uint s.`ls_chain.[j]) s.`ls_cur j in
+  {| ls_pos   = s.`ls_pos.[j <- p];
+     ls_stop  = s.`ls_stop.[j <- e];
+     ls_chain = s.`ls_chain.[j <- if fin lp ls j then nc else s.`ls_chain.[j]];
+     ls_cur   = if fin lp ls j then cget s.`ls_cur j w (to_uint nc) else s.`ls_cur;
+     ls_work  = w;
+     ls_q     = nhead lp ls s.`ls_q nq j;
+     ls_act   = s.`ls_act + if p \ult e then W32.one else W32.zero |}.
+
+(* The lane loop invariant before lane j: lanes below j are stepped (d = 0),
+   lanes from j are not yet (d = 1); an idle stepped lane means the queue is
+   empty; act counts the busy stepped lanes. *)
+op lanes_ok (ch : W8.t Array_wots_sig.t) (sta ena : W32.t Array_spx_len.t) (ps : bytes) (a : adrs)
+            (queue : W32.t Array_wots_lanes.t) (nq : W32.t) (s : lstate) (j : int) : bool =
+     (forall k, 0 <= k < j => lane_at ch sta ena ps a queue s.`ls_q nq s.`ls_pos s.`ls_stop s.`ls_chain s.`ls_cur 0 k)
+  /\ (forall k, j <= k < 4 => lane_at ch sta ena ps a queue s.`ls_q nq s.`ls_pos s.`ls_stop s.`ls_chain s.`ls_cur 1 k)
+  /\ (forall k, 0 <= k < j => to_uint s.`ls_chain.[k] = spx_len => s.`ls_q = nq)
+  /\ ldistinct s.`ls_chain
+  /\ work_ok ch sta ena ps a queue s.`ls_q nq s.`ls_chain s.`ls_work
+  /\ to_uint s.`ls_act = bcnt (fun k => s.`ls_pos.[k]) (fun k => s.`ls_stop.[k]) j.
+
+(* A later queue head waits for fewer chains. *)
+lemma waiting_le (queue : W32.t Array_wots_lanes.t) (q q' nq : W32.t) (c : int) :
+  to_uint q <= to_uint q' => waiting queue q' nq c => waiting queue q nq c.
+proof.
+move=> hq [k [hk hqk]]. (* c at index k from q' *)
+by exists k; smt().     (* also from q *)
+qed.
+
+(* A lane whose words and value are unchanged keeps its state when the
+   queue head moves on. *)
+lemma lane_at_frame (ch : W8.t Array_wots_sig.t) (sta ena : W32.t Array_spx_len.t) (ps : bytes) (a : adrs)
+    (queue : W32.t Array_wots_lanes.t) (q q' nq : W32.t) (lpos lstop lchain lpos' lstop' lchain' : W32.t Array4.t)
+    (cur cur' : W8.t Array_sk_bytes.t) (d k : int) :
+  to_uint q <= to_uint q' => lpos'.[k] = lpos.[k] => lstop'.[k] = lstop.[k] => lchain'.[k] = lchain.[k] =>
+  Hash.lane cur' k = Hash.lane cur k =>
+  lane_at ch sta ena ps a queue q nq lpos lstop lchain cur d k => lane_at ch sta ena ps a queue q' nq lpos' lstop' lchain' cur' d k.
+proof.
+move=> hq hp hs hc hcur.                        (* the same lane, a later head *)
+rewrite /lane_at hp hs hc hcur.                 (* the same words and value *)
+case=> [h | [#] h1 h2 h3 h4 h5 h6]; 1: by left. (* idle stays idle *)
+right.                                          (* a chain stays in the lane *)
+do 3! (split; 1: by []).                        (* the same bounds *)
+split; 1: by [].                                (* the same value *)
+move: h6.                                       (* not waiting from q ... *)
+apply contra.                                   (* ... so not from q' *)
+by apply (waiting_le queue q q' nq).            (* waiting from q' means from q *)
+qed.
+
+(* One lane step keeps the invariant. *)
+lemma lane_step (ch : W8.t Array_wots_sig.t) (sta ena : W32.t Array_spx_len.t) (ps : bytes) (a : adrs)
+                (queue st en : W32.t Array_wots_lanes.t) (nq : W32.t) (s : lstate) (j : int) :
+  0 <= j < 4 => qbuilt queue st en nq sta ena => to_uint s.`ls_q <= to_uint nq =>
+  lanes_ok ch sta ena ps a queue nq s j => lanes_ok ch sta ena ps a queue nq (lstep queue st en nq s j) (j + 1).
+proof.
+move=> hj hqb hq.                                                                                                              (* lane j, the queue, its head *)
+rewrite {1}/lanes_ok => [#] hlo hhi hidle hdist hwork hact.                                                                    (* the invariant before lane j *)
+have hl := spx_len_bounds.                                                                                                     (* len between 35 and 67 *)
+have hqb' := hqb.                                                                                                              (* the queue facts ... *)
+move: hqb'; rewrite /qbuilt => [#] hnq hqnq hstl henl hsten hqk hinj hall.                                                     (* ... one by one *)
+have hlj := hhi j _; 1: smt().                                                                                                 (* lane j before its step *)
+have hnc : to_uint s.`ls_q < to_uint nq =>
+  to_uint queue.[to_uint s.`ls_q] < spx_len
+  /\ to_uint sta.[to_uint queue.[to_uint s.`ls_q]] < to_uint ena.[to_uint queue.[to_uint s.`ls_q]].                            (* a queued chain is busy *)
+- move=> hqn.                                                                                                                  (* the queue is not empty *)
+  by apply hqk; smt(W32.to_uint_cmp).                                                                                          (* its head is queued *)
+have hhd := nhead_bounds ("_.[_]" s.`ls_pos) ("_.[_]" s.`ls_stop) s.`ls_q s.`ls_q nq j _ _; 1,2: smt().                        (* the head stays in q .. nq *)
+rewrite /lstep /lanes_ok /=.                                                                                                   (* the new state, field by field *)
+pose F := fin ("_.[_]" s.`ls_pos) ("_.[_]" s.`ls_stop) j.                                                                      (* lane j at its stop *)
+pose P := nposj ("_.[_]" s.`ls_pos) ("_.[_]" s.`ls_stop) ("_.[_]" queue) ("_.[_]" st) s.`ls_q j.                               (* its new pos *)
+pose E := nstopj ("_.[_]" s.`ls_pos) ("_.[_]" s.`ls_stop) ("_.[_]" queue) ("_.[_]" en) s.`ls_q j.                              (* its new stop *)
+pose H := nhead ("_.[_]" s.`ls_pos) ("_.[_]" s.`ls_stop) s.`ls_q nq j.                                                         (* the new head *)
+pose W := wput s.`ls_work (to_uint s.`ls_chain.[j]) s.`ls_cur j.                                                               (* the new work *)
+pose U := if F then cget s.`ls_cur j W (to_uint queue.[to_uint s.`ls_q]) else s.`ls_cur.                                       (* the new cur *)
+pose C := s.`ls_chain.[j <- if F then queue.[to_uint s.`ls_q] else s.`ls_chain.[j]].                                           (* the new chains *)
+have hH : to_uint H = to_uint s.`ls_q + b2i (F /\ to_uint s.`ls_q < to_uint nq).                                               (* the head moves when lane j takes a chain *)
+- by rewrite /H /nhead w32_flag 1:/# W32.ultE.                                                                                 (* a 0/1 step *)
+have hU : forall k, 0 <= k < 4 => k <> j => Hash.lane U k = Hash.lane s.`ls_cur k.                                             (* the other lanes of cur stay *)
+- move=> k hk hkj.                                                                                                             (* lane k <> j *)
+  rewrite /U.                                                                                                                  (* the new cur *)
+  case: F => _ //.                                                                                                             (* unchanged or ... *)
+  by rewrite lane_cget // hkj.                                                                                                 (* ... changed in lane j only *)
+have hfr : forall k d, 0 <= k < 4 => k <> j =>
+  lane_at ch sta ena ps a queue s.`ls_q nq s.`ls_pos s.`ls_stop s.`ls_chain s.`ls_cur d k =>
+  lane_at ch sta ena ps a queue H nq s.`ls_pos.[j <- P] s.`ls_stop.[j <- E] C U d k.                                           (* the other lanes keep their state *)
+- move=> k d hk hkj.                                                                                                           (* lane k <> j *)
+  apply lane_at_frame.                                                                                                         (* unchanged words and value *)
+  + smt().                                                                                                                     (* the head only moves on *)
+  + by rewrite Array4.get_setE 1:/# hkj.                                                                                       (* pos *)
+  + by rewrite Array4.get_setE 1:/# hkj.                                                                                       (* stop *)
+  + by rewrite /C Array4.get_setE 1:/# hkj.                                                                                    (* chain *)
+  by apply hU.                                                                                                                 (* value *)
+have hA : to_uint (s.`ls_act + if P \ult E then W32.one else W32.zero)
+          = bcnt ("_.[_]" s.`ls_pos.[j <- P]) ("_.[_]" s.`ls_stop.[j <- E]) (j + 1).                                           (* act counts lane j too *)
+- rewrite /P /E (act_step _ _ _ _ _ _ _ j) //; 1,2: smt(bcnt_le).                                                              (* act_step *)
+  by rewrite !get_set4 // /npos /nstop /setl.                                                                                  (* the same lanes *)
+have hadv : to_uint (adv ("_.[_]" s.`ls_pos) ("_.[_]" s.`ls_stop) j)
+            = to_uint s.`ls_pos.[j] + b2i (to_uint s.`ls_pos.[j] < to_uint s.`ls_stop.[j]).                                    (* the advanced pos *)
+- rewrite /adv W32.ultE /=.                                                                                                    (* pos plus the busy flag *)
+  case: (to_uint s.`ls_pos.[j] < to_uint s.`ls_stop.[j]) => h /=.                                                              (* busy or not *)
+  + have := W32.to_uint_cmp s.`ls_stop.[j].                                                                                    (* stop below 2^32 *)
+    rewrite /= => hc.                                                                                                          (* as a fact *)
+    by rewrite w32_incS /#.                                                                                                    (* busy: pos + 1 *)
+  by rewrite /b2i.                                                                                                             (* idle: pos *)
+have hFi : F <=>
+  to_uint s.`ls_pos.[j] + b2i (to_uint s.`ls_pos.[j] < to_uint s.`ls_stop.[j]) = to_uint s.`ls_stop.[j].                       (* at the stop, on integers *)
+- by rewrite /F /fin -hadv; split => [-> // | h]; apply W32.to_uint_eq.                                                        (* word equality *)
+have hP : P = if F then st.[to_uint queue.[to_uint s.`ls_q]] else adv ("_.[_]" s.`ls_pos) ("_.[_]" s.`ls_stop) j
+  by rewrite /P /nposj.                                                                                                        (* the new pos *)
+have hE : E = if F then en.[to_uint queue.[to_uint s.`ls_q]] else s.`ls_stop.[j] by rewrite /E /nstopj.                        (* the new stop *)
+have hj0 : lane_at ch sta ena ps a queue H nq s.`ls_pos.[j <- P] s.`ls_stop.[j <- E] C U 0 j.                                  (* lane j after its step *)
+- rewrite /lane_at /C !Array4.get_setE 1..3:/# /= /U hP hE.                                                                    (* its new words *)
+  case: (F) => hF /=.                                                                                                          (* at its stop or not *)
+  + case: (to_uint s.`ls_q < to_uint nq) => hqn.                                                                               (* a chain in the queue or not *)
+    * have [hnc1 hnc2] := hnc hqn.                                                                                             (* the head chain is busy *)
+      have [hs1 hs2] := hsten (to_uint queue.[to_uint s.`ls_q]) _; 1: smt(W32.to_uint_cmp).                                    (* its start and stop *)
+      right.                                                                                                                   (* lane j takes it *)
+      rewrite hs1 hs2 /=.                                                                                                      (* at its start *)
+      split; 1: smt().                                                                                                         (* a real chain *)
+      have hwq : waiting queue s.`ls_q nq (to_uint queue.[to_uint s.`ls_q]).                                                   (* it was waiting *)
+      - by exists (to_uint s.`ls_q); smt(W32.to_uint_cmp).                                                                     (* at the head *)
+      have hc0 : 0 <= to_uint s.`ls_chain.[j] <= spx_len.                                                                      (* the old chain of lane j *)
+      - by move: hlj; rewrite /lane_at; smt(W32.to_uint_cmp).                                                                  (* real or dummy *)
+      have hne : to_uint queue.[to_uint s.`ls_q] <> to_uint s.`ls_chain.[j].                                                   (* a different chain *)
+      - move: hlj; rewrite /lane_at.                                                                                           (* the old chain was not waiting *)
+        case=> [[#] -> _ _ | [#] _ _ _ _ _ hnw]; 1: smt().                                                                     (* dummy or real *)
+        smt().                                                                                                                 (* the new one was *)
+      split; 1: exact hnc2.                                                                                                    (* start below stop *)
+      split.                                                                                                                   (* its value *)
+      - rewrite lane_cget // /= /W slot_wput //; 1: smt(W32.to_uint_cmp).                                                      (* slot of the new chain, unchanged by wput *)
+        rewrite hne /=.                                                                                                        (* not the written slot *)
+        have := hwork (to_uint queue.[to_uint s.`ls_q]) _; 1: smt(W32.to_uint_cmp).                                            (* the slot of a waiting chain ... *)
+        by move=> [h _]; apply h.                                                                                              (* ... holds its start value *)
+      rewrite /waiting negb_exists /=.                                                                                         (* not waiting after the head *)
+      move=> k.                                                                                                                (* an index k *)
+      have hHq : to_uint H = to_uint s.`ls_q + 1 by rewrite hH hF hqn.                                                         (* the head moved on *)
+      case: (to_uint H <= k < to_uint nq) => hk //=.                                                                           (* after the head *)
+      apply/negP => hqk'.                                                                                                      (* the chain at k too *)
+      have := hinj k (to_uint s.`ls_q) _ _ _; 1,2: smt(W32.to_uint_cmp).                                                       (* the queue is injective *)
+      - by apply W32.to_uint_eq.                                                                                               (* same chain *)
+      smt().                                                                                                                   (* so k is the old head *)
+    have hqq : to_uint s.`ls_q = to_uint nq by smt().                                                                          (* the queue is empty *)
+    left.                                                                                                                      (* lane j goes idle *)
+    rewrite hqq hqnq /= W32.of_uintK modz_small 1:/# /=.                                                                       (* the dummy chain *)
+    by rewrite hstl henl.                                                                                                      (* start and stop 0 *)
+  have hHq : H = s.`ls_q by apply W32.to_uint_eq; rewrite hH hF.                                                               (* the head stays *)
+  move: hlj hFi; rewrite /lane_at hF hHq /=.                                                                                   (* lane j continues *)
+  case=> [[#] _ -> -> | [#] hc1 hp1 hp2 he hcur hnw] /=; 1: by rewrite /b2i.                                                   (* an idle lane is at its stop *)
+  move=> hne.                                                                                                                  (* not at its stop *)
+  right.                                                                                                                       (* the same chain *)
+  rewrite hadv hc1 he hcur hnw /=.                                                                                             (* one step on *)
+  smt().                                                                                                                       (* below its stop *)
+have hnw : forall k, 0 <= k < 4 => to_uint s.`ls_chain.[k] < spx_len =>
+  !waiting queue s.`ls_q nq (to_uint s.`ls_chain.[k]).                                                                         (* a chain in a lane is not waiting *)
+- move=> k hk hck.                                                                                                             (* a real chain in lane k *)
+  have : lane_at ch sta ena ps a queue s.`ls_q nq s.`ls_pos s.`ls_stop s.`ls_chain s.`ls_cur (if k < j then 0 else 1) k.       (* lane k *)
+  + by case: (k < j) => hkj; [apply hlo | apply hhi]; smt().                                                                   (* stepped or not *)
+  rewrite /lane_at.                                                                                                            (* its state *)
+  smt().                                                                                                                       (* not waiting *)
+have hidj : to_uint s.`ls_chain.[j] = spx_len => F.                                                                            (* an idle lane is at its stop *)
+- move: hlj; rewrite /lane_at.                                                                                                 (* lane j *)
+  case=> [[#] _ hp he _ | [#] hc1 _ _ _ _ _ /#].                                                                               (* idle *)
+  by rewrite hFi hp he /b2i.                                                                                                   (* pos = stop = 0 *)
+have hCj : C.[j] = if F then queue.[to_uint s.`ls_q] else s.`ls_chain.[j] by rewrite /C Array4.get_setE 1:/#.                  (* the new chain of lane j *)
+have hCk : forall k, k <> j => C.[k] = s.`ls_chain.[k] by move=> k hkj; rewrite /C Array4.get_setE 1:/# hkj.                   (* the others *)
+have hjidle : to_uint C.[j] = spx_len => H = nq.                                                                               (* idle after its step: the queue is empty *)
+- rewrite hCj.                                                                                                                 (* the new chain *)
+  case: (F) => hF /= hc.                                                                                                       (* taken from the queue or kept *)
+  + have hqq : to_uint s.`ls_q = to_uint nq.                                                                                   (* the dummy: the queue was empty *)
+    - case: (to_uint s.`ls_q < to_uint nq) => hqn; 2: smt().                                                                   (* else a real chain *)
+      have := hnc hqn.                                                                                                         (* a queued chain is real *)
+      smt().                                                                                                                   (* contradiction *)
+    apply W32.to_uint_eq.                                                                                                      (* as integers *)
+    by rewrite hH hF hqq.                                                                                                      (* the head stays at nq *)
+  by have := hidj hc.                                                                                                          (* kept: an idle lane is at its stop *)
+have hdC : ldistinct C.                                                                                                        (* the lanes still hold different chains *)
+- rewrite /ldistinct => j1 j2 hj1 hj2 hj12.                                                                                    (* two lanes *)
+  case: (j1 = j) => hj1j.                                                                                                      (* the first one is lane j *)
+  + have hj2j : j2 <> j by smt().                                                                                              (* so the second is not *)
+    rewrite hj1j hCj (hCk j2 hj2j).                                                                                            (* their chains *)
+    case: (F) => hF /= hc1.                                                                                                    (* lane j took a chain or not *)
+    * have hqn : to_uint s.`ls_q < to_uint nq.                                                                                 (* a real one: the queue was not empty *)
+      - case: (to_uint s.`ls_q < to_uint nq) => hqn //.                                                                        (* else ... *)
+        have hqq : to_uint s.`ls_q = to_uint nq by smt().                                                                      (* ... the head is nq ... *)
+        move: hc1; rewrite hqq hqnq W32.of_uintK modz_small /#.                                                                (* ... and the chain the dummy *)
+      have hwq : waiting queue s.`ls_q nq (to_uint queue.[to_uint s.`ls_q]) by exists (to_uint s.`ls_q); smt(W32.to_uint_cmp). (* it was waiting *)
+      case: (to_uint s.`ls_chain.[j2] < spx_len) => hc2; 2: smt().                                                             (* lane j2 idle: different *)
+      have := hnw j2 _ hc2; 1: smt().                                                                                          (* lane j2's chain was not waiting *)
+      smt().                                                                                                                   (* so different *)
+    by apply hdist => /#.                                                                                                      (* kept: as before *)
+  case: (j2 = j) => hj2j.                                                                                                      (* the second one is lane j *)
+  + rewrite hj2j hCj (hCk j1 hj1j) => hc1.                                                                                     (* their chains *)
+    case: (F) => hF /=; 2: by apply hdist => /#.                                                                               (* kept: as before *)
+    have := hnw j1 _ hc1; 1: smt().                                                                                            (* lane j1's chain was not waiting *)
+    case: (to_uint s.`ls_q < to_uint nq) => hqn.                                                                               (* the queue was not empty *)
+    * have hwq : waiting queue s.`ls_q nq (to_uint queue.[to_uint s.`ls_q]) by exists (to_uint s.`ls_q); smt(W32.to_uint_cmp). (* lane j's new chain was *)
+      smt().                                                                                                                   (* so different *)
+    have hqq : to_uint s.`ls_q = to_uint nq by smt().                                                                          (* the queue was empty *)
+    rewrite hqq hqnq.                                                                                                          (* lane j's new chain is the dummy *)
+    move=> _.                                                                                                                  (* and lane j1's chain is real *)
+    apply/negP => heq.                                                                                                         (* equal? *)
+    move: hc1; rewrite heq W32.of_uintK modz_small /#.                                                                         (* no: len is not below len *)
+  rewrite (hCk j1 hj1j) (hCk j2 hj2j) => hc1.                                                                                  (* neither is lane j *)
+  by apply hdist.                                                                                                              (* as before *)
+have hc0b : 0 <= to_uint s.`ls_chain.[j] <= spx_len by move: hlj; rewrite /lane_at; smt(W32.to_uint_cmp).                      (* the old chain of lane j *)
+have hwC : work_ok ch sta ena ps a queue H nq C W.                                                                             (* the work slots *)
+- rewrite /work_ok => c hc.                                                                                                    (* chain c *)
+  split.                                                                                                                       (* waiting or done *)
+  + move=> hwH.                                                                                                                (* waiting after the step *)
+    have hwq := waiting_le queue s.`ls_q H nq c _ hwH; 1: smt().                                                               (* so waiting before *)
+    have hne : c <> to_uint s.`ls_chain.[j].                                                                                   (* not lane j's old chain *)
+    * case: (to_uint s.`ls_chain.[j] < spx_len) => hcr; 2: smt().                                                              (* that one is real ... *)
+      have := hnw j _ hcr; 1: smt().                                                                                           (* ... and was not waiting *)
+      smt().                                                                                                                   (* so different *)
+    rewrite /W slot_wput //; 1: smt().                                                                                         (* wput leaves its slot *)
+    rewrite hne /=.                                                                                                            (* not the written slot *)
+    by have [h _] := hwork c hc; apply h.                                                                                      (* its start value *)
+  move=> hnwH hnl.                                                                                                             (* done after the step *)
+  case: (c = to_uint s.`ls_chain.[j]) => hcc.                                                                                  (* lane j's old chain *)
+  + have hF : F.                                                                                                               (* then lane j reached its stop *)
+    * have := hnl j _; 1: smt().                                                                                               (* lane j holds another chain now *)
+      rewrite hCj.                                                                                                             (* its new chain *)
+      case: (F) => //= _.                                                                                                      (* kept? *)
+      smt().                                                                                                                   (* no *)
+    move: hlj; rewrite /lane_at.                                                                                               (* lane j before *)
+    case=> [[#] hc1 _ _ | [#] hc1 hp1 hp2 he hcur _]; 1: smt().                                                                (* a real chain *)
+    move: hFi; rewrite hF /= => hFe.                                                                                           (* pos + 1 = stop *)
+    rewrite /W slot_wput //; 1: smt().                                                                                         (* the written slot ... *)
+    rewrite -hcc /= hcc hcur -he.                                                                                              (* ... holds lane j's value *)
+    congr.                                                                                                                     (* at pos + 1 ... *)
+    smt().                                                                                                                     (* ... the stop *)
+  rewrite /W slot_wput //; 1: smt().                                                                                           (* another slot *)
+  rewrite hcc /=.                                                                                                              (* unchanged *)
+  have [_ h] := hwork c hc.                                                                                                    (* done before ... *)
+  apply h.                                                                                                                     (* ... it held its final value *)
+  + apply/negP => [[k [hk hqk2]]].                                                                                             (* if it was waiting at k *)
+    case: (F /\ to_uint s.`ls_q < to_uint nq) => hFq.                                                                          (* the head moved on *)
+    * case: (k = to_uint s.`ls_q) => hkq.                                                                                      (* at the old head *)
+      - have := hnl j _; 1: smt().                                                                                             (* lane j took it *)
+        rewrite hCj (_ : F) 1:/# /=.                                                                                           (* its new chain *)
+        smt().                                                                                                                 (* contradiction *)
+      apply hnwH.                                                                                                              (* later: still waiting *)
+      exists k.                                                                                                                (* at k *)
+      smt().                                                                                                                   (* after the new head *)
+    apply hnwH.                                                                                                                (* the head stays: still waiting *)
+    exists k.                                                                                                                  (* at k *)
+    smt().                                                                                                                     (* after the head *)
+  move=> k hk.                                                                                                                 (* no lane held it before *)
+  case: (k = j) => [-> // | hkj].                                                                                              (* lane j *)
+  - smt().                                                                                                                     (* held another chain *)
+  have := hnl k hk.                                                                                                            (* another lane *)
+  by rewrite hCk.                                                                                                              (* unchanged *)
+split.                                                                                                                         (* the stepped lanes *)
+- move=> k hk.                                                                                                                 (* lane k <= j *)
+  case: (k = j) => [-> // | hkj].                                                                                              (* lane j itself *)
+  apply hfr; 1,2: smt().                                                                                                       (* another lane: unchanged *)
+  by apply hlo; smt().                                                                                                         (* it was stepped *)
+split.                                                                                                                         (* the lanes still to step *)
+- move=> k hk.                                                                                                                 (* lane k > j *)
+  apply hfr; 1,2: smt().                                                                                                       (* unchanged *)
+  by apply hhi; smt().                                                                                                         (* not yet stepped *)
+split.                                                                                                                         (* idle stepped lanes *)
+- move=> k hk.                                                                                                                 (* lane k <= j *)
+  case: (k = j) => [-> // | hkj].                                                                                              (* lane j itself *)
+  rewrite hCk 1:// => hk'.                                                                                                     (* another lane, idle *)
+  have hqq := hidle k _ hk'; 1: smt().                                                                                         (* the queue was empty *)
+  apply W32.to_uint_eq.                                                                                                        (* as integers *)
+  smt().                                                                                                                       (* the head stays at nq *)
+by do 2! (split; 1: assumption).                                                                                               (* distinct, work slots, act *)
+qed.
+
+
+(* One hash of the four lanes moves every busy lane one step along its chain: lane k used chain
+   address lchain.[k] and hash address lpos.[k], so its value goes from step lpos to lpos + 1. *)
+lemma lane_hash (ch : W8.t Array_wots_sig.t) (sta ena : W32.t Array_spx_len.t) (ps : bytes) (a w67 : W32.t Array8.t)
+    (queue : W32.t Array_wots_lanes.t) (q nq : W32.t) (lpos lstop lchain : W32.t Array4.t) (cur cur' : W8.t Array_sk_bytes.t) (k : int) :
+  w67.[2 * k] = lchain.[k] => w67.[2 * k + 1] = lpos.[k] =>
+  Hash.lane cur' k = F R.p ps (adrs_of (Hash.lane_adrs a w67 k)) (Hash.lane cur k) =>
+  lane_at ch sta ena ps (adrs_of a) queue q nq lpos lstop lchain cur 0 k =>
+  lane_at ch sta ena ps (adrs_of a) queue q nq lpos lstop lchain cur' 1 k.
+proof.
+move=> hwc hwp hh.                                                   (* w67 holds lane k's chain and hash address *)
+rewrite /lane_at.                                                    (* idle, or busy at its position *)
+case=> [h | [#] hc hp0 hp1 he hcur hnw]; 1: by left.                 (* an idle lane stays idle *)
+right.                                                               (* a busy lane *)
+rewrite hc hp0 hp1 he hnw /=.                                        (* same chain, position and stop *)
+rewrite hh hcur /Hash.lane_adrs hwc hwp adrs_of_chain_hash /= /cval. (* the hash with the lane's address *)
+pose s := to_uint sta.[to_uint lchain.[k]].                          (* the chain start *)
+pose t := to_uint lpos.[k].                                          (* the lane position *)
+rewrite (_ : t + 1 - s = (t - s) + 1) 1:/#.                          (* one more step *)
+rewrite (chain_step_from _ _ _ _ s (t - s)).                         (* the last step is F *)
+- by apply size_setChainAddress; apply size_adrs_of.                 (* ADRS has 32 bytes *)
+- smt().                                                             (* lpos >= start *)
+by congr; congr; ring.                                               (* at hash address lpos *)
+qed.
+
+
+(* After the round's hash every lane is one step further: the invariant of
+   the lane loop holds again at lane 0, with act reset to 0. *)
+lemma lanes_hash (ch : W8.t Array_wots_sig.t) (sta ena : W32.t Array_spx_len.t) (ps : bytes) (a w67 : W32.t Array8.t)
+    (queue : W32.t Array_wots_lanes.t) (nq : W32.t) (s : lstate) (cur' : W8.t Array_sk_bytes.t) :
+  (forall l, 0 <= l < 4 => w67.[2 * l] = s.`ls_chain.[l] /\ w67.[2 * l + 1] = s.`ls_pos.[l]
+     /\ Hash.lane cur' l = F R.p ps (adrs_of (Hash.lane_adrs a w67 l)) (Hash.lane s.`ls_cur l)) =>
+  lanes_ok ch sta ena ps (adrs_of a) queue nq s 4 =>
+  lanes_ok ch sta ena ps (adrs_of a) queue nq {| s with ls_cur = cur'; ls_act = W32.zero |} 0.
+proof.
+rewrite /lanes_ok /= => hl [#] hlo _ _ hd hw _.                                                                      (* all four lanes at the start of the round *)
+split; 1: smt().                                                                                                     (* no lane stepped yet *)
+split.                                                                                                               (* every lane one step further *)
+- move=> k hk.                                                                                                       (* lane k *)
+  have [#] hc hp hh := hl k _; 1: smt().                                                                             (* its addresses and hash *)
+  apply (lane_hash ch sta ena ps a w67 queue s.`ls_q nq s.`ls_pos s.`ls_stop s.`ls_chain s.`ls_cur cur' k hc hp hh). (* lane_hash *)
+  by apply hlo.                                                                                                      (* it was at the start of the round *)
+split; 1: smt().                                                                                                     (* no lane stepped yet *)
+do 2! (split; 1: assumption).                                                                                        (* distinct chains, work slots *)
+by rewrite /bcnt StdBigop.Bigint.BIA.big_geq.                                                                        (* no busy lane counted *)
+qed.
+
+(* When no lane is busy, every lane is idle and the queue is empty, so every
+   work slot holds its chain at its stop. *)
+lemma lanes_done (ch : W8.t Array_wots_sig.t) (sta ena : W32.t Array_spx_len.t) (ps : bytes) (a : adrs)
+    (queue : W32.t Array_wots_lanes.t) (nq : W32.t) (s : lstate) (c : int) :
+  lanes_ok ch sta ena ps a queue nq s 4 => s.`ls_act = W32.zero => 0 <= c < spx_len =>
+  slot s.`ls_work c = cval ch sta ps a c (to_uint ena.[c]).
+proof.
+rewrite /lanes_ok => [#] hlo _ hq _ hw hact h0 hc.                         (* the parts of the invariant *)
+pose lp := fun k => s.`ls_pos.[k].                                         (* the lane positions *)
+pose ls := fun k => s.`ls_stop.[k].                                        (* the lane stops *)
+have hb : forall k, 0 <= k < 4 => !busy lp ls k.                           (* no lane is busy *)
+- have h4 : bcnt lp ls 4 = 0 by rewrite -hact h0.                          (* act counts the busy lanes *)
+  have := bcntS lp ls 3 _; 1: done.                                        (* lane 3 *)
+  have := bcntS lp ls 2 _; 1: done.                                        (* lane 2 *)
+  have := bcntS lp ls 1 _; 1: done.                                        (* lane 1 *)
+  have := bcntS lp ls 0 _; 1: done.                                        (* lane 0 *)
+  have -> : bcnt lp ls 0 = 0 by rewrite /bcnt StdBigop.Bigint.BIA.big_geq. (* none before lane 0 *)
+  smt(b2i_ge0).                                                            (* a sum of flags that is 0 *)
+have hidle : forall k, 0 <= k < 4 => to_uint s.`ls_chain.[k] = spx_len.    (* every lane idle *)
+- move=> k hk.                                                             (* lane k *)
+  have := hlo k hk.                                                        (* idle or on a real chain *)
+  have := hb k hk.                                                         (* not busy *)
+  by rewrite /lane_at /busy /lp /ls /=; smt().                             (* a real chain would be busy *)
+have hqn : s.`ls_q = nq by apply (hq 0); smt().                            (* so the queue is empty *)
+have hnw : !waiting queue s.`ls_q nq c by rewrite hqn /waiting; smt().     (* chain c is not waiting *)
+have [_ h] := hw c hc.                                                     (* its work slot *)
+apply h => // j hj.                                                        (* at its stop *)
+smt().                                                                     (* no lane holds it *)
+qed.
+
+
+lemma wots_chains_refill_x4_correct (_ch : W8.t Array_wots_sig.t) (_st _en : W32.t Array_spx_len.t)
+                                    (_ps : W8.t Array_spx_n.t) (_a : W32.t Array8.t) :
+  hoare [ M.wots_chains_refill_x4 :
+       chains = _ch /\ start = _st /\ stop = _en /\ pkseed = _ps /\ adrs = _a
+    /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+    ==>
+       forall c, 0 <= c < spx_len =>
+         mkseq (fun t => res.[c * spx_n + t]) spx_n = cval _ch _st (to_list _ps) (adrs_of _a) c (to_uint _en.[c]) ].
+proof.
+proc.
+have hl := spx_len_bounds.
+have hn := Hash.spx_n_cases.
+have hwl : wots_lanes = spx_len + 1.
+- have := Hash.spx_n_cases.
+  rewrite /wots_lanes /spx_len /spx_len1.
+  smt().
+seq 15 : (chains = _ch /\ start = _st /\ stop = _en /\ pkseed = _ps /\ adrs = _a
+    /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+    /\ forall k, 0 <= k < spx_len + 1 => queue.[k] = W32.of_int spx_len).
+- while (chains = _ch /\ start = _st /\ stop = _en /\ pkseed = _ps /\ adrs = _a
+      /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+      /\ inc = spx_len + 1 /\ 0 <= i <= inc
+      /\ forall k, 0 <= k < i => queue.[k] = W32.of_int spx_len).
+  + auto => &hr [#] -> -> -> -> -> hse -> hi0 hi1 hq hi /=.
+    do! split; 1..3: smt().
+    move=> k hk.
+    rewrite Array_wots_lanes.get_setE 1:/#.
+    smt().
+  auto => &hr [#] -> -> -> -> -> hse /=.
+  split; 1: smt().
+  move=> i0 queue0 hi [#] _ hi0 hi1 hq.
+  split; 1: exact hse.
+  move=> k hk.
+  apply hq.
+  smt().
+seq 10 : (chains = _ch /\ pkseed = _ps /\ adrs = _a
+    /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+    /\ qbuilt queue st en nq_s _st _en /\ q_s = W32.zero).
+- wp.                                                                                                                            (* q_s <- 0, queue[nq] <- len, st/en[len] <- 0 *)
+  while (chains = _ch /\ start = _st /\ stop = _en /\ pkseed = _ps /\ adrs = _a
+      /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+      /\ one = W32.one /\ 0 <= i <= spx_len /\ to_uint nq <= i
+      /\ (forall c, 0 <= c < i => st.[c] = _st.[c] /\ en.[c] = _en.[c])
+      /\ (forall k, 0 <= k < to_uint nq => to_uint queue.[k] < i /\ to_uint _st.[to_uint queue.[k]] < to_uint _en.[to_uint queue.[k]])
+      /\ (forall k1 k2, 0 <= k1 < k2 => k2 < to_uint nq => to_uint queue.[k1] < to_uint queue.[k2])
+      /\ (forall c, 0 <= c < i => to_uint _st.[c] < to_uint _en.[c] => exists k, 0 <= k < to_uint nq /\ to_uint queue.[k] = c)).
+  + auto => &hr [#] -> -> -> -> -> hse -> hi0 hi1 hnq hse' hq hord hall hi /=.                                                   (* one build step *)
+    rewrite /SLH64.protect_32 to_uint_zeroextu64 W32.ultE.                                                                       (* the busy test on integers *)
+    have hiw : to_uint (W32.of_int i{hr}) = i{hr} by rewrite W32.of_uintK modz_small /#.                                         (* i fits a word *)
+    case: (to_uint _st.[i{hr}] < to_uint _en.[i{hr}]) => hb /=.                                                                  (* chain i busy or not *)
+    * have hnq' : to_uint (nq{hr} + W32.one) = to_uint nq{hr} + 1 by rewrite w32_incS /#.                                        (* busy: nq grows *)
+      rewrite hnq'.                                                                                                              (* nq + 1 as an integer *)
+      split; 1: exact hse.                                                                                                       (* start <= stop *)
+      split; 1: smt().                                                                                                           (* i bounds *)
+      split; 1: smt().                                                                                                           (* nq <= i *)
+      split.                                                                                                                     (* st, en copied *)
+      - move=> c hc.                                                                                                             (* below i + 1 *)
+        rewrite !Array_wots_lanes.get_setE 1,2:/#.                                                                               (* read the sets *)
+        smt().                                                                                                                   (* old or new entry *)
+      split.                                                                                                                     (* queue entries busy *)
+      - move=> k hk.                                                                                                             (* below nq + 1 *)
+        rewrite Array_wots_lanes.get_setE 1:/#.                                                                                  (* read the set *)
+        case: (k = to_uint nq{hr}) => hk' /=.                                                                                    (* the new entry or not *)
+        + by rewrite hiw /#.                                                                                                     (* new: i is busy *)
+        smt().                                                                                                                   (* old entry *)
+      split.                                                                                                                     (* queue increasing *)
+      - move=> k1 k2 hk1 hk2.                                                                                                    (* k1 < k2 <= nq *)
+        rewrite !Array_wots_lanes.get_setE 1,2:/#.                                                                               (* read the sets *)
+        case: (k2 = to_uint nq{hr}) => hk2' /=.                                                                                  (* k2 the new entry or not *)
+        + rewrite hiw (_ : k1 <> to_uint nq{hr}) 1:/# /=.                                                                        (* old entry below i *)
+          smt().                                                                                                                 (* entries are below i *)
+        smt().                                                                                                                   (* both old *)
+      move=> c hc hc'.                                                                                                           (* busy chain c <= i *)
+      case: (c = i{hr}) => hci.                                                                                                  (* c the new chain or not *)
+      - exists (to_uint nq{hr}).                                                                                                 (* at the new slot *)
+        split; 1: smt(W32.to_uint_cmp).                                                                                          (* slot in range *)
+        rewrite Array_wots_lanes.get_setE; 1: smt(W32.to_uint_cmp).                                                              (* read the set *)
+        by rewrite /= hiw hci.                                                                                                   (* it holds i *)
+      have [k [hk hqk]] := hall c _ hc'; 1: smt().                                                                               (* old chain: old slot *)
+      exists k.                                                                                                                  (* the same slot *)
+      split; 1: smt().                                                                                                           (* slot in range *)
+      rewrite Array_wots_lanes.get_setE; 1: smt(W32.to_uint_cmp).                                                                (* read the set *)
+      by rewrite (_ : k <> to_uint nq{hr}) 1:/#.                                                                                 (* unchanged *)
+    split; 1: exact hse.                                                                                                         (* idle: start <= stop *)
+    split; 1: smt().                                                                                                             (* i bounds *)
+    split; 1: smt().                                                                                                             (* nq <= i *)
+    split.                                                                                                                       (* st, en copied *)
+    - move=> c hc.                                                                                                               (* below i + 1 *)
+      rewrite !Array_wots_lanes.get_setE 1,2:/#.                                                                                 (* read the sets *)
+      smt().                                                                                                                     (* old or new entry *)
+    split.                                                                                                                       (* queue entries busy *)
+    - move=> k hk.                                                                                                               (* below nq *)
+      rewrite Array_wots_lanes.get_setE; 1: smt(W32.to_uint_cmp).                                                                (* read the set *)
+      rewrite (_ : k <> to_uint nq{hr}) 1:/# /=.                                                                                 (* below the write *)
+      smt().                                                                                                                     (* old entry *)
+    split.                                                                                                                       (* queue increasing *)
+    - move=> k1 k2 hk1 hk2.                                                                                                      (* k1 < k2 < nq *)
+      rewrite !Array_wots_lanes.get_setE; 1,2: smt(W32.to_uint_cmp).                                                             (* read the sets *)
+      rewrite (_ : k1 <> to_uint nq{hr}) 1:/# (_ : k2 <> to_uint nq{hr}) 1:/# /=.                                                (* below the write *)
+      smt().                                                                                                                     (* old entries *)
+    move=> c hc hc'.                                                                                                             (* busy chain c <= i *)
+    have [k [hk hqk]] := hall c _ hc'; 1: smt().                                                                                 (* c < i: old slot *)
+    exists k.                                                                                                                    (* the same slot *)
+    split; 1: smt().                                                                                                             (* slot in range *)
+    rewrite Array_wots_lanes.get_setE; 1: smt(W32.to_uint_cmp).                                                                  (* read the set *)
+    by rewrite (_ : k <> to_uint nq{hr}) 1:/#.                                                                                   (* unchanged *)
+  auto => &hr [#] -> -> -> -> -> hse hq0 /=.                                                                                     (* loop entry and exit *)
+  split; 1: smt().                                                                                                               (* entry: all empty *)
+  move=> en0 i0 nq0 queue0 st0 hi [#] _ hi0 hi1 hnq hse' hq hord hall.                                                           (* exit state *)
+  rewrite to_uint_zeroextu64 /qbuilt.                                                                                            (* the queue facts *)
+  have hni : i0 = spx_len by smt().                                                                                              (* the loop ran to len *)
+  split; 1: exact hse.                                                                                                           (* start <= stop *)
+  split; 1: smt().                                                                                                               (* nq <= len *)
+  split; 1: by rewrite Array_wots_lanes.get_setE; smt(W32.to_uint_cmp).                                                          (* queue[nq] = len *)
+  split; 1: by rewrite Array_wots_lanes.get_setE /#.                                                                             (* st[len] = 0 *)
+  split; 1: by rewrite Array_wots_lanes.get_setE /#.                                                                             (* en[len] = 0 *)
+  split.                                                                                                                         (* st, en copied *)
+  - move=> c hc.                                                                                                                 (* a real chain *)
+    rewrite !Array_wots_lanes.get_setE 1,2:/# (_ : c <> spx_len) 1:/# /=.                                                        (* not the dummy *)
+    smt().                                                                                                                       (* from the loop *)
+  split.                                                                                                                         (* queue entries busy *)
+  - move=> k hk.                                                                                                                 (* below nq *)
+    rewrite Array_wots_lanes.get_setE; 1: smt(W32.to_uint_cmp).                                                                  (* read the set *)
+    rewrite (_ : k <> to_uint nq0) 1:/# /=.                                                                                      (* below the write *)
+    smt().                                                                                                                       (* from the loop *)
+  split.                                                                                                                         (* queue injective *)
+  - move=> k1 k2 hk1 hk2.                                                                                                        (* two slots below nq *)
+    rewrite !Array_wots_lanes.get_setE; 1,2: smt(W32.to_uint_cmp).                                                               (* read the sets *)
+    rewrite (_ : k1 <> to_uint nq0) 1:/# (_ : k2 <> to_uint nq0) 1:/# /=.                                                        (* below the write *)
+    move=> heq.                                                                                                                  (* same chain *)
+    case: (k1 < k2) => h12; 1: smt().                                                                                            (* increasing contradicts *)
+    case: (k2 < k1) => h21; 1: smt().                                                                                            (* increasing contradicts *)
+    smt().                                                                                                                       (* so k1 = k2 *)
+  move=> c hc hc'.                                                                                                               (* busy chain c *)
+  have [k [hk hqk]] := hall c _ hc'; 1: smt().                                                                                   (* its slot *)
+  exists k.                                                                                                                      (* the same slot *)
+  split; 1: smt().                                                                                                               (* slot in range *)
+  rewrite Array_wots_lanes.get_setE; 1: smt(W32.to_uint_cmp).                                                                    (* read the set *)
+  by rewrite (_ : k <> to_uint nq0) 1:/#.                                                                                        (* unchanged *)
+seq 8 : (chains = _ch /\ pkseed = _ps /\ adrs = _a
+    /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+    /\ qbuilt queue st en nq_s _st _en /\ q_s = W32.zero
+    /\ (forall c, 0 <= c < spx_len => slot work c = chain_in _ch c)
+    /\ (forall j, 0 <= j < 4 => to_uint lchain.[j] = spx_len /\ lpos.[j] = W32.zero /\ lstop.[j] = W32.zero)).
+- have hws : wots_sig = spx_len * spx_n by rewrite /wots_sig.                                                                    (* the signature size *)
+  have hwb : wots_lanes_bytes = (spx_len + 1) * spx_n by rewrite /wots_lanes_bytes hwl.                                          (* the work size *)
+  have h8 : 8 * (wots_sig %/ 8) = wots_sig.                                                                                      (* whole words *)
+  - by rewrite hws; case: hn => [|[|]] -> /#.                                                                                    (* n is a multiple of 8 *)
+  seq 3 : (chains = _ch /\ pkseed = _ps /\ adrs = _a
+      /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+      /\ qbuilt queue st en nq_s _st _en /\ q_s = W32.zero
+      /\ forall k, 0 <= k < wots_sig => work.[k] = chains.[k]).                                                                  (* chains copied to work *)
+  - while (chains = _ch /\ pkseed = _ps /\ adrs = _a
+        /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+        /\ qbuilt queue st en nq_s _st _en /\ q_s = W32.zero
+        /\ 0 <= i <= inc /\ inc = wots_sig %/ 8
+        /\ forall k, 0 <= k < 8 * i => work.[k] = chains.[k]).                                                                   (* first i words copied *)
+    + auto => &hr [#] -> -> -> hse hqb -> hi0 hi1 -> hcopy hi /=.                                                                (* one word *)
+      do 3! (split; 1: smt()).                                                                                                   (* frame and bounds *)
+      move=> k hk.                                                                                                               (* a byte below the next word *)
+      rewrite Array_wots_lanes_bytes.initiE 1:/# /=.                                                                             (* read work *)
+      rewrite WArray_wots_lanes_bytes.get8_set64E 1,2:/#.                                                                        (* read the word write *)
+      case: (8 * i{hr} <= k < 8 * (i{hr} + 1)) => hk8 /=.                                                                        (* in the new word or not *)
+      * rewrite WArray_wots_sig.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.                                               (* a byte of the read word *)
+        by rewrite /init8 WArray_wots_sig.initiE /#.                                                                             (* the chains byte *)
+      by rewrite /init8 /get8 WArray_wots_lanes_bytes.initiE 1:/# /= hcopy 1:/#.                                                 (* an older byte *)
+    auto => &hr [#] -> -> -> hse hqb -> /=.                                                                                      (* loop entry and exit *)
+    split; 1: smt().                                                                                                             (* entry: nothing copied *)
+    move=> i0 work0 hi [#] hse' hqb' hi0 hi1 hcopy.                                                                              (* exit state *)
+    split; 1: exact hse'.                                                                                                        (* start <= stop *)
+    split; 1: exact hqb'.                                                                                                        (* queue built *)
+    move=> k0 hk0.                                                                                                               (* a signature byte *)
+    apply hcopy.                                                                                                                 (* copied *)
+    smt().                                                                                                                       (* all words done *)
+  seq 3 : (chains = _ch /\ pkseed = _ps /\ adrs = _a
+      /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+      /\ qbuilt queue st en nq_s _st _en /\ q_s = W32.zero
+      /\ forall c, 0 <= c < spx_len => slot work c = chain_in _ch c).                                                            (* the slots hold the chains *)
+  - while (chains = _ch /\ pkseed = _ps /\ adrs = _a
+        /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+        /\ qbuilt queue st en nq_s _st _en /\ q_s = W32.zero
+        /\ wots_sig %/ 8 <= i /\ inc = (spx_len + 1) * spx_n %/ 8
+        /\ forall k, 0 <= k < wots_sig => work.[k] = chains.[k]).                                                                (* padding keeps the copy *)
+    + auto => &hr [#] -> -> -> hse hqb -> hi0 -> hcopy hi /=.                                                                    (* one zero word *)
+      do 3! (split; 1: smt()).                                                                                                   (* frame and bounds *)
+      move=> k hk.                                                                                                               (* a signature byte *)
+      rewrite Array_wots_lanes_bytes.initiE 1:/# /=.                                                                             (* read work *)
+      rewrite WArray_wots_lanes_bytes.get8_set64E 1,2:/#.                                                                        (* read the word write *)
+      rewrite (_ : !(8 * i{hr} <= k < 8 * (i{hr} + 1))) 1:/# /=.                                                                 (* the write is above it *)
+      by rewrite /init8 /get8 WArray_wots_lanes_bytes.initiE 1:/# /= hcopy.                                                      (* unchanged *)
+    auto => &hr [#] -> -> -> hse hqb -> hcopy /=.                                                                                (* loop entry and exit *)
+    split; 1: smt().                                                                                                             (* entry *)
+    move=> i0 work0 hi [#] hse' hqb' hi0 hcopy'.                                                                                 (* exit state *)
+    split; 1: exact hse'.                                                                                                        (* start <= stop *)
+    split; 1: exact hqb'.                                                                                                        (* queue built *)
+    move=> c hc.                                                                                                                 (* a real chain *)
+    rewrite /slot /chain_in.                                                                                                     (* both as byte sequences *)
+    apply eq_in_mkseq => t ht /=.                                                                                                (* bytewise *)
+    rewrite (_ : c < spx_len) 1:/# /= hcopy' //.                                                                                 (* the copied byte *)
+    have : (c + 1) * spx_n <= spx_len * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt().                                     (* slot c inside the signature *)
+    smt().                                                                                                                       (* in range *)
+  while (chains = _ch /\ pkseed = _ps /\ adrs = _a
+      /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+      /\ qbuilt queue st en nq_s _st _en /\ q_s = W32.zero
+      /\ (forall c, 0 <= c < spx_len => slot work c = chain_in _ch c)
+      /\ 0 <= j <= 4
+      /\ forall j0, 0 <= j0 < j => to_uint lchain.[j0] = spx_len /\ lpos.[j0] = W32.zero /\ lstop.[j0] = W32.zero).              (* first j lanes idle *)
+  - wp.                                                                                                                          (* lane j set to the dummy chain *)
+    while (true).                                                                                                                (* zeroing cur changes nothing tracked *)
+    + by auto.                                                                                                                   (* trivially *)
+    auto => &hr [#] -> -> -> hse hqb -> hw hj0 hj1 hlanes hj /=.                                                                 (* one lane *)
+    move=> w0 _.                                                                                                                 (* after the zeroing *)
+    do 4! (split; 1: smt()).                                                                                                     (* frame and bounds *)
+    move=> j0 hj0'.                                                                                                              (* a lane up to j *)
+    rewrite !Array4.get_setE 1..3:/#.                                                                                            (* read the sets *)
+    case: (j0 = j{hr}) => hjj /=.                                                                                                (* the new lane or not *)
+    + by rewrite W32.of_uintK modz_small /#.                                                                                     (* new: chain len *)
+    smt().                                                                                                                       (* older lane *)
+  auto => &hr [#] -> -> -> hse hqb -> hw /=.                                                                                     (* loop entry and exit *)
+  split; 1: smt().                                                                                                               (* entry *)
+  move=> j0 lchain0 lpos0 lstop0 hj [#] hse' hqb' hw' hj0 hj1 hlanes.                                                            (* exit state *)
+  do 3! (split; 1: assumption).                                                                                                  (* frame *)
+  move=> j1 hj1'.                                                                                                                (* a lane *)
+  apply hlanes.                                                                                                                  (* idle *)
+  smt().                                                                                                                         (* all four done *)
+seq 2 : (chains = _ch /\ pkseed = _ps /\ adrs = _a
+    /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+    /\ qbuilt queue st en nq_s _st _en /\ q_s = W32.zero
+    /\ (forall c, 0 <= c < spx_len => slot work c = chain_in _ch c)
+    /\ (forall j, 0 <= j < 4 => to_uint lchain.[j] = spx_len /\ lpos.[j] = W32.zero /\ lstop.[j] = W32.zero)
+    /\ seed = _ps /\ adrs_s = _a).
+- ecall (Adrs.adrs_clone_correct adrs).                                                                                          (* the ADRS copy is ADRS (AdrsT) *)
+  ecall (Hash.copy_nbytes_correct pkseed).                                                                                       (* the PK.seed copy is PK.seed (HashT) *)
+  by auto.                                                                                                                       (* the rest is unchanged *)
+seq 6 : (qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ to_uint q <= to_uint nq_s
+    /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+         {| ls_pos = lpos; ls_stop = lstop; ls_chain = lchain; ls_cur = cur; ls_work = work; ls_q = q; ls_act = act |} 4).
+- while (qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one
+      /\ 0 <= j <= 4 /\ to_uint q <= to_uint nq_s
+      /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+           {| ls_pos = lpos; ls_stop = lstop; ls_chain = lchain; ls_cur = cur; ls_work = work; ls_q = q; ls_act = act |} j).     (* lanes 0 .. j stepped *)
+  + exists* lpos, lstop, lchain, cur, work, q, act, j.                                                                           (* the lanes before the step *)
+    elim* => lp0 ls0 lc0 cu0 wk0 q0 a0 j0.                                                                                       (* as logical values *)
+    conseq (_ : lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ cur = cu0 /\ work = wk0 /\ q = q0 /\ act = a0 /\ j = j0
+        /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+        /\ to_uint q0 <= to_uint nq_s
+        /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+             {| ls_pos = lp0; ls_stop = ls0; ls_chain = lc0; ls_cur = cu0; ls_work = wk0; ls_q = q0; ls_act = a0 |} j0
+        ==> qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ j = j0 + 1
+        /\ {| ls_pos = lpos; ls_stop = lstop; ls_chain = lchain; ls_cur = cur; ls_work = work; ls_q = q; ls_act = act |}
+           = lstep queue st en nq_s
+               {| ls_pos = lp0; ls_stop = ls0; ls_chain = lc0; ls_cur = cu0; ls_work = wk0; ls_q = q0; ls_act = a0 |} j0).       (* the body is lstep *)
+    * by move=> &hr [#] <- <- <- <- <- <- <- <- *; smt().                                                                        (* pre: the same state *)
+    * move=> &hr [#] <- <- <- <- <- <- <- <- hqb hse ha hnq hone hj0 hj1 hq hok hj4.                                             (* post: the state after lstep *)
+      move=> act0 cur0 j1 lc' lp' ls' q1 wk' [#] _ _ _ _ _ -> hrec.                                                              (* the new lanes *)
+      do 5! (split; 1: assumption).                                                                                              (* frame *)
+      split; 1: smt().                                                                                                           (* j + 1 <= 4 *)
+      split.                                                                                                                     (* the queue head stays below nq *)
+      - have -> : q1 = nhead (fun k => lp0.[k]) (fun k => ls0.[k]) q0 nq_s{hr} j0.                                               (* the new head *)
+        + by move/(congr1 (fun s => s.`ls_q)): hrec; rewrite /lstep /=.                                                          (* from lstep *)
+        have := nhead_bounds (fun k => lp0.[k]) (fun k => ls0.[k]) q0 q0 nq_s{hr} j0 _ _; 1: smt().                              (* between q0 and nq *)
+        + by move: hqb; rewrite /qbuilt; smt().                                                                                  (* nq <= len *)
+        smt().                                                                                                                   (* so below nq *)
+      rewrite hrec.                                                                                                              (* the lanes after the step *)
+      by apply lane_step.                                                                                                        (* lane_step *)
+    seq 11 : (lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ cur = cu0 /\ work = wk0 /\ q = q0 /\ act = a0 /\ j = j0
+        /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+        /\ to_uint q0 <= to_uint nq_s
+        /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+             {| ls_pos = lp0; ls_stop = ls0; ls_chain = lc0; ls_cur = cu0; ls_work = wk0; ls_q = q0; ls_act = a0 |} j0
+        /\ to_uint lc0.[j0] <= spx_len
+        /\ p = adv (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ e = ls0.[j0] /\ c = lc0.[j0]
+        /\ to_uint off = to_uint lc0.[j0] * spx_n /\ inc = spx_n %/ 8 /\ w = 0).                                                 (* lane j advanced, its slot offset *)
+    * auto => &hr [#] -> -> -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 hq hok /=.                                                 (* straight-line code *)
+      have hc : to_uint lc0.[j0] <= spx_len.                                                                                     (* lane j's chain is at most len *)
+      - move: hok; rewrite /lanes_ok /= => [#] _ hhi *.                                                                          (* lane j not yet stepped *)
+        by have := hhi j0 _; [smt() | rewrite /lane_at; smt()].                                                                  (* idle or real *)
+      rewrite hqb hq hok hc /= /SLH64.protect_32 /adv /=.                                                                        (* the lane values *)
+      split; 1: smt().                                                                                                           (* bounds *)
+      rewrite W64.to_uintM to_uint_zeroextu64 W64.of_uintK.                                                                      (* the offset c * n *)
+      rewrite (modz_small spx_n) 1:/#.                                                                                           (* n is small *)
+      rewrite modz_small //.                                                                                                     (* so is c * n *)
+      by case: hn => [|[|]] ->; smt(W32.to_uint_cmp).                                                                            (* c * n < 2^64 *)
+    seq 1 : (lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ cur = cu0 /\ q = q0 /\ act = a0 /\ j = j0
+        /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+        /\ to_uint q0 <= to_uint nq_s
+        /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+             {| ls_pos = lp0; ls_stop = ls0; ls_chain = lc0; ls_cur = cu0; ls_work = wk0; ls_q = q0; ls_act = a0 |} j0
+        /\ to_uint lc0.[j0] <= spx_len
+        /\ p = adv (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ e = ls0.[j0] /\ c = lc0.[j0]
+        /\ work = wput wk0 (to_uint lc0.[j0]) cu0 j0).                                                                           (* lane j saved to slot c *)
+    * while (lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ cur = cu0 /\ q = q0 /\ act = a0 /\ j = j0
+          /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+          /\ to_uint q0 <= to_uint nq_s
+          /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+               {| ls_pos = lp0; ls_stop = ls0; ls_chain = lc0; ls_cur = cu0; ls_work = wk0; ls_q = q0; ls_act = a0 |} j0
+          /\ to_uint lc0.[j0] <= spx_len
+          /\ p = adv (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ e = ls0.[j0] /\ c = lc0.[j0]
+          /\ to_uint off = to_uint lc0.[j0] * spx_n /\ inc = spx_n %/ 8 /\ 0 <= w <= inc
+          /\ forall k, 0 <= k < wots_lanes_bytes => work.[k] =
+               if to_uint lc0.[j0] * spx_n <= k < to_uint lc0.[j0] * spx_n + 8 * w
+               then cu0.[j0 * spx_n + (k - to_uint lc0.[j0] * spx_n)] else wk0.[k]).                                             (* first w words copied *)
+      - auto => &hr [#] -> -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 hq hok hc -> -> -> hoff -> hw0 hw1 hwk hw /=.               (* one word *)
+        do 6! (split; 1: smt()).                                                                                                 (* frame and bounds *)
+        have hcn : to_uint lc0.[j0] * spx_n + spx_n <= wots_lanes_bytes.                                                         (* slot c inside work *)
+        + by rewrite /wots_lanes_bytes hwl; case: hn => [|[|]] ->; smt().                                                        (* c <= len *)
+        have hjn : j0 * spx_n + spx_n <= sk_bytes.                                                                               (* lane j inside cur *)
+        + by rewrite /sk_bytes; case: hn => [|[|]] ->; smt().                                                                    (* j < 4 *)
+        have h8 : 8 * (spx_n %/ 8) = spx_n by case: hn => [|[|]] ->.                                                             (* n is a multiple of 8 *)
+        have hwb : wots_lanes_bytes <= 4096.                                                                                     (* work is small *)
+        + by rewrite /wots_lanes_bytes hwl; case: hn => [|[|]] ->; smt().                                                        (* (len + 1) * n *)
+        have hc0 : 0 <= to_uint lc0.[j0] * spx_n by smt(W32.to_uint_cmp).                                                        (* the slot offset *)
+        have hofw : to_uint (off{hr} + W64.of_int (8 * w{hr})) = to_uint lc0.[j0] * spx_n + 8 * w{hr}.                           (* the word offset *)
+        + by rewrite W64.to_uintD_small W64.of_uintK (modz_small (8 * w{hr})) /#.                                                (* no overflow *)
+        split; 1: smt().                                                                                                         (* w + 1 <= n / 8 *)
+        move=> k hk.                                                                                                             (* a work byte *)
+        rewrite Array_wots_lanes_bytes.initiE 1:/# /=.                                                                           (* read work *)
+        rewrite hofw WArray_wots_lanes_bytes.get8_set64_directE; 1,2: smt().                                                     (* read the word write *)
+        case: (to_uint lc0.[j0] * spx_n + 8 * w{hr} <= k < to_uint lc0.[j0] * spx_n + 8 * w{hr} + 8) => hk8 /=.                  (* in the new word or not *)
+        + rewrite /get64_direct W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.                                                      (* a byte of the read word *)
+          rewrite /init8 WArray_sk_bytes.initiE 1:/# /=.                                                                         (* the cur byte *)
+          rewrite (_ : to_uint lc0.[j0] * spx_n <= k < to_uint lc0.[j0] * spx_n + 8 * (w{hr} + 1)) 1:/# /=.                      (* in the copied part *)
+          congr; ring.                                                                                                           (* same index *)
+        rewrite /init8 /get8 WArray_wots_lanes_bytes.initiE 1:/# /= hwk //.                                                      (* an older byte *)
+        smt().                                                                                                                   (* same range *)
+      auto => &hr [#] -> -> -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 hq hok hc -> -> -> hoff -> -> /=.                          (* loop entry and exit *)
+      rewrite hqb hq hok hc hoff /=.                                                                                             (* frame *)
+      split; 1: smt().                                                                                                           (* entry: nothing copied *)
+      move=> w0 work0 hw [#] _ _ hw0 hw1' hwk'.                                                                                  (* exit state *)
+      split; 1: smt().                                                                                                           (* j < 4 *)
+      apply Array_wots_lanes_bytes.tP => k hk.                                                                                   (* bytewise *)
+      rewrite /wput Array_wots_lanes_bytes.initiE // /= hwk' //.                                                                 (* the copied bytes *)
+      have -> : 8 * w0 = spx_n by case: hn => [|[|]] h; smt().                                                                   (* all n bytes *)
+      by [].                                                                                                                     (* wput *)
+    seq 20 : (lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ cur = cu0 /\ q = q0 /\ act = a0 /\ j = j0
+        /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+        /\ work = wput wk0 (to_uint lc0.[j0]) cu0 j0
+        /\ (fin <> W32.zero) = fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0
+        /\ go = (if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ q0 \ult nq_s then W32.one else W32.zero)
+        /\ nc = queue.[to_uint q0] /\ to_uint nc <= spx_len
+        /\ c = (if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 then nc else lc0.[j0])
+        /\ p = nposj (fun k => lp0.[k]) (fun k => ls0.[k]) (fun k => queue.[k]) (fun k => st.[k]) q0 j0
+        /\ e = nstopj (fun k => lp0.[k]) (fun k => ls0.[k]) (fun k => queue.[k]) (fun k => en.[k]) q0 j0
+        /\ to_uint off = to_uint nc * spx_n /\ inc = spx_n %/ 8 /\ w = 0).                                                       (* the refill decision *)
+    * auto => &hr [#] -> -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 hq hok hc -> -> -> -> /=.                                     (* straight-line code *)
+      rewrite /SLH64.protect_32 !to_uint_zeroextu64 /=.                                                                          (* indices *)
+      rewrite /SLH64.protect_32 /= !neq01 and01 hqb /=.                                                                          (* the flags as conditions *)
+      have hnc : to_uint queue{hr}.[to_uint q0] <= spx_len.                                                                      (* the next chain is at most len *)
+      - move: hqb; rewrite /qbuilt => [#] _ hqn _ _ _ hall _ _.                                                                  (* the queue *)
+        case: (to_uint q0 = to_uint nq_s{hr}) => [-> | hlt]; 1: by rewrite hqn W32.of_uintK modz_small /#.                       (* the dummy entry *)
+        by have := hall (to_uint q0) _; smt(W32.to_uint_cmp).                                                                    (* a real entry *)
+      rewrite /nposj /nstopj /fin /= hnc /= hj0 hj1 /=.                                                                          (* the model of the lane step *)
+      rewrite W64.to_uintM to_uint_zeroextu64 W64.of_uintK (modz_small spx_n) 1:/# modz_small //.                                (* the offset nc * n *)
+      by case: hn => [|[|]] ->; smt(W32.to_uint_cmp).                                                                            (* no overflow *)
+    seq 1 : (lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ q = q0 /\ act = a0 /\ j = j0
+        /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+        /\ work = wput wk0 (to_uint lc0.[j0]) cu0 j0
+        /\ go = (if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ q0 \ult nq_s then W32.one else W32.zero)
+        /\ nc = queue.[to_uint q0]
+        /\ c = (if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 then nc else lc0.[j0])
+        /\ p = nposj (fun k => lp0.[k]) (fun k => ls0.[k]) (fun k => queue.[k]) (fun k => st.[k]) q0 j0
+        /\ e = nstopj (fun k => lp0.[k]) (fun k => ls0.[k]) (fun k => queue.[k]) (fun k => en.[k]) q0 j0
+        /\ cur = if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 then cget cu0 j0 work (to_uint nc) else cu0).                   (* slot nc loaded if finished *)
+    * while (lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ q = q0 /\ act = a0 /\ j = j0
+          /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+          /\ work = wput wk0 (to_uint lc0.[j0]) cu0 j0
+          /\ (fin <> W32.zero) = fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0
+          /\ go = (if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ q0 \ult nq_s then W32.one else W32.zero)
+          /\ nc = queue.[to_uint q0] /\ to_uint nc <= spx_len
+          /\ c = (if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 then nc else lc0.[j0])
+          /\ p = nposj (fun k => lp0.[k]) (fun k => ls0.[k]) (fun k => queue.[k]) (fun k => st.[k]) q0 j0
+          /\ e = nstopj (fun k => lp0.[k]) (fun k => ls0.[k]) (fun k => queue.[k]) (fun k => en.[k]) q0 j0
+          /\ to_uint off = to_uint nc * spx_n /\ inc = spx_n %/ 8 /\ 0 <= w <= inc
+          /\ forall k, 0 <= k < sk_bytes => cur.[k] =
+               if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ j0 * spx_n <= k < j0 * spx_n + 8 * w
+               then work.[to_uint nc * spx_n + (k - j0 * spx_n)] else cu0.[k]).                                                  (* first w words loaded *)
+      - auto => &hr [#] -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 -> hfin -> -> hnc -> -> -> hoff -> hw0 hw1 hcur hw /=.         (* one word *)
+        rewrite hqb hfin hnc hoff hj0 hj1 /=.                                                                                    (* frame *)
+        split; 1: smt().                                                                                                         (* w + 1 <= n / 8 *)
+        have hjn : j0 * spx_n + spx_n <= sk_bytes.                                                                               (* lane j inside cur *)
+        + by rewrite /sk_bytes; case: hn => [|[|]] ->; smt().                                                                    (* j < 4 *)
+        have hcn : to_uint queue{hr}.[to_uint q0] * spx_n + spx_n <= wots_lanes_bytes.                                           (* slot nc inside work *)
+        + by rewrite /wots_lanes_bytes hwl; case: hn => [|[|]] ->; smt().                                                        (* nc <= len *)
+        have h8 : 8 * (spx_n %/ 8) = spx_n by case: hn => [|[|]] ->.                                                             (* n is a multiple of 8 *)
+        have hwb : wots_lanes_bytes <= 4096.                                                                                     (* work is small *)
+        + by rewrite /wots_lanes_bytes hwl; case: hn => [|[|]] ->; smt().                                                        (* (len + 1) * n *)
+        have hj0n : 0 <= j0 * spx_n by smt().                                                                                    (* the lane offset *)
+        have hc0 : 0 <= to_uint queue{hr}.[to_uint q0] * spx_n by smt(W32.to_uint_cmp).                                          (* the slot offset *)
+        have hofw : to_uint (off{hr} + W64.of_int (8 * w{hr})) = to_uint queue{hr}.[to_uint q0] * spx_n + 8 * w{hr}.             (* the word offset *)
+        + by rewrite W64.to_uintD_small W64.of_uintK (modz_small (8 * w{hr})) /#.                                                (* no overflow *)
+        move=> k hk.                                                                                                             (* a cur byte *)
+        rewrite Array_sk_bytes.initiE 1:/# /= WArray_sk_bytes.get8_set64_directE; 1,2: smt().                                    (* read the word write *)
+        case: (j0 * spx_n + 8 * w{hr} <= k < j0 * spx_n + 8 * w{hr} + 8) => hk8 /=.                                              (* in the new word or not *)
+        + case: (Top.fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0) => hF.                                                        (* lane j finished or not *)
+          * rewrite hF /= hofw /get64_direct W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.                                         (* a byte of the slot word *)
+            rewrite /init8 WArray_wots_lanes_bytes.initiE 1:/# /=.                                                               (* the work byte *)
+            rewrite (_ : j0 * spx_n <= k < j0 * spx_n + 8 * (w{hr} + 1)) 1:/# /=.                                                (* in the loaded part *)
+            congr; ring.                                                                                                         (* same index *)
+          rewrite hF /= /get64_direct W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.                                                (* a byte of the lane word *)
+          rewrite /init8 WArray_sk_bytes.initiE 1:/# /= hcur 1:/# hF /=.                                                         (* the old cur byte *)
+          congr; ring.                                                                                                           (* same index *)
+        rewrite /init8 /get8 WArray_sk_bytes.initiE 1:/# /= hcur //.                                                             (* an older byte *)
+        smt().                                                                                                                   (* same range *)
+      auto => &hr [#] -> -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 -> hfin -> -> hnc -> -> -> hoff -> -> /=.                     (* loop entry and exit *)
+      rewrite hqb hfin hnc hoff hj0 hj1 /=.                                                                                      (* frame *)
+      split; 1: smt().                                                                                                           (* entry: nothing loaded *)
+      move=> cur0 w0 hw [#] hw0 hw1 hcur.                                                                                        (* exit state *)
+      have h8 : 8 * (spx_n %/ 8) = spx_n by case: hn => [|[|]] ->.                                                               (* n is a multiple of 8 *)
+      case: (Top.fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0) => hF /=.                                                         (* lane j finished or not *)
+      - apply Array_sk_bytes.tP => k hk.                                                                                         (* bytewise *)
+        rewrite hF /= /cget Array_sk_bytes.initiE // /= hcur // hF /=.                                                           (* the loaded bytes *)
+        smt().                                                                                                                   (* all n bytes *)
+      apply Array_sk_bytes.tP => k hk.                                                                                           (* bytewise *)
+      by rewrite hcur // hF.                                                                                                     (* cur unchanged *)
+    by auto => &hr [#] -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 -> -> -> -> -> -> -> /=.                                        (* the new lane state is lstep *)
+  auto => &hr [#] _ _ _ hse hqb hqs hw hidle hs ha /=.                                                                           (* loop entry and exit *)
+  rewrite hqs hs ha /=.                                                                                                          (* the state before the loop *)
+  split.                                                                                                                         (* entry: all lanes idle *)
+  + split; 1: exact hqb.                                                                                                         (* queue built *)
+    split; 1: smt(W32.to_uint_cmp).                                                                                              (* head 0 <= nq *)
+    rewrite /lanes_ok /=.                                                                                                        (* the parts of lanes_ok *)
+    split; 1: smt().                                                                                                             (* no lane stepped yet *)
+    split.                                                                                                                       (* each lane idle *)
+    * move=> k hk.                                                                                                               (* lane k *)
+      by rewrite /lane_at; left; apply hidle; smt().                                                                             (* on the dummy chain *)
+    split; 1: smt().                                                                                                             (* no lane stepped yet *)
+    split.                                                                                                                       (* all on the dummy chain *)
+    * by rewrite /ldistinct => j1 j2 hj1 hj2 _; have := hidle j1 hj1; smt().                                                     (* no real chain *)
+    split; last by rewrite /bcnt StdBigop.Bigint.BIA.big_geq.                                                                    (* no busy lane counted *)
+    rewrite /work_ok => c hc.                                                                                                    (* slot c *)
+    have hsl : slot work{hr} c = cval _ch _st (to_list _ps) (adrs_of _a) c (to_uint _st.[c]).                                    (* holds the chain input *)
+    * by rewrite hw // /cval /= chain0_from.                                                                                     (* zero steps *)
+    split; 1: by move=> _; exact hsl.                                                                                            (* waiting: at its start *)
+    move=> hnw _.                                                                                                                (* not waiting *)
+    have hse' : to_uint _st.[c] = to_uint _en.[c].                                                                               (* then start = stop *)
+    * case: (to_uint _st.[c] < to_uint _en.[c]) => hlt; 2: smt().                                                                (* start < stop *)
+      move: hqb; rewrite /qbuilt => [#] _ _ _ _ _ _ _ hall.                                                                      (* would be queued *)
+      have [k [hk hqk]] := hall c hc hlt.                                                                                        (* at index k *)
+      by move: hnw; rewrite /waiting; smt().                                                                                     (* so waiting *)
+    by rewrite hsl hse'.                                                                                                         (* at its stop *)
+  move=> act0 cur0 j0 lchain0 lpos0 lstop0 q0 work0 hj [#] hqb' hj0 hj1 hq0 hok.                                                 (* exit state *)
+  have hj4 : j0 = 4 by smt().                                                                                                    (* all four lanes stepped *)
+  by rewrite -hj4.                                                                                                               (* the invariant at 4 *)
+seq 2 : (qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ to_uint q_s <= to_uint nq_s
+    /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+         {| ls_pos = lpos; ls_stop = lstop; ls_chain = lchain; ls_cur = cur; ls_work = work; ls_q = q_s; ls_act = act |} 4).
+- by auto => &hr /=; rewrite /SLH64.protect_32.                                                                                  (* the head saved, act unprotected *)
+seq 1 : (qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ to_uint q_s <= to_uint nq_s
+    /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+         {| ls_pos = lpos; ls_stop = lstop; ls_chain = lchain; ls_cur = cur; ls_work = work; ls_q = q_s; ls_act = act |} 4
+    /\ act = W32.zero).
+- while (qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ to_uint q_s <= to_uint nq_s
+      /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+           {| ls_pos = lpos; ls_stop = lstop; ls_chain = lchain; ls_cur = cur; ls_work = work; ls_q = q_s; ls_act = act |} 4).   (* all lanes at the start of a round *)
+  + seq 2 : (qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ to_uint q_s <= to_uint nq_s
+        /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+             {| ls_pos = lpos; ls_stop = lstop; ls_chain = lchain; ls_cur = cur; ls_work = work; ls_q = q_s; ls_act = act |} 4
+        /\ forall l, 0 <= l < 4 => w67.[2 * l] = lchain.[l] /\ w67.[2 * l + 1] = lpos.[l]).                                      (* w67: the chain and hash address of each lane *)
+    * while (qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ to_uint q_s <= to_uint nq_s
+          /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+               {| ls_pos = lpos; ls_stop = lstop; ls_chain = lchain; ls_cur = cur; ls_work = work; ls_q = q_s; ls_act = act |} 4
+          /\ 0 <= j <= 4 /\ forall l, 0 <= l < j => w67.[2 * l] = lchain.[l] /\ w67.[2 * l + 1] = lpos.[l]).                     (* first j lanes written *)
+      - auto => &hr [#] hqb hs ha hq hok hj0 hj1 hw hj /=.                                                                       (* one lane *)
+        rewrite hqb hs ha hq hok /=.                                                                                             (* frame *)
+        split; 1: smt().                                                                                                         (* bounds *)
+        move=> l hl'.                                                                                                            (* a lane up to j *)
+        rewrite !Array8.get_setE 1..4:/#.                                                                                        (* read the writes *)
+        smt().                                                                                                                   (* lane j or an older lane *)
+      auto => &hr [#] hqb hs ha hq hok _ /=.                                                                                     (* loop entry and exit *)
+      rewrite hqb hs ha hq hok /=.                                                                                               (* frame *)
+      split; 1: smt().                                                                                                           (* entry: no lane written *)
+      move=> j0 w67_0 hj [#] hj0 hj1 hw l hl'.                                                                                   (* exit state *)
+      apply hw; smt().                                                                                                           (* all four lanes written *)
+    seq 7 : (qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one
+        /\ 0 <= j <= 4 /\ to_uint q <= to_uint nq_s
+        /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+             {| ls_pos = lpos; ls_stop = lstop; ls_chain = lchain; ls_cur = cur; ls_work = work; ls_q = q; ls_act = act |} j).   (* the lane loop invariant at lane 0 *)
+    * wp.                                                                                                                        (* the resets after the hash *)
+      ecall (Hash.thash_x4_io_correct (to_list seed) adrs_s w67 cur).                                                            (* one hash in each lane (HashT) *)
+      auto => &hr [#] hqb hs ha hq hok hw cur' hcur /=.                                                                          (* the hashed lanes *)
+      rewrite hqb hq /=.                                                                                                         (* frame *)
+      move: (lanes_hash _ch _st _en (to_list _ps) _a w67{hr} queue{hr} nq_s{hr} _ cur' _ hok).                                   (* lanes_hash *)
+      - move=> l hl'.                                                                                                            (* lane l *)
+        rewrite /= -hs -ha.                                                                                                      (* PK.seed and ADRS *)
+        by have := hw l hl'; have := hcur l hl'.                                                                                 (* its addresses and hash *)
+      by [].                                                                                                                     (* the lanes one step further *)
+    seq 1 : (qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ to_uint q <= to_uint nq_s
+        /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+             {| ls_pos = lpos; ls_stop = lstop; ls_chain = lchain; ls_cur = cur; ls_work = work; ls_q = q; ls_act = act |} 4).   (* all lanes stepped *)
+    * while (qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one
+          /\ 0 <= j <= 4 /\ to_uint q <= to_uint nq_s
+          /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+               {| ls_pos = lpos; ls_stop = lstop; ls_chain = lchain; ls_cur = cur; ls_work = work; ls_q = q; ls_act = act |} j). (* lanes 0 .. j stepped *)
+      - exists* lpos, lstop, lchain, cur, work, q, act, j.                                                                       (* the lanes before the step *)
+        elim* => lp0 ls0 lc0 cu0 wk0 q0 a0 j0.                                                                                   (* as logical values *)
+        conseq (_ : lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ cur = cu0 /\ work = wk0 /\ q = q0 /\ act = a0 /\ j = j0
+            /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+            /\ to_uint q0 <= to_uint nq_s
+            /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+                 {| ls_pos = lp0; ls_stop = ls0; ls_chain = lc0; ls_cur = cu0; ls_work = wk0; ls_q = q0; ls_act = a0 |} j0
+            ==> qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ j = j0 + 1
+            /\ {| ls_pos = lpos; ls_stop = lstop; ls_chain = lchain; ls_cur = cur; ls_work = work; ls_q = q; ls_act = act |}
+               = lstep queue st en nq_s
+                   {| ls_pos = lp0; ls_stop = ls0; ls_chain = lc0; ls_cur = cu0; ls_work = wk0; ls_q = q0; ls_act = a0 |} j0).   (* the body is lstep *)
+        + by move=> &hr [#] <- <- <- <- <- <- <- <- *; smt().                                                                    (* pre: the same state *)
+        + move=> &hr [#] <- <- <- <- <- <- <- <- hqb hse ha hnq hone hj0 hj1 hq hok hj4.                                         (* post: the state after lstep *)
+          move=> act0 cur0 j1 lc' lp' ls' q1 wk' [#] _ _ _ _ _ -> hrec.                                                          (* the new lanes *)
+          do 5! (split; 1: assumption).                                                                                          (* frame *)
+          split; 1: smt().                                                                                                       (* j + 1 <= 4 *)
+          split.                                                                                                                 (* the queue head stays below nq *)
+          * have -> : q1 = nhead (fun k => lp0.[k]) (fun k => ls0.[k]) q0 nq_s{hr} j0.                                           (* the new head *)
+            - by move/(congr1 (fun s => s.`ls_q)): hrec; rewrite /lstep /=.                                                      (* from lstep *)
+            have := nhead_bounds (fun k => lp0.[k]) (fun k => ls0.[k]) q0 q0 nq_s{hr} j0 _ _; 1: smt().                          (* between q0 and nq *)
+            - by move: hqb; rewrite /qbuilt; smt().                                                                              (* nq <= len *)
+            smt().                                                                                                               (* so below nq *)
+          rewrite hrec.                                                                                                          (* the lanes after the step *)
+          by apply lane_step.                                                                                                    (* lane_step *)
+        seq 11 : (lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ cur = cu0 /\ work = wk0 /\ q = q0 /\ act = a0 /\ j = j0
+            /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+            /\ to_uint q0 <= to_uint nq_s
+            /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+                 {| ls_pos = lp0; ls_stop = ls0; ls_chain = lc0; ls_cur = cu0; ls_work = wk0; ls_q = q0; ls_act = a0 |} j0
+            /\ to_uint lc0.[j0] <= spx_len
+            /\ p = adv (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ e = ls0.[j0] /\ c = lc0.[j0]
+            /\ to_uint off = to_uint lc0.[j0] * spx_n /\ inc = spx_n %/ 8 /\ w = 0).                                             (* lane j advanced, its slot offset *)
+        + auto => &hr [#] -> -> -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 hq hok /=.                                             (* straight-line code *)
+          have hc : to_uint lc0.[j0] <= spx_len.                                                                                 (* lane j's chain is at most len *)
+          * move: hok; rewrite /lanes_ok /= => [#] _ hhi *.                                                                      (* lane j not yet stepped *)
+            by have := hhi j0 _; [smt() | rewrite /lane_at; smt()].                                                              (* idle or real *)
+          rewrite hqb hq hok hc /= /SLH64.protect_32 /adv /=.                                                                    (* the lane values *)
+          split; 1: smt().                                                                                                       (* bounds *)
+          rewrite W64.to_uintM to_uint_zeroextu64 W64.of_uintK.                                                                  (* the offset c * n *)
+          rewrite (modz_small spx_n) 1:/#.                                                                                       (* n is small *)
+          rewrite modz_small //.                                                                                                 (* so is c * n *)
+          by case: hn => [|[|]] ->; smt(W32.to_uint_cmp).                                                                        (* c * n < 2^64 *)
+        seq 1 : (lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ cur = cu0 /\ q = q0 /\ act = a0 /\ j = j0
+            /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+            /\ to_uint q0 <= to_uint nq_s
+            /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+                 {| ls_pos = lp0; ls_stop = ls0; ls_chain = lc0; ls_cur = cu0; ls_work = wk0; ls_q = q0; ls_act = a0 |} j0
+            /\ to_uint lc0.[j0] <= spx_len
+            /\ p = adv (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ e = ls0.[j0] /\ c = lc0.[j0]
+            /\ work = wput wk0 (to_uint lc0.[j0]) cu0 j0).                                                                       (* lane j saved to slot c *)
+        + while (lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ cur = cu0 /\ q = q0 /\ act = a0 /\ j = j0
+              /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+              /\ to_uint q0 <= to_uint nq_s
+              /\ lanes_ok _ch _st _en (to_list _ps) (adrs_of _a) queue nq_s
+                   {| ls_pos = lp0; ls_stop = ls0; ls_chain = lc0; ls_cur = cu0; ls_work = wk0; ls_q = q0; ls_act = a0 |} j0
+              /\ to_uint lc0.[j0] <= spx_len
+              /\ p = adv (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ e = ls0.[j0] /\ c = lc0.[j0]
+              /\ to_uint off = to_uint lc0.[j0] * spx_n /\ inc = spx_n %/ 8 /\ 0 <= w <= inc
+              /\ forall k, 0 <= k < wots_lanes_bytes => work.[k] =
+                   if to_uint lc0.[j0] * spx_n <= k < to_uint lc0.[j0] * spx_n + 8 * w
+                   then cu0.[j0 * spx_n + (k - to_uint lc0.[j0] * spx_n)] else wk0.[k]).                                         (* first w words copied *)
+          * auto => &hr [#] -> -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 hq hok hc -> -> -> hoff -> hw0 hw1 hwk hw /=.           (* one word *)
+            do 6! (split; 1: smt()).                                                                                             (* frame and bounds *)
+            have hcn : to_uint lc0.[j0] * spx_n + spx_n <= wots_lanes_bytes.                                                     (* slot c inside work *)
+            - by rewrite /wots_lanes_bytes hwl; case: hn => [|[|]] ->; smt().                                                    (* c <= len *)
+            have hjn : j0 * spx_n + spx_n <= sk_bytes.                                                                           (* lane j inside cur *)
+            - by rewrite /sk_bytes; case: hn => [|[|]] ->; smt().                                                                (* j < 4 *)
+            have h8 : 8 * (spx_n %/ 8) = spx_n by case: hn => [|[|]] ->.                                                         (* n is a multiple of 8 *)
+            have hwb : wots_lanes_bytes <= 4096.                                                                                 (* work is small *)
+            - by rewrite /wots_lanes_bytes hwl; case: hn => [|[|]] ->; smt().                                                    (* (len + 1) * n *)
+            have hc0 : 0 <= to_uint lc0.[j0] * spx_n by smt(W32.to_uint_cmp).                                                    (* the slot offset *)
+            have hofw : to_uint (off{hr} + W64.of_int (8 * w{hr})) = to_uint lc0.[j0] * spx_n + 8 * w{hr}.                       (* the word offset *)
+            - by rewrite W64.to_uintD_small W64.of_uintK (modz_small (8 * w{hr})) /#.                                            (* no overflow *)
+            split; 1: smt().                                                                                                     (* w + 1 <= n / 8 *)
+            move=> k hk.                                                                                                         (* a work byte *)
+            rewrite Array_wots_lanes_bytes.initiE 1:/# /=.                                                                       (* read work *)
+            rewrite hofw WArray_wots_lanes_bytes.get8_set64_directE; 1,2: smt().                                                 (* read the word write *)
+            case: (to_uint lc0.[j0] * spx_n + 8 * w{hr} <= k < to_uint lc0.[j0] * spx_n + 8 * w{hr} + 8) => hk8 /=.              (* in the new word or not *)
+            - rewrite /get64_direct W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.                                                  (* a byte of the read word *)
+              rewrite /init8 WArray_sk_bytes.initiE 1:/# /=.                                                                     (* the cur byte *)
+              rewrite (_ : to_uint lc0.[j0] * spx_n <= k < to_uint lc0.[j0] * spx_n + 8 * (w{hr} + 1)) 1:/# /=.                  (* in the copied part *)
+              congr; ring.                                                                                                       (* same index *)
+            rewrite /init8 /get8 WArray_wots_lanes_bytes.initiE 1:/# /= hwk //.                                                  (* an older byte *)
+            smt().                                                                                                               (* same range *)
+          auto => &hr [#] -> -> -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 hq hok hc -> -> -> hoff -> -> /=.                      (* loop entry and exit *)
+          rewrite hqb hq hok hc hoff /=.                                                                                         (* frame *)
+          split; 1: smt().                                                                                                       (* entry: nothing copied *)
+          move=> w0 work0 hw [#] _ _ hw0 hw1' hwk'.                                                                              (* exit state *)
+          split; 1: smt().                                                                                                       (* j < 4 *)
+          apply Array_wots_lanes_bytes.tP => k hk.                                                                               (* bytewise *)
+          rewrite /wput Array_wots_lanes_bytes.initiE // /= hwk' //.                                                             (* the copied bytes *)
+          have -> : 8 * w0 = spx_n by case: hn => [|[|]] h; smt().                                                               (* all n bytes *)
+          by [].                                                                                                                 (* wput *)
+        seq 20 : (lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ cur = cu0 /\ q = q0 /\ act = a0 /\ j = j0
+            /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+            /\ work = wput wk0 (to_uint lc0.[j0]) cu0 j0
+            /\ (fin <> W32.zero) = fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0
+            /\ go = (if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ q0 \ult nq_s then W32.one else W32.zero)
+            /\ nc = queue.[to_uint q0] /\ to_uint nc <= spx_len
+            /\ c = (if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 then nc else lc0.[j0])
+            /\ p = nposj (fun k => lp0.[k]) (fun k => ls0.[k]) (fun k => queue.[k]) (fun k => st.[k]) q0 j0
+            /\ e = nstopj (fun k => lp0.[k]) (fun k => ls0.[k]) (fun k => queue.[k]) (fun k => en.[k]) q0 j0
+            /\ to_uint off = to_uint nc * spx_n /\ inc = spx_n %/ 8 /\ w = 0).                                                   (* the refill decision *)
+        + auto => &hr [#] -> -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 hq hok hc -> -> -> -> /=.                                 (* straight-line code *)
+          rewrite /SLH64.protect_32 !to_uint_zeroextu64 /=.                                                                      (* indices *)
+          rewrite /SLH64.protect_32 /= !neq01 and01 hqb /=.                                                                      (* the flags as conditions *)
+          have hnc : to_uint queue{hr}.[to_uint q0] <= spx_len.                                                                  (* the next chain is at most len *)
+          * move: hqb; rewrite /qbuilt => [#] _ hqn _ _ _ hall _ _.                                                              (* the queue *)
+            case: (to_uint q0 = to_uint nq_s{hr}) => [-> | hlt]; 1: by rewrite hqn W32.of_uintK modz_small /#.                   (* the dummy entry *)
+            by have := hall (to_uint q0) _; smt(W32.to_uint_cmp).                                                                (* a real entry *)
+          rewrite /nposj /nstopj /fin /= hnc /= hj0 hj1 /=.                                                                      (* the model of the lane step *)
+          rewrite W64.to_uintM to_uint_zeroextu64 W64.of_uintK (modz_small spx_n) 1:/# modz_small //.                            (* the offset nc * n *)
+          by case: hn => [|[|]] ->; smt(W32.to_uint_cmp).                                                                        (* no overflow *)
+        seq 1 : (lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ q = q0 /\ act = a0 /\ j = j0
+            /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+            /\ work = wput wk0 (to_uint lc0.[j0]) cu0 j0
+            /\ go = (if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ q0 \ult nq_s then W32.one else W32.zero)
+            /\ nc = queue.[to_uint q0]
+            /\ c = (if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 then nc else lc0.[j0])
+            /\ p = nposj (fun k => lp0.[k]) (fun k => ls0.[k]) (fun k => queue.[k]) (fun k => st.[k]) q0 j0
+            /\ e = nstopj (fun k => lp0.[k]) (fun k => ls0.[k]) (fun k => queue.[k]) (fun k => en.[k]) q0 j0
+            /\ cur = if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 then cget cu0 j0 work (to_uint nc) else cu0).               (* slot nc loaded if finished *)
+        + while (lpos = lp0 /\ lstop = ls0 /\ lchain = lc0 /\ q = q0 /\ act = a0 /\ j = j0
+              /\ qbuilt queue st en nq_s _st _en /\ seed = _ps /\ adrs_s = _a /\ nq = nq_s /\ one = W32.one /\ 0 <= j0 < 4
+              /\ work = wput wk0 (to_uint lc0.[j0]) cu0 j0
+              /\ (fin <> W32.zero) = fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0
+              /\ go = (if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ q0 \ult nq_s then W32.one else W32.zero)
+              /\ nc = queue.[to_uint q0] /\ to_uint nc <= spx_len
+              /\ c = (if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 then nc else lc0.[j0])
+              /\ p = nposj (fun k => lp0.[k]) (fun k => ls0.[k]) (fun k => queue.[k]) (fun k => st.[k]) q0 j0
+              /\ e = nstopj (fun k => lp0.[k]) (fun k => ls0.[k]) (fun k => queue.[k]) (fun k => en.[k]) q0 j0
+              /\ to_uint off = to_uint nc * spx_n /\ inc = spx_n %/ 8 /\ 0 <= w <= inc
+              /\ forall k, 0 <= k < sk_bytes => cur.[k] =
+                   if fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0 /\ j0 * spx_n <= k < j0 * spx_n + 8 * w
+                   then work.[to_uint nc * spx_n + (k - j0 * spx_n)] else cu0.[k]).                                              (* first w words loaded *)
+          * auto => &hr [#] -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 -> hfin -> -> hnc -> -> -> hoff -> hw0 hw1 hcur hw /=.     (* one word *)
+            rewrite hqb hfin hnc hoff hj0 hj1 /=.                                                                                (* frame *)
+            split; 1: smt().                                                                                                     (* w + 1 <= n / 8 *)
+            have hjn : j0 * spx_n + spx_n <= sk_bytes.                                                                           (* lane j inside cur *)
+            - by rewrite /sk_bytes; case: hn => [|[|]] ->; smt().                                                                (* j < 4 *)
+            have hcn : to_uint queue{hr}.[to_uint q0] * spx_n + spx_n <= wots_lanes_bytes.                                       (* slot nc inside work *)
+            - by rewrite /wots_lanes_bytes hwl; case: hn => [|[|]] ->; smt().                                                    (* nc <= len *)
+            have h8 : 8 * (spx_n %/ 8) = spx_n by case: hn => [|[|]] ->.                                                         (* n is a multiple of 8 *)
+            have hwb : wots_lanes_bytes <= 4096.                                                                                 (* work is small *)
+            - by rewrite /wots_lanes_bytes hwl; case: hn => [|[|]] ->; smt().                                                    (* (len + 1) * n *)
+            have hj0n : 0 <= j0 * spx_n by smt().                                                                                (* the lane offset *)
+            have hc0 : 0 <= to_uint queue{hr}.[to_uint q0] * spx_n by smt(W32.to_uint_cmp).                                      (* the slot offset *)
+            have hofw : to_uint (off{hr} + W64.of_int (8 * w{hr})) = to_uint queue{hr}.[to_uint q0] * spx_n + 8 * w{hr}.         (* the word offset *)
+            - by rewrite W64.to_uintD_small W64.of_uintK (modz_small (8 * w{hr})) /#.                                            (* no overflow *)
+            move=> k hk.                                                                                                         (* a cur byte *)
+            rewrite Array_sk_bytes.initiE 1:/# /= WArray_sk_bytes.get8_set64_directE; 1,2: smt().                                (* read the word write *)
+            case: (j0 * spx_n + 8 * w{hr} <= k < j0 * spx_n + 8 * w{hr} + 8) => hk8 /=.                                          (* in the new word or not *)
+            - case: (Top.fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0) => hF.                                                    (* lane j finished or not *)
+              * rewrite hF /= hofw /get64_direct W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.                                     (* a byte of the slot word *)
+                rewrite /init8 WArray_wots_lanes_bytes.initiE 1:/# /=.                                                           (* the work byte *)
+                rewrite (_ : j0 * spx_n <= k < j0 * spx_n + 8 * (w{hr} + 1)) 1:/# /=.                                            (* in the loaded part *)
+                congr; ring.                                                                                                     (* same index *)
+              rewrite hF /= /get64_direct W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.                                            (* a byte of the lane word *)
+              rewrite /init8 WArray_sk_bytes.initiE 1:/# /= hcur 1:/# hF /=.                                                     (* the old cur byte *)
+              congr; ring.                                                                                                       (* same index *)
+            rewrite /init8 /get8 WArray_sk_bytes.initiE 1:/# /= hcur //.                                                         (* an older byte *)
+            smt().                                                                                                               (* same range *)
+          auto => &hr [#] -> -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 -> hfin -> -> hnc -> -> -> hoff -> -> /=.                 (* loop entry and exit *)
+          rewrite hqb hfin hnc hoff hj0 hj1 /=.                                                                                  (* frame *)
+          split; 1: smt().                                                                                                       (* entry: nothing loaded *)
+          move=> cur0 w0 hw [#] hw0 hw1 hcur.                                                                                    (* exit state *)
+          have h8 : 8 * (spx_n %/ 8) = spx_n by case: hn => [|[|]] ->.                                                           (* n is a multiple of 8 *)
+          case: (Top.fin (fun k => lp0.[k]) (fun k => ls0.[k]) j0) => hF /=.                                                     (* lane j finished or not *)
+          * apply Array_sk_bytes.tP => k hk.                                                                                     (* bytewise *)
+            rewrite hF /= /cget Array_sk_bytes.initiE // /= hcur // hF /=.                                                       (* the loaded bytes *)
+            smt().                                                                                                               (* all n bytes *)
+          apply Array_sk_bytes.tP => k hk.                                                                                       (* bytewise *)
+          by rewrite hcur // hF.                                                                                                 (* cur unchanged *)
+        by auto => &hr [#] -> -> -> -> -> -> hqb -> -> -> -> hj0 hj1 -> -> -> -> -> -> -> /=.                                    (* the new lane state is lstep *)
+      auto => &hr [#] hqb hs ha hnq hone hj0 hj1 hq hok /=.                                                                      (* loop entry and exit *)
+      rewrite hqb hs ha hnq hone hj0 hj1 hq hok /=.                                                                              (* entry: the invariant *)
+      move=> act0 cur0 j0 lchain0 lpos0 lstop0 q0 work0 hj [#] hj0' hj1' hq0 hok'.                                               (* exit state *)
+      have hj4 : j0 = 4 by smt().                                                                                                (* all four lanes stepped *)
+      by rewrite -hj4.                                                                                                           (* the invariant at 4 *)
+    by auto => &hr /=; rewrite /SLH64.protect_32.                                                                                (* the head saved, act unprotected *)
+  by auto.                                                                                                                       (* the invariant, and act = 0 on exit *)
+seq 3 : ((forall c, 0 <= c < spx_len => slot work c = cval _ch _st (to_list _ps) (adrs_of _a) c (to_uint _en.[c]))
+    /\ inc = wots_sig %/ 8 /\ i = 0).                                                                                            (* every slot holds its chain at its stop *)
+- auto => &hr [#] _ _ _ _ hok hact /= c hc.                                                                                      (* no lane busy *)
+  by have := lanes_done _ _ _ _ _ _ _ _ c hok hact hc.                                                                           (* lanes_done *)
+have hws : wots_sig = spx_len * spx_n by rewrite /wots_sig.                                                                      (* the signature size *)
+have h8 : 8 * (wots_sig %/ 8) = wots_sig.                                                                                        (* whole words *)
+- by rewrite hws; case: hn => [|[|]] -> /#.                                                                                      (* n is a multiple of 8 *)
+while ((forall c, 0 <= c < spx_len => slot work c = cval _ch _st (to_list _ps) (adrs_of _a) c (to_uint _en.[c]))
+    /\ inc = wots_sig %/ 8 /\ 0 <= i <= inc /\ forall k, 0 <= k < 8 * i => chains.[k] = work.[k]).                               (* first i words copied back *)
+- auto => &hr [#] hsl -> hi0 hi1 hcopy hi /=.                                                                                    (* one word *)
+  split; 1: exact hsl.                                                                                                           (* the slots *)
+  split; 1: smt().                                                                                                               (* bounds *)
+  move=> k hk.                                                                                                                   (* a byte below the next word *)
+  rewrite Array_wots_sig.initiE 1:/# /= WArray_wots_sig.get8_set64E 1,2:/#.                                                      (* read the word write *)
+  case: (8 * i{hr} <= k < 8 * (i{hr} + 1)) => hk8 /=.                                                                            (* in the new word or not *)
+  + rewrite WArray_wots_lanes_bytes.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.                                           (* a byte of the read word *)
+    by rewrite /init8 WArray_wots_lanes_bytes.initiE /#.                                                                         (* the work byte *)
+  by rewrite /init8 /get8 WArray_wots_sig.initiE 1:/# /= hcopy 1:/#.                                                             (* an older byte *)
+auto => &hr [#] hsl -> -> /=.                                                                                                    (* loop entry and exit *)
+split; 1: smt().                                                                                                                 (* entry: nothing copied *)
+move=> chains0 i0 hi [#] _ hi0 hi1 hcopy c hc.                                                                                   (* exit state, chain c *)
+rewrite -hsl // /slot.                                                                                                           (* its work slot *)
+apply eq_in_mkseq => t ht /=.                                                                                                    (* bytewise *)
+apply hcopy.                                                                                                                     (* copied *)
+have : (c + 1) * spx_n <= spx_len * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt().                                         (* slot c inside the signature *)
+smt().                                                                                                                           (* in range *)
 qed.
 
 (* ------------------------------------------------------------------ *)
