@@ -6,7 +6,7 @@
  * from: https://github.com/nirapod-labs/nirapod-sha2 (release v0.1.0)
  *
  * SPDX-FileCopyrightText: nirapod-sha2 contributors
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: CC0-1.0 OR Apache-2.0
  *
  * HMAC of FIPS 198-1 (July 2008), section 4, over a hash function given as
  * a function on byte strings with input block size B bytes. It is used

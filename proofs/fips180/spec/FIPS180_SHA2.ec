@@ -7,7 +7,7 @@
  * from: https://github.com/nirapod-labs/nirapod-sha2 (release v0.1.0)
  *
  * SPDX-FileCopyrightText: nirapod-sha2 contributors
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: CC0-1.0 OR Apache-2.0
  *
  * The SHA-2 hash functions of FIPS 180-4 (August 2015): SHA-224, SHA-256,
  * SHA-384, SHA-512, SHA-512/224 and SHA-512/256.

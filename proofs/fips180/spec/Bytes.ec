@@ -7,7 +7,7 @@
  * from: https://github.com/nirapod-labs/nirapod-sha2 (release v0.1.0)
  *
  * SPDX-FileCopyrightText: nirapod-sha2 contributors
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: CC0-1.0 OR Apache-2.0
  *
  * Byte strings and the notation shared by the hash-function
  * specifications: slices, truncation, zero strings, big-endian integers
