@@ -228,17 +228,17 @@ lemma setTypeAndClear_correct (_a : adrs) (_y : int) :
     ==>
        adrs_of res = setTypeAndClear _a _y ].
 proof.
-proc.                                                                                            (* replace the procedure by its body *)
-unroll for ^while.                                                                               (* write out the two iterations of the loop (i = 2, 3): no loop left *)
-auto.                                                                                            (* compute the final adrs backwards: the post over the start memory *)
-move=> &hr [<- [<- hy]].                                                                         (* take the start memory; replace _a and _y; hy: 0 <= t < 2^32 *)
-rewrite (clear64 _ 16) //.                                                                       (* the 64-bit zero write at byte 16 clears words 4 and 5 *)
-rewrite (clear64 _ 24) //=.                                                                      (* at byte 24: words 6 and 7 *)
+proc.                       (* replace the procedure by its body *)
+unroll for ^while.          (* write out the two iterations of the loop (i = 2, 3): no loop left *)
+auto.                       (* compute the final adrs backwards: the post over the start memory *)
+move=> &hr [<- [<- hy]].    (* take the start memory; replace _a and _y; hy: 0 <= t < 2^32 *)
+rewrite (clear64 _ 16) //.  (* the 64-bit zero write at byte 16 clears words 4 and 5 *)
+rewrite (clear64 _ 24) //=. (* at byte 24: words 6 and 7 *)
 rewrite /adrs_of /setTypeAndClear /to_list /mkseq -iotaredE /= !get_setE //= /slice /flatten /=. (* both sides as lists: word 4 is the type, words 5 to 7 are zero *)
-rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.                                            (* slice a 0 16 keeps words 0 to 3 *)
-rewrite W32.of_uintK (modz_small t{hr}) 1:/#.                                                    (* the type fits in a word: to_uint (of_int t) = t *)
-rewrite !toByte0 //.                                                                             (* toByte 0 n is n zero bytes, on both sides *)
-by rewrite !cat_nseq // cats0 -!catA.                                                            (* three times four zero bytes are twelve: both sides are equal *)
+rewrite drop0 !take_cat !size_toByte4 /= take0 cats0. (* slice a 0 16 keeps words 0 to 3 *)
+rewrite W32.of_uintK (modz_small t{hr}) 1:/#.         (* the type fits in a word: to_uint (of_int t) = t *)
+rewrite !toByte0 //.                                  (* toByte 0 n is n zero bytes, on both sides *)
+by rewrite !cat_nseq // cats0 -!catA.                 (* three times four zero bytes are twelve: both sides are equal *)
 qed.
 
 (* Completeness: __adrs_set_type_and_clear always terminates, with the result of the
@@ -276,15 +276,15 @@ lemma setKeyPairAddress_correct (_a : adrs) (_i : int) :
     ==>
        adrs_of res = setKeyPairAddress _a _i ].
 proof.
-proc.                                                             (* replace the procedure by its body *)
-auto.                                                             (* compute the final adrs backwards: adrs.[5 <- keypair] in the post *)
-move=> &hr [<- <-].                                               (* take the start memory; replace _a and _i by what the pre says they are *)
+proc.               (* replace the procedure by its body *)
+auto.               (* compute the final adrs backwards: adrs.[5 <- keypair] in the post *)
+move=> &hr [<- <-]. (* take the start memory; replace _a and _i by what the pre says they are *)
 rewrite /adrs_of /setKeyPairAddress /to_list /mkseq -iotaredE /=. (* both sides as lists: the eight words' encodings, and setKeyPairAddress as slices of them *)
-rewrite !get_setE //=.                                            (* word 5 is now keypair, the other words are unchanged *)
-rewrite /slice /flatten /=.                                       (* slice as take and drop, flatten as ++ *)
-rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.              (* slice a 0 20 keeps words 0 to 4; slice a 24 32 skips the 24 bytes of words 0 to 5 *)
-rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //.  (* drop the empty take/drop and keep the whole rest *)
-by rewrite ?cats0 -?catA.                                         (* both sides are the same list, up to [] and the bracketing of ++ *)
+rewrite !get_setE //=.                                           (* word 5 is now keypair, the other words are unchanged *)
+rewrite /slice /flatten /=.                                      (* slice as take and drop, flatten as ++ *)
+rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* slice a 0 20 keeps words 0 to 4; slice a 24 32 skips the 24 bytes of words 0 to 5 *)
+rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //. (* drop the empty take/drop and keep the whole rest *)
+by rewrite ?cats0 -?catA.                                        (* both sides are the same list, up to [] and the bracketing of ++ *)
 qed.
 
 (* Completeness: __adrs_set_key_pair_addr always terminates, with the result of the
@@ -406,13 +406,13 @@ lemma getKeyPairAddress_correct (_a : adrs) :
     ==>
        to_uint res = getKeyPairAddress _a ].
 proof.
-proc.                                                                                (* replace the procedure by its body *)
-auto.                                                                                (* the result is adrs.[5] *)
-move=> &hr <-.                                                                       (* take the start memory; replace _a by adrs_of adrs *)
+proc.          (* replace the procedure by its body *)
+auto.          (* the result is adrs.[5] *)
+move=> &hr <-. (* take the start memory; replace _a by adrs_of adrs *)
 rewrite /adrs_of /getKeyPairAddress /to_list /mkseq -iotaredE /= /slice /flatten /=. (* both sides as lists of the eight words' encodings *)
-rewrite !drop_cat !size_toByte4 /= drop0 take_cat size_toByte4 /= take0 cats0.       (* the slice of bytes 20 .. 23 is the encoding of word 5 *)
-rewrite toInt_toByte // modz_small //.                                               (* toInt undoes toByte, modulo 256^4 ... *)
-by move: (W32.to_uint_cmp adrs{hr}.[5]) => /= /#.                                    (* ... and a word is already below 2^32 *)
+rewrite !drop_cat !size_toByte4 /= drop0 take_cat size_toByte4 /= take0 cats0. (* the slice of bytes 20 .. 23 is the encoding of word 5 *)
+rewrite toInt_toByte // modz_small //.            (* toInt undoes toByte, modulo 256^4 ... *)
+by move: (W32.to_uint_cmp adrs{hr}.[5]) => /= /#. (* ... and a word is already below 2^32 *)
 qed.
 
 (* Completeness: __adrs_get_key_pair_addr always terminates, with the result of the
@@ -445,13 +445,13 @@ lemma getTreeIndex_correct (_a : adrs) :
     ==>
        to_uint res = getTreeIndex _a ].
 proof.
-proc.                                                                           (* replace the procedure by its body *)
-auto.                                                                           (* the result is adrs.[7] *)
-move=> &hr <-.                                                                  (* take the start memory; replace _a by adrs_of adrs *)
+proc.          (* replace the procedure by its body *)
+auto.          (* the result is adrs.[7] *)
+move=> &hr <-. (* take the start memory; replace _a by adrs_of adrs *)
 rewrite /adrs_of /getTreeIndex /to_list /mkseq -iotaredE /= /slice /flatten /=. (* both sides as lists of the eight words' encodings *)
-rewrite !drop_cat !size_toByte4 /= drop0 cats0 take_oversize ?size_toByte4 //.  (* the slice of bytes 28 .. 31 is the encoding of word 7 *)
-rewrite toInt_toByte // modz_small //.                                          (* toInt undoes toByte, modulo 256^4 ... *)
-by move: (W32.to_uint_cmp adrs{hr}.[7]) => /= /#.                               (* ... and a word is already below 2^32 *)
+rewrite !drop_cat !size_toByte4 /= drop0 cats0 take_oversize ?size_toByte4 //. (* the slice of bytes 28 .. 31 is the encoding of word 7 *)
+rewrite toInt_toByte // modz_small //.            (* toInt undoes toByte, modulo 256^4 ... *)
+by move: (W32.to_uint_cmp adrs{hr}.[7]) => /= /#. (* ... and a word is already below 2^32 *)
 qed.
 
 (* Completeness: __adrs_get_tree_index always terminates, with the result of the
@@ -530,19 +530,19 @@ qed.
 lemma adrs_clone_correct (_a : W32.t Array8.t) :
   hoare [ M.__adrs_clone : adrs = _a ==> res = _a ].
 proof.
-proc.                                                                                  (* replace the procedure by its body *)
+proc. (* replace the procedure by its body *)
 while (adrs = _a /\ 0 <= i <= 4 /\ forall j, 0 <= j < 2 * i => adrs_new.[j] = _a.[j]). (* words below 2i are copied *)
-- auto => &hr [#] -> hi0 _ hprev hi4 /=.                                               (* one 64-bit word *)
-  rewrite (copy64 _a adrs_new{hr} i{hr}) 1:/#.                                         (* it sets words 2i and 2i + 1 (AdrsProps) *)
-  split; 1: smt().                                                                     (* the counter stays in range *)
-  move=> j hj.                                                                         (* word j below 2(i + 1) *)
-  rewrite !get_setE 1,2:/#.                                                            (* as ifs *)
-  smt().                                                                               (* a new word, or an old one by the invariant *)
-auto => &hr -> /=.                                                                     (* the loop entry and exit *)
-split; 1: smt().                                                                       (* the invariant holds at entry *)
-move=> a i hi [#] _ hi4 h.                                                             (* at exit, i = 4 *)
-apply Array8.tP => j hj.                                                               (* compare word by word *)
-smt().                                                                                 (* all 8 words are copied *)
+- auto => &hr [#] -> hi0 _ hprev hi4 /=.       (* one 64-bit word *)
+  rewrite (copy64 _a adrs_new{hr} i{hr}) 1:/#. (* it sets words 2i and 2i + 1 (AdrsProps) *)
+  split; 1: smt().                             (* the counter stays in range *)
+  move=> j hj.                                 (* word j below 2(i + 1) *)
+  rewrite !get_setE 1,2:/#.                    (* as ifs *)
+  smt().                                       (* a new word, or an old one by the invariant *)
+auto => &hr -> /=.                             (* the loop entry and exit *)
+split; 1: smt().                               (* the invariant holds at entry *)
+move=> a i hi [#] _ hi4 h.                     (* at exit, i = 4 *)
+apply Array8.tP => j hj.                       (* compare word by word *)
+smt().                                         (* all 8 words are copied *)
 qed.
 
 end AdrsShakeT.
@@ -739,17 +739,17 @@ lemma setTypeAndClear_correct (_a : adrs) (_y : int) :
     ==>
        adrs_of res = setTypeAndClear _a _y ].
 proof.
-proc.                                                                                            (* replace the procedure by its body *)
-unroll for ^while.                                                                               (* write out the two iterations of the loop (i = 2, 3): no loop left *)
-auto.                                                                                            (* compute the final adrs backwards: the post over the start memory *)
-move=> &hr [<- [<- hy]].                                                                         (* take the start memory; replace _a and _y; hy: 0 <= t < 2^32 *)
-rewrite (clear64 _ 16) //.                                                                       (* the 64-bit zero write at byte 16 clears words 4 and 5 *)
-rewrite (clear64 _ 24) //=.                                                                      (* at byte 24: words 6 and 7 *)
+proc.                       (* replace the procedure by its body *)
+unroll for ^while.          (* write out the two iterations of the loop (i = 2, 3): no loop left *)
+auto.                       (* compute the final adrs backwards: the post over the start memory *)
+move=> &hr [<- [<- hy]].    (* take the start memory; replace _a and _y; hy: 0 <= t < 2^32 *)
+rewrite (clear64 _ 16) //.  (* the 64-bit zero write at byte 16 clears words 4 and 5 *)
+rewrite (clear64 _ 24) //=. (* at byte 24: words 6 and 7 *)
 rewrite /adrs_of /setTypeAndClear /to_list /mkseq -iotaredE /= !get_setE //= /slice /flatten /=. (* both sides as lists: word 4 is the type, words 5 to 7 are zero *)
-rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.                                            (* slice a 0 16 keeps words 0 to 3 *)
-rewrite W32.of_uintK (modz_small t{hr}) 1:/#.                                                    (* the type fits in a word: to_uint (of_int t) = t *)
-rewrite !toByte0 //.                                                                             (* toByte 0 n is n zero bytes, on both sides *)
-by rewrite !cat_nseq // cats0 -!catA.                                                            (* three times four zero bytes are twelve: both sides are equal *)
+rewrite drop0 !take_cat !size_toByte4 /= take0 cats0. (* slice a 0 16 keeps words 0 to 3 *)
+rewrite W32.of_uintK (modz_small t{hr}) 1:/#.         (* the type fits in a word: to_uint (of_int t) = t *)
+rewrite !toByte0 //.                                  (* toByte 0 n is n zero bytes, on both sides *)
+by rewrite !cat_nseq // cats0 -!catA.                 (* three times four zero bytes are twelve: both sides are equal *)
 qed.
 
 (* Completeness: __adrs_set_type_and_clear always terminates, with the result of the
@@ -787,15 +787,15 @@ lemma setKeyPairAddress_correct (_a : adrs) (_i : int) :
     ==>
        adrs_of res = setKeyPairAddress _a _i ].
 proof.
-proc.                                                             (* replace the procedure by its body *)
-auto.                                                             (* compute the final adrs backwards: adrs.[5 <- keypair] in the post *)
-move=> &hr [<- <-].                                               (* take the start memory; replace _a and _i by what the pre says they are *)
+proc.               (* replace the procedure by its body *)
+auto.               (* compute the final adrs backwards: adrs.[5 <- keypair] in the post *)
+move=> &hr [<- <-]. (* take the start memory; replace _a and _i by what the pre says they are *)
 rewrite /adrs_of /setKeyPairAddress /to_list /mkseq -iotaredE /=. (* both sides as lists: the eight words' encodings, and setKeyPairAddress as slices of them *)
-rewrite !get_setE //=.                                            (* word 5 is now keypair, the other words are unchanged *)
-rewrite /slice /flatten /=.                                       (* slice as take and drop, flatten as ++ *)
-rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.              (* slice a 0 20 keeps words 0 to 4; slice a 24 32 skips the 24 bytes of words 0 to 5 *)
-rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //.  (* drop the empty take/drop and keep the whole rest *)
-by rewrite ?cats0 -?catA.                                         (* both sides are the same list, up to [] and the bracketing of ++ *)
+rewrite !get_setE //=.                                           (* word 5 is now keypair, the other words are unchanged *)
+rewrite /slice /flatten /=.                                      (* slice as take and drop, flatten as ++ *)
+rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* slice a 0 20 keeps words 0 to 4; slice a 24 32 skips the 24 bytes of words 0 to 5 *)
+rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //. (* drop the empty take/drop and keep the whole rest *)
+by rewrite ?cats0 -?catA.                                        (* both sides are the same list, up to [] and the bracketing of ++ *)
 qed.
 
 (* Completeness: __adrs_set_key_pair_addr always terminates, with the result of the
@@ -917,13 +917,13 @@ lemma getKeyPairAddress_correct (_a : adrs) :
     ==>
        to_uint res = getKeyPairAddress _a ].
 proof.
-proc.                                                                                (* replace the procedure by its body *)
-auto.                                                                                (* the result is adrs.[5] *)
-move=> &hr <-.                                                                       (* take the start memory; replace _a by adrs_of adrs *)
+proc.          (* replace the procedure by its body *)
+auto.          (* the result is adrs.[5] *)
+move=> &hr <-. (* take the start memory; replace _a by adrs_of adrs *)
 rewrite /adrs_of /getKeyPairAddress /to_list /mkseq -iotaredE /= /slice /flatten /=. (* both sides as lists of the eight words' encodings *)
-rewrite !drop_cat !size_toByte4 /= drop0 take_cat size_toByte4 /= take0 cats0.       (* the slice of bytes 20 .. 23 is the encoding of word 5 *)
-rewrite toInt_toByte // modz_small //.                                               (* toInt undoes toByte, modulo 256^4 ... *)
-by move: (W32.to_uint_cmp adrs{hr}.[5]) => /= /#.                                    (* ... and a word is already below 2^32 *)
+rewrite !drop_cat !size_toByte4 /= drop0 take_cat size_toByte4 /= take0 cats0. (* the slice of bytes 20 .. 23 is the encoding of word 5 *)
+rewrite toInt_toByte // modz_small //.            (* toInt undoes toByte, modulo 256^4 ... *)
+by move: (W32.to_uint_cmp adrs{hr}.[5]) => /= /#. (* ... and a word is already below 2^32 *)
 qed.
 
 (* Completeness: __adrs_get_key_pair_addr always terminates, with the result of the
@@ -956,13 +956,13 @@ lemma getTreeIndex_correct (_a : adrs) :
     ==>
        to_uint res = getTreeIndex _a ].
 proof.
-proc.                                                                           (* replace the procedure by its body *)
-auto.                                                                           (* the result is adrs.[7] *)
-move=> &hr <-.                                                                  (* take the start memory; replace _a by adrs_of adrs *)
+proc.          (* replace the procedure by its body *)
+auto.          (* the result is adrs.[7] *)
+move=> &hr <-. (* take the start memory; replace _a by adrs_of adrs *)
 rewrite /adrs_of /getTreeIndex /to_list /mkseq -iotaredE /= /slice /flatten /=. (* both sides as lists of the eight words' encodings *)
-rewrite !drop_cat !size_toByte4 /= drop0 cats0 take_oversize ?size_toByte4 //.  (* the slice of bytes 28 .. 31 is the encoding of word 7 *)
-rewrite toInt_toByte // modz_small //.                                          (* toInt undoes toByte, modulo 256^4 ... *)
-by move: (W32.to_uint_cmp adrs{hr}.[7]) => /= /#.                               (* ... and a word is already below 2^32 *)
+rewrite !drop_cat !size_toByte4 /= drop0 cats0 take_oversize ?size_toByte4 //. (* the slice of bytes 28 .. 31 is the encoding of word 7 *)
+rewrite toInt_toByte // modz_small //.            (* toInt undoes toByte, modulo 256^4 ... *)
+by move: (W32.to_uint_cmp adrs{hr}.[7]) => /= /#. (* ... and a word is already below 2^32 *)
 qed.
 
 (* Completeness: __adrs_get_tree_index always terminates, with the result of the
@@ -997,13 +997,13 @@ lemma compress_correct (_a : adrs) :
     ==>
        to_list res = compress _a ].
 proof.
-proc.                                                                                            (* replace the procedure by its body *)
-auto.                                                                                            (* compute the final ADRS^c backwards: the post over the start memory *)
-move=> &hr <-.                                                                                   (* take the start memory; replace _a by adrs_of adrs *)
-rewrite !store32_22 //=.                                                                         (* each 32-bit store writes the four bytes of its word *)
-rewrite !truncateu8_bits8 !bswap32_bits8 //=.                                                    (* byte stores keep the low byte; stored words are byte-swapped *)
+proc.                                         (* replace the procedure by its body *)
+auto.                                         (* compute the final ADRS^c backwards: the post over the start memory *)
+move=> &hr <-.                                (* take the start memory; replace _a by adrs_of adrs *)
+rewrite !store32_22 //=.                      (* each 32-bit store writes the four bytes of its word *)
+rewrite !truncateu8_bits8 !bswap32_bits8 //=. (* byte stores keep the low byte; stored words are byte-swapped *)
 rewrite /compress /adrs_of /to_list /mkseq -!iotaredE /= !toByte_w32 /w32_be /flatten /slice /=. (* both sides as explicit lists: the 22 written bytes, and compress as bytes 3, 8 .. 15, 19, 20 .. 31 *)
-by rewrite /rev /catrev /=.                                                                      (* compute the big-endian byte order of each word: the bytes match one by one *)
+by rewrite /rev /catrev /=. (* compute the big-endian byte order of each word: the bytes match one by one *)
 qed.
 
 (* Completeness: __adrs_compress always terminates, with the result of the
@@ -1032,19 +1032,19 @@ qed.
 lemma adrs_clone_correct (_a : W32.t Array8.t) :
   hoare [ M.__adrs_clone : adrs = _a ==> res = _a ].
 proof.
-proc.                                                                                  (* replace the procedure by its body *)
+proc. (* replace the procedure by its body *)
 while (adrs = _a /\ 0 <= i <= 4 /\ forall j, 0 <= j < 2 * i => adrs_new.[j] = _a.[j]). (* words below 2i are copied *)
-- auto => &hr [#] -> hi0 _ hprev hi4 /=.                                               (* one 64-bit word *)
-  rewrite (copy64 _a adrs_new{hr} i{hr}) 1:/#.                                         (* it sets words 2i and 2i + 1 (AdrsProps) *)
-  split; 1: smt().                                                                     (* the counter stays in range *)
-  move=> j hj.                                                                         (* word j below 2(i + 1) *)
-  rewrite !get_setE 1,2:/#.                                                            (* as ifs *)
-  smt().                                                                               (* a new word, or an old one by the invariant *)
-auto => &hr -> /=.                                                                     (* the loop entry and exit *)
-split; 1: smt().                                                                       (* the invariant holds at entry *)
-move=> a i hi [#] _ hi4 h.                                                             (* at exit, i = 4 *)
-apply Array8.tP => j hj.                                                               (* compare word by word *)
-smt().                                                                                 (* all 8 words are copied *)
+- auto => &hr [#] -> hi0 _ hprev hi4 /=.       (* one 64-bit word *)
+  rewrite (copy64 _a adrs_new{hr} i{hr}) 1:/#. (* it sets words 2i and 2i + 1 (AdrsProps) *)
+  split; 1: smt().                             (* the counter stays in range *)
+  move=> j hj.                                 (* word j below 2(i + 1) *)
+  rewrite !get_setE 1,2:/#.                    (* as ifs *)
+  smt().                                       (* a new word, or an old one by the invariant *)
+auto => &hr -> /=.                             (* the loop entry and exit *)
+split; 1: smt().                               (* the invariant holds at entry *)
+move=> a i hi [#] _ hi4 h.                     (* at exit, i = 4 *)
+apply Array8.tP => j hj.                       (* compare word by word *)
+smt().                                         (* all 8 words are copied *)
 qed.
 
 (* The compressed ADRS in eight lanes always terminates: one compression,
@@ -1279,17 +1279,17 @@ lemma setTypeAndClear_correct (_a : adrs) (_y : int) :
     ==>
        adrs_of res = setTypeAndClear _a _y ].
 proof.
-proc.                                                                                            (* replace the procedure by its body *)
-unroll for ^while.                                                                               (* write out the two iterations of the loop (i = 2, 3): no loop left *)
-auto.                                                                                            (* compute the final adrs backwards: the post over the start memory *)
-move=> &hr [<- [<- hy]].                                                                         (* take the start memory; replace _a and _y; hy: 0 <= t < 2^32 *)
-rewrite (clear64 _ 16) //.                                                                       (* the 64-bit zero write at byte 16 clears words 4 and 5 *)
-rewrite (clear64 _ 24) //=.                                                                      (* at byte 24: words 6 and 7 *)
+proc.                       (* replace the procedure by its body *)
+unroll for ^while.          (* write out the two iterations of the loop (i = 2, 3): no loop left *)
+auto.                       (* compute the final adrs backwards: the post over the start memory *)
+move=> &hr [<- [<- hy]].    (* take the start memory; replace _a and _y; hy: 0 <= t < 2^32 *)
+rewrite (clear64 _ 16) //.  (* the 64-bit zero write at byte 16 clears words 4 and 5 *)
+rewrite (clear64 _ 24) //=. (* at byte 24: words 6 and 7 *)
 rewrite /adrs_of /setTypeAndClear /to_list /mkseq -iotaredE /= !get_setE //= /slice /flatten /=. (* both sides as lists: word 4 is the type, words 5 to 7 are zero *)
-rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.                                            (* slice a 0 16 keeps words 0 to 3 *)
-rewrite W32.of_uintK (modz_small t{hr}) 1:/#.                                                    (* the type fits in a word: to_uint (of_int t) = t *)
-rewrite !toByte0 //.                                                                             (* toByte 0 n is n zero bytes, on both sides *)
-by rewrite !cat_nseq // cats0 -!catA.                                                            (* three times four zero bytes are twelve: both sides are equal *)
+rewrite drop0 !take_cat !size_toByte4 /= take0 cats0. (* slice a 0 16 keeps words 0 to 3 *)
+rewrite W32.of_uintK (modz_small t{hr}) 1:/#.         (* the type fits in a word: to_uint (of_int t) = t *)
+rewrite !toByte0 //.                                  (* toByte 0 n is n zero bytes, on both sides *)
+by rewrite !cat_nseq // cats0 -!catA.                 (* three times four zero bytes are twelve: both sides are equal *)
 qed.
 
 (* Completeness: __adrs_set_type_and_clear always terminates, with the result of the
@@ -1327,15 +1327,15 @@ lemma setKeyPairAddress_correct (_a : adrs) (_i : int) :
     ==>
        adrs_of res = setKeyPairAddress _a _i ].
 proof.
-proc.                                                             (* replace the procedure by its body *)
-auto.                                                             (* compute the final adrs backwards: adrs.[5 <- keypair] in the post *)
-move=> &hr [<- <-].                                               (* take the start memory; replace _a and _i by what the pre says they are *)
+proc.               (* replace the procedure by its body *)
+auto.               (* compute the final adrs backwards: adrs.[5 <- keypair] in the post *)
+move=> &hr [<- <-]. (* take the start memory; replace _a and _i by what the pre says they are *)
 rewrite /adrs_of /setKeyPairAddress /to_list /mkseq -iotaredE /=. (* both sides as lists: the eight words' encodings, and setKeyPairAddress as slices of them *)
-rewrite !get_setE //=.                                            (* word 5 is now keypair, the other words are unchanged *)
-rewrite /slice /flatten /=.                                       (* slice as take and drop, flatten as ++ *)
-rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.              (* slice a 0 20 keeps words 0 to 4; slice a 24 32 skips the 24 bytes of words 0 to 5 *)
-rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //.  (* drop the empty take/drop and keep the whole rest *)
-by rewrite ?cats0 -?catA.                                         (* both sides are the same list, up to [] and the bracketing of ++ *)
+rewrite !get_setE //=.                                           (* word 5 is now keypair, the other words are unchanged *)
+rewrite /slice /flatten /=.                                      (* slice as take and drop, flatten as ++ *)
+rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* slice a 0 20 keeps words 0 to 4; slice a 24 32 skips the 24 bytes of words 0 to 5 *)
+rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //. (* drop the empty take/drop and keep the whole rest *)
+by rewrite ?cats0 -?catA.                                        (* both sides are the same list, up to [] and the bracketing of ++ *)
 qed.
 
 (* Completeness: __adrs_set_key_pair_addr always terminates, with the result of the
@@ -1457,13 +1457,13 @@ lemma getKeyPairAddress_correct (_a : adrs) :
     ==>
        to_uint res = getKeyPairAddress _a ].
 proof.
-proc.                                                                                (* replace the procedure by its body *)
-auto.                                                                                (* the result is adrs.[5] *)
-move=> &hr <-.                                                                       (* take the start memory; replace _a by adrs_of adrs *)
+proc.          (* replace the procedure by its body *)
+auto.          (* the result is adrs.[5] *)
+move=> &hr <-. (* take the start memory; replace _a by adrs_of adrs *)
 rewrite /adrs_of /getKeyPairAddress /to_list /mkseq -iotaredE /= /slice /flatten /=. (* both sides as lists of the eight words' encodings *)
-rewrite !drop_cat !size_toByte4 /= drop0 take_cat size_toByte4 /= take0 cats0.       (* the slice of bytes 20 .. 23 is the encoding of word 5 *)
-rewrite toInt_toByte // modz_small //.                                               (* toInt undoes toByte, modulo 256^4 ... *)
-by move: (W32.to_uint_cmp adrs{hr}.[5]) => /= /#.                                    (* ... and a word is already below 2^32 *)
+rewrite !drop_cat !size_toByte4 /= drop0 take_cat size_toByte4 /= take0 cats0. (* the slice of bytes 20 .. 23 is the encoding of word 5 *)
+rewrite toInt_toByte // modz_small //.            (* toInt undoes toByte, modulo 256^4 ... *)
+by move: (W32.to_uint_cmp adrs{hr}.[5]) => /= /#. (* ... and a word is already below 2^32 *)
 qed.
 
 (* Completeness: __adrs_get_key_pair_addr always terminates, with the result of the
@@ -1496,13 +1496,13 @@ lemma getTreeIndex_correct (_a : adrs) :
     ==>
        to_uint res = getTreeIndex _a ].
 proof.
-proc.                                                                           (* replace the procedure by its body *)
-auto.                                                                           (* the result is adrs.[7] *)
-move=> &hr <-.                                                                  (* take the start memory; replace _a by adrs_of adrs *)
+proc.          (* replace the procedure by its body *)
+auto.          (* the result is adrs.[7] *)
+move=> &hr <-. (* take the start memory; replace _a by adrs_of adrs *)
 rewrite /adrs_of /getTreeIndex /to_list /mkseq -iotaredE /= /slice /flatten /=. (* both sides as lists of the eight words' encodings *)
-rewrite !drop_cat !size_toByte4 /= drop0 cats0 take_oversize ?size_toByte4 //.  (* the slice of bytes 28 .. 31 is the encoding of word 7 *)
-rewrite toInt_toByte // modz_small //.                                          (* toInt undoes toByte, modulo 256^4 ... *)
-by move: (W32.to_uint_cmp adrs{hr}.[7]) => /= /#.                               (* ... and a word is already below 2^32 *)
+rewrite !drop_cat !size_toByte4 /= drop0 cats0 take_oversize ?size_toByte4 //. (* the slice of bytes 28 .. 31 is the encoding of word 7 *)
+rewrite toInt_toByte // modz_small //.            (* toInt undoes toByte, modulo 256^4 ... *)
+by move: (W32.to_uint_cmp adrs{hr}.[7]) => /= /#. (* ... and a word is already below 2^32 *)
 qed.
 
 (* Completeness: __adrs_get_tree_index always terminates, with the result of the
@@ -1537,13 +1537,13 @@ lemma compress_correct (_a : adrs) :
     ==>
        to_list res = compress _a ].
 proof.
-proc.                                                                                            (* replace the procedure by its body *)
-auto.                                                                                            (* compute the final ADRS^c backwards: the post over the start memory *)
-move=> &hr <-.                                                                                   (* take the start memory; replace _a by adrs_of adrs *)
-rewrite !store32_22 //=.                                                                         (* each 32-bit store writes the four bytes of its word *)
-rewrite !truncateu8_bits8 !bswap32_bits8 //=.                                                    (* byte stores keep the low byte; stored words are byte-swapped *)
+proc.                                         (* replace the procedure by its body *)
+auto.                                         (* compute the final ADRS^c backwards: the post over the start memory *)
+move=> &hr <-.                                (* take the start memory; replace _a by adrs_of adrs *)
+rewrite !store32_22 //=.                      (* each 32-bit store writes the four bytes of its word *)
+rewrite !truncateu8_bits8 !bswap32_bits8 //=. (* byte stores keep the low byte; stored words are byte-swapped *)
 rewrite /compress /adrs_of /to_list /mkseq -!iotaredE /= !toByte_w32 /w32_be /flatten /slice /=. (* both sides as explicit lists: the 22 written bytes, and compress as bytes 3, 8 .. 15, 19, 20 .. 31 *)
-by rewrite /rev /catrev /=.                                                                      (* compute the big-endian byte order of each word: the bytes match one by one *)
+by rewrite /rev /catrev /=. (* compute the big-endian byte order of each word: the bytes match one by one *)
 qed.
 
 (* Completeness: __adrs_compress always terminates, with the result of the
@@ -1572,19 +1572,19 @@ qed.
 lemma adrs_clone_correct (_a : W32.t Array8.t) :
   hoare [ M.__adrs_clone : adrs = _a ==> res = _a ].
 proof.
-proc.                                                                                  (* replace the procedure by its body *)
+proc. (* replace the procedure by its body *)
 while (adrs = _a /\ 0 <= i <= 4 /\ forall j, 0 <= j < 2 * i => adrs_new.[j] = _a.[j]). (* words below 2i are copied *)
-- auto => &hr [#] -> hi0 _ hprev hi4 /=.                                               (* one 64-bit word *)
-  rewrite (copy64 _a adrs_new{hr} i{hr}) 1:/#.                                         (* it sets words 2i and 2i + 1 (AdrsProps) *)
-  split; 1: smt().                                                                     (* the counter stays in range *)
-  move=> j hj.                                                                         (* word j below 2(i + 1) *)
-  rewrite !get_setE 1,2:/#.                                                            (* as ifs *)
-  smt().                                                                               (* a new word, or an old one by the invariant *)
-auto => &hr -> /=.                                                                     (* the loop entry and exit *)
-split; 1: smt().                                                                       (* the invariant holds at entry *)
-move=> a i hi [#] _ hi4 h.                                                             (* at exit, i = 4 *)
-apply Array8.tP => j hj.                                                               (* compare word by word *)
-smt().                                                                                 (* all 8 words are copied *)
+- auto => &hr [#] -> hi0 _ hprev hi4 /=.       (* one 64-bit word *)
+  rewrite (copy64 _a adrs_new{hr} i{hr}) 1:/#. (* it sets words 2i and 2i + 1 (AdrsProps) *)
+  split; 1: smt().                             (* the counter stays in range *)
+  move=> j hj.                                 (* word j below 2(i + 1) *)
+  rewrite !get_setE 1,2:/#.                    (* as ifs *)
+  smt().                                       (* a new word, or an old one by the invariant *)
+auto => &hr -> /=.                             (* the loop entry and exit *)
+split; 1: smt().                               (* the invariant holds at entry *)
+move=> a i hi [#] _ hi4 h.                     (* at exit, i = 4 *)
+apply Array8.tP => j hj.                       (* compare word by word *)
+smt().                                         (* all 8 words are copied *)
 qed.
 
 (* The compressed ADRS in eight lanes always terminates: one compression,

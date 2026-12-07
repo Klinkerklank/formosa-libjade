@@ -22,11 +22,11 @@ lemma shr64_res (v : W64.t) (i : W8.t) :
   (SHR_64 v i).`6 = v `>>>` (W8.to_uint i %% 64).
 proof.
 rewrite /SHR_64 /W64.shift_mask /flags_w /rflags_OF /=. (* unfold the shift and its flags *)
-case: (to_uint i %% 64 = 0) => h /=.                     (* a zero count, or not *)
-- rewrite h.                                             (* shifting by 0 ... *)
-  apply W64.wordP => j hj.                               (* ... compared bit by bit ... *)
-  by rewrite W64.shrwE /= hj.                            (* ... leaves v unchanged *)
-- by [].                                                 (* otherwise the result is v >>> count *)
+case: (to_uint i %% 64 = 0) => h /=.                    (* a zero count, or not *)
+- rewrite h.                                            (* shifting by 0 ... *)
+  apply W64.wordP => j hj.                              (* ... compared bit by bit ... *)
+  by rewrite W64.shrwE /= hj.                           (* ... leaves v unchanged *)
+- by [].                                                (* otherwise the result is v >>> count *)
 qed.
 
 (* Appending a byte to a 32-bit accumulator: total * 256 + byte, as the
@@ -85,7 +85,7 @@ lemma base_2b_range (x : bytes) (b n j : int) :
   0 < b => 0 <= j < n => cdiv (n * b) 8 <= size x =>
   0 <= nth 0 (base_2b x b n) j < 2 ^ b.
 proof.
-move=> hb hj hsz.                                    (* a digit index within the n digits *)
-rewrite nth_base_2b // /digit /=.                    (* digit j in closed form: a value mod 2^b *)
-smt(modz_ge0 ltz_pmod StdOrder.IntOrder.expr_gt0).   (* so it lies in [0, 2^b) *)
+move=> hb hj hsz.                                  (* a digit index within the n digits *)
+rewrite nth_base_2b // /digit /=.                  (* digit j in closed form: a value mod 2^b *)
+smt(modz_ge0 ltz_pmod StdOrder.IntOrder.expr_gt0). (* so it lies in [0, 2^b) *)
 qed.
