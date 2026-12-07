@@ -428,6 +428,101 @@ rewrite /spx_len /spx_len1. (* ... and len = (8n + 3)/4 + 3 *)
 smt().                      (* so 35 <= len <= 67 *)
 qed.
 
+(* ------------------------------------------------------------------ *)
+(* The parameters of the specification as the model's constants, and the
+   facts shared by the proofs of Algorithms 6 to 8. *)
+
+(* lg w = 4 in every parameter set. *)
+lemma p_lgw : R.p.`lgw = 4.
+proof.
+by smt(p_family). (* every family has lg w = 4 *)
+qed.
+
+(* n is the model's spx_n. *)
+lemma p_n : R.p.`n = spx_n.
+proof.
+by rewrite /spx_n; smt(p_family). (* per family *)
+qed.
+
+(* w - 1 = 15. *)
+lemma p_w1 : w R.p - 1 = 15.
+proof.
+by rewrite /w p_lgw. (* 2^4 - 1 *)
+qed.
+
+(* len_1 = 2n. *)
+lemma p_len1 : len1 R.p = spx_len1.
+proof.
+by rewrite /len1 /spx_len1 /spx_n /cdiv p_lgw; smt(p_family). (* 8n / 4 per family *)
+qed.
+
+(* len_2 = 3. *)
+lemma p_len2 : len2 R.p = 3.
+proof.
+by rewrite /len2; smt(p_family Validate_Params.gen_len2_16 Validate_Params.gen_len2_24 Validate_Params.gen_len2_32). (* per family (Validate_Params) *)
+qed.
+
+(* len = len_1 + len_2 is the model's spx_len. *)
+lemma p_len : len R.p = spx_len.
+proof.
+by rewrite /len /spx_len p_len1 p_len2. (* 2n + 3 *)
+qed.
+
+(* A WOTS+ signature is len blocks of n bytes. *)
+lemma wots_sigE : wots_sig = spx_len * spx_n.
+proof.
+by rewrite /wots_sig. (* by definition *)
+qed.
+
+(* PRF gives n bytes. *)
+lemma size_PRF (ps s : bytes) (a : adrs) : size (PRF R.p ps s a) = spx_n.
+proof.
+rewrite /PRF Hash.p_shake /= FIPS202_Bytes.size_shake256. (* SHAKE256 to n bytes *)
+- smt(p_n Hash.spx_n_bounds).                             (* n >= 0 *)
+by rewrite p_n.                                           (* n is spx_n *)
+qed.
+
+(* A chain keeps n bytes. *)
+lemma size_chain (x : bytes) (i d : int) (ps : bytes) (a : adrs) :
+  size x = spx_n => 0 <= d => size a = 32 => size (chain R.p x i d ps a) = spx_n.
+proof.
+move=> hx hd ha.                                                           (* d steps from i *)
+case: (d = 0) => [-> | hd0]; 1: by rewrite chain0.                         (* none: the input *)
+rewrite (_ : d = (d - 1) + 1) 1:/# chain_step //; 1: smt().                (* else the last step *)
+rewrite /F Hash.p_shake /= FIPS202_Bytes.size_shake256; 2: by rewrite p_n. (* is SHAKE256 to n bytes *)
+smt(p_n Hash.spx_n_bounds).                                                (* n >= 0 *)
+qed.
+
+(* The digits of __chain_lengths, entry by entry. *)
+lemma digitsE (lens : W32.t Array_spx_len.t) (m : bytes) (c : int) :
+  map W32.to_uint (to_list lens) = wots_digits R.p m => 0 <= c < spx_len =>
+  to_uint lens.[c] = nth 0 (wots_digits R.p m) c.
+proof.
+move=> <- hc.                                                                                    (* the digits are the array *)
+by rewrite (nth_map W32.zero) ?Array_spx_len.size_to_list 1:/# /Array_spx_len.to_list nth_mkseq. (* entry c of it *)
+qed.
+
+(* Every WOTS digit of an n-byte message is a base-w digit: 0 <= d < w = 16. *)
+lemma wots_digits_range (m : W8.t Array_spx_n.t) (c : int) :
+  0 <= c < spx_len => 0 <= nth 0 (wots_digits R.p (to_list m)) c < 16.
+proof.
+move=> hc.                                                                                                                                   (* a chain index *)
+have hn := Hash.spx_n_cases.                                                                                                                 (* n is 16, 24 or 32 *)
+have hs1 : spx_len1 = 2 * spx_n by rewrite /spx_len1; smt().                                                                                 (* 2n digits of 4 bits *)
+rewrite /wots_digits /= p_lgw p_len1 p_len2.                                                                                                       (* message digits, then checksum digits *)
+have hm1 : cdiv (spx_len1 * 4) 8 <= size (to_list m) by rewrite hs1 Array_spx_n.size_to_list /cdiv; smt().                                   (* the message has the bytes for them *)
+have hsz : size (base_2b (to_list m) 4 spx_len1) = spx_len1.                                                                                 (* there are len_1 message digits *)
+- rewrite /base_2b base_2b_state //.                                                                                                         (* the closed form of base_2b *)
+  by rewrite /= size_mkseq /#.                                                                                                               (* a sequence of len_1 *)
+rewrite nth_cat hsz.                                                                                                                         (* digit c is in one of the two parts *)
+case: (c < spx_len1) => hc1.                                                                                                                 (* a message digit *)
+- by have := base_2b_range (to_list m) 4 spx_len1 c _ _ _ => //; smt().                                                                      (* is 4 bits *)
+pose cs := toByte _ _.                                                                                                                       (* or a checksum digit *)
+have := base_2b_range cs 4 3 (c - spx_len1) _ _ _ => //.                                                                                     (* also 4 bits *)
+- smt(spx_len_bounds).                                                                                                                       (* one of the 3 *)
+- by rewrite /cs size_toByte.                                                                                                                (* of the 2 checksum bytes *)
+qed.
+
 (* The len secret values (wots_sk_x4) always terminate: four lanes of PRF
    per batch, for (len + 3)/4 batches. *)
 lemma wots_sk_x4_ll : islossless M.wots_sk_x4.
@@ -596,7 +691,7 @@ while (0 <= i <= inc /\ inc = wots_sig %/ 8
         = nth W8.zero (PRF R.p (to_list _ps) (to_list _sk) (adrs_of _sa.[6 <- W32.of_int c].[7 <- W32.zero])) t)
   /\ forall k, 0 <= k < 8 * i => chains.[k] = work.[k]).                                                                    (* the copy out: bytes below 8i are copied *)
 - auto => &hr [#] hi0 hi1 -> hwork hcopy hi /=.                                                                             (* one 64-bit word *)
-  have hws : wots_sig = spx_len * spx_n by rewrite /wots_sig.                                                               (* the sizes *)
+  have hws := wots_sigE.                                                               (* the sizes *)
   have hwl : wots_lanes_bytes = wots_lanes * spx_n by rewrite /wots_lanes_bytes.                                            (* ... *)
   have hwl4 : wots_lanes = 4 * ((spx_len + 3) %/ 4) by rewrite /wots_lanes.                                                 (* ... *)
   split; 1: smt().                                                                                                          (* the counter stays in range *)
@@ -714,7 +809,7 @@ auto => &hr [#] -> -> -> /=.                                                    
 move=> _ -> _ -> /=.                                                                                                        (* the copies *)
 split; 1: smt().                                                                                                            (* the seeds invariant holds at entry *)
 move=> j0 seeds0 hj [#] hj0 hj4 hseeds.                                                                                     (* after the seeds loop *)
-have hws : wots_sig = spx_len * spx_n by rewrite /wots_sig.                                                                 (* the size of the chains *)
+have hws := wots_sigE.                                                                 (* the size of the chains *)
 split; 1: smt().                                                                                                            (* the batch invariant holds at entry *)
 move=> batch0 work0 hb [#] hb0 hb1 hwork.                                                                                   (* after the batches *)
 have hbn : to_uint batch0 = nb.                                                                                             (* all nb batches are done *)
@@ -752,91 +847,10 @@ qed.
 op chain_in (ch : W8.t Array_wots_sig.t) (c : int) : bytes =
   mkseq (fun k => if c < spx_len then ch.[c * spx_n + k] else W8.zero) spx_n.
 
-(* ------------------------------------------------------------------ *)
-(* The parameters of the specification as the model's constants, and the
-   facts shared by the proofs of Algorithms 6 to 8. *)
-
-(* lg w = 4 in every parameter set. *)
-lemma p_lgw : R.p.`lgw = 4.
+(* A chain start has n bytes. *)
+lemma size_chain_in (ch : W8.t Array_wots_sig.t) (c : int) : size (chain_in ch c) = spx_n.
 proof.
-by smt(p_family). (* every family has lg w = 4 *)
-qed.
-
-(* n is the model's spx_n. *)
-lemma p_n : R.p.`n = spx_n.
-proof.
-by rewrite /spx_n; smt(p_family). (* per family *)
-qed.
-
-(* w - 1 = 15. *)
-lemma p_w1 : w R.p - 1 = 15.
-proof.
-by rewrite /w p_lgw. (* 2^4 - 1 *)
-qed.
-
-(* len = len_1 + len_2 is the model's spx_len. *)
-lemma p_len : len R.p = spx_len.
-proof.
-rewrite /len /spx_len.                                                                                               (* len_1 + len_2 *)
-have -> : len1 R.p = spx_len1 by rewrite /len1 /spx_len1 /spx_n /cdiv p_lgw; smt(p_family).                          (* len_1 = 2n *)
-by rewrite /len2; smt(p_family Validate_Params.gen_len2_16 Validate_Params.gen_len2_24 Validate_Params.gen_len2_32). (* len_2 = 3 (Validate_Params) *)
-qed.
-
-(* A WOTS+ signature is len blocks of n bytes. *)
-lemma wots_sigE : wots_sig = spx_len * spx_n.
-proof.
-by rewrite /wots_sig. (* by definition *)
-qed.
-
-(* PRF gives n bytes. *)
-lemma size_PRF (ps s : bytes) (a : adrs) : size (PRF R.p ps s a) = spx_n.
-proof.
-rewrite /PRF Hash.p_shake /= FIPS202_Bytes.size_shake256. (* SHAKE256 to n bytes *)
-- smt(p_n Hash.spx_n_bounds).                             (* n >= 0 *)
-by rewrite p_n.                                           (* n is spx_n *)
-qed.
-
-(* A chain keeps n bytes. *)
-lemma size_chain (x : bytes) (i d : int) (ps : bytes) (a : adrs) :
-  size x = spx_n => 0 <= d => size a = 32 => size (chain R.p x i d ps a) = spx_n.
-proof.
-move=> hx hd ha.                                                           (* d steps from i *)
-case: (d = 0) => [-> | hd0]; 1: by rewrite chain0.                         (* none: the input *)
-rewrite (_ : d = (d - 1) + 1) 1:/# chain_step //; 1: smt().                (* else the last step *)
-rewrite /F Hash.p_shake /= FIPS202_Bytes.size_shake256; 2: by rewrite p_n. (* is SHAKE256 to n bytes *)
-smt(p_n Hash.spx_n_bounds).                                                (* n >= 0 *)
-qed.
-
-(* The digits of __chain_lengths, entry by entry. *)
-lemma digitsE (lens : W32.t Array_spx_len.t) (m : bytes) (c : int) :
-  map W32.to_uint (to_list lens) = wots_digits R.p m => 0 <= c < spx_len =>
-  to_uint lens.[c] = nth 0 (wots_digits R.p m) c.
-proof.
-move=> <- hc.                                                                                    (* the digits are the array *)
-by rewrite (nth_map W32.zero) ?Array_spx_len.size_to_list 1:/# /Array_spx_len.to_list nth_mkseq. (* entry c of it *)
-qed.
-
-(* Every WOTS digit of an n-byte message is a base-w digit: 0 <= d < w = 16. *)
-lemma wots_digits_range (m : W8.t Array_spx_n.t) (c : int) :
-  0 <= c < spx_len => 0 <= nth 0 (wots_digits R.p (to_list m)) c < 16.
-proof.
-move=> hc.                                                                                                                                   (* a chain index *)
-have hn := Hash.spx_n_cases.                                                                                                                 (* n is 16, 24 or 32 *)
-have hl1 : len1 R.p = spx_len1 by rewrite /len1 /spx_len1 /spx_n /cdiv p_lgw; smt(p_family).                                                 (* len_1 = 2n *)
-have hl2 : len2 R.p = 3 by rewrite /len2; smt(p_family Validate_Params.gen_len2_16 Validate_Params.gen_len2_24 Validate_Params.gen_len2_32). (* len_2 = 3 *)
-have hs1 : spx_len1 = 2 * spx_n by rewrite /spx_len1; smt().                                                                                 (* 2n digits of 4 bits *)
-rewrite /wots_digits /= p_lgw hl1 hl2.                                                                                                       (* message digits, then checksum digits *)
-have hm1 : cdiv (spx_len1 * 4) 8 <= size (to_list m) by rewrite hs1 Array_spx_n.size_to_list /cdiv; smt().                                   (* the message has the bytes for them *)
-have hsz : size (base_2b (to_list m) 4 spx_len1) = spx_len1.                                                                                 (* there are len_1 message digits *)
-- rewrite /base_2b base_2b_state //.                                                                                                         (* the closed form of base_2b *)
-  by rewrite /= size_mkseq /#.                                                                                                               (* a sequence of len_1 *)
-rewrite nth_cat hsz.                                                                                                                         (* digit c is in one of the two parts *)
-case: (c < spx_len1) => hc1.                                                                                                                 (* a message digit *)
-- by have := base_2b_range (to_list m) 4 spx_len1 c _ _ _ => //; smt().                                                                      (* is 4 bits *)
-pose cs := toByte _ _.                                                                                                                       (* or a checksum digit *)
-have := base_2b_range cs 4 3 (c - spx_len1) _ _ _ => //.                                                                                     (* also 4 bits *)
-- smt(spx_len_bounds).                                                                                                                       (* one of the 3 *)
-- by rewrite /cs size_toByte.                                                                                                                (* of the 2 checksum bytes *)
+by rewrite size_mkseq; smt(Hash.spx_n_bounds). (* n >= 0 *)
 qed.
 
 (* A signature-sized array is the concatenation of its len blocks. *)
@@ -868,8 +882,8 @@ move=> hc.                                                                      
 have hn := Hash.spx_n_bounds.                                                                           (* n >= 16 *)
 have hlt : (c + 1) * spx_n <= wots_sig by rewrite wots_sigE; apply StdOrder.IntOrder.ler_pmul2r; smt(). (* block c is in the array *)
 apply (eq_from_nth W8.zero).                                                                            (* byte by byte *)
-- rewrite /chain_in size_mkseq size_slice ?Array_wots_sig.size_to_list; smt().                          (* n bytes each *)
-move=> k; rewrite /chain_in size_mkseq => hk.                                                           (* byte k *)
+- rewrite size_chain_in size_slice ?Array_wots_sig.size_to_list; smt().                          (* n bytes each *)
+move=> k; rewrite size_chain_in => hk.                                                           (* byte k *)
 rewrite nth_mkseq 1:/# /= (_ : c < spx_len) 1:/# /=.                                                    (* of the chain start *)
 rewrite /slice nth_take 1,2:/# nth_drop 1,2:/#.                                                         (* and of the slice *)
 by rewrite /Array_wots_sig.to_list nth_mkseq //; smt().                                                 (* are byte c n + k *)
@@ -885,8 +899,8 @@ lemma chain_in_PRF (sk : W8.t Array_wots_sig.t) (ps ss : bytes) (ak : W32.t Arra
 proof.
 move=> hak ha hc hsk.                                                                    (* a keyed ADRS, chain c *)
 apply (eq_from_nth W8.zero).                                                             (* byte by byte *)
-- by rewrite /chain_in size_mkseq size_PRF /#.                                           (* n bytes each *)
-move=> t; rewrite /chain_in size_mkseq => ht.                                            (* byte t *)
+- by rewrite size_chain_in size_PRF.                                           (* n bytes each *)
+move=> t; rewrite size_chain_in => ht.                                            (* byte t *)
 rewrite nth_mkseq 1:/# /= (_ : c < spx_len) 1:/# /= hsk 1,2:/#.                            (* of the PRF output *)
 rewrite adrs_of_chain_hash W32.to_uint0 W32.of_uintK modz_small; 1: smt(spx_len_bounds). (* chain address c, hash address 0 (AdrsProps) *)
 by rewrite hak keyed_hash0.                                                              (* whose hash address is already 0 *)
@@ -910,7 +924,7 @@ have hl := spx_len_bounds.                                                      
 have hn := Hash.spx_n_cases.                                                                                                                                                                          (* n is 16, 24 or 32 *)
 pose nb := (spx_len + 3) %/ 4 * 4 %/ 4.                                                                                                                                                               (* the number of batches *)
 have hnb : nb = (spx_len + 3) %/ 4 by smt().                                                                                                                                                          (* is (len + 3)/4 *)
-have hws : wots_sig = spx_len * spx_n by rewrite /wots_sig.                                                                                                                                           (* the size of the chains *)
+have hws := wots_sigE.                                                                                                                                                                                (* the size of the chains *)
 have hwl : wots_lanes_bytes = 4 * nb * spx_n by rewrite /wots_lanes_bytes /wots_lanes hnb.                                                                                                            (* the size of work *)
 have hsl : wots_sig <= wots_lanes_bytes.                                                                                                                                                              (* the chains fit in work *)
 - rewrite hws hwl.                                                                                                                                                                                    (* len n <= 4 nb n *)
@@ -966,12 +980,8 @@ while (0 <= to_uint batch <= nb /\ seed = _ps /\ adrs_s = _a
     + by move: hlt; rewrite W32.ultE W32.of_uintK.                                                                                                                                                    (* as integers *)
     have hpS : to_uint (pos{hr} + W32.one) = to_uint pos{hr} + 1 by rewrite w32_incS /#.                                                                                                              (* pos + 1 does not overflow *)
     have hsk : sk_bytes = 4 * spx_n by rewrite /sk_bytes.                                                                                                                                             (* four lanes of n bytes *)
-    have hsize : forall c s, 0 <= s => size (chain R.p (chain_in _ch c) 0 s (to_list _ps) (setChainAddress (adrs_of _a) c)) = spx_n.                                                                  (* every chain value has n bytes *)
-    + move=> c s hs.                                                                                                                                                                                  (* after s steps *)
-      case: (s = 0) => [-> |hs0].                                                                                                                                                                     (* no step or some *)
-      - by rewrite chain0 /chain_in size_mkseq /#.                                                                                                                                                    (* no step: the start value *)
-      rewrite (_ : s = (s - 1) + 1) 1:/# chain_step 1:size_setChainAddress 1:size_adrs_of //; 1: smt().                                                                                               (* the last step is an F *)
-      rewrite /F Hash.p_shake /= FIPS202_Bytes.size_shake256 /#.                                                                                                                                      (* of n bytes *)
+    have hsize : forall c s, 0 <= s => size (chain R.p (chain_in _ch c) 0 s (to_list _ps) (setChainAddress (adrs_of _a) c)) = spx_n.
+    + by move=> c s hs; apply size_chain; [exact size_chain_in | done | apply/size_setChainAddress/size_adrs_of].                                                                                                       (* a chain of n bytes *)
     rewrite hpS.                                                                                                                                                                                      (* as integers *)
     do 4! (split; 1: smt()).                                                                                                                                                                          (* the counters, offset and chain addresses are unchanged *)
     move=> c t hc ht.                                                                                                                                                                                 (* byte t of chain c *)
@@ -2191,7 +2201,7 @@ seq 8 : (chains = _ch /\ pkseed = _ps /\ adrs = _a
     /\ qbuilt queue st en nq_s _st _en /\ q_s = W32.zero
     /\ (forall c, 0 <= c < spx_len => slot work c = chain_in _ch c)
     /\ (forall j, 0 <= j < 4 => to_uint lchain.[j] = spx_len /\ lpos.[j] = W32.zero /\ lstop.[j] = W32.zero)).
-- have hws : wots_sig = spx_len * spx_n by rewrite /wots_sig.                                                                    (* the signature size *)
+- have hws := wots_sigE.                                                                    (* the signature size *)
   have hwb : wots_lanes_bytes = (spx_len + 1) * spx_n by rewrite /wots_lanes_bytes hwl.                                          (* the work size *)
   have h8 : 8 * (wots_sig %/ 8) = wots_sig.                                                                                      (* whole words *)
   - by rewrite hws; case: hn => [|[|]] -> /#.                                                                                    (* n is a multiple of 8 *)
@@ -2725,7 +2735,7 @@ seq 3 : ((forall c, 0 <= c < spx_len => slot work c = cval _ch _st (to_list _ps)
     /\ inc = wots_sig %/ 8 /\ i = 0).                                                                                            (* every slot holds its chain at its stop *)
 - auto => &hr [#] _ _ _ _ hok hact /= c hc.                                                                                      (* no lane busy *)
   by have := lanes_done _ _ _ _ _ _ _ _ c hok hact hc.                                                                           (* lanes_done *)
-have hws : wots_sig = spx_len * spx_n by rewrite /wots_sig.                                                                      (* the signature size *)
+have hws := wots_sigE.                                                                      (* the signature size *)
 have h8 : 8 * (wots_sig %/ 8) = wots_sig.                                                                                        (* whole words *)
 - by rewrite hws; case: hn => [|[|]] -> /#.                                                                                      (* n is a multiple of 8 *)
 while ((forall c, 0 <= c < spx_len => slot work c = cval _ch _st (to_list _ps) (adrs_of _a) c (to_uint _en.[c]))
@@ -2917,7 +2927,7 @@ congr.                                                                          
 - by rewrite hak hak1 hkpa.                                                                                                                         (* the public-key ADRS (lines 12-14) *)
 apply to_list_blocks.                                                                                                                               (* the chain ends, block by block *)
 - move=> c hc /=.                                                                                                                                   (* chain c *)
-  apply size_chain; [by rewrite -chain_in_slice // /chain_in size_mkseq; smt(Hash.spx_n_bounds) | smt() | apply/size_setChainAddress/size_adrs_of]. (* has n bytes *)
+  apply size_chain; [by rewrite -chain_in_slice // size_chain_in | smt() | apply/size_setChainAddress/size_adrs_of]. (* has n bytes *)
 move=> c t hc ht /=.                                                                                                                                (* byte t of chain end c *)
 by rewrite hr // /cval hst0 // W32.of_uintK modz_small 1:// (digitsE lens _ c hlens hc) chain_in_slice.                                             (* the chain from the digit to 15 on signature block c (lines 8-11) *)
 qed.
