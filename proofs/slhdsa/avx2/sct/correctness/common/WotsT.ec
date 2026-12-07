@@ -130,80 +130,149 @@ proof.
 rewrite W32.to_uintD_small W32.to_uint0 //=; case: (W32.to_uint_cmp a) => _ /= /#. (* a + 0 < 2^32 *)
 qed.
 
-(* One lane of the update loop. The lane j at pos p0 and stop e0 takes its
-   step (p1 = p0 + 1 if p0 < e0); at its stop (p1 = e0) it takes the chain
-   at the head of the queue (index q), or the dummy chain when the queue is
-   empty (q = nq), whose start and stop are 0. Then:
-   - the steps of the lanes and of the queue together drop by one exactly
-     when the lane had a step to take: the sum with the count of the
-     original busy lanes stays z;
-   - act counts the busy lanes among 0 .. j. *)
-lemma lane_step (lp ls lp0 ls0 qu st en lp' ls' : int -> W32.t)
-                (q nq qs0 act p1 np ne q' act' : W32.t) (n j z : int) :
-  0 <= j < n => n <= 8 =>
-  to_uint qs0 <= to_uint q <= to_uint nq => to_uint nq < 4294967295 =>
-  st (to_uint (qu (to_uint nq))) = W32.zero => en (to_uint (qu (to_uint nq))) = W32.zero =>
-  (forall k, to_uint qs0 <= k < to_uint nq =>
-     to_uint (st (to_uint (qu k))) < to_uint (en (to_uint (qu k)))) =>
-  lp j = lp0 j => ls j = ls0 j =>
-  to_uint act = bcnt lp ls j => to_uint act <= j =>
-  lrem lp ls n + qrem qu st en (to_uint q) (to_uint nq) + bcnt lp0 ls0 j = z =>
-  p1 = lp j + (if lp j \ult ls j then W32.one else W32.zero) =>
-  np = (if p1 = ls j then st (to_uint (qu (to_uint q))) else p1) =>
-  ne = (if p1 = ls j then en (to_uint (qu (to_uint q))) else ls j) =>
-  q' = q + (if p1 = ls j /\ q \ult nq then W32.one else W32.zero) =>
-  (forall k, lp' k = if k = j then np else lp k) =>
-  (forall k, ls' k = if k = j then ne else ls k) =>
-  act' = act + (if np \ult ne then W32.one else W32.zero) =>
-     to_uint qs0 <= to_uint q' <= to_uint nq
-  /\ to_uint act' = bcnt lp' ls' (j + 1) /\ to_uint act' <= j + 1
-  /\ lrem lp' ls' n + qrem qu st en (to_uint q') (to_uint nq) + bcnt lp0 ls0 (j + 1) = z.
+(* One lane of the update loop, in parts. Lane j has pos lp j and stop
+   ls j; the queue holds chain qu k at index k, with start st and stop en.
+   The lane is busy while pos < stop; its step advances pos by one if it
+   is busy. At its stop it takes the chain at the head q of the queue, or
+   the dummy chain (start and stop 0) once the queue is empty (q = nq). *)
+op busy (lp ls : int -> W32.t) (j : int) : bool = to_uint (lp j) < to_uint (ls j).
+op adv  (lp ls : int -> W32.t) (j : int) : W32.t = lp j + if lp j \ult ls j then W32.one else W32.zero.
+op fin  (lp ls : int -> W32.t) (j : int) : bool  = adv lp ls j = ls j.
+
+(* Lane j of f replaced by v. *)
+op setl (f : int -> W32.t) (j : int) (v : W32.t) : int -> W32.t = fun k => if k = j then v else f k.
+
+(* The pos and stop of lane j after its step. *)
+op nposj  (lp ls qu st : int -> W32.t) (q : W32.t) (j : int) : W32.t =
+  if fin lp ls j then st (to_uint (qu (to_uint q))) else adv lp ls j.
+op nstopj (lp ls qu en : int -> W32.t) (q : W32.t) (j : int) : W32.t =
+  if fin lp ls j then en (to_uint (qu (to_uint q))) else ls j.
+
+(* The lanes and the queue head after the step of lane j. *)
+op npos  (lp ls qu st : int -> W32.t) (q : W32.t) (j : int) : int -> W32.t = setl lp j (nposj lp ls qu st q j).
+op nstop (lp ls qu en : int -> W32.t) (q : W32.t) (j : int) : int -> W32.t = setl ls j (nstopj lp ls qu en q j).
+op nhead (lp ls : int -> W32.t) (q nq : W32.t) (j : int) : W32.t =
+  q + if fin lp ls j /\ q \ult nq then W32.one else W32.zero.
+
+(* The termination measure: the steps left in the first n lanes and in
+   the queue from its head q. *)
+op steps (lp ls qu st en : int -> W32.t) (q nq : W32.t) (n : int) : int =
+  lrem lp ls n + qrem qu st en (to_uint q) (to_uint nq).
+
+(* The queue from q0 to nq: nq is small, the dummy chain at nq starts and
+   stops at 0, and every queued chain has a step. *)
+op qok (qu st en : int -> W32.t) (q0 nq : W32.t) : bool =
+     to_uint nq < 4294967295
+  /\ st (to_uint (qu (to_uint nq))) = W32.zero
+  /\ en (to_uint (qu (to_uint nq))) = W32.zero
+  /\ forall k, to_uint q0 <= k < to_uint nq => to_uint (st (to_uint (qu k))) < to_uint (en (to_uint (qu k))).
+
+(* The busy count of lanes 0 .. j, one lane at a time ... *)
+lemma bcntS (lp ls : int -> W32.t) (j : int) :
+  0 <= j => bcnt lp ls (j + 1) = bcnt lp ls j + b2i (busy lp ls j).
 proof.
-move=> hj hn [hq0 hq1] hnqb hst hen hpos hlp hls hact hact4 hsum hp1 hnp hne hq' hlp' hls' hact'.                                                                                       (* the state before and after the lane *)
-have hb' : bcnt lp' ls' (j + 1) = bcnt lp ls j + b2i (to_uint np < to_uint ne).                                                                                                         (* the busy count of lanes 0 .. j *)
-- rewrite /bcnt StdBigop.Bigint.BIA.big_int_recr 1:/# /= hlp' hls' /=.                                                                                                                  (* lane j last *)
-  congr.                                                                                                                                                                                (* lanes 0 .. j - 1: *)
-  apply StdBigop.Bigint.BIA.eq_big_int => k hk /=.                                                                                                                                      (* lane k < j ... *)
-  by rewrite hlp' hls' (_ : k <> j) 1:/#.                                                                                                                                               (* ... is unchanged *)
-have hb0 : bcnt lp0 ls0 (j + 1) = bcnt lp0 ls0 j + b2i (to_uint (lp j) < to_uint (ls j)).                                                                                               (* the original busy count, one lane on *)
-- by rewrite /bcnt StdBigop.Bigint.BIA.big_int_recr 1:/# /= hlp hls.                                                                                                                    (* lane j as it was *)
-have hl' : lrem lp' ls' n = lrem lp ls n - max 0 (to_uint (ls j) - to_uint (lp j)) + max 0 (to_uint ne - to_uint np).                                                                   (* the lane steps: lane j replaced *)
-- rewrite /lrem (bigi_set (fun k => max 0 (to_uint (ls k) - to_uint (lp k))) (fun k => max 0 (to_uint (ls' k) - to_uint (lp' k))) n j) 1:/# /=.                                         (* one term changes *)
-  + by move=> k _ hk; rewrite hlp' hls' /= hk.                                                                                                                                          (* the other lanes are unchanged *)
-  by rewrite hlp' hls'.                                                                                                                                                                 (* lane j's new term *)
-have hac : to_uint act' = to_uint act + b2i (to_uint np < to_uint ne).                                                                                                                  (* act counts lane j if busy *)
-- rewrite hact' W32.ultE.                                                                                                                                                               (* as integers *)
-  case: (to_uint np < to_uint ne) => h /=.                                                                                                                                              (* busy or not *)
-  + by rewrite w32_incS /#.                                                                                                                                                             (* busy: act + 1, no overflow *)
-  by rewrite /b2i.                                                                                                                                                                      (* not busy: act *)
-case: (W32.to_uint_cmp (lp j)) => /= hcj0 hcj.                                                                                                                                          (* pos is a 32-bit value *)
-case: (W32.to_uint_cmp (ls j)) => /= hce0 hce.                                                                                                                                          (* and so is stop *)
-have hp1t : to_uint p1 = to_uint (lp j) + b2i (to_uint (lp j) < to_uint (ls j)).                                                                                                        (* the step: pos + 1 if busy *)
-- rewrite hp1 W32.ultE.                                                                                                                                                                 (* as integers *)
-  case: (to_uint (lp j) < to_uint (ls j)) => h /=.                                                                                                                                      (* busy or not *)
-  + by rewrite w32_incS /#.                                                                                                                                                             (* busy: pos < stop, so pos + 1 does not overflow *)
-  by rewrite /b2i.                                                                                                                                                                      (* not busy: pos *)
-case: (p1 = ls j) => hfin.                                                                                                                                                              (* at its stop or not *)
-- have hfe : to_uint (lp j) + b2i (to_uint (lp j) < to_uint (ls j)) = to_uint (ls j) by rewrite -hp1t hfin.                                                                             (* at its stop: its steps are used up *)
-  case: (q \ult nq) => hav.                                                                                                                                                             (* a chain left in the queue or not *)
-  + have hav' : to_uint q < to_uint nq by rewrite -W32.ultE.                                                                                                                            (* a chain left: q < nq *)
-    have hqt : to_uint q' = to_uint q + 1 by rewrite hq' hfin hav /= w32_incS /#.                                                                                                       (* the lane takes it: q + 1 *)
-    have hpq := hpos (to_uint q) _; 1: smt().                                                                                                                                           (* it has steps to take *)
-    have hqr : qrem qu st en (to_uint q) (to_uint nq) = to_uint (en (to_uint (qu (to_uint q)))) - to_uint (st (to_uint (qu (to_uint q)))) + qrem qu st en (to_uint q + 1) (to_uint nq). (* its steps leave the queue ... *)
-    * by rewrite /qrem StdBigop.Bigint.BIA.big_ltn 1:/#.                                                                                                                                (* ... the first term of the sum *)
-    move: hnp hne; rewrite hfin /= => hnp hne.                                                                                                                                          (* ... and go to the lane *)
-    rewrite hqt hb' hac hl' hb0 hnp hne.                                                                                                                                                (* the new sums *)
-    smt().                                                                                                                                                                              (* the total is unchanged, less the step taken *)
-  have hqq : to_uint q = to_uint nq.                                                                                                                                                    (* the queue is empty: q = nq *)
-  * by move: hav; rewrite W32.ultE /#.                                                                                                                                                  (* q <= nq and not q < nq *)
-  have hqt : to_uint q' = to_uint q by rewrite hq' hav /= ?w32_add0.                                                                                                                    (* q stays *)
-  move: hnp hne; rewrite hfin /= hqq hst hen => hnp hne.                                                                                                                                (* the lane takes the dummy chain: 0 and 0 *)
-  rewrite hqt hb' hac hl' hb0 hnp hne W32.to_uint0 /=.                                                                                                                                  (* the new sums *)
-  smt().                                                                                                                                                                                (* the total is unchanged, less the step taken *)
-have hqt : to_uint q' = to_uint q by rewrite hq' hfin /= ?w32_add0.                                                                                                                     (* not at its stop: q stays *)
-move: hnp hne; rewrite hfin /= => hnp hne.                                                                                                                                              (* the lane keeps its chain *)
-rewrite hqt hb' hac hl' hb0 hnp hne.                                                                                                                                                    (* the new sums *)
-smt().                                                                                                                                                                                  (* the total is unchanged, less the step taken *)
+move=> hj.                                         (* j is a lane *)
+by rewrite /bcnt StdBigop.Bigint.BIA.big_int_recr. (* lane j last *)
+qed.
+
+(* ... does not see lane j itself ... *)
+lemma bcnt_setl (lp ls : int -> W32.t) (j : int) (v w : W32.t) :
+  bcnt (setl lp j v) (setl ls j w) j = bcnt lp ls j.
+proof.
+rewrite /bcnt /setl.                             (* the two sums *)
+apply StdBigop.Bigint.BIA.eq_big_int => k hk /=. (* lane k < j ... *)
+by rewrite (_ : k <> j) 1:/#.                    (* ... is unchanged *)
+qed.
+
+(* ... so after the step of lane j it counts lane j as it is now. *)
+lemma bcnt_step (lp ls qu st en : int -> W32.t) (q : W32.t) (j : int) :
+  0 <= j =>
+  bcnt (npos lp ls qu st q j) (nstop lp ls qu en q j) (j + 1)
+  = bcnt lp ls j + b2i (busy (npos lp ls qu st q j) (nstop lp ls qu en q j) j).
+proof.
+move=> hj.                                  (* j is a lane *)
+by rewrite bcntS // /npos /nstop bcnt_setl. (* lane j last, the others unchanged *)
+qed.
+
+(* Adding a 0/1 flag to a word below 2^32 - 1 adds it to the integer. *)
+lemma w32_flag (a : W32.t) (b : bool) :
+  to_uint a < 4294967295 => to_uint (a + if b then W32.one else W32.zero) = to_uint a + b2i b.
+proof.
+move=> ha.             (* a < 2^32 - 1 *)
+case: b => _ /=.       (* flag set or not *)
+- by rewrite w32_incS. (* set: a + 1, no overflow *)
+by rewrite /b2i.       (* not set: a *)
+qed.
+
+(* The queue head stays between q0 and nq. *)
+lemma nhead_bounds (lp ls : int -> W32.t) (q0 q nq : W32.t) (j : int) :
+  to_uint q0 <= to_uint q <= to_uint nq => to_uint nq < 4294967295 =>
+  to_uint q0 <= to_uint (nhead lp ls q nq j) <= to_uint nq.
+proof.
+move=> hq hnq.                            (* q0 <= q <= nq < 2^32 - 1 *)
+rewrite /nhead w32_flag 1:/#.             (* q or q + 1 *)
+case: (fin lp ls j /\ q \ult nq) => /= h. (* the lane takes a chain or not *)
+- smt(W32.ultE).                          (* q + 1 <= nq as q < nq *)
+smt().                                    (* q *)
+qed.
+
+(* At most n of the first n lanes are busy. *)
+lemma bcnt_le (lp ls : int -> W32.t) (n : int) : 0 <= n => bcnt lp ls n <= n.
+proof.
+move=> hn.                                                                    (* n lanes *)
+have := StdBigop.Bigint.bigi_constz 1 0 n hn.                                 (* n is the sum of n ones *)
+move=> /= hc.                                                                 (* as a fact *)
+rewrite {2}(_ : n = StdBigop.Bigint.BIA.bigi predT (fun _ => 1) 0 n) 1:hc //. (* compare the two sums *)
+apply StdBigop.Bigint.ler_sum.                                                (* term by term *)
+move=> k _ /=.                                                                (* lane k *)
+smt().                                                                        (* a 0/1 term is at most 1 *)
+qed.
+
+(* act counts the busy lanes among 0 .. j - 1; adding the flag of lane j
+   after its step makes it count lanes 0 .. j. *)
+lemma act_step (lp ls qu st en : int -> W32.t) (q act : W32.t) (j : int) :
+  0 <= j => to_uint act = bcnt lp ls j => to_uint act < 4294967295 =>
+  to_uint (act + if nposj lp ls qu st q j \ult nstopj lp ls qu en q j then W32.one else W32.zero)
+  = bcnt (npos lp ls qu st q j) (nstop lp ls qu en q j) (j + 1).
+proof.
+move=> hj hact ha.                               (* act counts lanes 0 .. j - 1 *)
+rewrite w32_flag // bcnt_step // hact.           (* one more lane *)
+by rewrite /busy /npos /nstop /setl /= W32.ultE. (* lane j's flag *)
+qed.
+
+(* The step of lane j takes one step off the measure exactly when lane j
+   is busy: its step, or the steps of the chain it takes from the queue,
+   which move from the queue to the lane. *)
+lemma steps_lane (lp ls qu st en : int -> W32.t) (q0 q nq : W32.t) (n j : int) :
+  0 <= j < n => qok qu st en q0 nq => to_uint q0 <= to_uint q <= to_uint nq =>
+  steps (npos lp ls qu st q j) (nstop lp ls qu en q j) qu st en (nhead lp ls q nq j) nq n
+  = steps lp ls qu st en q nq n - b2i (busy lp ls j).
+proof.
+rewrite /qok.                                                                                                                                                              (* the queue facts *)
+move=> hj [#] hnqb hst hen hpos [hq0 hq1].                                                                                                                                 (* the state before the lane *)
+rewrite /steps /lrem.                                                                                                                                                      (* the sums *)
+rewrite (bigi_set (fun k => max 0 (to_uint (ls k) - to_uint (lp k))) (fun k => max 0 (to_uint (nstop lp ls qu en q j k) - to_uint (npos lp ls qu st q j k))) n j) 1:/# /=. (* one lane term changes *)
+- by move=> k _ hk; rewrite /npos /nstop /setl hk.                                                                                                                         (* the other lanes are unchanged *)
+rewrite /npos /nstop /nposj /nstopj /setl /= /nhead /busy.                                                                                                                               (* lane j's new term *)
+case: (W32.to_uint_cmp (lp j)) => /= hcj0 hcj.                                                                                                                             (* pos is a 32-bit value *)
+case: (W32.to_uint_cmp (ls j)) => /= hce0 hce.                                                                                                                             (* and so is stop *)
+have hadv : to_uint (adv lp ls j) = to_uint (lp j) + b2i (to_uint (lp j) < to_uint (ls j)).                                                                                (* the step: pos + 1 if busy *)
+- rewrite /adv W32.ultE.                                                                                                                                                   (* as integers *)
+  case: (to_uint (lp j) < to_uint (ls j)) => h /=.                                                                                                                         (* busy or not *)
+  + by rewrite w32_incS /#.                                                                                                                                                (* busy: pos < stop, so pos + 1 does not overflow *)
+  by rewrite /b2i.                                                                                                                                                         (* not busy: pos *)
+case: (fin lp ls j) => hfin /=.                                                                                                                                            (* at its stop or not *)
+- have hfe : to_uint (lp j) + b2i (to_uint (lp j) < to_uint (ls j)) = to_uint (ls j) by rewrite -hadv hfin.                                                                (* at its stop: its steps are used up *)
+  case: (q \ult nq) => hav /=.                                                                                                                                             (* a chain left in the queue or not *)
+  + have hav' : to_uint q < to_uint nq by rewrite -W32.ultE.                                                                                                               (* a chain left: q < nq *)
+    have hpq := hpos (to_uint q) _; 1: smt().                                                                                                                              (* it has steps to take *)
+    rewrite w32_incS 1:/# /qrem (StdBigop.Bigint.BIA.big_ltn (to_uint q)) 1:/# /=.                                                                                         (* its steps leave the queue for the lane *)
+    smt().                                                                                                                                                                 (* the total drops by the step taken *)
+  have hqq : to_uint q = to_uint nq by move: hav; rewrite W32.ultE /#.                                                                                                     (* the queue is empty: q = nq *)
+  rewrite hqq hst hen W32.to_uint0 /=.                                                                                                                                     (* the lane takes the dummy chain: 0 and 0 *)
+  smt().                                                                                                                                                                   (* the total drops by the step taken *)
+move: hadv; rewrite /adv => hadv.                                                                                                                                          (* not at its stop: the lane keeps its chain *)
+smt().                                                                                                                                                                     (* the total drops by the step taken *)
 qed.
 
 (* Writing lane j of a 4-lane array, as a function of the lane index. *)
@@ -1108,44 +1177,39 @@ while (to_uint q_s <= to_uint nq_s <= spx_len
     have [hlp hls] := hlan j{hr} _; 1: smt().                                                                       (* lane j is as before the round *)
     rewrite /SLH64.protect_32 hone hnq /= !to_uint_zeroextu64 !neq01 and01.                                         (* the flags as conditions *)
     rewrite !(get_set4 _ j{hr}) //.                                                                                 (* the lanes as functions *)
-    pose p1 := lpos{hr}.[j{hr}] + (if lpos{hr}.[j{hr}] \ult lstop{hr}.[j{hr}] then W32.one else W32.zero).          (* the step *)
-    pose np := if p1 = lstop{hr}.[j{hr}] then st{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else p1.                   (* the new pos *)
-    pose ne := if p1 = lstop{hr}.[j{hr}] then en{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else lstop{hr}.[j{hr}].    (* the new stop *)
-    have := lane_step (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) (fun k => lp0.[k])
-      (fun k => ls0.[k]) (fun k => queue{hr}.[k]) (fun k => st{hr}.[k]) (fun k => en{hr}.[k])
-      (fun k => if k = j{hr} then np else lpos{hr}.[k])
-      (fun k => if k = j{hr} then ne else lstop{hr}.[k]) q{hr} nq_s{hr} qs0 act{hr} p1 np ne
-      (q{hr} + if p1 = lstop{hr}.[j{hr}] /\ q{hr} \ult nq_s{hr} then W32.one else W32.zero)
-      (act{hr} + if np \ult ne then W32.one else W32.zero) 4 j{hr} z
-      hjr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _.                                                                      (* one lane step *)
-    - done.                                                                                                         (* 4 lanes *)
-    - smt().                                                                                                        (* the queue head is in range *)
-    - smt().                                                                                                        (* nq is small *)
-    - by rewrite /= hqn W32.of_uintK modz_small 1:/# hst.                                                           (* the dummy chain starts at 0 *)
-    - by rewrite /= hqn W32.of_uintK modz_small 1:/# hen.                                                           (* and stops at 0 *)
-    - exact hpos.                                                                                                   (* queued chains have steps *)
-    - done.                                                                                                         (* lane j's pos is as before *)
-    - done.                                                                                                         (* lane j's stop is as before *)
-    - done.                                                                                                         (* act counts lanes 0 .. j - 1 *)
-    - done.                                                                                                         (* act <= j *)
-    - done.                                                                                                         (* the sum so far *)
-    - done.                                                                                                         (* the step *)
-    - done.                                                                                                         (* the new pos *)
-    - done.                                                                                                         (* the new stop *)
-    - done.                                                                                                         (* the new queue head *)
-    - done.                                                                                                         (* the new pos array *)
-    - done.                                                                                                         (* the new stop array *)
-    - done.                                                                                                         (* the new act *)
-    rewrite /SLH64.protect_32 /= -/np -/ne.                                                                         (* the goal in the same terms *)
-    move=> [#] c1 c2 c3 c4 c5.                                                                                      (* the lane-step facts *)
+    rewrite /SLH64.protect_32 /=.                                                                                   (* the queue head unprotected *)
+    pose LP := "_.[_]" lpos{hr}.                                                                                    (* the lane positions ... *)
+    pose LS := "_.[_]" lstop{hr}.                                                                                   (* ... and stops *)
+    pose QU := "_.[_]" queue{hr}.                                                                                   (* the queue ... *)
+    pose ST := "_.[_]" st{hr}.                                                                                      (* ... with the chain starts ... *)
+    pose EN := "_.[_]" en{hr}.                                                                                      (* ... and stops *)
+    rewrite -/(adv LP LS j{hr}) -/(fin LP LS j{hr}) -/(nhead LP LS q{hr} nq_s{hr} j{hr}).                           (* the step, at its stop, the new head *)
+    rewrite -/(nposj LP LS QU ST q{hr} j{hr}) -/(nstopj LP LS QU EN q{hr} j{hr}).                                   (* lane j's new pos and stop *)
+    rewrite -/(npos LP LS QU ST q{hr} j{hr}) -/(nstop LP LS QU EN q{hr} j{hr}).                                     (* the new lanes *)
+    have hqok : qok QU ST EN qs0 nq_s{hr}.                                                                          (* the queue is well formed *)
+    - rewrite /qok /QU /ST /EN hqn W32.of_uintK modz_small 1:/# hst hen /=.                                         (* the dummy chain is 0 and 0 *)
+      split; 1: smt().                                                                                              (* nq is small *)
+      exact hpos.                                                                                                   (* queued chains have steps *)
+    move: hact hsum; rewrite -/LP -/LS -/QU -/ST -/EN => hact hsum.                                                 (* the counts in the same terms *)
+    have c1 := nhead_bounds LP LS qs0 q{hr} nq_s{hr} j{hr} _ _; 1,2: smt().                                         (* the new head is in range *)
+    have c2 := act_step LP LS QU ST EN q{hr} act{hr} j{hr} _ hact _; 1,2: smt().                                    (* act counts lanes 0 .. j *)
+    have c3 := bcnt_le (npos LP LS QU ST q{hr} j{hr}) (nstop LP LS QU EN q{hr} j{hr}) (j{hr} + 1) _; 1: smt().      (* at most j + 1 of them *)
+    have c4 := steps_lane LP LS QU ST EN qs0 q{hr} nq_s{hr} 4 j{hr} _ hqok _; 1,2: smt().                           (* the steps left drop by lane j's step *)
+    have c5 := bcntS ("_.[_]" lp0) ("_.[_]" ls0) j{hr} _; 1: smt().                                                 (* the round's busy count, one lane on *)
+    have hb : busy ("_.[_]" lp0) ("_.[_]" ls0) j{hr} = busy LP LS j{hr} by rewrite /busy /LP /LS hlp hls.           (* lane j is as before the round *)
+    move: c4; rewrite /steps => c4.                                                                                 (* the measure as sums *)
     do! split; try done.                                                                                            (* most of the invariant *)
     - smt().                                                                                                        (* 0 <= j + 1 *)
     - smt().                                                                                                        (* j + 1 <= 4 *)
+    - smt().                                                                                                        (* q0 <= the new head *)
+    - smt().                                                                                                        (* the new head <= nq *)
     - move=> k hk.                                                                                                  (* the lanes after j ... *)
       rewrite (_ : k <> j{hr}) 1:/# /=.                                                                             (* ... are unchanged ... *)
       apply hlan.                                                                                                   (* ... so still as before *)
       smt().                                                                                                        (* the round *)
-    - smt().                                                                                                        (* fewer lanes left *)
+    - smt().                                                                                                        (* act <= j + 1 *)
+    - smt().                                                                                                        (* the total is unchanged *)
+    smt().                                                                                                          (* fewer lanes left *)
   wp.                                                                                                               (* the hash of the round *)
   call Hash.thash_x4_io_ll.                                                                                         (* the 4-way hash terminates *)
   while (true) (4 - j).                                                                                             (* the address loop *)
@@ -1223,48 +1287,29 @@ while (0 <= j <= 4 /\ nq = nq_s /\ q_s = W32.zero /\ one = W32.one
   have [hlp hls] := hlan j{hr} _; 1: smt().                                                                         (* lane j is idle *)
   rewrite /SLH64.protect_32 hone hnq /= !to_uint_zeroextu64 !neq01 and01.                                           (* the flags as conditions *)
   rewrite !(get_set4 _ j{hr}) //.                                                                                   (* the lanes as functions *)
-  pose p1 := lpos{hr}.[j{hr}] + (if lpos{hr}.[j{hr}] \ult lstop{hr}.[j{hr}] then W32.one else W32.zero).            (* the step *)
-  pose np := if p1 = lstop{hr}.[j{hr}] then st{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else p1.                     (* the new pos *)
-  pose ne := if p1 = lstop{hr}.[j{hr}] then en{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else lstop{hr}.[j{hr}].      (* the new stop *)
-  have := lane_step (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) (fun _ => W32.zero)
-    (fun _ => W32.zero) (fun k => queue{hr}.[k]) (fun k => st{hr}.[k]) (fun k => en{hr}.[k])
-    (fun k => if k = j{hr} then np else lpos{hr}.[k])
-    (fun k => if k = j{hr} then ne else lstop{hr}.[k]) q{hr} nq_s{hr} W32.zero act{hr} p1 np ne
-    (q{hr} + if p1 = lstop{hr}.[j{hr}] /\ q{hr} \ult nq_s{hr} then W32.one else W32.zero)
-    (act{hr} + if np \ult ne then W32.one else W32.zero) 4 j{hr}
-    (lrem (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) 4
-     + qrem (fun k => queue{hr}.[k]) (fun k => st{hr}.[k]) (fun k => en{hr}.[k])
-         (to_uint q{hr}) (to_uint nq_s{hr})
-     + bcnt (fun _ => W32.zero) (fun _ => W32.zero) j{hr})
-    hjr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _.                                                                        (* one lane step, from idle lanes *)
-  - done.                                                                                                           (* 4 lanes *)
-  - smt(W32.to_uint0 W32.to_uint_cmp).                                                                              (* the queue head is in range *)
-  - smt().                                                                                                          (* nq is small *)
-  - by rewrite /= hqn W32.of_uintK modz_small 1:/# hst.                                                             (* the dummy chain starts at 0 *)
-  - by rewrite /= hqn W32.of_uintK modz_small 1:/# hen.                                                             (* and stops at 0 *)
-  - by move=> k hk; apply hpos; smt(W32.to_uint0).                                                                  (* queued chains have steps *)
-  - by rewrite /= hlp.                                                                                              (* lane j's pos is 0 *)
-  - by rewrite /= hls.                                                                                              (* lane j's stop is 0 *)
-  - done.                                                                                                           (* act counts lanes 0 .. j - 1 *)
-  - done.                                                                                                           (* act <= j *)
-  - done.                                                                                                           (* the sum (not used here) *)
-  - done.                                                                                                           (* the step *)
-  - done.                                                                                                           (* the new pos *)
-  - done.                                                                                                           (* the new stop *)
-  - done.                                                                                                           (* the new queue head *)
-  - done.                                                                                                           (* the new pos array *)
-  - done.                                                                                                           (* the new stop array *)
-  - done.                                                                                                           (* the new act *)
-  rewrite /SLH64.protect_32 /= -/np -/ne.                                                                           (* the goal in the same terms *)
-  move=> [#] c1 c2 c3 c4 c5.                                                                                        (* the lane-step facts *)
+  rewrite /SLH64.protect_32 /=.                                                                                     (* the queue head unprotected *)
+  pose LP := "_.[_]" lpos{hr}.                                                                                      (* the lane positions ... *)
+  pose LS := "_.[_]" lstop{hr}.                                                                                     (* ... and stops *)
+  pose QU := "_.[_]" queue{hr}.                                                                                     (* the queue ... *)
+  pose ST := "_.[_]" st{hr}.                                                                                        (* ... with the chain starts ... *)
+  pose EN := "_.[_]" en{hr}.                                                                                        (* ... and stops *)
+  rewrite -/(adv LP LS j{hr}) -/(fin LP LS j{hr}) -/(nhead LP LS q{hr} nq_s{hr} j{hr}).                             (* the step, at its stop, the new head *)
+  rewrite -/(nposj LP LS QU ST q{hr} j{hr}) -/(nstopj LP LS QU EN q{hr} j{hr}).                                     (* lane j's new pos and stop *)
+  rewrite -/(npos LP LS QU ST q{hr} j{hr}) -/(nstop LP LS QU EN q{hr} j{hr}).                                       (* the new lanes *)
+  move: hact; rewrite -/LP -/LS => hact.                                                                            (* the count in the same terms *)
+  have c1 := nhead_bounds LP LS W32.zero q{hr} nq_s{hr} j{hr} _ _; 1,2: smt(W32.to_uint0 W32.to_uint_cmp).          (* the new head is in range *)
+  have c2 := act_step LP LS QU ST EN q{hr} act{hr} j{hr} _ hact _; 1,2: smt().                                      (* act counts lanes 0 .. j *)
+  have c3 := bcnt_le (npos LP LS QU ST q{hr} j{hr}) (nstop LP LS QU EN q{hr} j{hr}) (j{hr} + 1) _; 1: smt().        (* at most j + 1 of them *)
   do! split; try done.                                                                                              (* most of the invariant *)
   - smt().                                                                                                          (* 0 <= j + 1 *)
   - smt().                                                                                                          (* j + 1 <= 4 *)
+  - smt().                                                                                                          (* the new head <= nq *)
   - move=> k hk.                                                                                                    (* the lanes after j ... *)
     rewrite (_ : k <> j{hr}) 1:/# /=.                                                                               (* ... are unchanged ... *)
     apply hlan.                                                                                                     (* ... so still idle *)
     smt().                                                                                                          (* the round *)
-  - smt().                                                                                                          (* fewer lanes left *)
+  - smt().                                                                                                          (* act <= j + 1 *)
+  smt().                                                                                                            (* fewer lanes left *)
 wp.                                                                                                                 (* the queue head and act *)
 call Adrs.adrs_clone_ll.                                                                                            (* the address copy terminates *)
 call Hash.copy_nbytes_ll.                                                                                           (* the seed copy terminates *)
@@ -1740,44 +1785,39 @@ while (to_uint q_s <= to_uint nq_s <= 35
     have [hlp hls] := hlan j{hr} _; 1: smt().                                                                       (* lane j is as before the round *)
     rewrite /SLH64.protect_32 hone hnq /= !to_uint_zeroextu64 !neq01 and01.                                         (* the flags as conditions *)
     rewrite !(get_set8 _ j{hr}) //.                                                                                 (* the lanes as functions *)
-    pose p1 := lpos{hr}.[j{hr}] + (if lpos{hr}.[j{hr}] \ult lstop{hr}.[j{hr}] then W32.one else W32.zero).          (* the step *)
-    pose np := if p1 = lstop{hr}.[j{hr}] then st{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else p1.                   (* the new pos *)
-    pose ne := if p1 = lstop{hr}.[j{hr}] then en{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else lstop{hr}.[j{hr}].    (* the new stop *)
-    have := lane_step (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) (fun k => lp0.[k])
-      (fun k => ls0.[k]) (fun k => queue{hr}.[k]) (fun k => st{hr}.[k]) (fun k => en{hr}.[k])
-      (fun k => if k = j{hr} then np else lpos{hr}.[k])
-      (fun k => if k = j{hr} then ne else lstop{hr}.[k]) q{hr} nq_s{hr} qs0 act{hr} p1 np ne
-      (q{hr} + if p1 = lstop{hr}.[j{hr}] /\ q{hr} \ult nq_s{hr} then W32.one else W32.zero)
-      (act{hr} + if np \ult ne then W32.one else W32.zero) 8 j{hr} z
-      hjr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _.                                                                      (* one lane step *)
-    - done.                                                                                                         (* 8 lanes *)
-    - smt().                                                                                                        (* the queue head is in range *)
-    - smt().                                                                                                        (* nq is small *)
-    - by rewrite /= hqn W32.of_uintK modz_small 1:/# hst.                                                           (* the dummy chain starts at 0 *)
-    - by rewrite /= hqn W32.of_uintK modz_small 1:/# hen.                                                           (* and stops at 0 *)
-    - exact hpos.                                                                                                   (* queued chains have steps *)
-    - done.                                                                                                         (* lane j's pos is as before *)
-    - done.                                                                                                         (* lane j's stop is as before *)
-    - done.                                                                                                         (* act counts lanes 0 .. j - 1 *)
-    - done.                                                                                                         (* act <= j *)
-    - done.                                                                                                         (* the sum so far *)
-    - done.                                                                                                         (* the step *)
-    - done.                                                                                                         (* the new pos *)
-    - done.                                                                                                         (* the new stop *)
-    - done.                                                                                                         (* the new queue head *)
-    - done.                                                                                                         (* the new pos array *)
-    - done.                                                                                                         (* the new stop array *)
-    - done.                                                                                                         (* the new act *)
-    rewrite /SLH64.protect_32 /= -/np -/ne.                                                                         (* the goal in the same terms *)
-    move=> [#] c1 c2 c3 c4 c5.                                                                                      (* the lane-step facts *)
+    rewrite /SLH64.protect_32 /=.                                                                                   (* the queue head unprotected *)
+    pose LP := "_.[_]" lpos{hr}.                                                                                    (* the lane positions ... *)
+    pose LS := "_.[_]" lstop{hr}.                                                                                   (* ... and stops *)
+    pose QU := "_.[_]" queue{hr}.                                                                                   (* the queue ... *)
+    pose ST := "_.[_]" st{hr}.                                                                                      (* ... with the chain starts ... *)
+    pose EN := "_.[_]" en{hr}.                                                                                      (* ... and stops *)
+    rewrite -/(adv LP LS j{hr}) -/(fin LP LS j{hr}) -/(nhead LP LS q{hr} nq_s{hr} j{hr}).                           (* the step, at its stop, the new head *)
+    rewrite -/(nposj LP LS QU ST q{hr} j{hr}) -/(nstopj LP LS QU EN q{hr} j{hr}).                                   (* lane j's new pos and stop *)
+    rewrite -/(npos LP LS QU ST q{hr} j{hr}) -/(nstop LP LS QU EN q{hr} j{hr}).                                     (* the new lanes *)
+    have hqok : qok QU ST EN qs0 nq_s{hr}.                                                                          (* the queue is well formed *)
+    - rewrite /qok /QU /ST /EN hqn W32.of_uintK modz_small 1:/# hst hen /=.                                         (* the dummy chain is 0 and 0 *)
+      split; 1: smt().                                                                                              (* nq is small *)
+      exact hpos.                                                                                                   (* queued chains have steps *)
+    move: hact hsum; rewrite -/LP -/LS -/QU -/ST -/EN => hact hsum.                                                 (* the counts in the same terms *)
+    have c1 := nhead_bounds LP LS qs0 q{hr} nq_s{hr} j{hr} _ _; 1,2: smt().                                         (* the new head is in range *)
+    have c2 := act_step LP LS QU ST EN q{hr} act{hr} j{hr} _ hact _; 1,2: smt().                                    (* act counts lanes 0 .. j *)
+    have c3 := bcnt_le (npos LP LS QU ST q{hr} j{hr}) (nstop LP LS QU EN q{hr} j{hr}) (j{hr} + 1) _; 1: smt().      (* at most j + 1 of them *)
+    have c4 := steps_lane LP LS QU ST EN qs0 q{hr} nq_s{hr} 8 j{hr} _ hqok _; 1,2: smt().                           (* the steps left drop by lane j's step *)
+    have c5 := bcntS ("_.[_]" lp0) ("_.[_]" ls0) j{hr} _; 1: smt().                                                 (* the round's busy count, one lane on *)
+    have hb : busy ("_.[_]" lp0) ("_.[_]" ls0) j{hr} = busy LP LS j{hr} by rewrite /busy /LP /LS hlp hls.           (* lane j is as before the round *)
+    move: c4; rewrite /steps => c4.                                                                                 (* the measure as sums *)
     do! split; try done.                                                                                            (* most of the invariant *)
     - smt().                                                                                                        (* 0 <= j + 1 *)
     - smt().                                                                                                        (* j + 1 <= 8 *)
+    - smt().                                                                                                        (* q0 <= the new head *)
+    - smt().                                                                                                        (* the new head <= nq *)
     - move=> k hk.                                                                                                  (* the lanes after j ... *)
       rewrite (_ : k <> j{hr}) 1:/# /=.                                                                             (* ... are unchanged ... *)
       apply hlan.                                                                                                   (* ... so still as before *)
       smt().                                                                                                        (* the round *)
-    - smt().                                                                                                        (* fewer lanes left *)
+    - smt().                                                                                                        (* act <= j + 1 *)
+    - smt().                                                                                                        (* the total is unchanged *)
+    smt().                                                                                                          (* fewer lanes left *)
   wp.                                                                                                               (* the hash of the round *)
   call Hash.f_x8_io_ll.                                                                                             (* the 8-way hash terminates *)
   while (true) (8 - j).                                                                                             (* the address loop *)
@@ -1855,48 +1895,29 @@ while (0 <= j <= 8 /\ nq = nq_s /\ q_s = W32.zero /\ one = W32.one
   have [hlp hls] := hlan j{hr} _; 1: smt().                                                                         (* lane j is idle *)
   rewrite /SLH64.protect_32 hone hnq /= !to_uint_zeroextu64 !neq01 and01.                                           (* the flags as conditions *)
   rewrite !(get_set8 _ j{hr}) //.                                                                                   (* the lanes as functions *)
-  pose p1 := lpos{hr}.[j{hr}] + (if lpos{hr}.[j{hr}] \ult lstop{hr}.[j{hr}] then W32.one else W32.zero).            (* the step *)
-  pose np := if p1 = lstop{hr}.[j{hr}] then st{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else p1.                     (* the new pos *)
-  pose ne := if p1 = lstop{hr}.[j{hr}] then en{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else lstop{hr}.[j{hr}].      (* the new stop *)
-  have := lane_step (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) (fun _ => W32.zero)
-    (fun _ => W32.zero) (fun k => queue{hr}.[k]) (fun k => st{hr}.[k]) (fun k => en{hr}.[k])
-    (fun k => if k = j{hr} then np else lpos{hr}.[k])
-    (fun k => if k = j{hr} then ne else lstop{hr}.[k]) q{hr} nq_s{hr} W32.zero act{hr} p1 np ne
-    (q{hr} + if p1 = lstop{hr}.[j{hr}] /\ q{hr} \ult nq_s{hr} then W32.one else W32.zero)
-    (act{hr} + if np \ult ne then W32.one else W32.zero) 8 j{hr}
-    (lrem (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) 8
-     + qrem (fun k => queue{hr}.[k]) (fun k => st{hr}.[k]) (fun k => en{hr}.[k])
-         (to_uint q{hr}) (to_uint nq_s{hr})
-     + bcnt (fun _ => W32.zero) (fun _ => W32.zero) j{hr})
-    hjr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _.                                                                        (* one lane step, from idle lanes *)
-  - done.                                                                                                           (* 8 lanes *)
-  - smt(W32.to_uint0 W32.to_uint_cmp).                                                                              (* the queue head is in range *)
-  - smt().                                                                                                          (* nq is small *)
-  - by rewrite /= hqn W32.of_uintK modz_small 1:/# hst.                                                             (* the dummy chain starts at 0 *)
-  - by rewrite /= hqn W32.of_uintK modz_small 1:/# hen.                                                             (* and stops at 0 *)
-  - by move=> k hk; apply hpos; smt(W32.to_uint0).                                                                  (* queued chains have steps *)
-  - by rewrite /= hlp.                                                                                              (* lane j's pos is 0 *)
-  - by rewrite /= hls.                                                                                              (* lane j's stop is 0 *)
-  - done.                                                                                                           (* act counts lanes 0 .. j - 1 *)
-  - done.                                                                                                           (* act <= j *)
-  - done.                                                                                                           (* the sum (not used here) *)
-  - done.                                                                                                           (* the step *)
-  - done.                                                                                                           (* the new pos *)
-  - done.                                                                                                           (* the new stop *)
-  - done.                                                                                                           (* the new queue head *)
-  - done.                                                                                                           (* the new pos array *)
-  - done.                                                                                                           (* the new stop array *)
-  - done.                                                                                                           (* the new act *)
-  rewrite /SLH64.protect_32 /= -/np -/ne.                                                                           (* the goal in the same terms *)
-  move=> [#] c1 c2 c3 c4 c5.                                                                                        (* the lane-step facts *)
+  rewrite /SLH64.protect_32 /=.                                                                                     (* the queue head unprotected *)
+  pose LP := "_.[_]" lpos{hr}.                                                                                      (* the lane positions ... *)
+  pose LS := "_.[_]" lstop{hr}.                                                                                     (* ... and stops *)
+  pose QU := "_.[_]" queue{hr}.                                                                                     (* the queue ... *)
+  pose ST := "_.[_]" st{hr}.                                                                                        (* ... with the chain starts ... *)
+  pose EN := "_.[_]" en{hr}.                                                                                        (* ... and stops *)
+  rewrite -/(adv LP LS j{hr}) -/(fin LP LS j{hr}) -/(nhead LP LS q{hr} nq_s{hr} j{hr}).                             (* the step, at its stop, the new head *)
+  rewrite -/(nposj LP LS QU ST q{hr} j{hr}) -/(nstopj LP LS QU EN q{hr} j{hr}).                                     (* lane j's new pos and stop *)
+  rewrite -/(npos LP LS QU ST q{hr} j{hr}) -/(nstop LP LS QU EN q{hr} j{hr}).                                       (* the new lanes *)
+  move: hact; rewrite -/LP -/LS => hact.                                                                            (* the count in the same terms *)
+  have c1 := nhead_bounds LP LS W32.zero q{hr} nq_s{hr} j{hr} _ _; 1,2: smt(W32.to_uint0 W32.to_uint_cmp).          (* the new head is in range *)
+  have c2 := act_step LP LS QU ST EN q{hr} act{hr} j{hr} _ hact _; 1,2: smt().                                      (* act counts lanes 0 .. j *)
+  have c3 := bcnt_le (npos LP LS QU ST q{hr} j{hr}) (nstop LP LS QU EN q{hr} j{hr}) (j{hr} + 1) _; 1: smt().        (* at most j + 1 of them *)
   do! split; try done.                                                                                              (* most of the invariant *)
   - smt().                                                                                                          (* 0 <= j + 1 *)
   - smt().                                                                                                          (* j + 1 <= 8 *)
+  - smt().                                                                                                          (* the new head <= nq *)
   - move=> k hk.                                                                                                    (* the lanes after j ... *)
     rewrite (_ : k <> j{hr}) 1:/# /=.                                                                               (* ... are unchanged ... *)
     apply hlan.                                                                                                     (* ... so still idle *)
     smt().                                                                                                          (* the round *)
-  - smt().                                                                                                          (* fewer lanes left *)
+  - smt().                                                                                                          (* act <= j + 1 *)
+  smt().                                                                                                            (* fewer lanes left *)
 wp.                                                                                                                 (* the queue head and act *)
 call Adrs.adrsc_x8_ll.                                                                                              (* the compressed addresses terminate (AdrsT) *)
 call Hash.sha256_x8_state_cache_ll.                                                                                 (* the cached state terminates (HashT) *)
@@ -2413,44 +2434,39 @@ while (to_uint q_s <= to_uint nq_s <= spx_len
     have [hlp hls] := hlan j{hr} _; 1: smt().                                                                       (* lane j is as before the round *)
     rewrite /SLH64.protect_32 hone hnq /= !to_uint_zeroextu64 !neq01 and01.                                         (* the flags as conditions *)
     rewrite !(get_set8 _ j{hr}) //.                                                                                 (* the lanes as functions *)
-    pose p1 := lpos{hr}.[j{hr}] + (if lpos{hr}.[j{hr}] \ult lstop{hr}.[j{hr}] then W32.one else W32.zero).          (* the step *)
-    pose np := if p1 = lstop{hr}.[j{hr}] then st{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else p1.                   (* the new pos *)
-    pose ne := if p1 = lstop{hr}.[j{hr}] then en{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else lstop{hr}.[j{hr}].    (* the new stop *)
-    have := lane_step (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) (fun k => lp0.[k])
-      (fun k => ls0.[k]) (fun k => queue{hr}.[k]) (fun k => st{hr}.[k]) (fun k => en{hr}.[k])
-      (fun k => if k = j{hr} then np else lpos{hr}.[k])
-      (fun k => if k = j{hr} then ne else lstop{hr}.[k]) q{hr} nq_s{hr} qs0 act{hr} p1 np ne
-      (q{hr} + if p1 = lstop{hr}.[j{hr}] /\ q{hr} \ult nq_s{hr} then W32.one else W32.zero)
-      (act{hr} + if np \ult ne then W32.one else W32.zero) 8 j{hr} z
-      hjr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _.                                                                      (* one lane step *)
-    - done.                                                                                                         (* 8 lanes *)
-    - smt().                                                                                                        (* the queue head is in range *)
-    - smt().                                                                                                        (* nq is small *)
-    - by rewrite /= hqn W32.of_uintK modz_small 1:/# hst.                                                           (* the dummy chain starts at 0 *)
-    - by rewrite /= hqn W32.of_uintK modz_small 1:/# hen.                                                           (* and stops at 0 *)
-    - exact hpos.                                                                                                   (* queued chains have steps *)
-    - done.                                                                                                         (* lane j's pos is as before *)
-    - done.                                                                                                         (* lane j's stop is as before *)
-    - done.                                                                                                         (* act counts lanes 0 .. j - 1 *)
-    - done.                                                                                                         (* act <= j *)
-    - done.                                                                                                         (* the sum so far *)
-    - done.                                                                                                         (* the step *)
-    - done.                                                                                                         (* the new pos *)
-    - done.                                                                                                         (* the new stop *)
-    - done.                                                                                                         (* the new queue head *)
-    - done.                                                                                                         (* the new pos array *)
-    - done.                                                                                                         (* the new stop array *)
-    - done.                                                                                                         (* the new act *)
-    rewrite /SLH64.protect_32 /= -/np -/ne.                                                                         (* the goal in the same terms *)
-    move=> [#] c1 c2 c3 c4 c5.                                                                                      (* the lane-step facts *)
+    rewrite /SLH64.protect_32 /=.                                                                                   (* the queue head unprotected *)
+    pose LP := "_.[_]" lpos{hr}.                                                                                    (* the lane positions ... *)
+    pose LS := "_.[_]" lstop{hr}.                                                                                   (* ... and stops *)
+    pose QU := "_.[_]" queue{hr}.                                                                                   (* the queue ... *)
+    pose ST := "_.[_]" st{hr}.                                                                                      (* ... with the chain starts ... *)
+    pose EN := "_.[_]" en{hr}.                                                                                      (* ... and stops *)
+    rewrite -/(adv LP LS j{hr}) -/(fin LP LS j{hr}) -/(nhead LP LS q{hr} nq_s{hr} j{hr}).                           (* the step, at its stop, the new head *)
+    rewrite -/(nposj LP LS QU ST q{hr} j{hr}) -/(nstopj LP LS QU EN q{hr} j{hr}).                                   (* lane j's new pos and stop *)
+    rewrite -/(npos LP LS QU ST q{hr} j{hr}) -/(nstop LP LS QU EN q{hr} j{hr}).                                     (* the new lanes *)
+    have hqok : qok QU ST EN qs0 nq_s{hr}.                                                                          (* the queue is well formed *)
+    - rewrite /qok /QU /ST /EN hqn W32.of_uintK modz_small 1:/# hst hen /=.                                         (* the dummy chain is 0 and 0 *)
+      split; 1: smt().                                                                                              (* nq is small *)
+      exact hpos.                                                                                                   (* queued chains have steps *)
+    move: hact hsum; rewrite -/LP -/LS -/QU -/ST -/EN => hact hsum.                                                 (* the counts in the same terms *)
+    have c1 := nhead_bounds LP LS qs0 q{hr} nq_s{hr} j{hr} _ _; 1,2: smt().                                         (* the new head is in range *)
+    have c2 := act_step LP LS QU ST EN q{hr} act{hr} j{hr} _ hact _; 1,2: smt().                                    (* act counts lanes 0 .. j *)
+    have c3 := bcnt_le (npos LP LS QU ST q{hr} j{hr}) (nstop LP LS QU EN q{hr} j{hr}) (j{hr} + 1) _; 1: smt().      (* at most j + 1 of them *)
+    have c4 := steps_lane LP LS QU ST EN qs0 q{hr} nq_s{hr} 8 j{hr} _ hqok _; 1,2: smt().                           (* the steps left drop by lane j's step *)
+    have c5 := bcntS ("_.[_]" lp0) ("_.[_]" ls0) j{hr} _; 1: smt().                                                 (* the round's busy count, one lane on *)
+    have hb : busy ("_.[_]" lp0) ("_.[_]" ls0) j{hr} = busy LP LS j{hr} by rewrite /busy /LP /LS hlp hls.           (* lane j is as before the round *)
+    move: c4; rewrite /steps => c4.                                                                                 (* the measure as sums *)
     do! split; try done.                                                                                            (* most of the invariant *)
     - smt().                                                                                                        (* 0 <= j + 1 *)
     - smt().                                                                                                        (* j + 1 <= 8 *)
+    - smt().                                                                                                        (* q0 <= the new head *)
+    - smt().                                                                                                        (* the new head <= nq *)
     - move=> k hk.                                                                                                  (* the lanes after j ... *)
       rewrite (_ : k <> j{hr}) 1:/# /=.                                                                             (* ... are unchanged ... *)
       apply hlan.                                                                                                   (* ... so still as before *)
       smt().                                                                                                        (* the round *)
-    - smt().                                                                                                        (* fewer lanes left *)
+    - smt().                                                                                                        (* act <= j + 1 *)
+    - smt().                                                                                                        (* the total is unchanged *)
+    smt().                                                                                                          (* fewer lanes left *)
   wp.                                                                                                               (* the hash of the round *)
   call Hash.f_x8_io_ll.                                                                                             (* the 8-way hash terminates *)
   while (true) (8 - j).                                                                                             (* the address loop *)
@@ -2528,48 +2544,29 @@ while (0 <= j <= 8 /\ nq = nq_s /\ q_s = W32.zero /\ one = W32.one
   have [hlp hls] := hlan j{hr} _; 1: smt().                                                                         (* lane j is idle *)
   rewrite /SLH64.protect_32 hone hnq /= !to_uint_zeroextu64 !neq01 and01.                                           (* the flags as conditions *)
   rewrite !(get_set8 _ j{hr}) //.                                                                                   (* the lanes as functions *)
-  pose p1 := lpos{hr}.[j{hr}] + (if lpos{hr}.[j{hr}] \ult lstop{hr}.[j{hr}] then W32.one else W32.zero).            (* the step *)
-  pose np := if p1 = lstop{hr}.[j{hr}] then st{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else p1.                     (* the new pos *)
-  pose ne := if p1 = lstop{hr}.[j{hr}] then en{hr}.[to_uint queue{hr}.[to_uint q{hr}]] else lstop{hr}.[j{hr}].      (* the new stop *)
-  have := lane_step (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) (fun _ => W32.zero)
-    (fun _ => W32.zero) (fun k => queue{hr}.[k]) (fun k => st{hr}.[k]) (fun k => en{hr}.[k])
-    (fun k => if k = j{hr} then np else lpos{hr}.[k])
-    (fun k => if k = j{hr} then ne else lstop{hr}.[k]) q{hr} nq_s{hr} W32.zero act{hr} p1 np ne
-    (q{hr} + if p1 = lstop{hr}.[j{hr}] /\ q{hr} \ult nq_s{hr} then W32.one else W32.zero)
-    (act{hr} + if np \ult ne then W32.one else W32.zero) 8 j{hr}
-    (lrem (fun k => lpos{hr}.[k]) (fun k => lstop{hr}.[k]) 8
-     + qrem (fun k => queue{hr}.[k]) (fun k => st{hr}.[k]) (fun k => en{hr}.[k])
-         (to_uint q{hr}) (to_uint nq_s{hr})
-     + bcnt (fun _ => W32.zero) (fun _ => W32.zero) j{hr})
-    hjr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _.                                                                        (* one lane step, from idle lanes *)
-  - done.                                                                                                           (* 8 lanes *)
-  - smt(W32.to_uint0 W32.to_uint_cmp).                                                                              (* the queue head is in range *)
-  - smt().                                                                                                          (* nq is small *)
-  - by rewrite /= hqn W32.of_uintK modz_small 1:/# hst.                                                             (* the dummy chain starts at 0 *)
-  - by rewrite /= hqn W32.of_uintK modz_small 1:/# hen.                                                             (* and stops at 0 *)
-  - by move=> k hk; apply hpos; smt(W32.to_uint0).                                                                  (* queued chains have steps *)
-  - by rewrite /= hlp.                                                                                              (* lane j's pos is 0 *)
-  - by rewrite /= hls.                                                                                              (* lane j's stop is 0 *)
-  - done.                                                                                                           (* act counts lanes 0 .. j - 1 *)
-  - done.                                                                                                           (* act <= j *)
-  - done.                                                                                                           (* the sum (not used here) *)
-  - done.                                                                                                           (* the step *)
-  - done.                                                                                                           (* the new pos *)
-  - done.                                                                                                           (* the new stop *)
-  - done.                                                                                                           (* the new queue head *)
-  - done.                                                                                                           (* the new pos array *)
-  - done.                                                                                                           (* the new stop array *)
-  - done.                                                                                                           (* the new act *)
-  rewrite /SLH64.protect_32 /= -/np -/ne.                                                                           (* the goal in the same terms *)
-  move=> [#] c1 c2 c3 c4 c5.                                                                                        (* the lane-step facts *)
+  rewrite /SLH64.protect_32 /=.                                                                                     (* the queue head unprotected *)
+  pose LP := "_.[_]" lpos{hr}.                                                                                      (* the lane positions ... *)
+  pose LS := "_.[_]" lstop{hr}.                                                                                     (* ... and stops *)
+  pose QU := "_.[_]" queue{hr}.                                                                                     (* the queue ... *)
+  pose ST := "_.[_]" st{hr}.                                                                                        (* ... with the chain starts ... *)
+  pose EN := "_.[_]" en{hr}.                                                                                        (* ... and stops *)
+  rewrite -/(adv LP LS j{hr}) -/(fin LP LS j{hr}) -/(nhead LP LS q{hr} nq_s{hr} j{hr}).                             (* the step, at its stop, the new head *)
+  rewrite -/(nposj LP LS QU ST q{hr} j{hr}) -/(nstopj LP LS QU EN q{hr} j{hr}).                                     (* lane j's new pos and stop *)
+  rewrite -/(npos LP LS QU ST q{hr} j{hr}) -/(nstop LP LS QU EN q{hr} j{hr}).                                       (* the new lanes *)
+  move: hact; rewrite -/LP -/LS => hact.                                                                            (* the count in the same terms *)
+  have c1 := nhead_bounds LP LS W32.zero q{hr} nq_s{hr} j{hr} _ _; 1,2: smt(W32.to_uint0 W32.to_uint_cmp).          (* the new head is in range *)
+  have c2 := act_step LP LS QU ST EN q{hr} act{hr} j{hr} _ hact _; 1,2: smt().                                      (* act counts lanes 0 .. j *)
+  have c3 := bcnt_le (npos LP LS QU ST q{hr} j{hr}) (nstop LP LS QU EN q{hr} j{hr}) (j{hr} + 1) _; 1: smt().        (* at most j + 1 of them *)
   do! split; try done.                                                                                              (* most of the invariant *)
   - smt().                                                                                                          (* 0 <= j + 1 *)
   - smt().                                                                                                          (* j + 1 <= 8 *)
+  - smt().                                                                                                          (* the new head <= nq *)
   - move=> k hk.                                                                                                    (* the lanes after j ... *)
     rewrite (_ : k <> j{hr}) 1:/# /=.                                                                               (* ... are unchanged ... *)
     apply hlan.                                                                                                     (* ... so still idle *)
     smt().                                                                                                          (* the round *)
-  - smt().                                                                                                          (* fewer lanes left *)
+  - smt().                                                                                                          (* act <= j + 1 *)
+  smt().                                                                                                            (* fewer lanes left *)
 wp.                                                                                                                 (* the queue head and act *)
 call Adrs.adrsc_x8_ll.                                                                                              (* the compressed addresses terminate (AdrsT) *)
 call Hash.sha256_x8_state_cache_ll.                                                                                 (* the cached state terminates (HashT) *)
