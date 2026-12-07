@@ -426,43 +426,113 @@ qed.
    public key ... *)
 lemma xmss_node0 (sk ps : bytes) (j : int) (a : adrs) :
   xmss_node R.p sk j 0 ps a = wots_pkGen R.p sk ps (setKeyPairAddress (setTypeAndClear a WOTS_HASH) j).
-proof. admit. qed.
+proof.
+by rewrite /xmss_node range_geq. (* no heights: the leaf *)
+qed.
 
 (* ... and an inner node is H of its two children. *)
 lemma xmss_nodeS (sk ps : bytes) (j l : int) (a : adrs) : 0 < l =>
   xmss_node R.p sk j l ps a
   = H R.p ps (setTreeIndex (setTreeHeight (setTypeAndClear a TREE) l) j)
       (xmss_node R.p sk (2 * j) (l - 1) ps a ++ xmss_node R.p sk (2 * j + 1) (l - 1) ps a).
-proof. admit. qed.
+proof.
+move=> hl.                                       (* a positive height *)
+by rewrite /xmss_node /= rangeSr 1:/# rev_rcons. (* height l comes first *)
+qed.
+
+(* A prefix of a concatenation, or of a prefix. *)
+lemma slice0_cat (x y : bytes) (n : int) : 0 <= n <= size x => slice (x ++ y) 0 n = slice x 0 n.
+proof.
+move=> hx; rewrite /slice !drop0 /= take_cat. (* take of a concatenation *)
+case: (n < size x) => // h.                   (* all of x *)
+by rewrite (_ : n - size x = 0) 1:/# take0 cats0 take_oversize /#. (* nothing of y *)
+qed.
+
+lemma slice0_slice0 (x : bytes) (n m : int) : n <= m => slice (slice x 0 m) 0 n = slice x 0 n.
+proof.
+by move=> h; rewrite /slice !drop0 /= take_take /#. (* take of take *)
+qed.
+
+(* The word setters keep 32 bytes. *)
+lemma size_clear (a : adrs) (y : int) : size a = 32 => size (setTypeAndClear a y) = 32.
+proof.
+by move=> ha; rewrite /setTypeAndClear !size_cat /slice !size_take // !size_drop // ha !size_toByte. (* 16 + 4 + 12 *)
+qed.
+
+lemma size_chain (a : adrs) (k : int) : size a = 32 => size (setChainAddress a k) = 32.
+proof.
+by move=> ha; rewrite /setChainAddress !size_cat /slice !size_take // !size_drop // ha size_toByte. (* 24 + 4 + 4 *)
+qed.
+
+lemma size_hash (a : adrs) (k : int) : size a = 32 => size (setHashAddress a k) = 32.
+proof.
+by move=> ha; rewrite /setHashAddress !size_cat /slice !size_take // !size_drop // ha size_toByte. (* 28 + 4 *)
+qed.
 
 (* setTypeAndClear reads only the layer and tree addresses (the first 16
    bytes) ... *)
 lemma clear_top (a b : adrs) (y : int) : slice a 0 16 = slice b 0 16 =>
   setTypeAndClear a y = setTypeAndClear b y.
-proof. admit. qed.
+proof.
+by move=> h; rewrite /setTypeAndClear h. (* the same first 16 bytes *)
+qed.
 
 (* ... which setTypeAndClear and the word setters keep. *)
 lemma top_clear (a : adrs) (y : int) : size a = 32 => slice (setTypeAndClear a y) 0 16 = slice a 0 16.
-proof. admit. qed.
+proof.
+move=> ha. (* 32 bytes *)
+rewrite /setTypeAndClear -catA slice0_cat; 1: by rewrite /slice drop0 size_take // ha. (* within the kept bytes *)
+by rewrite slice0_slice0. (* bytes 0 .. 15 *)
+qed.
 
 lemma top_keypair (a : adrs) (k : int) : size a = 32 => slice (setKeyPairAddress a k) 0 16 = slice a 0 16.
-proof. admit. qed.
+proof.
+move=> ha. (* 32 bytes *)
+rewrite /setKeyPairAddress -catA slice0_cat; 1: by rewrite /slice drop0 size_take // ha. (* within the kept bytes *)
+by rewrite slice0_slice0. (* bytes 0 .. 15 *)
+qed.
 
 lemma top_chain (a : adrs) (k : int) : size a = 32 => slice (setChainAddress a k) 0 16 = slice a 0 16.
-proof. admit. qed.
+proof.
+move=> ha. (* 32 bytes *)
+rewrite /setChainAddress -catA slice0_cat; 1: by rewrite /slice drop0 size_take // ha. (* within the kept bytes *)
+by rewrite slice0_slice0. (* bytes 0 .. 15 *)
+qed.
 
 lemma top_hash (a : adrs) (k : int) : size a = 32 => slice (setHashAddress a k) 0 16 = slice a 0 16.
-proof. admit. qed.
+proof.
+move=> ha. (* 32 bytes *)
+rewrite /setHashAddress slice0_cat; 1: by rewrite /slice drop0 size_take // ha. (* within the kept bytes *)
+by rewrite slice0_slice0. (* bytes 0 .. 15 *)
+qed.
 
 (* A tree node address keeps the top half (layer and tree). *)
 lemma top_tree (a : adrs) (l j : int) : size a = 32 =>
   slice (setTreeIndex (setTreeHeight (setTypeAndClear a TREE) l) j) 0 16 = slice a 0 16.
-proof. admit. qed.
+proof.
+move=> ha; have hc := size_clear a TREE ha.                 (* 32 bytes *)
+by rewrite top_hash 1:size_chain // top_chain // top_clear. (* each setter keeps it *)
+qed.
+
+(* A tree node address reads only the first 24 bytes. *)
+lemma hash_chain_top (x y : adrs) (l j : int) : size x = 32 => size y = 32 => slice x 0 24 = slice y 0 24 =>
+  setTreeIndex (setTreeHeight x l) j = setTreeIndex (setTreeHeight y l) j.
+proof.
+move=> hx hy h; rewrite /setHashAddress /setChainAddress h. (* the same first 24 bytes *)
+congr; rewrite /slice !drop0 /=.                            (* the first 28 bytes *)
+have hs : size (take 24 y ++ toByte l 4) = 28 by rewrite size_cat size_take // hy size_toByte. (* 24 + 4 *)
+by rewrite !take_cat hs /= !take0. (* bytes 28 .. 31 are dropped *)
+qed.
 
 (* Setting the tree height and index again overwrites the old ones. *)
 lemma tree_again (a : adrs) (l j l' j' : int) : size a = 32 =>
   setTreeIndex (setTreeHeight (setTreeIndex (setTreeHeight a l) j) l') j' = setTreeIndex (setTreeHeight a l') j'.
-proof. admit. qed.
+proof.
+move=> ha; apply hash_chain_top => //; 1: by rewrite size_hash // size_chain. (* the same first 24 bytes *)
+rewrite /setHashAddress slice0_cat; 1: by rewrite /slice drop0 size_take // size_chain. (* before the tree index *)
+rewrite slice0_slice0 // /setChainAddress -catA slice0_cat; 1: by rewrite /slice drop0 size_take // ha. (* before the tree height *)
+by rewrite slice0_slice0. (* bytes 0 .. 23 *)
+qed.
 
 (* The flat tree stores the heights one after the other, from the 2^h'
    leaves up to the root: node j at height l has label lbl j l, and its n
@@ -476,18 +546,41 @@ op tnode (ft : W8.t Array_xmss_tree_bytes.t) (j l : int) : bytes =
    node of a greater height. *)
 lemma lbl_lt (j l j' l' : int) :
   0 <= l < l' <= spx_hp => 0 <= j < 2 ^ (spx_hp - l) => 0 <= j' => lbl j l < lbl j' l'.
-proof. admit. qed.
+proof.
+move=> hl hj hj'. (* the bounds *)
+have h1 : 2 ^ (spx_hp + 1 - l) = 2 * 2 ^ (spx_hp - l) by rewrite (_ : spx_hp + 1 - l = (spx_hp - l) + 1) 1:/# exprS /#. (* 2^(k + 1) *)
+have h2 : 2 ^ (spx_hp + 1 - l') <= 2 ^ (spx_hp - l) by apply StdOrder.IntOrder.ler_weexpn2l => /#. (* a higher height starts later *)
+rewrite /lbl /#. (* lbl j l < 2^(h' + 1) - 2^(h' - l) *)
+qed.
 
 (* The nodes of the tree are within the flat tree. *)
 lemma lbl_bound (j l : int) :
   0 <= l <= spx_hp => 0 <= j < 2 ^ (spx_hp - l) => 0 <= lbl j l /\ (lbl j l + 1) * spx_n <= xmss_tree_bytes.
-proof. admit. qed.
+proof.
+move=> hl hj.                      (* the bounds *)
+have hH := spx_hp_bounds.          (* 3 <= h' <= 9 *)
+have hn := Wots.Hash.spx_n_bounds. (* 16 <= n <= 32 *)
+have h1 : 2 ^ (spx_hp + 1 - l) = 2 * 2 ^ (spx_hp - l) by rewrite (_ : spx_hp + 1 - l = (spx_hp - l) + 1) 1:/# exprS /#. (* 2^(k + 1) *)
+have h2 : 2 ^ (spx_hp + 1 - l) <= 2 ^ (spx_hp + 1) by apply StdOrder.IntOrder.ler_weexpn2l => /#. (* l >= 0 *)
+have h3 : 1 <= 2 ^ (spx_hp - l) by apply StdOrder.IntOrder.exprn_ege1 => /#. (* a height has a node *)
+split; 1: by rewrite /lbl /#.                 (* the label is nonnegative *)
+rewrite /xmss_tree_bytes pow2E 1:/#.          (* 2^(h' + 1) - 1 nodes *)
+apply StdOrder.IntOrder.ler_pmul2r; 1: smt(). (* n bytes each *)
+by rewrite /lbl /#.                           (* lbl j l < 2^(h' + 1) - 1 *)
+qed.
 
 (* A node of a rewritten flat tree. *)
 lemma tnode_init (f : int -> W8.t) (j l : int) :
   0 <= l <= spx_hp => 0 <= j < 2 ^ (spx_hp - l) =>
   tnode (Array_xmss_tree_bytes.init f) j l = mkseq (fun k => f (lbl j l * spx_n + k)) spx_n.
-proof. admit. qed.
+proof.
+move=> hl hj; have [h0 h1] := lbl_bound j l hl hj. (* the node is in the tree *)
+have hn := Wots.Hash.spx_n_bounds.                 (* 16 <= n <= 32 *)
+rewrite /tnode; apply eq_in_mkseq => k hk /=.      (* bytewise *)
+rewrite Array_xmss_tree_bytes.initiE //.           (* byte lbl j l * n + k *)
+split; 1: smt(StdOrder.IntOrder.mulr_ge0).         (* is not negative *)
+by move=> _; move: h1; rewrite mulrDl /#.          (* and in the tree *)
+qed.
 
 (* A node outside a rewritten range keeps its bytes. *)
 lemma tnode_keep (ft : W8.t Array_xmss_tree_bytes.t) (f : int -> W8.t) (lo hi j l : int) :
@@ -495,7 +588,11 @@ lemma tnode_keep (ft : W8.t Array_xmss_tree_bytes.t) (f : int -> W8.t) (lo hi j 
   0 <= l <= spx_hp => 0 <= j < 2 ^ (spx_hp - l) =>
   (lbl j l + 1) * spx_n <= lo \/ hi <= lbl j l * spx_n =>
   tnode (Array_xmss_tree_bytes.init f) j l = tnode ft j l.
-proof. admit. qed.
+proof.
+move=> hf hl hj hr; rewrite tnode_init //.    (* the bytes of the node *)
+rewrite /tnode; apply eq_in_mkseq => k hk /=. (* bytewise *)
+by apply hf; move: hr; rewrite mulrDl /#.     (* outside the rewritten range *)
+qed.
 
 (* A node inside a rewritten range has the new bytes. *)
 lemma tnode_in (f g : int -> W8.t) (j l : int) :
@@ -541,36 +638,92 @@ qed.
 (* Node byte addresses are small (below 2^16). *)
 lemma lbl_small (j l : int) : 0 <= l <= spx_hp => 0 <= j < 2 ^ (spx_hp - l) =>
   0 <= lbl j l * spx_n /\ lbl j l * spx_n + 2 * spx_n <= 2 ^ 16.
-proof. admit. qed.
+proof.
+move=> hl hj.                      (* the bounds *)
+have hH := spx_hp_bounds.          (* 3 <= h' <= 9 *)
+have hn := Wots.Hash.spx_n_bounds. (* 16 <= n <= 32 *)
+have h1 : 2 ^ (spx_hp + 1 - l) = 2 * 2 ^ (spx_hp - l) by rewrite (_ : spx_hp + 1 - l = (spx_hp - l) + 1) 1:/# exprS /#. (* 2^(k + 1) *)
+have h2 : 2 ^ (spx_hp + 1 - l) <= 2 ^ (spx_hp + 1) by apply StdOrder.IntOrder.ler_weexpn2l => /#. (* l >= 0 *)
+have h3 : 1 <= 2 ^ (spx_hp - l) by apply StdOrder.IntOrder.exprn_ege1 => /#. (* a height has a node *)
+have h4 : 2 ^ (spx_hp + 1) <= 2 ^ 10 by apply StdOrder.IntOrder.ler_weexpn2l => /#. (* h' <= 9 *)
+have h0 : 0 <= lbl j l by rewrite /lbl /#.                      (* the label is nonnegative *)
+have hle : lbl j l + 2 <= 1024 by move: h4; rewrite /lbl /= /#. (* and below 2^10 - 1 *)
+split; 1: by apply StdOrder.IntOrder.mulr_ge0 => /#.            (* the address is nonnegative *)
+have := StdOrder.IntOrder.ler_pmul (lbl j l + 2) 1024 spx_n 32 _ _ _ _; 1..4: smt(). (* (lbl + 2) n <= 2^15 *)
+by rewrite mulrDl /= /#. (* below 2^16 *)
+qed.
 
 (* The byte address of a node does not wrap. *)
 lemma lbl_addr (r : W64.t) (j l : int) :
   0 <= l <= spx_hp => 0 <= j < 2 ^ (spx_hp - l) => to_uint r = lbl j l =>
   to_uint (r * W64.of_int spx_n) = lbl j l * spx_n.
-proof. admit. qed.
-
-(* A cleared address has 32 bytes. *)
-lemma size_clear (a : adrs) (y : int) : size a = 32 => size (setTypeAndClear a y) = 32.
-proof. admit. qed.
+proof.
+move=> hl hj hr.                     (* the label in r *)
+have hn := Wots.Hash.spx_n_bounds.   (* 16 <= n <= 32 *)
+have [h0 h1] := lbl_small j l hl hj. (* the address is below 2^16 *)
+have hn64 : to_uint (W64.of_int spx_n) = spx_n by rewrite W64.of_uintK modz_small /#. (* n as a word *)
+have h16 : W16.modulus = 65536 by done. (* 2^16 *)
+rewrite W64.to_uintM_small hn64 hr //.  (* no wrap ... *)
+smt().                                  (* ... below 2^64 *)
+qed.
 
 (* 1 shifted left by e. *)
 lemma shl1 (e : W32.t) : to_uint e < 64 =>
   to_uint (SHL_64 W64.one (truncateu8 e)).`6 = 2 ^ to_uint e.
-proof. admit. qed.
+proof.
+move=> he.                      (* a shift below 64 *)
+rewrite /SHL_64 /shift_mask /=. (* the x86 semantics *)
+have ht : to_uint (truncateu8 e) = to_uint e by rewrite W4u8.to_uint_truncateu8 modz_small; smt(W32.to_uint_cmp). (* e fits a byte *)
+rewrite ht (modz_small (to_uint e)); 1: smt(W32.to_uint_cmp). (* the count is e *)
+case: (to_uint e = 0) => h0.                                  (* no shift, or a shift *)
+- rewrite h0 expr0 /=.                                        (* 2^0 *)
+  by rewrite /flags_w /rflags_undefined /=.                   (* 1 is unchanged *)
+rewrite /rflags_OF /=.                                        (* the result word *)
+rewrite W64.to_uint_shl; 1: smt(W32.to_uint_cmp).             (* 1 * 2^e ... *)
+rewrite W64.to_uint1 /= modz_small //.                        (* ... does not wrap *)
+split; 1: smt(StdOrder.IntOrder.expr_ge0).                    (* 2^e >= 0 *)
+move=> _; have : 2 ^ to_uint e <= 2 ^ 63 by apply StdOrder.IntOrder.ler_weexpn2l; smt(W32.to_uint_cmp). (* e <= 63 *)
+smt(). (* below 2^64 *)
+qed.
 
 (* The label of a node (tree_label). *)
 lemma tree_label_correct (_j _l : int) :
   hoare [ M.__tree_label :
     to_uint i = _j /\ to_uint z = _l /\ 0 <= _l <= spx_hp /\ 0 <= _j < 2 ^ (spx_hp - _l) ==>
     to_uint res = lbl _j _l ].
-proof. admit. qed.
+proof.
+proc.                                     (* replace the procedure by its body *)
+have hH := spx_hp_bounds.                 (* 3 <= h' <= 9 *)
+auto => &hr [#] hj hl hl0 hl1 hj0 hj1 /=. (* the straight-line code *)
+have he1 : to_uint (W32.of_int (spx_hp + 1)) = spx_hp + 1 by rewrite W32.of_uintK modz_small /#. (* h' + 1 as a word *)
+have he2 : to_uint (W32.of_int (spx_hp + 1) - z{hr}) = spx_hp + 1 - _l by rewrite W32.to_uintB 1:W32.uleE /#. (* h' + 1 - z does not wrap *)
+have hp1 := shl1 (W32.of_int (spx_hp + 1)) _; 1: by rewrite he1 /#. (* 2^(h' + 1) (shl1) *)
+have hp2 := shl1 (W32.of_int (spx_hp + 1) - z{hr}) _; 1: by rewrite he2 /#. (* 2^(h' + 1 - z) (shl1) *)
+rewrite he1 in hp1; rewrite he2 in hp2. (* the exponents *)
+have h2 : 2 ^ (spx_hp + 1 - _l) <= 2 ^ (spx_hp + 1) by apply StdOrder.IntOrder.ler_weexpn2l => /#. (* z >= 0 *)
+have h4 : 2 ^ (spx_hp + 1) <= 2 ^ 10 by apply StdOrder.IntOrder.ler_weexpn2l => /#. (* h' <= 9 *)
+have h3 : 2 ^ (spx_hp - _l) <= 2 ^ (spx_hp + 1 - _l) by apply StdOrder.IntOrder.ler_weexpn2l => /#. (* i < 2^(h' - z) *)
+have h4' : 2 ^ (spx_hp + 1) <= 1024 by exact h4. (* 2^10 *)
+have hsub : to_uint ((SHL_64 W64.one (truncateu8 (W32.of_int (spx_hp + 1)))).`6 - (SHL_64 W64.one (truncateu8 (W32.of_int (spx_hp + 1) - z{hr}))).`6) = 2 ^ (spx_hp + 1) - 2 ^ (spx_hp + 1 - _l). (* the difference *)
+- by rewrite W64.to_uintB 1:W64.uleE hp1 hp2. (* does not wrap *)
+have hz : to_uint (zeroextu64 i{hr}) = _j by rewrite W2u32.to_uint_zeroextu64. (* i as a 64-bit word *)
+rewrite W64.to_uintD_small hsub hz /lbl //. (* the sum ... *)
+smt(StdOrder.IntOrder.expr_gt0).            (* ... does not wrap *)
+qed.
 
 (* __wots_pkgen gives ADRS back unchanged. *)
 lemma wots_pkGen_adrs (_sk _ps : bytes) (_a : W32.t Array8.t) :
   hoare [ M.__wots_pkgen :
     to_list skseed = _sk /\ to_list pkseed = _ps /\ adrs = _a ==>
     to_list res.`1 = wots_pkGen R.p _sk _ps (adrs_of _a) /\ res.`2 = _a ].
-proof. admit. qed.
+proof.
+conseq (Wots.wots_pkGen_correct _sk _ps (adrs_of _a)) (_ : adrs = _a ==> res.`2 = _a) => //. (* the key (WotsT), and ADRS *)
+proc; inline M.wots_pkgen.         (* the body *)
+wp.                                (* the copies of the result *)
+call (_ : true) => //.             (* T_len does not touch ADRS ... *)
+do 9! (wp; call (_ : true) => //). (* ... nor do the other calls *)
+by auto.                           (* ADRS is never assigned *)
+qed.
 
 (* The 2n bytes of lane l of a 4-lane buffer of node pairs. *)
 op lane2 (x : W8.t Array_lanes2_bytes.t) (l : int) : bytes =
