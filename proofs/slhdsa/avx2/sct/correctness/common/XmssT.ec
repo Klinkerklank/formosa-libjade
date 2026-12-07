@@ -956,9 +956,38 @@ proof. by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z
    formosa-xmss: TreeSigAuthPathProof.treesig_correct (~ TreeSig.treesig)
    and build_auth_path_correct (~ TreeSig.buildAuthPath). *)
 
+(* The tree (xmss_node at height h', with the authentication path of idx),
+   the copies and the WOTS+ signature always terminate. *)
+lemma xmss_sign_body_ll : islossless M.xmss_sign.
+proof.
+proc.                                           (* replace the procedure by its body *)
+have hH := spx_hp_bounds.                       (* 3 <= h' <= 9 *)
+have hh : to_uint (W32.of_int spx_hp) = spx_hp. (* h' fits in 32 bits *)
+- by rewrite W32.of_uintK modz_small; smt().    (* it is below 2^32 *)
+wp.                                             (* the copy of the WOTS+ signature *)
+call Wots.wots_sign_terminates.                 (* the WOTS+ signature terminates *)
+wp.                                             (* its part of the signature *)
+call Wots.Adrs.setKeyPairAddress_terminates.    (* the key pair address terminates *)
+call Wots.Adrs.setTypeAndClear_terminates.      (* the type terminates *)
+wp.                                             (* the root *)
+call Wots.Hash.copy_nbytes_ll.                  (* the copy of the root terminates *)
+wp.                                             (* after the path *)
+while (true) (inc - w).                         (* the copy of the path: variant inc - w *)
+- by move=> v; auto => /#.                      (* one word: the variant decreases *)
+wp.                                             (* the word counter starts at 0 *)
+call xmss_node_terminates.                      (* the tree of height h' terminates *)
+auto => /=.                                     (* z = h' *)
+rewrite hh.                                     (* as an integer *)
+smt().                                          (* h' <= h', and the copy loop ends *)
+qed.
+
 (* Termination: __xmss_sign always terminates. *)
 lemma xmss_sign_terminates : islossless M.__xmss_sign.
-proof. admit. qed.
+proof.
+proc.                            (* replace the procedure by its body *)
+wp.                              (* the copies of the results *)
+by call xmss_sign_body_ll; auto. (* the one call terminates *)
+qed.
 
 (* Correctness: if __xmss_sign terminates, its result is the one of the
    specification (partial correctness). *)
