@@ -2700,6 +2700,21 @@ have : (c + 1) * spx_n <= spx_len * spx_n by apply StdOrder.IntOrder.ler_wpmul2r
 smt().                                                                                                                           (* in range *)
 qed.
 
+(* The same for the wrapper __wots_chains_refill_x4. *)
+lemma wots_chains_refill_x4_wrap_correct (_ch : W8.t Array_wots_sig.t) (_st _en : W32.t Array_spx_len.t)
+                                         (_ps : W8.t Array_spx_n.t) (_a : W32.t Array8.t) :
+  hoare [ M.__wots_chains_refill_x4 :
+       chains = _ch /\ start = _st /\ stop = _en /\ pkseed = _ps /\ adrs = _a
+    /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
+    ==>
+       forall c, 0 <= c < spx_len =>
+         mkseq (fun t => res.[c * spx_n + t]) spx_n = cval _ch _st (to_list _ps) (adrs_of _a) c (to_uint _en.[c]) ].
+proof.
+proc.                                                             (* replace the procedure by its body *)
+wp.                                                               (* the copy of the result *)
+by call (wots_chains_refill_x4_correct _ch _st _en _ps _a); auto. (* the one call *)
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* Algorithm 7: wots_sign(M, SK.seed, PK.seed, ADRS): the len chain values,
    chain i advanced by the i-th digit of wots_digits M.
@@ -2727,7 +2742,94 @@ lemma wots_sign_correct (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = wots_sign R.p _m _sk_seed _pk_seed _a ].
-proof. admit. qed.
+proof.
+proc.                                                                                                                  (* the wrapper *)
+inline M.wots_sign.                                                                                                    (* and the signing body *)
+wp.                                                                                                                    (* the copy of the signature *)
+ecall (wots_chains_refill_x4_wrap_correct sig_wots0 start lengths pkseed0 adrs0).                                      (* the chains from 0 to the digits *)
+while (0 <= j <= spx_len /\ pos = W32.zero /\ forall k, 0 <= k < j => start.[k] = W32.zero).                           (* every chain starts at 0 *)
+- auto => &hr [#] hj0 hj1 -> hst hj /=.                                                                                (* one start set to 0 *)
+  split; 1: smt().                                                                                                     (* j stays in range *)
+  move=> k hk.                                                                                                         (* start k *)
+  rewrite Array_spx_len.get_setE 1:/#.                                                                                 (* is the new or an old entry *)
+  smt().                                                                                                               (* both 0 *)
+wp.                                                                                                                    (* the loop counter *)
+ecall (wots_sk_x4_wrap_correct skseed0 pkseed0 skadrs).                                                                (* the secret chain starts (PRF) *)
+ecall (Adrs.setKeyPairAddress_correct (adrs_of skadrs) (to_uint kpa)).                                                 (* skADRS keypair address *)
+ecall (Adrs.getKeyPairAddress_correct (adrs_of adrs0)).                                                                (* the keypair address of ADRS *)
+ecall (Adrs.setTypeAndClear_correct (adrs_of skadrs) 5).                                                               (* skADRS type WOTS_PRF *)
+ecall (Adrs.adrs_clone_correct adrs0).                                                                                 (* skADRS a copy of ADRS *)
+ecall (Enc.wots_digits_correct (to_list m0)).                                                                          (* the base-w digits of the message *)
+wp.                                                                                                                    (* the argument copies *)
+skip.                                                                                                                  (* to the logic *)
+move=> &hr [#] hm hsk hps ha /=.                                                                                       (* the arguments *)
+move=> lens hlens _ -> ak5 hak5 kpa1 hkpa1 ak hak sk hsk'.                                                             (* the call results *)
+split; 1: smt().                                                                                                       (* the loop invariant holds at entry *)
+move=> j0 st0 hj [#] hj0 hj1 hst.                                                                                      (* the state after the loop *)
+have hst0 : forall c, 0 <= c < spx_len => st0.[c] = W32.zero by smt().                                                 (* all starts are 0 *)
+split; 1: by move=> c hc; rewrite hst0 //; smt(W32.to_uint_cmp).                                                       (* so start <= stop *)
+move=> _ r hr.                                                                                                         (* the chain ends r *)
+have hl := spx_len_bounds.                                                                                             (* len is 35..67 *)
+have hn := Hash.spx_n_cases.                                                                                           (* n is 16, 24 or 32 *)
+have hlgw : R.p.`lgw = 4 by smt(p_family).                                                                             (* lg w = 4 *)
+have hlen : len R.p = spx_len.                                                                                         (* len of the spec *)
+- rewrite /len /spx_len.                                                                                               (* is len1 + len2 *)
+  have -> : len1 R.p = spx_len1 by rewrite /len1 /spx_len1 /spx_n /cdiv hlgw; smt(p_family).                           (* len_1 = 2n *)
+  by rewrite /len2; smt(p_family Validate_Params.gen_len2_16 Validate_Params.gen_len2_24 Validate_Params.gen_len2_32). (* len_2 = 3 *)
+have hsizeP : forall ps s a, size (PRF R.p ps s a) = spx_n.                                                            (* PRF gives n bytes *)
+- by move=> ps s a; rewrite /PRF Hash.p_shake /= FIPS202_Bytes.size_shake256 /#.                                       (* SHAKE256 to n bytes *)
+have hsizeC : forall x d ps a, size x = spx_n => 0 <= d => size a = 32 => size (chain R.p x 0 d ps a) = spx_n.         (* a chain keeps n bytes *)
+- move=> x d ps a hx hd ha'.                                                                                           (* d steps *)
+  case: (d = 0) => [-> | hd0]; 1: by rewrite chain0.                                                                   (* none: the input *)
+  rewrite (_ : d = (d - 1) + 1) 1:/# chain_step //; 1: smt().                                                          (* else the last step *)
+  by rewrite /F Hash.p_shake /= FIPS202_Bytes.size_shake256 /#.                                                        (* is SHAKE256 to n bytes *)
+have hdig : forall c, 0 <= c < spx_len => to_uint lens.[c] = nth 0 (wots_digits R.p _m) c.                             (* the digits are the spec's *)
+- move=> c hc.                                                                                                         (* digit c *)
+  have := congr1 (fun l => nth 0 l c) _ _ hlens.                                                                       (* entry c of both lists *)
+  rewrite /= (nth_map W32.zero) ?Array_spx_len.size_to_list 1:/#.                                                      (* of the mapped array *)
+  rewrite /Array_spx_len.to_list nth_mkseq 1:/# /= => ->.                                                              (* is lens.[c] *)
+  by rewrite -hm.                                                                                                      (* of the message _m *)
+have hws : wots_sig = spx_len * spx_n by rewrite /wots_sig.                                                            (* the size of a signature *)
+rewrite /wots_sign /= hlen.                                                                                            (* the spec signature *)
+apply (eq_from_nth W8.zero).                                                                                           (* byte by byte *)
+- rewrite Array_wots_sig.size_to_list (EclibExtra.size_flatten' spx_n).                                                (* len n bytes *)
+  + move=> x /mapP [c [hc ->]] /=.                                                                                     (* each chain *)
+    apply hsizeC; 1: exact hsizeP.                                                                                     (* has n bytes *)
+    * by have := hdig c _; [smt(mem_range) | smt(W32.to_uint_cmp)].                                                    (* a digit is >= 0 *)
+    by apply size_setChainAddress; rewrite -ha /= size_adrs_of.                                                        (* an ADRS is 32 bytes *)
+  by rewrite size_map size_range /#.                                                                                   (* and there are len chains *)
+move=> i; rewrite Array_wots_sig.size_to_list => hi.                                                                   (* byte i *)
+pose c := i %/ spx_n.                                                                                                  (* of chain i div n *)
+pose t := i %% spx_n.                                                                                                  (* at i mod n *)
+have hct : i = c * spx_n + t by rewrite /c /t; smt(divz_eq).                                                           (* i = c n + t *)
+have hc : 0 <= c < spx_len.                                                                                            (* c is a chain *)
+- rewrite /c; split; 1: smt(divz_ge0).                                                                                 (* c >= 0 *)
+  by move=> _; rewrite ltz_divLR /#.                                                                                   (* c < len, as i < len n *)
+have ht : 0 <= t < spx_n by rewrite /t; smt(modz_ge0 ltz_pmod).                                                        (* t is a byte of it *)
+rewrite (BitEncoding.BitChunking.nth_flatten W8.zero spx_n).                                                           (* byte t of chain c *)
+- apply/List.allP => x /mapP [c' [hc' ->]] /=.                                                                         (* each chain *)
+  apply hsizeC; 1: exact hsizeP.                                                                                       (* has n bytes *)
+  + by have := hdig c' _; [smt(mem_range) | smt(W32.to_uint_cmp)].                                                     (* a digit is >= 0 *)
+  by apply size_setChainAddress; rewrite -ha /= size_adrs_of.                                                          (* an ADRS is 32 bytes *)
+rewrite -/c -/t.                                                                                                       (* as c and t *)
+rewrite (nth_map 0 []) /=; 1: by rewrite size_range /#.                                                                (* the spec chain c *)
+rewrite nth_range 1:/# /=.                                                                                             (* for chain index c *)
+rewrite /Array_wots_sig.to_list nth_mkseq 1:/# /=.                                                                     (* byte i of r *)
+have -> : r.[i] = nth W8.zero (cval sk st0 (to_list pkseed{hr}) (adrs_of adrs{hr}) c (to_uint lens.[c])) t.            (* is byte t of chain c of r *)
+- by rewrite -(hr c hc) nth_mkseq //= hct.                                                                             (* by the refill *)
+rewrite /cval hst0 // W32.to_uint0 /= hdig // -hps -ha /=.                                                             (* chain c from 0, digit c steps *)
+congr; congr.                                                                                                          (* the same chain on the same input *)
+apply (eq_from_nth W8.zero).                                                                                           (* the secret chain start *)
+- by rewrite /chain_in size_mkseq hsizeP /#.                                                                           (* n bytes each *)
+move=> k; rewrite /chain_in size_mkseq => hk.                                                                          (* byte k *)
+rewrite nth_mkseq 1:/# /= (_ : c < spx_len) 1:/# /= hsk' 1,2:/#.                                                       (* byte k of the PRF output *)
+rewrite -hsk /=.                                                                                                       (* SK.seed *)
+congr.                                                                                                                 (* the same PRF *)
+congr.                                                                                                                 (* on the same ADRS *)
+rewrite adrs_of_chain_hash W32.to_uint0 W32.of_uintK modz_small 1:/#.                                                  (* chain address c, hash address 0 *)
+rewrite hak hak5 hkpa1 /WOTS_PRF.                                                                                      (* of the secret-key ADRS *)
+by rewrite keyed_hash0 1:size_adrs_of.                                                                                 (* whose hash address is already 0 *)
+qed.
 
 (* Completeness: __wots_sign always terminates, with the result of the
    specification (total correctness: wots_sign_terminates and
