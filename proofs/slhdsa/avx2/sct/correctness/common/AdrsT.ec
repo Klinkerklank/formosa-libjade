@@ -1077,6 +1077,24 @@ while (true) (8 - j).      (* the lanes: variant 8 - j *)
 by auto => /#.             (* the loop ends *)
 qed.
 
+(* ... setting their key pair addresses (idx + lane) ... *)
+lemma adrsc_x8_set_keypair_addr_ll : islossless M.__adrsc_x8_set_keypair_addr.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (8 - j).      (* the lanes: variant 8 - j *)
+- by move=> z; auto => /#. (* one lane: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
+
+(* ... and setting one chain address in all of them. *)
+lemma adrsc_x8_set_same_chain_addr_ll : islossless M.__adrsc_x8_set_same_chain_addr.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (8 - j).      (* the lanes: variant 8 - j *)
+- by move=> z; auto => /#. (* one lane: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
+
 end AdrsSha2sT.
 
 (* ==================================================================== *)
@@ -1610,6 +1628,24 @@ qed.
 
 (* ... and so does setting their hash address. *)
 lemma adrsc_x8_set_hash_addr_ll : islossless M.__adrsc_x8_set_hash_addr.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (8 - j).      (* the lanes: variant 8 - j *)
+- by move=> z; auto => /#. (* one lane: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
+
+(* ... setting their key pair addresses (idx + lane) ... *)
+lemma adrsc_x8_set_keypair_addr_ll : islossless M.__adrsc_x8_set_keypair_addr.
+proof.
+proc.                      (* replace the procedure by its body *)
+while (true) (8 - j).      (* the lanes: variant 8 - j *)
+- by move=> z; auto => /#. (* one lane: the variant decreases *)
+by auto => /#.             (* the loop ends *)
+qed.
+
+(* ... and setting one chain address in all of them. *)
+lemma adrsc_x8_set_same_chain_addr_ll : islossless M.__adrsc_x8_set_same_chain_addr.
 proof.
 proc.                      (* replace the procedure by its body *)
 while (true) (8 - j).      (* the lanes: variant 8 - j *)

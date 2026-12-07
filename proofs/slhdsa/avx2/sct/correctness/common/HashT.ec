@@ -2723,6 +2723,30 @@ while (true) (inc - i).    (* the words: variant inc - i *)
 by auto => /#.             (* the loop ends *)
 qed.
 
+(* The 8-way H of XMSS (four inner nodes from eight children per call, in
+   three steps: the ADRS blocks, the children, the digests) and the 8-way
+   T_len of the XMSS leaves always terminate. Admitted with F_x8_ll: their
+   loops count bytes of the SHA-2 blocks. *)
+lemma H_adrs_ll : islossless M.__H_adrs.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
+qed.
+
+lemma H_children_ll : islossless M.__H_children.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
+qed.
+
+lemma H_digests_ll : islossless M.__H_digests.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
+qed.
+
+lemma T_len_x8_ll : islossless M.__T_len_x8.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
+qed.
+
 end HashSha2sT.
 
 (* ==================================================================== *)
@@ -3052,6 +3076,30 @@ proc.                      (* replace the procedure by its body *)
 while (true) (inc - i).    (* the words: variant inc - i *)
 - by move=> z; auto => /#. (* one word: the variant decreases *)
 by auto => /#.             (* the loop ends *)
+qed.
+
+(* The 8-way H of XMSS (four inner nodes from eight children per call, in
+   three steps: the ADRS blocks, the children, the digests) and the 8-way
+   T_len of the XMSS leaves always terminate. Admitted with F_x8_ll: their
+   loops count bytes of the SHA-2 blocks. *)
+lemma H_adrs_ll : islossless M.__H_adrs.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
+qed.
+
+lemma H_children_ll : islossless M.__H_children.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
+qed.
+
+lemma H_digests_ll : islossless M.__H_digests.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
+qed.
+
+lemma T_len_x8_ll : islossless M.__T_len_x8.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
 qed.
 
 end HashSha2lT.
