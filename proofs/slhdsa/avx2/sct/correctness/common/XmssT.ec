@@ -460,9 +460,41 @@ proof. by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z
    formosa-xmss: TreeSigAuthPathProof.treesig_correct (~ TreeSig.treesig)
    and build_auth_path_correct (~ TreeSig.buildAuthPath). *)
 
+(* The authentication path (heights j = 0 .. h' - 1, each an xmss_node
+   with z = j <= h') and the WOTS+ signature always terminate. *)
+lemma xmss_sign_body_ll : islossless M.xmss_sign.
+proof.
+proc.                                                       (* replace the procedure by its body *)
+have hH := spx_hp_bounds.                                   (* 3 <= h' <= 9 *)
+have hh : to_uint (W32.of_int spx_hp) = spx_hp.             (* h' fits in 32 bits *)
+- by rewrite W32.of_uintK modz_small; smt().                (* it is below 2^32 *)
+wp.                                                         (* the copy of the WOTS+ signature *)
+call Wots.wots_sign_terminates.                             (* the WOTS+ signature terminates *)
+wp.                                                         (* its part of the signature *)
+call Wots.Adrs.setKeyPairAddress_terminates.                (* the key pair address terminates *)
+call Wots.Adrs.setTypeAndClear_terminates.                  (* the type terminates *)
+wp.                                                         (* after the path *)
+while (to_uint j <= spx_hp) (spx_hp - to_uint j).           (* the heights: variant h' - j *)
+- move=> v.                                                 (* one height; v is the variant before it *)
+  wp.                                                       (* the counters and the copy *)
+  call xmss_node_terminates.                                (* the node at height j < h' terminates *)
+  auto => &hr /> _ hj.                                      (* hj: j < h' *)
+  rewrite W32.ultE hh in hj.                                (* as integers *)
+  have hj1 : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1. (* j + 1 does not wrap *)
+  - by rewrite W32.to_uintD_small W32.to_uint1 //=; smt().  (* j + 1 <= h' < 2^32 *)
+  smt().                                                    (* the precondition, the invariant and the variant *)
+auto => &hr /=.                                             (* j = 0 *)
+split; 1: smt().                                            (* the invariant holds *)
+by move=> j _ hj; rewrite W32.ultE hh /#.                   (* the loop ends at h' *)
+qed.
+
 (* Termination: __xmss_sign always terminates. *)
 lemma xmss_sign_terminates : islossless M.__xmss_sign.
-proof. admit. qed.
+proof.
+proc.                            (* replace the procedure by its body *)
+wp.                              (* the copies of the results *)
+by call xmss_sign_body_ll; auto. (* the one call terminates *)
+qed.
 
 (* Correctness: if __xmss_sign terminates, its result is the one of the
    specification (partial correctness). *)
