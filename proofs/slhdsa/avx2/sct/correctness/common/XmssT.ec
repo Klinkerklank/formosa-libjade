@@ -71,6 +71,13 @@ case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_256f.     (* shake256f: compute *)
 qed.
 
+(* h' as a 32-bit word. *)
+lemma hp_w32 : to_uint (W32.of_int spx_hp) = spx_hp.
+proof.
+have hH := spx_hp_bounds.                     (* h' is 3 .. 9 *)
+by rewrite W32.of_uintK modz_small //; smt(). (* h' fits in 32 bits *)
+qed.
+
 (* h' of the parameters. *)
 lemma p_hp : R.p.`hp = spx_hp.
 proof.
@@ -102,8 +109,7 @@ qed.
 (* The loop test k < h' on words, as integers. *)
 lemma ult_hp (k : W32.t) : (k \ult W32.of_int spx_hp) = (to_uint k < spx_hp).
 proof.
-have hH := spx_hp_bounds.                                 (* h' is 3 .. 9 *)
-by rewrite W32.ultE W32.of_uintK modz_small //; smt(). (* h' fits in 32 bits *)
+by rewrite W32.ultE hp_w32. (* as integers *)
 qed.
 
 (* One height more: the signature offset wots_sig + k n moves on by n,
@@ -3611,8 +3617,7 @@ lemma xmss_sign_body_ll : islossless M.xmss_sign.
 proof.
 proc.                                                       (* replace the procedure by its body *)
 have hH := spx_hp_bounds.                                   (* 3 <= h' <= 9 *)
-have hh : to_uint (W32.of_int spx_hp) = spx_hp.             (* h' fits in 32 bits *)
-- by rewrite W32.of_uintK modz_small; smt().                (* it is below 2^32 *)
+have hh := hp_w32.                                          (* h' fits in 32 bits *)
 wp.                                                         (* the copy of the WOTS+ signature *)
 call Wots.wots_sign_terminates.                             (* the WOTS+ signature terminates *)
 wp.                                                         (* its part of the signature *)
@@ -3836,8 +3841,7 @@ lemma xmss_pkfromsig_body_ll : islossless M.xmss_pkfromsig.
 proof.
 proc.                                             (* replace the procedure by its body *)
 have hH := spx_hp_bounds.                         (* 3 <= h' <= 9 *)
-have hh : to_uint (W32.of_int spx_hp) = spx_hp.   (* h' fits in 32 bits *)
-- by rewrite W32.of_uintK modz_small; smt().      (* it is below 2^32 *)
+have hh := hp_w32.                                (* h' fits in 32 bits *)
 call Wots.Hash.copy_nbytes_ll.                    (* the copy of the root terminates *)
 wp.                                               (* after the path *)
 while (to_uint k <= spx_hp) (spx_hp - to_uint k). (* the heights: variant h' - k *)
@@ -4201,6 +4205,13 @@ case: p_family => [|] ->.        (* one goal per parameter set *)
 - by rewrite /slh_dsa_sha2_128f. (* sha2128f: compute *)
 qed.
 
+(* h' as a 32-bit word. *)
+lemma hp_w32 : to_uint (W32.of_int spx_hp) = spx_hp.
+proof.
+have hH := spx_hp_bounds.                     (* h' is 3 .. 9 *)
+by rewrite W32.of_uintK modz_small //; smt(). (* h' fits in 32 bits *)
+qed.
+
 (* The broadcast of the cached SHA-256 state for H always terminates: 8
    words. *)
 lemma H_state_cache_ll : islossless M.__H_state_cache.
@@ -4307,24 +4318,23 @@ qed.
    test layer <= z would always hold). *)
 lemma xmss_node_body_ll : phoare [M.xmss_node : to_uint z <= spx_hp ==> true] = 1%r.
 proof.
-proc.                                           (* replace the procedure by its body *)
-have hH := spx_hp_bounds.                       (* 3 <= h' <= 9 *)
-have hh : to_uint (W32.of_int spx_hp) = spx_hp. (* h' fits in 32 bits *)
-- by rewrite W32.of_uintK modz_small; smt().    (* it is below 2^32 *)
-wp.                                             (* the root after the path *)
-call Wots.Hash.copy_nbytes_ll.                  (* the copy of the root terminates *)
-wp.                                             (* its offset *)
-call tree_label_ll.                             (* its label terminates *)
-wp.                                             (* after the path *)
-while (true) (spx_hp - to_uint auth_j).         (* the path: variant h' - j *)
-- move=> v.                                     (* one node; v is the variant before it *)
-  wp.                                           (* the counters *)
-  while (true) (inc - auth_w).                  (* its n/8 words: variant inc - w *)
-  + by move=> v'; auto => /#.                   (* one word: the variant decreases *)
-  wp.                                           (* its offset *)
-  call tree_label_ll.                           (* its label terminates *)
-  auto => &hr /> hj.                            (* hj: j < h' *)
-  rewrite W32.ultE hh in hj.                    (* as integers *)
+proc.                                   (* replace the procedure by its body *)
+have hH := spx_hp_bounds.               (* 3 <= h' <= 9 *)
+have hh := hp_w32.                      (* h' fits in 32 bits *)
+wp.                                     (* the root after the path *)
+call Wots.Hash.copy_nbytes_ll.          (* the copy of the root terminates *)
+wp.                                     (* its offset *)
+call tree_label_ll.                     (* its label terminates *)
+wp.                                     (* after the path *)
+while (true) (spx_hp - to_uint auth_j). (* the path: variant h' - j *)
+- move=> v.                             (* one node; v is the variant before it *)
+  wp.                                   (* the counters *)
+  while (true) (inc - auth_w).          (* its n/8 words: variant inc - w *)
+  + by move=> v'; auto => /#.           (* one word: the variant decreases *)
+  wp.                                   (* its offset *)
+  call tree_label_ll.                   (* its label terminates *)
+  auto => &hr /> hj.                    (* hj: j < h' *)
+  rewrite W32.ultE hh in hj.            (* as integers *)
   have hj1 : to_uint (auth_j{hr} + W32.one) = to_uint auth_j{hr} + 1. (* j + 1 does not wrap *)
   - by rewrite W32.to_uintD_small W32.to_uint1 //=; smt(). (* j + 1 <= h' < 2^32 *)
   smt().                                                   (* the word loop ends; the variant decreases *)
@@ -4499,25 +4509,24 @@ proof. by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z
    the copies and the WOTS+ signature always terminate. *)
 lemma xmss_sign_body_ll : islossless M.xmss_sign.
 proof.
-proc.                                           (* replace the procedure by its body *)
-have hH := spx_hp_bounds.                       (* 3 <= h' <= 9 *)
-have hh : to_uint (W32.of_int spx_hp) = spx_hp. (* h' fits in 32 bits *)
-- by rewrite W32.of_uintK modz_small; smt().    (* it is below 2^32 *)
-wp.                                             (* the copy of the WOTS+ signature *)
-call Wots.wots_sign_terminates.                 (* the WOTS+ signature terminates *)
-wp.                                             (* its part of the signature *)
-call Wots.Adrs.setKeyPairAddress_terminates.    (* the key pair address terminates *)
-call Wots.Adrs.setTypeAndClear_terminates.      (* the type terminates *)
-wp.                                             (* the root *)
-call Wots.Hash.copy_nbytes_ll.                  (* the copy of the root terminates *)
-wp.                                             (* after the path *)
-while (true) (inc - w).                         (* the copy of the path: variant inc - w *)
-- by move=> v; auto => /#.                      (* one word: the variant decreases *)
-wp.                                             (* the word counter starts at 0 *)
-call xmss_node_terminates.                      (* the tree of height h' terminates *)
-auto => /=.                                     (* z = h' *)
-rewrite hh.                                     (* as an integer *)
-smt().                                          (* h' <= h', and the copy loop ends *)
+proc.                                        (* replace the procedure by its body *)
+have hH := spx_hp_bounds.                    (* 3 <= h' <= 9 *)
+have hh := hp_w32.                           (* h' fits in 32 bits *)
+wp.                                          (* the copy of the WOTS+ signature *)
+call Wots.wots_sign_terminates.              (* the WOTS+ signature terminates *)
+wp.                                          (* its part of the signature *)
+call Wots.Adrs.setKeyPairAddress_terminates. (* the key pair address terminates *)
+call Wots.Adrs.setTypeAndClear_terminates.   (* the type terminates *)
+wp.                                          (* the root *)
+call Wots.Hash.copy_nbytes_ll.               (* the copy of the root terminates *)
+wp.                                          (* after the path *)
+while (true) (inc - w).                      (* the copy of the path: variant inc - w *)
+- by move=> v; auto => /#.                   (* one word: the variant decreases *)
+wp.                                          (* the word counter starts at 0 *)
+call xmss_node_terminates.                   (* the tree of height h' terminates *)
+auto => /=.                                  (* z = h' *)
+rewrite hh.                                  (* as an integer *)
+smt().                                       (* h' <= h', and the copy loop ends *)
 qed.
 
 (* Termination: __xmss_sign always terminates. *)
@@ -4574,8 +4583,7 @@ lemma xmss_pkfromsig_body_ll : islossless M.xmss_pkfromsig.
 proof.
 proc.                                             (* replace the procedure by its body *)
 have hH := spx_hp_bounds.                         (* 3 <= h' <= 9 *)
-have hh : to_uint (W32.of_int spx_hp) = spx_hp.   (* h' fits in 32 bits *)
-- by rewrite W32.of_uintK modz_small; smt().      (* it is below 2^32 *)
+have hh := hp_w32.                                (* h' fits in 32 bits *)
 call Wots.Hash.copy_nbytes_ll.                    (* the copy of the root terminates *)
 wp.                                               (* after the path *)
 while (to_uint k <= spx_hp) (spx_hp - to_uint k). (* the heights: variant h' - k *)
@@ -4706,6 +4714,13 @@ case: p_family => [|[|[|]]] ->.  (* one goal per parameter set *)
 - by rewrite /slh_dsa_sha2_256f. (* sha2256f: compute *)
 qed.
 
+(* h' as a 32-bit word. *)
+lemma hp_w32 : to_uint (W32.of_int spx_hp) = spx_hp.
+proof.
+have hH := spx_hp_bounds.                     (* h' is 3 .. 9 *)
+by rewrite W32.of_uintK modz_small //; smt(). (* h' fits in 32 bits *)
+qed.
+
 (* The broadcast of the cached SHA-256 state for H always terminates: 8
    words. *)
 lemma H_state_cache_ll : islossless M.__H_state_cache.
@@ -4814,24 +4829,23 @@ qed.
    test layer <= z would always hold). *)
 lemma xmss_node_body_ll : phoare [M.xmss_node : to_uint z <= spx_hp ==> true] = 1%r.
 proof.
-proc.                                           (* replace the procedure by its body *)
-have hH := spx_hp_bounds.                       (* 3 <= h' <= 9 *)
-have hh : to_uint (W32.of_int spx_hp) = spx_hp. (* h' fits in 32 bits *)
-- by rewrite W32.of_uintK modz_small; smt().    (* it is below 2^32 *)
-wp.                                             (* the root after the path *)
-call Wots.Hash.copy_nbytes_ll.                  (* the copy of the root terminates *)
-wp.                                             (* its offset *)
-call tree_label_ll.                             (* its label terminates *)
-wp.                                             (* after the path *)
-while (true) (spx_hp - to_uint auth_j).         (* the path: variant h' - j *)
-- move=> v.                                     (* one node; v is the variant before it *)
-  wp.                                           (* the counters *)
-  while (true) (inc - auth_w).                  (* its n/8 words: variant inc - w *)
-  + by move=> v'; auto => /#.                   (* one word: the variant decreases *)
-  wp.                                           (* its offset *)
-  call tree_label_ll.                           (* its label terminates *)
-  auto => &hr /> hj.                            (* hj: j < h' *)
-  rewrite W32.ultE hh in hj.                    (* as integers *)
+proc.                                   (* replace the procedure by its body *)
+have hH := spx_hp_bounds.               (* 3 <= h' <= 9 *)
+have hh := hp_w32.                      (* h' fits in 32 bits *)
+wp.                                     (* the root after the path *)
+call Wots.Hash.copy_nbytes_ll.          (* the copy of the root terminates *)
+wp.                                     (* its offset *)
+call tree_label_ll.                     (* its label terminates *)
+wp.                                     (* after the path *)
+while (true) (spx_hp - to_uint auth_j). (* the path: variant h' - j *)
+- move=> v.                             (* one node; v is the variant before it *)
+  wp.                                   (* the counters *)
+  while (true) (inc - auth_w).          (* its n/8 words: variant inc - w *)
+  + by move=> v'; auto => /#.           (* one word: the variant decreases *)
+  wp.                                   (* its offset *)
+  call tree_label_ll.                   (* its label terminates *)
+  auto => &hr /> hj.                    (* hj: j < h' *)
+  rewrite W32.ultE hh in hj.            (* as integers *)
   have hj1 : to_uint (auth_j{hr} + W32.one) = to_uint auth_j{hr} + 1. (* j + 1 does not wrap *)
   - by rewrite W32.to_uintD_small W32.to_uint1 //=; smt(). (* j + 1 <= h' < 2^32 *)
   smt().                                                   (* the word loop ends; the variant decreases *)
@@ -5006,25 +5020,24 @@ proof. by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z
    the copies and the WOTS+ signature always terminate. *)
 lemma xmss_sign_body_ll : islossless M.xmss_sign.
 proof.
-proc.                                           (* replace the procedure by its body *)
-have hH := spx_hp_bounds.                       (* 3 <= h' <= 9 *)
-have hh : to_uint (W32.of_int spx_hp) = spx_hp. (* h' fits in 32 bits *)
-- by rewrite W32.of_uintK modz_small; smt().    (* it is below 2^32 *)
-wp.                                             (* the copy of the WOTS+ signature *)
-call Wots.wots_sign_terminates.                 (* the WOTS+ signature terminates *)
-wp.                                             (* its part of the signature *)
-call Wots.Adrs.setKeyPairAddress_terminates.    (* the key pair address terminates *)
-call Wots.Adrs.setTypeAndClear_terminates.      (* the type terminates *)
-wp.                                             (* the root *)
-call Wots.Hash.copy_nbytes_ll.                  (* the copy of the root terminates *)
-wp.                                             (* after the path *)
-while (true) (inc - w).                         (* the copy of the path: variant inc - w *)
-- by move=> v; auto => /#.                      (* one word: the variant decreases *)
-wp.                                             (* the word counter starts at 0 *)
-call xmss_node_terminates.                      (* the tree of height h' terminates *)
-auto => /=.                                     (* z = h' *)
-rewrite hh.                                     (* as an integer *)
-smt().                                          (* h' <= h', and the copy loop ends *)
+proc.                                        (* replace the procedure by its body *)
+have hH := spx_hp_bounds.                    (* 3 <= h' <= 9 *)
+have hh := hp_w32.                           (* h' fits in 32 bits *)
+wp.                                          (* the copy of the WOTS+ signature *)
+call Wots.wots_sign_terminates.              (* the WOTS+ signature terminates *)
+wp.                                          (* its part of the signature *)
+call Wots.Adrs.setKeyPairAddress_terminates. (* the key pair address terminates *)
+call Wots.Adrs.setTypeAndClear_terminates.   (* the type terminates *)
+wp.                                          (* the root *)
+call Wots.Hash.copy_nbytes_ll.               (* the copy of the root terminates *)
+wp.                                          (* after the path *)
+while (true) (inc - w).                      (* the copy of the path: variant inc - w *)
+- by move=> v; auto => /#.                   (* one word: the variant decreases *)
+wp.                                          (* the word counter starts at 0 *)
+call xmss_node_terminates.                   (* the tree of height h' terminates *)
+auto => /=.                                  (* z = h' *)
+rewrite hh.                                  (* as an integer *)
+smt().                                       (* h' <= h', and the copy loop ends *)
 qed.
 
 (* Termination: __xmss_sign always terminates. *)
@@ -5081,8 +5094,7 @@ lemma xmss_pkfromsig_body_ll : islossless M.xmss_pkfromsig.
 proof.
 proc.                                             (* replace the procedure by its body *)
 have hH := spx_hp_bounds.                         (* 3 <= h' <= 9 *)
-have hh : to_uint (W32.of_int spx_hp) = spx_hp.   (* h' fits in 32 bits *)
-- by rewrite W32.of_uintK modz_small; smt().      (* it is below 2^32 *)
+have hh := hp_w32.                                (* h' fits in 32 bits *)
 call Wots.Hash.copy_nbytes_ll.                    (* the copy of the root terminates *)
 wp.                                               (* after the path *)
 while (to_uint k <= spx_hp) (spx_hp - to_uint k). (* the heights: variant h' - k *)
