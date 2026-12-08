@@ -2714,6 +2714,13 @@ while (true) (inc - i).    (* the words: variant inc - i *)
 by auto => /#.             (* the loop ends *)
 qed.
 
+(* The SHA-256 state cached for PK.seed (one compression of its padded
+   block) always terminates. Admitted with the other SHA-256 code. *)
+lemma init_cache_ll : islossless M.init_cache.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
+qed.
+
 (* The copy of n bytes always terminates: n/8 words. *)
 lemma copy_nbytes_ll : islossless M.__copy_nbytes.
 proof.
@@ -3074,6 +3081,13 @@ proc.                      (* replace the procedure by its body *)
 while (true) (inc - i).    (* the words: variant inc - i *)
 - by move=> z; auto => /#. (* one word: the variant decreases *)
 by auto => /#.             (* the loop ends *)
+qed.
+
+(* The SHA-256 state cached for PK.seed (one compression of its padded
+   block) always terminates. Admitted with the other SHA-256 code. *)
+lemma init_cache_ll : islossless M.init_cache.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
 qed.
 
 (* The copy of n bytes always terminates: n/8 words. *)
