@@ -2637,6 +2637,99 @@ rewrite squeeze_one_block 1,2:/#.                            (* the squeezed byt
 by rewrite Keccak1600_updstate.stbytes_get 1:/#.             (* the same state byte *)
 qed.
 
+(* Word 5 of an ADRS is its key pair address. *)
+lemma adrs_of_kp (a : W32.t Array8.t) (k : W32.t) :
+  adrs_of a.[5 <- k] = setKeyPairAddress (adrs_of a) (W32.to_uint k).
+proof.
+rewrite /adrs_of /setKeyPairAddress /to_list /mkseq -iotaredE /=. (* both sides as lists *)
+rewrite !get_setE //=.                                           (* word 5 is k *)
+rewrite /slice /flatten /=.                                      (* slices as take and drop *)
+rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* words 0 .. 4, then 6 and 7 *)
+rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //. (* the empty and whole parts *)
+by rewrite ?cats0 -?catA.                                        (* the same list *)
+qed.
+
+(* The key pair address that was set is read back. *)
+lemma getKP_setKP (a : adrs) (i : int) : size a = 32 => 0 <= i < 4294967296 =>
+  getKeyPairAddress (setKeyPairAddress a i) = i.
+proof.
+move=> ha hi.                                                 (* a 32-byte ADRS, a 32-bit key pair address *)
+have h20 : size (slice a 0 20) = 20 by rewrite size_slice /#. (* the first 20 bytes *)
+rewrite /getKeyPairAddress /setKeyPairAddress /slice -catA drop_cat h20 /= drop0 take_cat size_toByte4 /= take0 cats0. (* bytes 20 .. 23: toByte i 4 *)
+by rewrite toInt_toByte // modz_small /#. (* decode to i *)
+qed.
+
+(* The address of lane l of thash_x4_n_kp, as setters. *)
+lemma xk_adrsE (A : W32.t Array8.t) (w : W32.t Array12.t) (l : int) : 0 <= l < 4 =>
+  adrs_of (Wots.Hash.lane_adrs (kp_adrs A w l) (kp_w8 w) l)
+  = setHashAddress (setChainAddress (setKeyPairAddress (adrs_of A) (W32.to_uint w.[8 + l])) (W32.to_uint w.[2 * l])) (W32.to_uint w.[2 * l + 1]).
+proof.
+move=> hl.                                                   (* a lane *)
+rewrite /lane_adrs /kp_adrs /kp_w8 !Array8.initiE 1,2:/# /=. (* words 5, 6 and 7 *)
+by rewrite AdrsProps.adrs_of_chain_hash adrs_of_kp.          (* chain, hash and key pair addresses *)
+qed.
+
+(* Chain c of key pair k after s steps (Algorithm 6, lines 5-8). *)
+op wl_ch (sk ps : bytes) (a : adrs) (k c s : int) : bytes =
+  chain R.p (PRF R.p ps sk (setChainAddress (setKeyPairAddress (setTypeAndClear a WOTS_PRF) k) c)) 0 s ps
+        (setChainAddress (setKeyPairAddress (setTypeAndClear a WOTS_HASH) k) c).
+
+(* wots_pkGen of key pair k is T_l of its len chain ends. *)
+lemma wl_pkGen (sk ps : bytes) (a : adrs) (k : int) : size a = 32 => 0 <= k < 4294967296 =>
+  wots_pkGen R.p sk ps (setKeyPairAddress (setTypeAndClear a WOTS_HASH) k)
+  = T_l R.p ps (setKeyPairAddress (setTypeAndClear a WOTS_PK) k) (flatten (map (fun c => wl_ch sk ps a k c 15) (range 0 spx_len))).
+proof.
+move=> ha hk. (* a 32-byte ADRS, a 32-bit key pair *)
+have hT : size (setTypeAndClear a WOTS_HASH) = 32 by rewrite /setTypeAndClear !size_cat size_slice 1:/# size_toByte4 size_toByte12. (* 32 bytes ... *)
+have hK : size (setKeyPairAddress (setTypeAndClear a WOTS_HASH) k) = 32 by rewrite /setKeyPairAddress !size_cat !size_slice /#. (* ... and 32 bytes *)
+rewrite /wots_pkGen /= getKP_setKP // !WotsT.clear_keypair // Wots.p_w1 Wots.p_len. (* the PRF and PK addresses, w - 1, len *)
+by rewrite /wl_ch. (* the chains *)
+qed.
+
+(* One more step of chain c ... *)
+lemma wl_chS (sk ps : bytes) (a : adrs) (k c s : int) : size a = 32 => 0 <= s =>
+  wl_ch sk ps a k c (s + 1)
+  = F R.p ps (setHashAddress (setChainAddress (setKeyPairAddress (setTypeAndClear a WOTS_HASH) k) c) s) (wl_ch sk ps a k c s).
+proof.
+move=> ha hs. (* a 32-byte ADRS, s steps *)
+have hT : size (setTypeAndClear a WOTS_HASH) = 32 by rewrite /setTypeAndClear !size_cat size_slice 1:/# size_toByte4 size_toByte12. (* 32 bytes ... *)
+have hK : size (setKeyPairAddress (setTypeAndClear a WOTS_HASH) k) = 32 by rewrite /setKeyPairAddress !size_cat !size_slice /#. (* ... and 32 bytes *)
+by rewrite /wl_ch WotsT.chain_step // WotsT.size_setChainAddress. (* F with hash address s *)
+qed.
+
+(* ... and its start, PRF: F of SK.seed with the PRF address (SHAKE). *)
+lemma wl_ch0 (sk ps : bytes) (a : adrs) (k c : int) : size a = 32 =>
+  wl_ch sk ps a k c 0
+  = F R.p ps (setHashAddress (setChainAddress (setKeyPairAddress (setTypeAndClear a WOTS_PRF) k) c) 0) sk.
+proof.
+move=> ha.                                                   (* a 32-byte ADRS *)
+by rewrite /wl_ch WotsT.chain0 WotsT.keyed_hash0 // /PRF /F. (* PRF and F are the same SHAKE256 call *)
+qed.
+
+(* A chain value has n bytes. *)
+lemma size_wl_ch (sk ps : bytes) (a : adrs) (k c s : int) : size a = 32 => 0 <= s => size (wl_ch sk ps a k c s) = spx_n.
+proof.
+move=> ha hs. (* a 32-byte ADRS, s steps *)
+have hT : size (setTypeAndClear a WOTS_HASH) = 32 by rewrite /setTypeAndClear !size_cat size_slice 1:/# size_toByte4 size_toByte12. (* 32 bytes ... *)
+have hK : size (setKeyPairAddress (setTypeAndClear a WOTS_HASH) k) = 32 by rewrite /setKeyPairAddress !size_cat !size_slice /#. (* ... and 32 bytes *)
+by rewrite /wl_ch Wots.size_chain // ?Wots.size_PRF // WotsT.size_setChainAddress. (* a chain of the n-byte PRF *)
+qed.
+
+(* The message of lane l of t_len_x4 is its len blocks. *)
+lemma tl_m_blocks (x : W8.t Array_wots_sig4.t) (l : int) (f : int -> bytes) :
+  0 <= l < 4 =>
+  (forall c, 0 <= c < spx_len => size (f c) = spx_n) =>
+  (forall c t, 0 <= c < spx_len => 0 <= t < spx_n => x.[l * wots_sig + c * spx_n + t] = nth W8.zero (f c) t) =>
+  tl_m x l = flatten (map f (range 0 spx_len)).
+proof.
+move=> hl hf hx. (* a lane, n-byte blocks, bytewise *)
+have <- : to_list (Array_wots_sig.init (fun i => x.[l * wots_sig + i])) = tl_m x l. (* the lane as one signature-sized array *)
+- by rewrite /tl_m /Array_wots_sig.to_list; apply eq_in_mkseq => i hi /=; rewrite Array_wots_sig.initiE. (* bytewise *)
+apply Wots.to_list_blocks => // c t hc ht. (* block by block (WotsT) *)
+rewrite Array_wots_sig.initiE /=; 1: smt(Wots.wots_sigE Wots.spx_len_bounds Wots.Hash.spx_n_bounds). (* byte c n + t of lane l *)
+by rewrite -hx // addzA. (* by hx *)
+qed.
+
 (* The four leaves of key pairs idx .. idx + 3. *)
 lemma wots_leaves_x4_correct (_sk _ps : bytes) (_a : adrs) (_k : int) :
   hoare [ M.__wots_leaves_x4 :
@@ -2644,7 +2737,394 @@ lemma wots_leaves_x4_correct (_sk _ps : bytes) (_a : adrs) (_k : int) :
     /\ 0 <= _k /\ _k + 4 <= 2 ^ 32 ==>
     forall l, 0 <= l < 4 =>
       Wots.Hash.lane res l = wots_pkGen R.p _sk _ps (setKeyPairAddress (setTypeAndClear _a WOTS_HASH) (_k + l)) ].
-proof. admit. qed.
+proof.
+proc.                                                   (* replace the procedure by its body *)
+inline M.wots_leaves_x4.                                (* and the procedure it wraps *)
+wp.                                                     (* the copy of the result *)
+ecall (t_len_x4_correct (to_list seed) adrs_pk kp pks). (* the leaves: T_l of the chain ends (t_len_x4) *)
+seq 32 : (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
+          /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
+          /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
+          /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
+          /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
+          /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+          /\ chain = W32.zero). (* the set-up: seeds, the three ADRS, the key pairs *)
+- wp.                           (* the lane counter *)
+  while (0 <= l <= 4 /\ size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_uint idx0 = _k
+         /\ forall l', 0 <= l' < l => to_uint wh.[8 + l'] = _k + l' /\ to_uint kp.[l'] = _k + l'). (* key pairs idx + l' of lanes l' < l *)
+  + auto => &hr [#] hl0 hl1 ha hk0 hk1 hidx hprev hl /=.         (* one lane *)
+    do !(split; 1: smt()).                                       (* the counter and frame *)
+    move=> l' hl'.                                               (* lane l' <= l *)
+    rewrite !Array12.get_setE 1:/# !Array4.get_setE 1:/#.        (* the new words or old ones *)
+    case: (l' = l{hr}) => [->|hne] /=.                           (* the new lane ... *)
+    * by rewrite W32.to_uintD_small W32.of_uintK /=; smt().      (* ... has idx + l, without overflow *)
+    rewrite (_ : 8 + l' <> 8 + l{hr}) 1:/# /=.                   (* ... an old one *)
+    by apply hprev; smt().                                       (* is kept *)
+  wp.                                                            (* the lane counter *)
+  ecall (Wots.Adrs.setTypeAndClear_correct (adrs_of adrs_pk) 1). (* the PK address: type WOTS_PK (AdrsT) *)
+  ecall (Wots.Adrs.adrs_clone_correct adrs0).                    (* a copy of ADRS (AdrsT) *)
+  ecall (Wots.Adrs.setTypeAndClear_correct (adrs_of adrs_prf) 5). (* the PRF address: type WOTS_PRF (AdrsT) *)
+  ecall (Wots.Adrs.adrs_clone_correct adrs0). (* a copy of ADRS (AdrsT) *)
+  ecall (Wots.Adrs.setTypeAndClear_correct (adrs_of adrs_hash) 0). (* the chain address: type WOTS_HASH (AdrsT) *)
+  ecall (Wots.Adrs.adrs_clone_correct adrs0). (* a copy of ADRS (AdrsT) *)
+  while (0 <= l <= 4 /\ forall l', 0 <= l' < l => Wots.Hash.lane seeds l' = to_list skseed0). (* SK.seed in lanes l' < l *)
+  + wp.                                            (* the lane counter *)
+    ecall (Wots.Hash.copy_nbytes_correct skseed0). (* the copy is SK.seed (HashT) *)
+    auto => &hr [#] hl0 hl1 hprev hl aux -> /=.    (* one lane *)
+    have hn := Wots.Hash.spx_n_bounds.             (* n is 16 .. 32 *)
+    split; 1: smt().                               (* the counter *)
+    move=> l' hl'.                                 (* lane l' <= l *)
+    have hl4 : (l' + 1) * spx_n <= 4 * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt(). (* lies in the buffer *)
+    have h0 : 0 <= l' * spx_n by apply StdOrder.IntOrder.mulr_ge0; smt(). (* from 0 *)
+    case: (l' = l{hr}) => [->|hne]. (* the new lane ... *)
+    * rewrite /lane /Array_spx_n.to_list; apply eq_in_mkseq => i hi /=. (* ... bytewise *)
+      rewrite Array_sk_bytes.initiE /sk_bytes 1:/# /=. (* byte i *)
+      by rewrite (_ : l{hr} * spx_n <= l{hr} * spx_n + i < l{hr} * spx_n + spx_n) 1:/# /= (_ : l{hr} * spx_n + i - l{hr} * spx_n = i) 1:/#. (* is copied *)
+    rewrite -(hprev l') 1:/# /lane; apply eq_in_mkseq => i hi /=. (* an old lane, bytewise *)
+    rewrite Array_sk_bytes.initiE /sk_bytes 1:/# /=. (* byte i *)
+    have hle : (l' + 1) * spx_n <= l{hr} * spx_n \/ (l{hr} + 1) * spx_n <= l' * spx_n. (* lies outside lane l *)
+    - case: (l' < l{hr}) => h; [left|right]; apply StdOrder.IntOrder.ler_wpmul2r; smt(). (* before or after it *)
+    by rewrite (_ : !(l{hr} * spx_n <= l' * spx_n + i < l{hr} * spx_n + spx_n)) 1:/#. (* is kept *)
+  wp.                                             (* the lane counter *)
+  ecall (Wots.Hash.copy_nbytes_correct pkseed0).  (* the copy is PK.seed (HashT) *)
+  auto => &hr [#] hsk hps ha hk hk0 hk1 sd -> /=. (* the arguments *)
+  split; 1: smt().                                (* the seed loop starts *)
+  move=> l0 seeds0 hl [#] hl0 hl1 hseeds a1 -> a2 ha2 a3 -> a4 ha4 a5 -> a6 ha6. (* it ends; the three ADRS *)
+  have hsz : size _a = 32 by rewrite -ha AdrsProps.size_adrs_of. (* ADRS has 32 bytes *)
+  do !(split; 1: smt()).                                         (* the frame *)
+  move=> kp0 l1 wh0 hl' [#] hl10 hl11 _ _ _ _ hw.                (* the key pair loop ends *)
+  do !(split; 1: smt()).                                         (* the frame *)
+  by move=> l2 hl2; apply hw; smt().                             (* all four key pairs *)
+wp.                                                              (* the msf *)
+while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
+       /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
+       /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
+       /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
+       /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
+       /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+       /\ 0 <= to_uint chain <= spx_len
+       /\ forall l c t, 0 <= l < 4 => 0 <= c < to_uint chain => 0 <= t < spx_n =>
+            pks.[l * wots_sig + c * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) c 15) t). (* chains c < chain written, in every lane *)
+- seq 3 : (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
+     /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
+     /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
+     /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
+     /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
+     /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+     /\ 0 <= to_uint chain < spx_len
+     /\ (forall l c t, 0 <= l < 4 => 0 <= c < to_uint chain => 0 <= t < spx_n =>
+          pks.[l * wots_sig + c * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) c 15) t)
+     /\ (forall l, 0 <= l < 4 => wh.[2 * l] = chain)
+           /\ (forall l, 0 <= l < 4 => Wots.Hash.lane cur l = wl_ch _sk _ps _a (_k + l) (to_uint chain) 0)). (* the chain starts: PRF *)
+  + ecall (thash_x4_kp_correct (to_list seed) adrs_prf wh seeds). (* PRF of SK.seed in the four lanes (thash_x4_kp) *)
+    while (0 <= l <= 4 /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+           /\ forall l', 0 <= l' < l => wh.[2 * l'] = chain /\ wh.[2 * l' + 1] = W32.zero). (* chain c, hash 0 in lanes l' < l *)
+    * auto => &hr [#] hl0 hl1 hw hprev hl /=.            (* one lane *)
+      split; 1: smt().                                   (* the counter *)
+      split.                                             (* the key pairs ... *)
+      - move=> l' hl'; rewrite !Array12.get_setE 1,2:/#. (* ... words 8 .. 11 *)
+        rewrite (_ : 8 + l' <> 2 * l{hr} + 1) 1:/# (_ : 8 + l' <> 2 * l{hr}) 1:/# /=. (* are not written *)
+        exact hw.                                       (* so kept *)
+      move=> l' hl'; rewrite !Array12.get_setE 1..4:/#. (* the chain and hash words *)
+      case: (l' = l{hr}) => [-> /= | hne]; 1: smt().    (* of the new lane *)
+      rewrite (_ : 2 * l' <> 2 * l{hr} + 1) 1:/# (_ : 2 * l' <> 2 * l{hr}) 1:/# (_ : 2 * l' + 1 <> 2 * l{hr} + 1) 1:/# (_ : 2 * l' + 1 <> 2 * l{hr}) 1:/# /=. (* of an old lane *)
+      by apply hprev; smt(). (* are kept *)
+    auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hpks hc /=. (* the chain loop invariant, chain < len *)
+    have hlt : to_uint chain{hr} < spx_len. (* as integers *)
+    * move: hc; rewrite W32.ultE W32.of_uintK; smt(Wots.spx_len_bounds). (* by the loop test *)
+    split; 1: smt().                               (* the lane loop starts *)
+    move=> l0 wh0 hl [#] hl0 hl1 hw0 hprev r0 hr0. (* it ends; the PRF outputs *)
+    do !(split; 1: smt()).                         (* the frame *)
+    move=> l1 hl1'.                                (* lane l1 *)
+    have [hwl _] := hw0 l1 hl1'.                   (* its key pair *)
+    have [h2 h3] := hprev l1 _; 1: smt().          (* its chain and hash words *)
+    rewrite hr0 1:// xk_adrsE 1:// hapr hwl h2 h3 W32.to_uint0 hseeds 1:// hseed. (* PRF with the PRF address of chain c, key pair k + l1 *)
+    by rewrite wl_ch0. (* is the chain start *)
+  seq 6 : (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
+           /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
+           /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
+           /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
+           /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
+           /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+           /\ 0 <= to_uint chain < spx_len
+           /\ (forall l c t, 0 <= l < 4 => 0 <= c < to_uint chain => 0 <= t < spx_n =>
+           pks.[l * wots_sig + c * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) c 15) t)
+           /\ (forall l, 0 <= l < 4 => wh.[2 * l] = chain)
+           /\ (forall l, 0 <= l < 4 => Wots.Hash.lane next l = wl_ch _sk _ps _a (_k + l) (to_uint chain) 15)). (* the chain ends: 15 steps *)
+  + seq 2 : (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
+             /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
+             /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
+             /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
+             /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
+             /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+             /\ 0 <= to_uint chain < spx_len
+             /\ (forall l c t, 0 <= l < 4 => 0 <= c < to_uint chain => 0 <= t < spx_n =>
+             pks.[l * wots_sig + c * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) c 15) t)
+             /\ (forall l, 0 <= l < 4 => wh.[2 * l] = chain)
+             /\ to_uint pos = 14 /\ (forall l, 0 <= l < 4 => Wots.Hash.lane cur l = wl_ch _sk _ps _a (_k + l) (to_uint chain) (to_uint pos))). (* 14 steps, two per round *)
+    * while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
+             /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
+             /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
+             /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
+             /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
+             /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+             /\ 0 <= to_uint chain < spx_len
+             /\ (forall l c t, 0 <= l < 4 => 0 <= c < to_uint chain => 0 <= t < spx_n =>
+             pks.[l * wots_sig + c * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) c 15) t)
+             /\ (forall l, 0 <= l < 4 => wh.[2 * l] = chain)
+             /\ 0 <= to_uint pos <= 14 /\ to_uint pos %% 2 = 0 /\ (forall l, 0 <= l < 4 => Wots.Hash.lane cur l = wl_ch _sk _ps _a (_k + l) (to_uint chain) (to_uint pos))). (* pos steps in cur *)
+      - seq 5 : (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
+                 /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
+                 /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
+                 /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
+                 /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
+                 /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+                 /\ 0 <= to_uint chain < spx_len
+                 /\ (forall l c t, 0 <= l < 4 => 0 <= c < to_uint chain => 0 <= t < spx_n =>
+                 pks.[l * wots_sig + c * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) c 15) t)
+                 /\ (forall l, 0 <= l < 4 => wh.[2 * l] = chain)
+                 /\ 1 <= to_uint pos <= 14 /\ to_uint pos %% 2 = 1 /\ (forall l, 0 <= l < 4 => Wots.Hash.lane cur l = wl_ch _sk _ps _a (_k + l) (to_uint chain) (to_uint pos - 1))
+                 /\ (forall l, 0 <= l < 4 => Wots.Hash.lane next l = wl_ch _sk _ps _a (_k + l) (to_uint chain) (to_uint pos))). (* one step more in next *)
+        + wp. (* pos + 1 *)
+          ecall (thash_x4_kp_correct (to_list seed) adrs_hash wh cur). (* F of the four lanes (thash_x4_kp) *)
+          while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
+                 /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
+                 /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
+                 /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
+                 /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
+                 /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+                 /\ 0 <= to_uint chain < spx_len
+                 /\ (forall l c t, 0 <= l < 4 => 0 <= c < to_uint chain => 0 <= t < spx_n =>
+                 pks.[l * wots_sig + c * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) c 15) t)
+                 /\ (forall l, 0 <= l < 4 => wh.[2 * l] = chain)
+                 /\ 0 <= to_uint pos < 14 /\ to_uint pos %% 2 = 0 /\ (forall l, 0 <= l < 4 => Wots.Hash.lane cur l = wl_ch _sk _ps _a (_k + l) (to_uint chain) (to_uint pos))
+                 /\ 0 <= l <= 4 /\ forall l', 0 <= l' < l => wh.[2 * l' + 1] = pos). (* hash address pos in lanes l' < l *)
+          * auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hpks hw2 hp0 hp1 hpe hcur hl0 hl1 hprev hl /=. (* one lane *)
+            auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hpks hw2 hp0 hp1 hpe hcur hl0 hl1 hprev hl /=. (* one lane *)
+            do 8! (split; 1: done). (* the frame *)
+            split; 1: by move=> l' hl'; rewrite Array12.get_setE 1:/# (_ : 8 + l' <> 2 * l{hr} + 1) 1:/# /=; apply hw. (* the key pairs are kept *)
+            split; 1: smt(). (* the chain bounds *)
+            split; 1: done.  (* the chain ends *)
+            split; 1: by move=> l' hl'; rewrite Array12.get_setE 1:/# (_ : 2 * l' <> 2 * l{hr} + 1) 1:/# /=; apply hw2. (* the chain words are kept *)
+            split; 1: smt().                              (* the pos bounds *)
+            do 2! (split; 1: done).                       (* the parity and the chain values *)
+            split; 1: smt().                              (* the counter *)
+            move=> l' hl'; rewrite Array12.get_setE 1:/#. (* the hash words *)
+            case: (l' = l{hr}) => [-> //|hne].            (* the new one is pos *)
+            by rewrite (_ : 2 * l' + 1 <> 2 * l{hr} + 1) 1:/# /=; apply hprev; smt(). (* the old ones are kept *)
+          auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hpks hw2 hp0 hp1 hpe hcur hlt /=. (* the pos loop invariant, pos < 14 *)
+          have hp14 : to_uint pos{hr} < 14 by move: hlt; rewrite W32.ultE W32.of_uintK. (* as integers *)
+          have hpS : to_uint (pos{hr} + W32.one) = to_uint pos{hr} + 1 by rewrite W32.to_uintD_small /=; smt(). (* pos + 1 does not overflow *)
+          split; 1: smt(). (* the lane loop starts *)
+          move=> l0 wh0 hl [#] _ _ _ _ _ _ _ _ hw0 _ _ _ hw20 _ _ _ _ hl0 hl1 hodd r0 hr0. (* it ends; the F outputs *)
+          rewrite hpS.                 (* pos + 1 *)
+          do !(split; 1: smt()).       (* the frame, bounds and cur *)
+          move=> l1 hl1'.              (* lane l1 *)
+          have [hwl _] := hw0 l1 hl1'. (* its key pair *)
+          rewrite hr0 1:// xk_adrsE 1:// hah hwl hw20 1:// hodd 1:/# hcur 1:// hseed. (* F with hash address pos of chain c ... *)
+          by rewrite wl_chS. (* ... is one more step *)
+        wp.                  (* pos + 1 *)
+        ecall (thash_x4_kp_correct (to_list seed) adrs_hash wh next). (* F of the four lanes (thash_x4_kp) *)
+        while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
+                 /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
+                 /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
+                 /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
+                 /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
+                 /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+                 /\ 0 <= to_uint chain < spx_len
+                 /\ (forall l c t, 0 <= l < 4 => 0 <= c < to_uint chain => 0 <= t < spx_n =>
+                 pks.[l * wots_sig + c * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) c 15) t)
+                 /\ (forall l, 0 <= l < 4 => wh.[2 * l] = chain)
+                 /\ 1 <= to_uint pos <= 14 /\ to_uint pos %% 2 = 1 /\ (forall l, 0 <= l < 4 => Wots.Hash.lane next l = wl_ch _sk _ps _a (_k + l) (to_uint chain) (to_uint pos))
+                 /\ 0 <= l <= 4 /\ forall l', 0 <= l' < l => wh.[2 * l' + 1] = pos). (* hash address pos in lanes l' < l *)
+        - auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hpks hw2 hp0 hp1 hpo hnext hl0 hl1 hprev hl /=. (* one lane *)
+          do 8! (split; 1: done). (* the frame *)
+          split; 1: by move=> l' hl'; rewrite Array12.get_setE 1:/# (_ : 8 + l' <> 2 * l{hr} + 1) 1:/# /=; apply hw. (* the key pairs are kept *)
+          split; 1: smt(). (* the chain bounds *)
+          split; 1: done.  (* the chain ends *)
+          split; 1: by move=> l' hl'; rewrite Array12.get_setE 1:/# (_ : 2 * l' <> 2 * l{hr} + 1) 1:/# /=; apply hw2. (* the chain words are kept *)
+          split; 1: smt().                              (* the pos bounds *)
+          do 2! (split; 1: done).                       (* the parity and the chain values *)
+          split; 1: smt().                              (* the counter *)
+          move=> l' hl'; rewrite Array12.get_setE 1:/#. (* the hash words *)
+          case: (l' = l{hr}) => [-> //|hne].            (* the new one is pos *)
+          by rewrite (_ : 2 * l' + 1 <> 2 * l{hr} + 1) 1:/# /=; apply hprev; smt(). (* the old ones are kept *)
+        auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hpks hw2 hp0 hp1 hpo hcur hnext /=. (* the odd step, pos <= 14 *)
+        have hpS : to_uint (pos{hr} + W32.one) = to_uint pos{hr} + 1 by rewrite W32.to_uintD_small /=; smt(). (* pos + 1 does not overflow *)
+        split; 1: smt(). (* the lane loop starts *)
+        move=> l0 wh0 hl [#] _ _ _ _ _ _ _ _ hw0 _ _ _ hw20 _ _ _ hnx hl0 hl1 hodd r0 hr0. (* it ends; the F outputs *)
+        rewrite hpS.                 (* pos + 1 *)
+        do !(split; 1: smt()).       (* the frame and bounds, now even *)
+        move=> l1 hl1'.              (* lane l1 *)
+        have [hwl _] := hw0 l1 hl1'. (* its key pair *)
+        rewrite hr0 1:// xk_adrsE 1:// hah hwl hw20 1:// hodd 1:/# hnx 1:// hseed. (* F with hash address pos of chain c ... *)
+        by rewrite wl_chS 1:// 1:/#. (* ... is one more step *)
+      auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hpks hw2 hcur /=. (* the pos loop starts at 0 *)
+      split; 1: by do !(split; 1: smt()); smt(). (* with cur the chain start *)
+      move=> cur0 pos0 wh0 hlt [#] *.            (* it ends *)
+      have hge : 14 <= to_uint pos0 by move: hlt; rewrite W32.ultE W32.of_uintK /= /#. (* by the loop test *)
+      by do !(split; 1: smt()); smt().                           (* at pos 14 *)
+    wp.                                                          (* the msf *)
+    ecall (thash_x4_kp_correct (to_list seed) adrs_hash wh cur). (* the last F of the four lanes (thash_x4_kp) *)
+    while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
+             /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
+             /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
+             /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
+             /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
+             /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+             /\ 0 <= to_uint chain < spx_len
+             /\ (forall l c t, 0 <= l < 4 => 0 <= c < to_uint chain => 0 <= t < spx_n =>
+             pks.[l * wots_sig + c * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) c 15) t)
+             /\ (forall l, 0 <= l < 4 => wh.[2 * l] = chain)
+             /\ to_uint pos = 14 /\ (forall l, 0 <= l < 4 => Wots.Hash.lane cur l = wl_ch _sk _ps _a (_k + l) (to_uint chain) (to_uint pos))
+             /\ 0 <= l <= 4 /\ forall l', 0 <= l' < l => wh.[2 * l' + 1] = pos). (* hash address 14 in lanes l' < l *)
+    - auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hpks hw2 hp hcur hl0 hl1 hprev hl /=. (* one lane *)
+      do 8! (split; 1: done). (* the frame *)
+      split; 1: by move=> l' hl'; rewrite Array12.get_setE 1:/# (_ : 8 + l' <> 2 * l{hr} + 1) 1:/# /=; apply hw. (* the key pairs are kept *)
+      split; 1: smt(). (* the chain bounds *)
+      split; 1: done.  (* the chain ends *)
+      split; 1: by move=> l' hl'; rewrite Array12.get_setE 1:/# (_ : 2 * l' <> 2 * l{hr} + 1) 1:/# /=; apply hw2. (* the chain words are kept *)
+      do 2! (split; 1: done).                       (* the parity and the chain values *)
+      split; 1: smt().                              (* the counter *)
+      move=> l' hl'; rewrite Array12.get_setE 1:/#. (* the hash words *)
+      case: (l' = l{hr}) => [-> //|hne].            (* the new one is pos *)
+      by rewrite (_ : 2 * l' + 1 <> 2 * l{hr} + 1) 1:/# /=; apply hprev; smt(). (* the old ones are kept *)
+    auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hpks hw2 hp hcur /=. (* at pos 14 *)
+    split; 1: smt(). (* the lane loop starts *)
+    move=> l0 wh0 hl [#] _ _ _ _ _ _ _ _ hw0 _ _ _ hw20 _ hc hl0 hl1 hodd r0 hr0. (* it ends; the F outputs *)
+    do !(split; 1: smt()).       (* the frame *)
+    move=> l1 hl1'.              (* lane l1 *)
+    have [hwl _] := hw0 l1 hl1'. (* its key pair *)
+    rewrite hr0 1:// xk_adrsE 1:// hah hwl hw20 1:// hodd 1:/# hc 1:// hseed hp. (* F with hash address 14 of chain c ... *)
+    by rewrite (wl_chS _ _ _ _ _ 14) 1:// 1:/#. (* ... is the chain end *)
+  have hcs : (spx_n = 16 /\ spx_len = 35) \/ (spx_n = 24 /\ spx_len = 51) \/ (spx_n = 32 /\ spx_len = 67). (* the three parameter sets *)
+  - by have := tl_cases; smt().                          (* from n and len * n *)
+  seq 2 : (#pre /\ to_uint off = to_uint chain * spx_n). (* the offset of chain c *)
+  - auto => &hr [#] *.                                   (* chain * n *)
+    rewrite W64.to_uintM_small !W64.of_uintK /= ?to_uint_zeroextu64. (* as integers ... *)
+    + by case: hcs => [|[|]] [-> ?] /=; smt().              (* ... without overflow *)
+    split; 1: done.                                         (* the frame *)
+    by case: hcs => [|[|]] [-> ?] /=; smt(W32.to_uint_cmp). (* the offset *)
+  wp.                                                       (* chain + 1 *)
+  while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
+         /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
+         /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
+         /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
+         /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
+         /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+         /\ 0 <= to_uint chain < spx_len
+         /\ (forall l, 0 <= l < 4 => Wots.Hash.lane next l = wl_ch _sk _ps _a (_k + l) (to_uint chain) 15)
+         /\ to_uint off = to_uint chain * spx_n
+         /\ (forall l c t, 0 <= l < 4 => 0 <= c < to_uint chain => 0 <= t < spx_n =>
+               pks.[l * wots_sig + c * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) c 15) t)
+         /\ 0 <= l <= 4
+         /\ (forall l' t, 0 <= l' < l => 0 <= t < spx_n =>
+               pks.[l' * wots_sig + to_uint chain * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l') (to_uint chain) 15) t)). (* chain c is written in lanes l' < l *)
+  - wp. (* the lane counter *)
+    while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
+           /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
+           /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
+           /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
+           /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
+           /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
+           /\ 0 <= to_uint chain < spx_len
+           /\ (forall l, 0 <= l < 4 => Wots.Hash.lane next l = wl_ch _sk _ps _a (_k + l) (to_uint chain) 15)
+           /\ to_uint off = to_uint chain * spx_n
+           /\ (forall l c t, 0 <= l < 4 => 0 <= c < to_uint chain => 0 <= t < spx_n =>
+                 pks.[l * wots_sig + c * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) c 15) t)
+           /\ 0 <= l < 4
+           /\ (forall l' t, 0 <= l' < l => 0 <= t < spx_n =>
+                 pks.[l' * wots_sig + to_uint chain * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l') (to_uint chain) 15) t)
+           /\ inc = spx_n %/ 8 /\ 0 <= w <= inc
+           /\ (forall t, 0 <= t < 8 * w =>
+                 pks.[l * wots_sig + to_uint chain * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) (to_uint chain) 15) t)). (* and its words w' < w in lane l *)
+    + auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hnx hoff hold hl0 hl1 hcur -> hw0 hw1 hwk hlt /=. (* one word *)
+      have hidx : to_uint (W64.of_int (l{hr} * spx_len * spx_n) + off{hr} + W64.of_int (8 * w{hr})) = l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr}. (* the store offset *)
+      * rewrite /wots_sig !W64.to_uintD_small !W64.of_uintK hoff. (* as integers ... *)
+        - by have := hcs; case=> [|[|]] [hn hlen]; rewrite hn hlen /= !modz_small; smt(). (* ... without overflow *)
+        - by have := hcs; case=> [|[|]] [hn hlen]; rewrite hn hlen /= !modz_small; smt(). (* ... without overflow *)
+        - by have := hcs; case=> [|[|]] [hn hlen]; rewrite hn hlen /= !modz_small; smt(). (* ... without overflow *)
+        by have := hcs; case=> [|[|]] [hn hlen]; rewrite hn hlen /= !modz_small; smt(). (* is l * W + c * n + 8 * w *)
+      have hout : forall j, 0 <= j < wots_sig4 =>
+        (Array_wots_sig4.init (WArray_wots_sig4.get8 (WArray_wots_sig4.set64_direct (WArray_wots_sig4.init8 (fun i => pks{hr}.[i])) (to_uint (W64.of_int (l{hr} * spx_len * spx_n) + off{hr} + W64.of_int (8 * w{hr}))) (WArray_sk_bytes.get64_direct (WArray_sk_bytes.init8 (fun i => next{hr}.[i])) (l{hr} * spx_n + 8 * w{hr}))))).[j]
+        = if l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} <= j < l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} + 8
+          then nth W8.zero (wl_ch _sk _ps _a (_k + l{hr}) (to_uint chain{hr}) 15) (j - (l{hr} * wots_sig + to_uint chain{hr} * spx_n))
+          else pks{hr}.[j]. (* the store, bytewise *)
+      * move=> j hj.        (* byte j *)
+        rewrite Array_wots_sig4.initiE 1:// /= hidx WArray_wots_sig4.get8_set64_directE. (* of the store *)
+        - by have := hcs; case=> [|[|]] [hn hlen]; rewrite /wots_sig hn hlen /=; smt(). (* from 0 ... *)
+        - by have := hcs; case=> [|[|]] [hn hlen]; rewrite /wots_sig4 /wots_sig hn hlen /=; smt(). (* ... in the buffer *)
+        case: (l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} <= j < l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} + 8) => hin /=; last by rewrite /get8 WArray_wots_sig4.initiE. (* outside the word: the old byte *)
+        rewrite /get64_direct W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /= WArray_sk_bytes.initiE. (* inside: a byte of next ... *)
+        - by have := hcs; case=> [|[|]] [hn hlen]; rewrite /sk_bytes hn /=; smt(). (* ... in the buffer *)
+        rewrite -hnx 1:// /Wots.Hash.lane nth_mkseq 1:/#. (* ... of lane l *)
+        by beta; congr; ring.                             (* at the same position *)
+      do 9! (split; 1: done).                             (* the frame *)
+      split; 1: smt().                                    (* the chain bounds *)
+      do 2! (split; 1: done).                             (* next and the offset *)
+      split.                                              (* the chains c < chain ... *)
+      * move=> l0 c t hl hc ht.                           (* byte t of chain c in lane l0 *)
+        rewrite hout.                                     (* the store ... *)
+        - by have := hcs; case=> [|[|]] [hn hlen]; rewrite /wots_sig4 /wots_sig hn hlen /=; smt(). (* (in the buffer) *)
+        rewrite (_ : !(l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} <= l0 * wots_sig + c * spx_n + t < l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} + 8)) /=. (* ... misses it *)
+        - by have := hcs; case=> [|[|]] [hn hlen]; rewrite /wots_sig hn hlen /=; smt(). (* (an earlier chain) *)
+        by apply hold.     (* as before *)
+      split; 1: smt().     (* the lane bounds *)
+      split.               (* chain c in the lanes l' < l ... *)
+      * move=> l' t hl ht. (* byte t of lane l' *)
+        rewrite hout.      (* the store ... *)
+        - by have := hcs; case=> [|[|]] [hn hlen]; rewrite /wots_sig4 /wots_sig hn hlen /=; smt(). (* (in the buffer) *)
+        rewrite (_ : !(l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} <= l' * wots_sig + to_uint chain{hr} * spx_n + t < l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} + 8)) /=. (* ... misses it *)
+        - by have := hcs; case=> [|[|]] [hn hlen]; rewrite /wots_sig hn hlen /=; smt(). (* (an earlier lane) *)
+        by apply hcur. (* as before *)
+      split; 1: smt(). (* the word counter *)
+      move=> t ht.     (* byte t of chain c in lane l *)
+      rewrite hout.    (* the store *)
+      - by have := hcs; case=> [|[|]] [hn hlen]; rewrite /wots_sig4 /wots_sig hn hlen /=; smt(). (* (in the buffer) *)
+      case: (8 * w{hr} <= t) => hwt. (* the new word or an old one *)
+      - by rewrite (_ : l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} <= l{hr} * wots_sig + to_uint chain{hr} * spx_n + t < l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} + 8) 1:/# /=; congr; ring. (* new: inside the store *)
+      rewrite (_ : !(l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} <= l{hr} * wots_sig + to_uint chain{hr} * spx_n + t < l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} + 8)) 1:/# /=. (* old: outside the store *)
+      by apply hwk; smt(). (* as before *)
+    auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hnx hoff hold hl0 hl1 hcur hlt /=. (* one lane *)
+    split.                    (* the word loop starts *)
+    - do 9! (split; 1: done). (* the frame *)
+      split; 1: smt().        (* the chain bounds *)
+      do 5! (split; 1: done). (* the lanes before *)
+      split; 1: by have := hcs; case=> [|[|]] [hn hlen]; rewrite hn. (* n / 8 words *)
+      smt(). (* none written yet *)
+    move=> pks0 w0 hw0 [#] _ _ _ _ _ _ _ _ _ _ _ _ _ hold0 _ _ hcur0 _ _ hwk0. (* it ends *)
+    do 9! (split; 1: done).                                     (* the frame *)
+    split; 1: smt().                                            (* the chain bounds *)
+    do 3! (split; 1: done).                                     (* next, the offset, the chains before *)
+    split; 1: smt().                                            (* the lane counter *)
+    move=> l' t hl' ht.                                         (* byte t of lane l' <= l *)
+    case: (l' = l{hr}) => [->|hne]; last by apply hcur0; smt(). (* an old lane is kept *)
+    by apply hwk0; have := hcs; case=> [|[|]] [hn hlen]; move: hw0 ht; rewrite hn /=; smt(). (* lane l: all n / 8 words *)
+  auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hold hw2 hnx hoff /=. (* the chain end of c *)
+  have hcS : to_uint (chain{hr} + W32.one) = to_uint chain{hr} + 1 by rewrite W32.to_uintD_small /=; smt(Wots.spx_len_bounds). (* chain + 1 does not overflow *)
+  split; 1: by do !(split; 1: smt()); smt(). (* the lane loop starts *)
+  move=> l0 pks0 hl [#] _ _ _ _ _ _ _ _ _ _ _ _ _ hold0 hl0 hl1 hcur0. (* it ends *)
+  rewrite hcS.              (* chain + 1 *)
+  do 9! (split; 1: done).   (* the frame *)
+  split; 1: smt().          (* the chain bounds *)
+  move=> l1 c t hl1' hc ht. (* byte t of chain c <= chain *)
+  case: (c = to_uint chain{hr}) => [->|hne]; last by apply hold0; smt(). (* an earlier chain *)
+  by apply hcur0; smt().                                        (* chain c, all four lanes *)
+auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw -> /=. (* the chain loop starts at 0 *)
+split; 1: smt(Wots.spx_len_bounds).                             (* with no chain written *)
+move=> chain0 pks0 wh0 hc [#] _ _ _ _ _ _ _ _ _ hc0 hc1 hpks.   (* it ends *)
+have hlen : to_uint chain0 = spx_len.                           (* after len chains *)
+- move: hc; rewrite W32.ultE W32.of_uintK; smt(Wots.spx_len_bounds). (* by the loop test *)
+rewrite hseed => r0 hres l hl.             (* the leaves of t_len_x4, lane l *)
+rewrite hres 1:// wl_pkGen // 1:/#.        (* wots_pkGen is T_l of the chain ends *)
+have [_ hkp] := hw l hl.                   (* key pair k + l *)
+congr.                                     (* the same T_l arguments: *)
+- by rewrite /tl_adrs adrs_of_kp hapk hkp. (* the PK address with key pair k + l *)
+apply tl_m_blocks => //.                   (* and the chain ends, block by block *)
+- by move=> c hc'; rewrite size_wl_ch.     (* of n bytes each *)
+move=> c t hc' ht.                         (* byte t of chain c *)
+by rewrite hpks // hlen.                   (* as written *)
+qed.
 
 (* The tree of the procedure: after height layer, every node of the
    subtree of node i at the heights below layer is in the flat tree. *)
