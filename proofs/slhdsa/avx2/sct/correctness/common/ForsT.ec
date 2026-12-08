@@ -481,6 +481,54 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
  Array_xmss_tree_bytes WArray_xmss_tree_bytes.
 
 (* ------------------------------------------------------------------ *)
+(* The bounds of FORS, and the procedures FORS calls that no earlier file
+   needs: they terminate. *)
+
+(* a is between 6 and 14, so the heights fit in any word. *)
+lemma spx_a_bounds : 6 <= spx_a <= 14.
+proof.
+rewrite /spx_a.                  (* unfold a to a field of p *)
+case: p_family => [|] ->.        (* one goal per parameter set *)
+- by rewrite /slh_dsa_sha2_128s. (* sha2128s: compute *)
+- by rewrite /slh_dsa_sha2_128f. (* sha2128f: compute *)
+qed.
+
+(* k is between 14 and 35. *)
+lemma spx_k_bounds : 14 <= spx_k <= 35.
+proof.
+rewrite /spx_k.                  (* unfold k to a field of p *)
+case: p_family => [|] ->.        (* one goal per parameter set *)
+- by rewrite /slh_dsa_sha2_128s. (* sha2128s: compute *)
+- by rewrite /slh_dsa_sha2_128f. (* sha2128f: compute *)
+qed.
+
+(* The label of a forest node is straight-line code. *)
+lemma forest_label_ll : islossless M.__forest_label.
+proof.
+by proc; auto. (* straight-line code *)
+qed.
+
+(* Eight FORS leaves at once: two x8 hashes (PRF, then F) under eight
+   compressed addresses. *)
+lemma fors_leaves_x8_ll : islossless M.__fors_leaves_x8.
+proof.
+proc; inline M.fors_leaves_x8; wp.                (* the body of fors_leaves_x8 *)
+call Xmss.Wots.Hash.f_x8_ll.                      (* the eight leaves (F) terminate *)
+wp; call Xmss.Wots.Adrs.adrsc_x8_set_tree_index_ll. (* their tree indices terminate *)
+call Xmss.Wots.Adrs.adrsc_x8_ll.                  (* their addresses terminate *)
+wp; call Xmss.Wots.Hash.f_x8_ll.                  (* the eight secret values (PRF) terminate *)
+call Xmss.Wots.Adrs.adrsc_x8_set_tree_index_ll.   (* their tree indices terminate *)
+call Xmss.Wots.Adrs.adrsc_x8_ll.                  (* their addresses terminate *)
+call Xmss.Wots.Adrs.setTreeHeight_terminates.     (* the leaf height terminates *)
+wp; call Xmss.Wots.Adrs.adrs_clone_ll.            (* the leaf copy of ADRS terminates *)
+call Xmss.Wots.Adrs.setKeyPairAddress_terminates. (* the key pair address terminates *)
+call Xmss.Wots.Adrs.getKeyPairAddress_terminates. (* its read terminates *)
+call Xmss.Wots.Adrs.setTypeAndClear_terminates.   (* the type terminates *)
+call Xmss.Wots.Adrs.adrs_clone_ll.                (* the copy of ADRS terminates *)
+by auto.                                          (* the arguments *)
+qed.
+
+(* ------------------------------------------------------------------ *)
 (* Algorithm 14: fors_skGen(SK.seed, PK.seed, ADRS, idx): the FORS secret
    value of leaf idx, a PRF output.
 
@@ -489,7 +537,16 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
 
 (* Termination: __fors_skgen always terminates. *)
 lemma fors_skGen_terminates : islossless M.__fors_skgen.
-proof. admit. qed.
+proof.
+proc; inline M.fors_skgen; wp.                    (* the body of fors_skgen *)
+call Xmss.Wots.Hash.PRF_terminates.               (* the PRF terminates *)
+call Xmss.Wots.Adrs.setTreeIndex_terminates.      (* the tree index terminates *)
+call Xmss.Wots.Adrs.setKeyPairAddress_terminates. (* the key pair address terminates *)
+call Xmss.Wots.Adrs.getKeyPairAddress_terminates. (* its read terminates *)
+call Xmss.Wots.Adrs.setTypeAndClear_terminates.   (* the type terminates *)
+call Xmss.Wots.Adrs.adrs_clone_ll.                (* the copy of ADRS terminates *)
+by auto.                                          (* the arguments *)
+qed.
 
 (* Correctness: if __fors_skgen terminates, its result is the one of the
    specification (partial correctness). *)
@@ -523,9 +580,116 @@ proof. by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a 
    formosa-xmss: TreeHashProof.treehash_correct: the same tree computation,
    with leaves F(PRF(..)) instead of WOTS+ public keys. *)
 
-(* Termination: __fors_node always terminates. *)
-lemma fors_node_terminates : islossless M.__fors_node.
-proof. admit. qed.
+(* The forest of the procedure: for every height layer = 0 .. z, the nodes
+   from node = 2^(z - layer) * i up to rightmost, eight at a time while
+   eight are left. It terminates when z <= a (for z = 2^32 - 1 the 32-bit
+   test layer <= z would always hold). *)
+lemma fors_node_body_ll : phoare [M.fors_node : to_uint z <= spx_a ==> true] = 1%r.
+proof.
+proc.                               (* replace the procedure by its body *)
+have hA := spx_a_bounds.            (* 6 <= a <= 14 *)
+call Xmss.Wots.Hash.copy_nbytes_ll. (* the copy of the root terminates *)
+wp.                                 (* after the heights *)
+while (to_uint z <= spx_a /\ to_uint layer <= to_uint z + 1) (to_uint z + 1 - to_uint layer). (* the heights: variant z + 1 - layer *)
+- move=> v. (* one height; v is the variant before it *)
+  wp.       (* the height counter *)
+  while (to_uint z <= spx_a /\ to_uint layer <= to_uint z /\ to_uint z + 1 - to_uint layer = v) (to_uint rightmost - to_uint node). (* its nodes: variant rightmost - node *)
+  + move=> v'. (* one step; v' is the variant before it *)
+    if.        (* leaves (height 0) or inner nodes *)
+    * seq 7 : ((to_uint z <= spx_a /\ to_uint layer <= to_uint z /\ to_uint z + 1 - to_uint layer = v) /\ node \ult rightmost /\ to_uint rightmost - to_uint node = v' /\ avail_nodes = rightmost - node). (* leaves: up to the branch on eight *)
+      - wp; call (: true); 1: by auto.                (* no fact needed: the label *)
+        call (: true); 1: by auto.                    (* the tree index *)
+        call (: true); 1: by auto.                    (* the tree height *)
+        by auto.                                      (* the counts *)
+      - wp; call forest_label_ll.                     (* the label terminates *)
+        call Xmss.Wots.Adrs.setTreeIndex_terminates.  (* the tree index terminates *)
+        call Xmss.Wots.Adrs.setTreeHeight_terminates. (* the tree height terminates *)
+        by auto.                                      (* the facts hold *)
+      - if.                                           (* eight leaves at once, or one *)
+        + wp; call fors_leaves_x8_ll.                 (* the eight leaves terminate *)
+          auto => &hr /> hz hl hn ha.                 (* ha: eight nodes are left *)
+          rewrite W32.ultE in hn.                     (* node < rightmost *)
+          rewrite W32.uleE /= W32.to_uintB 1:W32.uleE 1:/# in ha. (* 8 <= rightmost - node *)
+          rewrite W32.to_uintD_small. (* node + 8 does not wrap ... *)
+          - by have := W32.to_uint_cmp rightmost{hr}; rewrite W32.of_uintK /=; smt(). (* ... as it is at most rightmost *)
+          by rewrite W32.of_uintK /= /#.      (* the variant decreases by 8 *)
+        wp; call Xmss.Wots.Hash.F_terminates. (* the leaf (F) terminates *)
+        wp; call fors_skGen_terminates.       (* its secret value terminates *)
+        auto => &hr /> hz hl hn _.            (* hn: node < rightmost *)
+        rewrite W32.ultE in hn.               (* as integers *)
+        rewrite W32.to_uintD_small.           (* node + 1 does not wrap ... *)
+        - by have := W32.to_uint_cmp rightmost{hr}; rewrite W32.to_uint1 /=; smt(). (* ... as it is at most rightmost *)
+        by rewrite W32.to_uint1 /#.    (* the variant decreases by 1 *)
+      - hoare.                         (* the facts hold surely *)
+        wp; call (: true); 1: by auto. (* the label *)
+        call (: true); 1: by auto.     (* the tree index *)
+        call (: true); 1: by auto.     (* the tree height *)
+        by auto.                       (* the facts hold *)
+      by [].                           (* probability 1 *)
+    seq 14 : ((to_uint z <= spx_a /\ to_uint layer <= to_uint z /\ to_uint z + 1 - to_uint layer = v) /\ node \ult rightmost /\ to_uint rightmost - to_uint node = v' /\ avail_nodes = rightmost - node). (* inner nodes: up to the branch on eight *)
+    - wp; call (: true); 1: by auto.                            (* no fact needed: the label of the node *)
+      call (: true); 1: by auto.                                (* its tree index *)
+      call (: true); 1: by auto.                                (* its tree height *)
+      wp; call (: true); 1: by auto.                            (* the label of the left child *)
+      by auto.                                                  (* the copies *)
+    - wp; call forest_label_ll.                                 (* the label of the node terminates *)
+      call Xmss.Wots.Adrs.setTreeIndex_terminates.              (* its tree index terminates *)
+      call Xmss.Wots.Adrs.setTreeHeight_terminates.             (* its tree height terminates *)
+      wp; call forest_label_ll.                                 (* the label of the left child terminates *)
+      by auto.                                                  (* the facts hold *)
+    - if.                                                       (* eight parents at once (8-way H), or one *)
+      + wp; call Xmss.Wots.Hash.H_digests_ll.                   (* the digests terminate *)
+        wp; call Xmss.Wots.Hash.H_children_ll.                  (* the children blocks terminate *)
+        wp; call Xmss.Wots.Hash.H_adrs_ll.                      (* the ADRS blocks terminate *)
+        auto => &hr /> hz hl hn ha.                             (* ha: eight nodes are left *)
+        rewrite W32.ultE in hn.                                 (* node < rightmost *)
+        rewrite W32.uleE /= W32.to_uintB 1:W32.uleE 1:/# in ha. (* 8 <= rightmost - node *)
+        rewrite W32.to_uintD_small.                             (* node + 8 does not wrap ... *)
+        - by have := W32.to_uint_cmp rightmost{hr}; rewrite W32.of_uintK /=; smt(). (* ... as it is at most rightmost *)
+        by rewrite W32.of_uintK /= /#.        (* the variant decreases by 8 *)
+      wp; call Xmss.Wots.Hash.H_terminates.   (* the one parent (H) terminates *)
+      wp; call Xmss.Wots.Hash.copy_nbytes_ll. (* the right child copy terminates *)
+      call Xmss.Wots.Hash.copy_nbytes_ll.     (* the left child copy terminates *)
+      auto => &hr /> hz hl hn _.              (* hn: node < rightmost *)
+      rewrite W32.ultE in hn.                 (* as integers *)
+      rewrite W32.to_uintD_small.             (* node + 1 does not wrap ... *)
+      - by have := W32.to_uint_cmp rightmost{hr}; rewrite W32.to_uint1 /=; smt(). (* ... as it is at most rightmost *)
+      by rewrite W32.to_uint1 /#.    (* the variant decreases by 1 *)
+    - hoare.                         (* the facts hold surely *)
+      wp; call (: true); 1: by auto. (* the label of the node *)
+      call (: true); 1: by auto.     (* its tree index *)
+      call (: true); 1: by auto.     (* its tree height *)
+      wp; call (: true); 1: by auto. (* the label of the left child *)
+      by auto.                       (* the facts hold *)
+    by [].                           (* probability 1 *)
+  auto => &hr /> hz _ hl.            (* the first and last node of the height *)
+  rewrite W32.uleE in hl.            (* layer <= z *)
+  have hl1 : to_uint (layer{hr} + W32.one) = to_uint layer{hr} + 1. (* layer + 1 does not wrap ... *)
+  - by rewrite W32.to_uintD_small W32.to_uint1 //=; smt(). (* ... as z <= 14 *)
+  rewrite hl1 /=.                                          (* the variant decreases *)
+  split; 1: smt().                                         (* the invariant at the first node *)
+  move=> n; split; 2: smt().                               (* the next height *)
+  by rewrite W32.ultE /#.                                  (* the nodes end at rightmost *)
+wp.                                                        (* layer = 0 *)
+sp.                                                        (* the initial assignments *)
+if.                                                        (* the cached states, when the forest has eight nodes *)
+- while (to_uint z <= spx_a) (8 - j).                      (* SK.seed in eight lanes: variant 8 - j *)
+  + by move=> v; wp; call Xmss.Wots.Hash.copy_nbytes_ll; auto => /#. (* one copy terminates *)
+  wp; call Xmss.Wots.Hash.sha256_x8_state_cache_ll. (* the cached state of F terminates *)
+  call Xmss.H_state_cache_ll.                       (* the cached state of H terminates *)
+  auto => &hr /> hz _.                              (* the cached states and the lanes: z <= a *)
+  move=> j0; split => [/# | _]; split; [smt(W32.to_uint_cmp) | move=> l _ hl; rewrite W32.uleE /#]. (* the lanes end at 8; the heights start at 0 and end after z *)
+by auto => &hr /> hz _; split; [smt(W32.to_uint_cmp) | move=> l _ hl; rewrite W32.uleE /#]. (* no cached states: the heights start at 0 and end after z *)
+qed.
+
+(* Termination: __fors_node terminates for the heights FORS uses, z <= a. *)
+lemma fors_node_terminates : phoare [M.__fors_node : to_uint z <= spx_a ==> true] = 1%r.
+proof.
+proc.                   (* replace the procedure by its body *)
+wp.                     (* the copies of the results *)
+call fors_node_body_ll. (* the one call terminates *)
+by auto.                (* z is passed on *)
+qed.
 
 (* Correctness: if __fors_node terminates, its result is the one of the
    specification (partial correctness). *)
@@ -567,8 +731,37 @@ proof. by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z
    authentication path of each tree. *)
 
 (* Termination: __fors_sign always terminates. *)
+lemma fors_sign_body_ll : islossless M.fors_sign.
+proof.
+proc.                                             (* replace the procedure by its body *)
+have hA := spx_a_bounds; have hK := spx_k_bounds. (* the bounds *)
+while (to_uint i <= spx_k) (spx_k - to_uint i).   (* the k trees: variant k - i *)
+- move=> v.                                       (* one tree; v is the variant before it *)
+  wp.                                             (* the tree counter *)
+  while (to_uint i < spx_k /\ spx_k - to_uint i = v /\ to_uint j <= spx_a) (spx_a - to_uint j). (* its path: variant a - j *)
+  + move=> v'.                                            (* one height; v' is the variant before it *)
+    wp.                                                   (* the height counter *)
+    call fors_node_terminates.                            (* the sibling (height j < a) terminates *)
+    auto => &hr /> hi hj hlt.                             (* j < a *)
+    rewrite W32.ultE W32.of_uintK modz_small 1:/# in hlt. (* as integers *)
+    rewrite W32.to_uintD_small W32.to_uint1 /=; smt().    (* j + 1 does not wrap *)
+  wp; call fors_skGen_terminates.                         (* the secret value terminates *)
+  auto => &hr /> hi hlt.                                  (* i < k *)
+  rewrite W64.ultE W64.of_uintK modz_small 1:/# in hlt.   (* as integers *)
+  split; 1: smt().                                        (* the path starts at 0 *)
+  move=> j0; split => [hj _|_ _ _]; 1: by rewrite W32.ultE W32.of_uintK modz_small /#. (* and ends at a *)
+  rewrite W64.to_uintD_small W64.to_uint1 /=; smt(). (* i + 1 does not wrap *)
+wp; call Xmss.Wots.Enc.base_2b_fors_terminates.      (* the indices terminate *)
+auto => /> i0 hi hn; rewrite W64.ultE W64.of_uintK modz_small /#. (* the trees start at 0 and end at k *)
+qed.
+
 lemma fors_sign_terminates : islossless M.__fors_sign.
-proof. admit. qed.
+proof.
+proc.                   (* replace the procedure by its body *)
+wp.                     (* the copies of the results *)
+call fors_sign_body_ll. (* the one call terminates *)
+by auto.                (* the copies of the arguments *)
+qed.
 
 (* Correctness: if __fors_sign terminates, its result is the one of the
    specification (partial correctness). *)
@@ -602,9 +795,72 @@ proof. by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _
    formosa-xmss: RootFromSigProof.compute_root_equiv, for the authentication
    path loop of each tree. *)
 
-(* Termination: __fors_pkfromsig always terminates. *)
+(* Termination: __fors_pkfromsig always terminates. The trees go in batches
+   of eight (8-way F for the leaves, 8-way H for each height). *)
+lemma fors_pkFromSig_body_ll : islossless M.fors_pkfromsig.
+proof.
+proc.                                                 (* replace the procedure by its body *)
+have hA := spx_a_bounds; have hK := spx_k_bounds.     (* the bounds *)
+wp; call Xmss.Wots.Hash.T_k_terminates.               (* the public key (T_k) terminates *)
+wp; call Xmss.Wots.Adrs.setKeyPairAddress_terminates. (* its key pair address terminates *)
+call Xmss.Wots.Adrs.getKeyPairAddress_terminates.     (* its read terminates *)
+call Xmss.Wots.Adrs.setTypeAndClear_terminates.       (* its type terminates *)
+call Xmss.Wots.Adrs.adrs_clone_ll.                    (* its copy of ADRS terminates *)
+wp.                                                   (* after the batches *)
+while (to_uint batch <= (spx_k + 8 - 1) %/ 8 * 8 %/ 8) ((spx_k + 8 - 1) %/ 8 * 8 %/ 8 - to_uint batch). (* the batches of eight trees: variant *)
+- move=> z.                                                 (* one batch; z is the variant before it *)
+  wp.                                                       (* the batch counter *)
+  while (true) (8 - l).                                     (* the roots are stored: variant 8 - l *)
+  + move=> v; wp.                                           (* one root *)
+    while (true) (inc - w); 1: by move=> v'; auto => /#.    (* its words: variant inc - w *)
+    by auto => /#.                                          (* the variant decreases *)
+  wp.                                                       (* the offset of the roots *)
+  while (true) (spx_a - to_uint j).                         (* the heights: variant a - j *)
+  + move=> v; wp.                                           (* one height *)
+    call Xmss.Wots.Hash.H_lanes_ll.                         (* the eight parents (H) terminate *)
+    wp.                                                     (* the addresses *)
+    while (true) (8 - l).                                   (* the eight children pairs: variant 8 - l *)
+    * move=> v'; wp.                                        (* one pair *)
+      while (true) (inc - w); 1: by move=> v''; auto => /#. (* the swap: variant inc - w *)
+      wp.                                                   (* the swap starts *)
+      while (true) (inc - w); 1: by move=> v''; auto => /#. (* the copy: variant inc - w *)
+      by auto => /#.                                        (* the variant decreases *)
+    auto => &hr hlt; rewrite W32.ultE W32.of_uintK modz_small 1:/# in hlt. (* j < a *)
+    move=> l0; split; 1: smt(). (* the pairs end *)
+    by move=> _; rewrite W32.to_uintD_small W32.to_uint1 /=; smt(). (* j + 1 does not wrap *)
+  wp.                                                    (* the heights start at 0 *)
+  while (true) (8 - l).                                  (* the leaves are copied to the nodes: variant 8 - l *)
+  + move=> v; wp.                                        (* one leaf *)
+    while (true) (inc - w); 1: by move=> v'; auto => /#. (* its words: variant inc - w *)
+    by auto => /#.                                       (* the variant decreases *)
+  wp; call Xmss.Wots.Hash.f_x8_ll.                       (* the eight leaves (F) terminate *)
+  while (true) (8 - l).                                  (* the eight secret values are read: variant 8 - l *)
+  + move=> v; wp.                                        (* one value *)
+    while (true) (inc - w); 1: by move=> v'; auto => /#. (* its words: variant inc - w *)
+    by auto => /#.                                       (* the variant decreases *)
+  auto => &hr [[hb hlt] <-].                             (* batch < ceil(k / 8) *)
+  rewrite W64.ultE W64.of_uintK modz_small 1:/# in hlt.  (* as integers *)
+  have hb1 : to_uint (batch{hr} + W64.one) = to_uint batch{hr} + 1 by rewrite W64.to_uintD_small W64.to_uint1 /=; smt(). (* batch + 1 does not wrap *)
+  rewrite hb1 /=.               (* the variant decreases *)
+  move=> l0; split; 1: smt().   (* the reads end *)
+  move=> _ l1; split; 1: smt(). (* the copies end *)
+  move=> _ j0; split; 1: by rewrite W32.ultE W32.of_uintK modz_small /#. (* the heights end *)
+  move=> _ l2; split; 1: smt().               (* the stores end *)
+  smt().                                      (* the next batch *)
+wp; call Xmss.Wots.Adrs.adrsc_x8_ll.          (* the eight compressed addresses terminate *)
+call Xmss.Wots.Hash.sha256_x8_state_cache_ll. (* the cached state of F terminates *)
+call Xmss.Wots.Enc.base_2b_fors_terminates.   (* the indices terminate *)
+auto => />; split; 1: smt().                  (* the batches start at 0 *)
+by move=> b0 hb hn'; rewrite W64.ultE W64.of_uintK modz_small /#. (* and end at ceil(k / 8) *)
+qed.
+
 lemma fors_pkFromSig_terminates : islossless M.__fors_pkfromsig.
-proof. admit. qed.
+proof.
+proc.                        (* replace the procedure by its body *)
+wp.                          (* the copies of the results *)
+call fors_pkFromSig_body_ll. (* the one call terminates *)
+by auto.                     (* the copies of the arguments *)
+qed.
 
 (* Correctness: if __fors_pkfromsig terminates, its result is the one of the
    specification (partial correctness). *)
@@ -659,6 +915,58 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
  WArray_xmss_tree_bytes.
 
 (* ------------------------------------------------------------------ *)
+(* The bounds of FORS, and the procedures FORS calls that no earlier file
+   needs: they terminate. *)
+
+(* a is between 6 and 14, so the heights fit in any word. *)
+lemma spx_a_bounds : 6 <= spx_a <= 14.
+proof.
+rewrite /spx_a.                  (* unfold a to a field of p *)
+case: p_family => [|[|[|]]] ->.  (* one goal per parameter set *)
+- by rewrite /slh_dsa_sha2_192s. (* sha2192s: compute *)
+- by rewrite /slh_dsa_sha2_192f. (* sha2192f: compute *)
+- by rewrite /slh_dsa_sha2_256s. (* sha2256s: compute *)
+- by rewrite /slh_dsa_sha2_256f. (* sha2256f: compute *)
+qed.
+
+(* k is between 14 and 35. *)
+lemma spx_k_bounds : 14 <= spx_k <= 35.
+proof.
+rewrite /spx_k.                  (* unfold k to a field of p *)
+case: p_family => [|[|[|]]] ->.  (* one goal per parameter set *)
+- by rewrite /slh_dsa_sha2_192s. (* sha2192s: compute *)
+- by rewrite /slh_dsa_sha2_192f. (* sha2192f: compute *)
+- by rewrite /slh_dsa_sha2_256s. (* sha2256s: compute *)
+- by rewrite /slh_dsa_sha2_256f. (* sha2256f: compute *)
+qed.
+
+(* The label of a forest node is straight-line code. *)
+lemma forest_label_ll : islossless M.__forest_label.
+proof.
+by proc; auto. (* straight-line code *)
+qed.
+
+(* Eight FORS leaves at once: two x8 hashes (PRF, then F) under eight
+   compressed addresses. *)
+lemma fors_leaves_x8_ll : islossless M.__fors_leaves_x8.
+proof.
+proc; inline M.fors_leaves_x8; wp.                (* the body of fors_leaves_x8 *)
+call Xmss.Wots.Hash.f_x8_ll.                      (* the eight leaves (F) terminate *)
+wp; call Xmss.Wots.Adrs.adrsc_x8_set_tree_index_ll. (* their tree indices terminate *)
+call Xmss.Wots.Adrs.adrsc_x8_ll.                  (* their addresses terminate *)
+wp; call Xmss.Wots.Hash.f_x8_ll.                  (* the eight secret values (PRF) terminate *)
+call Xmss.Wots.Adrs.adrsc_x8_set_tree_index_ll.   (* their tree indices terminate *)
+call Xmss.Wots.Adrs.adrsc_x8_ll.                  (* their addresses terminate *)
+call Xmss.Wots.Adrs.setTreeHeight_terminates.     (* the leaf height terminates *)
+wp; call Xmss.Wots.Adrs.adrs_clone_ll.            (* the leaf copy of ADRS terminates *)
+call Xmss.Wots.Adrs.setKeyPairAddress_terminates. (* the key pair address terminates *)
+call Xmss.Wots.Adrs.getKeyPairAddress_terminates. (* its read terminates *)
+call Xmss.Wots.Adrs.setTypeAndClear_terminates.   (* the type terminates *)
+call Xmss.Wots.Adrs.adrs_clone_ll.                (* the copy of ADRS terminates *)
+by auto.                                          (* the arguments *)
+qed.
+
+(* ------------------------------------------------------------------ *)
 (* Algorithm 14: fors_skGen(SK.seed, PK.seed, ADRS, idx): the FORS secret
    value of leaf idx, a PRF output.
 
@@ -667,7 +975,16 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
 
 (* Termination: __fors_skgen always terminates. *)
 lemma fors_skGen_terminates : islossless M.__fors_skgen.
-proof. admit. qed.
+proof.
+proc; inline M.fors_skgen; wp.                    (* the body of fors_skgen *)
+call Xmss.Wots.Hash.PRF_terminates.               (* the PRF terminates *)
+call Xmss.Wots.Adrs.setTreeIndex_terminates.      (* the tree index terminates *)
+call Xmss.Wots.Adrs.setKeyPairAddress_terminates. (* the key pair address terminates *)
+call Xmss.Wots.Adrs.getKeyPairAddress_terminates. (* its read terminates *)
+call Xmss.Wots.Adrs.setTypeAndClear_terminates.   (* the type terminates *)
+call Xmss.Wots.Adrs.adrs_clone_ll.                (* the copy of ADRS terminates *)
+by auto.                                          (* the arguments *)
+qed.
 
 (* Correctness: if __fors_skgen terminates, its result is the one of the
    specification (partial correctness). *)
@@ -701,9 +1018,116 @@ proof. by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a 
    formosa-xmss: TreeHashProof.treehash_correct: the same tree computation,
    with leaves F(PRF(..)) instead of WOTS+ public keys. *)
 
-(* Termination: __fors_node always terminates. *)
-lemma fors_node_terminates : islossless M.__fors_node.
-proof. admit. qed.
+(* The forest of the procedure: for every height layer = 0 .. z, the nodes
+   from node = 2^(z - layer) * i up to rightmost, eight at a time while
+   eight are left. It terminates when z <= a (for z = 2^32 - 1 the 32-bit
+   test layer <= z would always hold). *)
+lemma fors_node_body_ll : phoare [M.fors_node : to_uint z <= spx_a ==> true] = 1%r.
+proof.
+proc.                               (* replace the procedure by its body *)
+have hA := spx_a_bounds.            (* 6 <= a <= 14 *)
+call Xmss.Wots.Hash.copy_nbytes_ll. (* the copy of the root terminates *)
+wp.                                 (* after the heights *)
+while (to_uint z <= spx_a /\ to_uint layer <= to_uint z + 1) (to_uint z + 1 - to_uint layer). (* the heights: variant z + 1 - layer *)
+- move=> v. (* one height; v is the variant before it *)
+  wp.       (* the height counter *)
+  while (to_uint z <= spx_a /\ to_uint layer <= to_uint z /\ to_uint z + 1 - to_uint layer = v) (to_uint rightmost - to_uint node). (* its nodes: variant rightmost - node *)
+  + move=> v'. (* one step; v' is the variant before it *)
+    if.        (* leaves (height 0) or inner nodes *)
+    * seq 7 : ((to_uint z <= spx_a /\ to_uint layer <= to_uint z /\ to_uint z + 1 - to_uint layer = v) /\ node \ult rightmost /\ to_uint rightmost - to_uint node = v' /\ avail_nodes = rightmost - node). (* leaves: up to the branch on eight *)
+      - wp; call (: true); 1: by auto.                (* no fact needed: the label *)
+        call (: true); 1: by auto.                    (* the tree index *)
+        call (: true); 1: by auto.                    (* the tree height *)
+        by auto.                                      (* the counts *)
+      - wp; call forest_label_ll.                     (* the label terminates *)
+        call Xmss.Wots.Adrs.setTreeIndex_terminates.  (* the tree index terminates *)
+        call Xmss.Wots.Adrs.setTreeHeight_terminates. (* the tree height terminates *)
+        by auto.                                      (* the facts hold *)
+      - if.                                           (* eight leaves at once, or one *)
+        + wp; call fors_leaves_x8_ll.                 (* the eight leaves terminate *)
+          auto => &hr /> hz hl hn ha.                 (* ha: eight nodes are left *)
+          rewrite W32.ultE in hn.                     (* node < rightmost *)
+          rewrite W32.uleE /= W32.to_uintB 1:W32.uleE 1:/# in ha. (* 8 <= rightmost - node *)
+          rewrite W32.to_uintD_small. (* node + 8 does not wrap ... *)
+          - by have := W32.to_uint_cmp rightmost{hr}; rewrite W32.of_uintK /=; smt(). (* ... as it is at most rightmost *)
+          by rewrite W32.of_uintK /= /#.      (* the variant decreases by 8 *)
+        wp; call Xmss.Wots.Hash.F_terminates. (* the leaf (F) terminates *)
+        wp; call fors_skGen_terminates.       (* its secret value terminates *)
+        auto => &hr /> hz hl hn _.            (* hn: node < rightmost *)
+        rewrite W32.ultE in hn.               (* as integers *)
+        rewrite W32.to_uintD_small.           (* node + 1 does not wrap ... *)
+        - by have := W32.to_uint_cmp rightmost{hr}; rewrite W32.to_uint1 /=; smt(). (* ... as it is at most rightmost *)
+        by rewrite W32.to_uint1 /#.    (* the variant decreases by 1 *)
+      - hoare.                         (* the facts hold surely *)
+        wp; call (: true); 1: by auto. (* the label *)
+        call (: true); 1: by auto.     (* the tree index *)
+        call (: true); 1: by auto.     (* the tree height *)
+        by auto.                       (* the facts hold *)
+      by [].                           (* probability 1 *)
+    seq 14 : ((to_uint z <= spx_a /\ to_uint layer <= to_uint z /\ to_uint z + 1 - to_uint layer = v) /\ node \ult rightmost /\ to_uint rightmost - to_uint node = v' /\ avail_nodes = rightmost - node). (* inner nodes: up to the branch on eight *)
+    - wp; call (: true); 1: by auto.                            (* no fact needed: the label of the node *)
+      call (: true); 1: by auto.                                (* its tree index *)
+      call (: true); 1: by auto.                                (* its tree height *)
+      wp; call (: true); 1: by auto.                            (* the label of the left child *)
+      by auto.                                                  (* the copies *)
+    - wp; call forest_label_ll.                                 (* the label of the node terminates *)
+      call Xmss.Wots.Adrs.setTreeIndex_terminates.              (* its tree index terminates *)
+      call Xmss.Wots.Adrs.setTreeHeight_terminates.             (* its tree height terminates *)
+      wp; call forest_label_ll.                                 (* the label of the left child terminates *)
+      by auto.                                                  (* the facts hold *)
+    - if.                                                       (* eight parents at once (8-way H), or one *)
+      + wp; call Xmss.Wots.Hash.H_digests_ll.                   (* the digests terminate *)
+        wp; call Xmss.Wots.Hash.H_children_ll.                  (* the children blocks terminate *)
+        wp; call Xmss.Wots.Hash.H_adrs_ll.                      (* the ADRS blocks terminate *)
+        auto => &hr /> hz hl hn ha.                             (* ha: eight nodes are left *)
+        rewrite W32.ultE in hn.                                 (* node < rightmost *)
+        rewrite W32.uleE /= W32.to_uintB 1:W32.uleE 1:/# in ha. (* 8 <= rightmost - node *)
+        rewrite W32.to_uintD_small.                             (* node + 8 does not wrap ... *)
+        - by have := W32.to_uint_cmp rightmost{hr}; rewrite W32.of_uintK /=; smt(). (* ... as it is at most rightmost *)
+        by rewrite W32.of_uintK /= /#.        (* the variant decreases by 8 *)
+      wp; call Xmss.Wots.Hash.H_terminates.   (* the one parent (H) terminates *)
+      wp; call Xmss.Wots.Hash.copy_nbytes_ll. (* the right child copy terminates *)
+      call Xmss.Wots.Hash.copy_nbytes_ll.     (* the left child copy terminates *)
+      auto => &hr /> hz hl hn _.              (* hn: node < rightmost *)
+      rewrite W32.ultE in hn.                 (* as integers *)
+      rewrite W32.to_uintD_small.             (* node + 1 does not wrap ... *)
+      - by have := W32.to_uint_cmp rightmost{hr}; rewrite W32.to_uint1 /=; smt(). (* ... as it is at most rightmost *)
+      by rewrite W32.to_uint1 /#.    (* the variant decreases by 1 *)
+    - hoare.                         (* the facts hold surely *)
+      wp; call (: true); 1: by auto. (* the label of the node *)
+      call (: true); 1: by auto.     (* its tree index *)
+      call (: true); 1: by auto.     (* its tree height *)
+      wp; call (: true); 1: by auto. (* the label of the left child *)
+      by auto.                       (* the facts hold *)
+    by [].                           (* probability 1 *)
+  auto => &hr /> hz _ hl.            (* the first and last node of the height *)
+  rewrite W32.uleE in hl.            (* layer <= z *)
+  have hl1 : to_uint (layer{hr} + W32.one) = to_uint layer{hr} + 1. (* layer + 1 does not wrap ... *)
+  - by rewrite W32.to_uintD_small W32.to_uint1 //=; smt(). (* ... as z <= 14 *)
+  rewrite hl1 /=.                                          (* the variant decreases *)
+  split; 1: smt().                                         (* the invariant at the first node *)
+  move=> n; split; 2: smt().                               (* the next height *)
+  by rewrite W32.ultE /#.                                  (* the nodes end at rightmost *)
+wp.                                                        (* layer = 0 *)
+sp.                                                        (* the initial assignments *)
+if.                                                        (* the cached states, when the forest has eight nodes *)
+- while (to_uint z <= spx_a) (8 - j).                      (* SK.seed in eight lanes: variant 8 - j *)
+  + by move=> v; wp; call Xmss.Wots.Hash.copy_nbytes_ll; auto => /#. (* one copy terminates *)
+  wp; call Xmss.Wots.Hash.sha256_x8_state_cache_ll. (* the cached state of F terminates *)
+  call Xmss.H_state_cache_ll.                       (* the cached state of H terminates *)
+  auto => &hr /> hz _.                              (* the cached states and the lanes: z <= a *)
+  move=> j0; split => [/# | _]; split; [smt(W32.to_uint_cmp) | move=> l _ hl; rewrite W32.uleE /#]. (* the lanes end at 8; the heights start at 0 and end after z *)
+by auto => &hr /> hz _; split; [smt(W32.to_uint_cmp) | move=> l _ hl; rewrite W32.uleE /#]. (* no cached states: the heights start at 0 and end after z *)
+qed.
+
+(* Termination: __fors_node terminates for the heights FORS uses, z <= a. *)
+lemma fors_node_terminates : phoare [M.__fors_node : to_uint z <= spx_a ==> true] = 1%r.
+proof.
+proc.                   (* replace the procedure by its body *)
+wp.                     (* the copies of the results *)
+call fors_node_body_ll. (* the one call terminates *)
+by auto.                (* z is passed on *)
+qed.
 
 (* Correctness: if __fors_node terminates, its result is the one of the
    specification (partial correctness). *)
@@ -745,8 +1169,37 @@ proof. by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z
    authentication path of each tree. *)
 
 (* Termination: __fors_sign always terminates. *)
+lemma fors_sign_body_ll : islossless M.fors_sign.
+proof.
+proc.                                             (* replace the procedure by its body *)
+have hA := spx_a_bounds; have hK := spx_k_bounds. (* the bounds *)
+while (to_uint i <= spx_k) (spx_k - to_uint i).   (* the k trees: variant k - i *)
+- move=> v.                                       (* one tree; v is the variant before it *)
+  wp.                                             (* the tree counter *)
+  while (to_uint i < spx_k /\ spx_k - to_uint i = v /\ to_uint j <= spx_a) (spx_a - to_uint j). (* its path: variant a - j *)
+  + move=> v'.                                            (* one height; v' is the variant before it *)
+    wp.                                                   (* the height counter *)
+    call fors_node_terminates.                            (* the sibling (height j < a) terminates *)
+    auto => &hr /> hi hj hlt.                             (* j < a *)
+    rewrite W32.ultE W32.of_uintK modz_small 1:/# in hlt. (* as integers *)
+    rewrite W32.to_uintD_small W32.to_uint1 /=; smt().    (* j + 1 does not wrap *)
+  wp; call fors_skGen_terminates.                         (* the secret value terminates *)
+  auto => &hr /> hi hlt.                                  (* i < k *)
+  rewrite W64.ultE W64.of_uintK modz_small 1:/# in hlt.   (* as integers *)
+  split; 1: smt().                                        (* the path starts at 0 *)
+  move=> j0; split => [hj _|_ _ _]; 1: by rewrite W32.ultE W32.of_uintK modz_small /#. (* and ends at a *)
+  rewrite W64.to_uintD_small W64.to_uint1 /=; smt(). (* i + 1 does not wrap *)
+wp; call Xmss.Wots.Enc.base_2b_fors_terminates.      (* the indices terminate *)
+auto => /> i0 hi hn; rewrite W64.ultE W64.of_uintK modz_small /#. (* the trees start at 0 and end at k *)
+qed.
+
 lemma fors_sign_terminates : islossless M.__fors_sign.
-proof. admit. qed.
+proof.
+proc.                   (* replace the procedure by its body *)
+wp.                     (* the copies of the results *)
+call fors_sign_body_ll. (* the one call terminates *)
+by auto.                (* the copies of the arguments *)
+qed.
 
 (* Correctness: if __fors_sign terminates, its result is the one of the
    specification (partial correctness). *)
@@ -780,9 +1233,72 @@ proof. by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _
    formosa-xmss: RootFromSigProof.compute_root_equiv, for the authentication
    path loop of each tree. *)
 
-(* Termination: __fors_pkfromsig always terminates. *)
+(* Termination: __fors_pkfromsig always terminates. The trees go in batches
+   of four (for n = 24 or 32 bytes, unlike the batches of eight for n = 16). *)
+lemma fors_pkFromSig_body_ll : islossless M.fors_pkfromsig.
+proof.
+proc.                                                 (* replace the procedure by its body *)
+have hA := spx_a_bounds; have hK := spx_k_bounds.     (* the bounds *)
+wp; call Xmss.Wots.Hash.T_k_terminates.               (* the public key (T_k) terminates *)
+wp; call Xmss.Wots.Adrs.setKeyPairAddress_terminates. (* its key pair address terminates *)
+call Xmss.Wots.Adrs.getKeyPairAddress_terminates.     (* its read terminates *)
+call Xmss.Wots.Adrs.setTypeAndClear_terminates.       (* its type terminates *)
+call Xmss.Wots.Adrs.adrs_clone_ll.                    (* its copy of ADRS terminates *)
+wp.                                                   (* after the batches *)
+while (to_uint batch <= (spx_k + 4 - 1) %/ 4 * 4 %/ 4) ((spx_k + 4 - 1) %/ 4 * 4 %/ 4 - to_uint batch). (* the batches of four trees: variant *)
+- move=> z.                                                 (* one batch; z is the variant before it *)
+  wp.                                                       (* the batch counter *)
+  while (true) (4 - l).                                     (* the roots are stored: variant 4 - l *)
+  + move=> v; wp.                                           (* one root *)
+    while (true) (inc - w); 1: by move=> v'; auto => /#.    (* its words: variant inc - w *)
+    by auto => /#.                                          (* the variant decreases *)
+  wp.                                                       (* the offset of the roots *)
+  while (true) (spx_a - to_uint j).                         (* the heights: variant a - j *)
+  + move=> v; wp.                                           (* one height *)
+    call Xmss.Wots.Hash.H_lanes_ll.                         (* the four parents (H) terminate *)
+    wp.                                                     (* the addresses *)
+    while (true) (4 - l).                                   (* the four children pairs: variant 4 - l *)
+    * move=> v'; wp.                                        (* one pair *)
+      while (true) (inc - w); 1: by move=> v''; auto => /#. (* the swap: variant inc - w *)
+      wp.                                                   (* the swap starts *)
+      while (true) (inc - w); 1: by move=> v''; auto => /#. (* the copy: variant inc - w *)
+      by auto => /#.                                        (* the variant decreases *)
+    auto => &hr hlt; rewrite W32.ultE W32.of_uintK modz_small 1:/# in hlt. (* j < a *)
+    move=> l0; split; 1: smt(). (* the pairs end *)
+    by move=> _; rewrite W32.to_uintD_small W32.to_uint1 /=; smt(). (* j + 1 does not wrap *)
+  wp.                                                    (* the heights start at 0 *)
+  while (true) (4 - l).                                  (* the leaves are copied to the nodes: variant 4 - l *)
+  + move=> v; wp.                                        (* one leaf *)
+    while (true) (inc - w); 1: by move=> v'; auto => /#. (* its words: variant inc - w *)
+    by auto => /#.                                       (* the variant decreases *)
+  wp; call Xmss.Wots.Hash.f_x8_ll.                       (* the four leaves (F) terminate *)
+  while (true) (4 - l).                                  (* the four secret values are read: variant 4 - l *)
+  + move=> v; wp.                                        (* one value *)
+    while (true) (inc - w); 1: by move=> v'; auto => /#. (* its words: variant inc - w *)
+    by auto => /#.                                       (* the variant decreases *)
+  auto => &hr [[hb hlt] <-].                             (* batch < ceil(k / 4) *)
+  rewrite W64.ultE W64.of_uintK modz_small 1:/# in hlt.  (* as integers *)
+  have hb1 : to_uint (batch{hr} + W64.one) = to_uint batch{hr} + 1 by rewrite W64.to_uintD_small W64.to_uint1 /=; smt(). (* batch + 1 does not wrap *)
+  rewrite hb1 /=.               (* the variant decreases *)
+  move=> l0; split; 1: smt().   (* the reads end *)
+  move=> _ l1; split; 1: smt(). (* the copies end *)
+  move=> _ j0; split; 1: by rewrite W32.ultE W32.of_uintK modz_small /#. (* the heights end *)
+  move=> _ l2; split; 1: smt().               (* the stores end *)
+  smt().                                      (* the next batch *)
+wp; call Xmss.Wots.Adrs.adrsc_x8_ll.          (* the eight compressed addresses terminate *)
+call Xmss.Wots.Hash.sha256_x8_state_cache_ll. (* the cached state of F terminates *)
+call Xmss.Wots.Enc.base_2b_fors_terminates.   (* the indices terminate *)
+auto => />; split; 1: smt().                  (* the batches start at 0 *)
+by move=> b0 hb hn'; rewrite W64.ultE W64.of_uintK modz_small /#. (* and end at ceil(k / 4) *)
+qed.
+
 lemma fors_pkFromSig_terminates : islossless M.__fors_pkfromsig.
-proof. admit. qed.
+proof.
+proc.                        (* replace the procedure by its body *)
+wp.                          (* the copies of the results *)
+call fors_pkFromSig_body_ll. (* the one call terminates *)
+by auto.                     (* the copies of the arguments *)
+qed.
 
 (* Correctness: if __fors_pkfromsig terminates, its result is the one of the
    specification (partial correctness). *)

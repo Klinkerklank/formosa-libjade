@@ -2742,6 +2742,13 @@ proof.
 admit. (* the SHA2 code is not yet integrated *)
 qed.
 
+(* The 8-way H of FORS (eight parents from sixteen children, the three steps
+   above in one), likewise. *)
+lemma H_lanes_ll : islossless M.__H_lanes.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
+qed.
+
 lemma T_len_x8_ll : islossless M.__T_len_x8.
 proof.
 admit. (* the SHA2 code is not yet integrated *)
@@ -3093,6 +3100,13 @@ admit. (* the SHA2 code is not yet integrated *)
 qed.
 
 lemma H_digests_ll : islossless M.__H_digests.
+proof.
+admit. (* the SHA2 code is not yet integrated *)
+qed.
+
+(* The 8-way H of FORS (eight parents from sixteen children, the three steps
+   above in one), likewise. *)
+lemma H_lanes_ll : islossless M.__H_lanes.
 proof.
 admit. (* the SHA2 code is not yet integrated *)
 qed.
