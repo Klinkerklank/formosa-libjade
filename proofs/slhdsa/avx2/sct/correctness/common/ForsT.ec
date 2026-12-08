@@ -136,7 +136,18 @@ lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
     /\ to_uint idx = _idx
     ==>
        to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ].
-proof. admit. qed.
+proof.
+proc; inline M.fors_skgen; wp. (* the body of fors_skgen *)
+ecall (Xmss.Wots.Hash.PRF_correct _pk_seed _sk_seed (adrs_of skadrs)). (* line 5: the PRF under skADRS *)
+ecall (Xmss.Wots.Adrs.setTreeIndex_correct (adrs_of skadrs) _idx). (* line 4: its tree index idx *)
+ecall (Xmss.Wots.Adrs.setKeyPairAddress_correct (adrs_of skadrs) (to_uint kpa)). (* line 3: the key pair address of ADRS *)
+ecall (Xmss.Wots.Adrs.getKeyPairAddress_correct (adrs_of adrs0)). (* ... read from ADRS *)
+ecall (Xmss.Wots.Adrs.setTypeAndClear_correct (adrs_of skadrs) 6). (* line 2: the type FORS_PRF *)
+ecall (Xmss.Wots.Adrs.adrs_clone_correct adrs0). (* line 1: the copy of ADRS *)
+auto => />.                                      (* the results of the calls *)
+move=> &hr r0 h0 r1 h1 r2 h2 r3 h3 r4 ->.        (* name them *)
+by rewrite h3 h2 h1 h0 /fors_skGen.              (* the specification's skADRS *)
+qed.
 
 (* Completeness: __fors_skgen always terminates, with the result of the
    specification (total correctness: fors_skGen_terminates and
