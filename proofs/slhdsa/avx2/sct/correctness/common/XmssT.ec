@@ -3687,9 +3687,27 @@ rewrite (xmss_nodeS _ _ _ _ a hz1) (xmss_nodeS _ _ _ _ b hz1) /=. (* one level (
 by rewrite (clear_top a b) // !ih. (* the same tree address and children *)
 qed.
 
-(* Correctness: if __xmss_sign terminates, its result is the one of the
-   specification (partial correctness). *)
-lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
+(* __wots_sign gives ADRS back unchanged. *)
+lemma wots_sign_adrs (_m _sk _ps : bytes) (_a : W32.t Array8.t) :
+  hoare [ M.__wots_sign :
+    to_list m = _m /\ to_list skseed = _sk /\ to_list pkseed = _ps /\ adrs = _a ==>
+    to_list res.`1 = wots_sign R.p _m _sk _ps (adrs_of _a) /\ res.`2 = _a ].
+proof.
+conseq (Wots.wots_sign_correct _m _sk _ps (adrs_of _a)) (_ : adrs = _a ==> res.`2 = _a) => //. (* the signature (WotsT), and ADRS *)
+proc; inline M.wots_sign.          (* the body *)
+wp.                                (* the copies of the result *)
+call (_ : true) => //.             (* the chains (not ADRS) *)
+wp.                                (* the start positions *)
+while (adrs0 = _a); 1: by auto.    (* their loop keeps ADRS *)
+wp.                                (* nothing *)
+do 4! (call (_ : true) => //; wp). (* the secret key, its ADRS copy *)
+do 2! (call (_ : true) => //).     (* the lengths, the ADRS clone *)
+by auto.                           (* ADRS is the argument *)
+qed.
+
+(* Correctness, with what __xmss_sign leaves in ADRS: its first 16 bytes
+   (layer and tree address) are kept. *)
+lemma xmss_sign_top_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
   hoare [ M.__xmss_sign :
        to_list m = _m
     /\ to_list skseed = _sk_seed
@@ -3698,12 +3716,13 @@ lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) 
     /\ adrs_of adrs = _a
     /\ 0 <= _idx < 2 ^ R.p.`hp
     ==>
-       to_list res.`1 = xmss_sign R.p _m _sk_seed _idx _pk_seed _a ].
+       to_list res.`1 = xmss_sign R.p _m _sk_seed _idx _pk_seed _a
+    /\ slice (adrs_of res.`2) 0 16 = slice _a 0 16 ].
 proof.
 proc.               (* the body of __xmss_sign *)
 inline M.xmss_sign. (* the inner xmss_sign *)
 wp.                 (* the copy of the WOTS+ signature *)
-ecall (Wots.wots_sign_correct (to_list m0) (to_list skseed0) (to_list pkseed0) (adrs_of adrs0)). (* the WOTS+ signature (WotsT) *)
+ecall (wots_sign_adrs (to_list m0) (to_list skseed0) (to_list pkseed0) adrs0). (* the WOTS+ signature (WotsT) *)
 wp. (* the WOTS+ buffer *)
 ecall (Wots.Adrs.setKeyPairAddress_correct (adrs_of adrs0) (to_uint idx0)). (* key pair idx *)
 ecall (Wots.Adrs.setTypeAndClear_correct (adrs_of adrs0) 0). (* type WOTS_HASH *)
@@ -3771,9 +3790,10 @@ split.                                             (* entry, then exit *)
   split; 1: smt().                                     (* 0 <= h' *)
   split; 2: smt().                                     (* no node yet *)
   by rewrite W64.of_uintK modz_small //; smt(pow2_64). (* offset = wots_sig *)
-move=> ad j0 k0 off sx hexit [#] _ _ _ _ _ _ _ htop hj0 hj1 _ _ hsz hsig r1 hr1 r2 hr2 [sw ad2] /= hsw. (* after the loop *)
+move=> ad j0 k0 off sx hexit [#] _ _ _ _ _ _ _ htop hj0 hj1 _ _ hsz hsig r1 hr1 r2 hr2 [sw ad2] /= [hsw ->]. (* after the loop *)
 have hjE : to_uint j0 = spx_hp by move: hexit; rewrite ult_hp; smt(). (* all h' heights *)
 have hwa : adrs_of r2 = setKeyPairAddress (setTypeAndClear _a WOTS_HASH) _idx by rewrite hr2 hr1 hidx (clear_top _ _a) //. (* the WOTS+ address of the spec *)
+split; 2: by rewrite hr2 hr1 top_keypair 1:size_clear 1:size_adrs_of // top_clear 1:size_adrs_of. (* ADRS keeps its top 16 bytes *)
 rewrite /xmss_sign /= -hwa -hm -hsk -hps -hsw. (* the spec signature *)
 have hszw : size (to_list sw) = wots_sig by rewrite Array_wots_sig.size_to_list. (* the WOTS+ part has wots_sig bytes *)
 rewrite hsk hps. (* the seeds *)
@@ -3801,6 +3821,22 @@ have hr1' := ltz_pmod (i - wots_sig) spx_n _; 1: smt().  (* ... and < n *)
 rewrite (nth_map 0) 1:size_range 1:/# nth_range 1:/# /=. (* the node of that height *)
 rewrite -hsig 1:/# 1:/#.                                 (* the loop invariant *)
 congr; smt(divz_eq).                                     (* i = wots_sig + q * n + r *)
+qed.
+
+(* Correctness: if __xmss_sign terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
+  hoare [ M.__xmss_sign :
+       to_list m = _m
+    /\ to_list skseed = _sk_seed
+    /\ to_list pkseed = _pk_seed
+    /\ to_uint idx = _idx
+    /\ adrs_of adrs = _a
+    /\ 0 <= _idx < 2 ^ R.p.`hp
+    ==>
+       to_list res.`1 = xmss_sign R.p _m _sk_seed _idx _pk_seed _a ].
+proof.
+by conseq (xmss_sign_top_correct _m _sk_seed _pk_seed _idx _a). (* the signature part of xmss_sign_top_correct *)
 qed.
 
 (* Completeness: __xmss_sign always terminates, with the result of the
