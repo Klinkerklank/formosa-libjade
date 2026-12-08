@@ -3942,6 +3942,130 @@ wp.                                   (* the copies of the results *)
 by call xmss_pkfromsig_body_ll; auto. (* the one call terminates *)
 qed.
 
+(* The tree index that was set is read back. *)
+lemma getTI_setTI (a : adrs) (i : int) : size a = 32 => 0 <= i < 4294967296 =>
+  getTreeIndex (setTreeIndex a i) = i.
+proof.
+move=> ha hi.                                                 (* a 32-byte ADRS, a 32-bit tree index *)
+have h28 : size (slice a 0 28) = 28 by rewrite size_slice /#. (* the first 28 bytes *)
+rewrite /getTreeIndex /setHashAddress /slice.                 (* bytes 28 .. 31 *)
+rewrite drop_cat -/(slice a 0 28) h28 /= drop0 take_oversize 1:size_toByte4 //. (* are toByte i 4 *)
+by rewrite toInt_toByte // modz_small /#. (* decode to i *)
+qed.
+
+(* Setting the tree height keeps the tree index. *)
+lemma getTI_setTH (a : adrs) (z : int) : size a = 32 =>
+  getTreeIndex (setTreeHeight a z) = getTreeIndex a.
+proof.
+move=> ha.                                                    (* a 32-byte ADRS *)
+have h24 : size (slice a 0 24) = 24 by rewrite size_slice /#. (* the first 24 bytes *)
+rewrite /getTreeIndex /setChainAddress.                       (* bytes 28 .. 31 of both *)
+congr.                                                        (* the same bytes *)
+rewrite /slice -catA drop_cat -/(slice a 0 24) h24 /=.        (* skip the first 24 bytes *)
+rewrite drop_cat size_toByte4 /= drop0.                       (* and the 4 height bytes *)
+by rewrite take_oversize // size_take // size_drop /#.        (* the last 4 bytes of a *)
+qed.
+
+(* One step of the authentication path loop of xmss_pkFromSig (lines 9 to
+   17), on (node, ADRS) at height k. *)
+op pfs_step (ps auth : bytes) (idx : int) (st : bytes * adrs) (k : int) : bytes * adrs =
+  let node = st.`1 in
+  let a = setTreeHeight st.`2 (k + 1) in
+  let auth_k = slice auth (k * R.p.`n) ((k + 1) * R.p.`n) in
+  if (idx %/ 2 ^ k) %% 2 = 0 then
+    let a = setTreeIndex a (getTreeIndex a %/ 2) in (H R.p ps a (node ++ auth_k), a)
+  else
+    let a = setTreeIndex a ((getTreeIndex a - 1) %/ 2) in (H R.p ps a (auth_k ++ node), a).
+
+(* The (node, ADRS) of xmss_pkFromSig after the first k steps. *)
+op pfs_st (idx : int) (sig m ps : bytes) (a : adrs) (k : int) : bytes * adrs =
+  foldl (pfs_step ps (slice sig (len R.p * R.p.`n) ((len R.p + R.p.`hp) * R.p.`n)) idx)
+    (wots_pkFromSig R.p (slice sig 0 (len R.p * R.p.`n)) m ps (setKeyPairAddress (setTypeAndClear a WOTS_HASH) idx),
+     setTreeIndex (setTypeAndClear (setKeyPairAddress (setTypeAndClear a WOTS_HASH) idx) TREE) idx)
+    (range 0 k).
+
+(* xmss_pkFromSig is the node after h' steps. *)
+lemma pfs_stE (idx : int) (sig m ps : bytes) (a : adrs) :
+  xmss_pkFromSig R.p idx sig m ps a = (pfs_st idx sig m ps a R.p.`hp).`1.
+proof.
+by rewrite /xmss_pkFromSig /pfs_st /pfs_step. (* the same fold *)
+qed.
+
+(* Before any step: the WOTS+ public key and the leaf ADRS. *)
+lemma pfs_st0 (idx : int) (sig m ps : bytes) (a : adrs) :
+  pfs_st idx sig m ps a 0
+  = (wots_pkFromSig R.p (slice sig 0 (len R.p * R.p.`n)) m ps (setKeyPairAddress (setTypeAndClear a WOTS_HASH) idx),
+     setTreeIndex (setTypeAndClear (setKeyPairAddress (setTypeAndClear a WOTS_HASH) idx) TREE) idx).
+proof.
+by rewrite /pfs_st range_geq. (* no step *)
+qed.
+
+(* Step k + 1 is pfs_step on the state after k steps. *)
+lemma pfs_stS (idx : int) (sig m ps : bytes) (a : adrs) (k : int) : 0 <= k =>
+  pfs_st idx sig m ps a (k + 1)
+  = pfs_step ps (slice sig (len R.p * R.p.`n) ((len R.p + R.p.`hp) * R.p.`n)) idx (pfs_st idx sig m ps a k) k.
+proof.
+move=> hk.                                 (* k >= 0 *)
+by rewrite /pfs_st rangeSr // foldl_rcons. (* the last step of the fold *)
+qed.
+
+(* The n bytes at offset wots_sig + k n of SIG_XMSS are AUTH[k]. *)
+lemma pfs_auth (sx : W8.t Array_xmss_sig.t) (k : int) : 0 <= k < spx_hp =>
+  to_list (Array_spx_n.init (fun i => sx.[wots_sig + k * spx_n + i]))
+  = slice (slice (to_list sx) (len R.p * R.p.`n) ((len R.p + R.p.`hp) * R.p.`n)) (k * R.p.`n) ((k + 1) * R.p.`n).
+proof.
+move=> hk.                                      (* a height below h' *)
+have hn := Wots.Hash.spx_n_bounds.              (* n is 16 .. 32 *)
+have hhp : spx_hp = R.p.`hp by rewrite /spx_hp. (* h' of the parameters *)
+have hwp : 0 <= wots_sig by rewrite tl_wsig; smt(Wots.spx_len_bounds). (* wots_sig >= 0 *)
+have hxs : xmss_sig = wots_sig + spx_hp * spx_n by rewrite /xmss_sig. (* the signature size *)
+have hk1 : (k + 1) * spx_n <= spx_hp * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt(). (* AUTH[k] ends inside AUTH *)
+have hk0 : 0 <= k * spx_n by apply StdOrder.IntOrder.mulr_ge0; smt(). (* and starts at >= 0 *)
+rewrite Wots.p_n Wots.p_len -tl_wsig -hhp (_ : (spx_len + spx_hp) * spx_n = wots_sig + spx_hp * spx_n) 1:tl_wsig 1:/#. (* the spec sizes *)
+rewrite /slice drop_take 1:/# take_take. (* take/drop of take/drop *)
+rewrite ifT 1:/# drop_drop 1,2:/# (_ : (k + 1) * spx_n - k * spx_n = spx_n) 1:/#. (* n bytes from wots_sig + k n *)
+apply (eq_from_nth W8.zero). (* byte by byte *)
+- rewrite Array_spx_n.size_to_list size_take 1:/# size_drop 1:/# Array_xmss_sig.size_to_list; smt(). (* n bytes each *)
+move=> i; rewrite Array_spx_n.size_to_list => hi. (* byte i *)
+rewrite nth_take 1,2:/# nth_drop 1,2:/#.          (* of the slice *)
+rewrite {1}/Array_spx_n.to_list nth_mkseq 1:/# /= Array_spx_n.initiE 1:/# /=. (* of the copy *)
+rewrite /Array_xmss_sig.to_list nth_mkseq 1:/#. (* of SIG_XMSS *)
+by rewrite /= (_ : k * spx_n + wots_sig + i = wots_sig + k * spx_n + i) 1:/#. (* the same index *)
+qed.
+
+(* The first wots_sig bytes of SIG_XMSS are the WOTS+ signature. *)
+lemma pfs_wsig (sx : W8.t Array_xmss_sig.t) :
+  to_list (Array_wots_sig.init (fun i => sx.[0 + i])) = slice (to_list sx) 0 (len R.p * R.p.`n).
+proof.
+have hwp : 0 <= wots_sig by rewrite tl_wsig; smt(Wots.spx_len_bounds). (* wots_sig >= 0 *)
+have hxs : xmss_sig = wots_sig + spx_hp * spx_n by rewrite /xmss_sig. (* the signature size *)
+have hH := spx_hp_bounds.                             (* h' is 3 .. 9 *)
+have hn := Wots.Hash.spx_n_bounds.                    (* n is 16 .. 32 *)
+rewrite Wots.p_n Wots.p_len -tl_wsig /slice drop0 /=. (* the first wots_sig bytes *)
+apply (eq_from_nth W8.zero).                          (* byte by byte *)
+- by rewrite Array_wots_sig.size_to_list size_take 1:/# Array_xmss_sig.size_to_list; smt(). (* wots_sig bytes each *)
+move=> i; rewrite Array_wots_sig.size_to_list => hi. (* byte i *)
+rewrite nth_take 1,2:/# {1}/Array_wots_sig.to_list nth_mkseq 1:/# /= Array_wots_sig.initiE 1:/# /=. (* of the copy *)
+by rewrite /Array_xmss_sig.to_list nth_mkseq 1:/#. (* of SIG_XMSS *)
+qed.
+
+(* __wots_pkfromsig gives ADRS back unchanged. *)
+lemma wots_pkFromSig_adrs (_s _m _ps : bytes) (_a : W32.t Array8.t) :
+  hoare [ M.__wots_pkfromsig :
+    to_list sig_wots = _s /\ to_list m = _m /\ to_list pkseed = _ps /\ adrs = _a ==>
+    to_list res.`1 = wots_pkFromSig R.p _s _m _ps (adrs_of _a) /\ res.`2 = _a ].
+proof.
+conseq (Wots.wots_pkFromSig_correct _s _m _ps (adrs_of _a)) (_ : adrs = _a ==> res.`2 = _a) => //. (* the key (WotsT), and ADRS *)
+proc; inline M.wots_pkfromsig.     (* the body *)
+wp.                                (* the copies of the result *)
+do 6! (wp; call (_ : true) => //). (* T_len, the ADRS calls and the chains do not touch ADRS *)
+while (adrs0 = _a); 1: by auto.    (* nor does the stop loop ... *)
+wp.                                (* its counter *)
+while (adrs0 = _a); 1: by auto.    (* ... or the copy loop *)
+wp; call (_ : true) => //.         (* nor the digits *)
+by auto.                           (* ADRS is never assigned *)
+qed.
+
 (* Correctness: if __xmss_pkfromsig terminates, its result is the one of the
    specification (partial correctness). *)
 lemma xmss_pkFromSig_correct (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs) :
@@ -3954,7 +4078,141 @@ lemma xmss_pkFromSig_correct (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs)
     /\ 0 <= _idx < 2 ^ R.p.`hp
     ==>
        to_list res.`1 = xmss_pkFromSig R.p _idx _sig _m _pk_seed _a ].
-proof. admit. qed.
+proof.
+proc.                                        (* the body of __xmss_pkfromsig *)
+inline M.xmss_pkfromsig.                     (* the inner xmss_pkfromsig *)
+wp.                                          (* the copies of the result *)
+ecall (Wots.Hash.copy_nbytes_correct node0). (* line 19: the root is node[0] *)
+wp.                                          (* after the path *)
+while (to_list pkseed0 = _pk_seed /\ to_list sig_xmss0 = _sig /\ 0 <= _idx < 2 ^ spx_hp
+       /\ 0 <= to_uint k <= spx_hp /\ to_uint idx_auth = _idx %/ 2 ^ to_uint k
+       /\ to_uint offset = wots_sig + to_uint k * spx_n
+       /\ getTreeIndex (adrs_of adrs0) = _idx %/ 2 ^ to_uint k
+       /\ (to_list node0, adrs_of adrs0) = pfs_st _idx _sig _m _pk_seed _a (to_uint k)). (* (node, ADRS) after k steps; tree index idx / 2^k *)
+- exists* (to_list node0), (adrs_of adrs0), k. (* the state before the step *)
+  elim* => N A K.                              (* named N, A, K *)
+  seq 5 : (to_list pkseed0 = _pk_seed /\ to_list sig_xmss0 = _sig /\ 0 <= _idx < 2 ^ spx_hp
+           /\ k = K /\ 0 <= to_uint K < spx_hp /\ to_uint idx_auth = _idx %/ 2 ^ to_uint K
+           /\ to_uint offset = wots_sig + to_uint K * spx_n
+           /\ size A = 32 /\ getTreeIndex A = _idx %/ 2 ^ to_uint K
+           /\ to_list node0 = N /\ (N, A) = pfs_st _idx _sig _m _pk_seed _a (to_uint K)
+           /\ adrs_of adrs0 = setTreeHeight A (to_uint K + 1)
+           /\ to_uint check_0 = (_idx %/ 2 ^ to_uint K) %% 2). (* line 9 and the parity of the node *)
+  + wp.                                                        (* the parity *)
+    ecall (Wots.Adrs.setTreeHeight_correct (adrs_of adrs0) (to_uint height)). (* line 9: tree height k + 1 (AdrsT) *)
+    auto => &hr [#] -> -> -> hps hsg hi0 hi1 hk0 hk1 hia hoff hti hst hlt /=. (* one step *)
+    move=> r hr.              (* the new ADRS *)
+    have hH := spx_hp_bounds. (* h' is 3 .. 9 *)
+    have hkl : to_uint k{hr} < spx_hp by move: hlt; rewrite W32.ultE W32.of_uintK modz_small //; smt(). (* k < h' *)
+    have hkS : to_uint (k{hr} + W32.one) = to_uint k{hr} + 1 by rewrite W32.to_uintD_small /=; smt(). (* k + 1 does not wrap *)
+    have hand : to_uint (idx_auth{hr} `&` W32.one) = to_uint idx_auth{hr} %% 2. (* x & 1 is x mod 2 *)
+    - by rewrite (_ : W32.one = W32.of_int (2 ^ 1 - 1)) // W32.to_uint_and_mod. (* the low bit *)
+    by rewrite hr hkS hand hia size_adrs_of /=; smt(). (* the facts hold *)
+  wp.                                                  (* the counters *)
+  ecall (Wots.Hash.copy_nbytes_correct node1).         (* line 17: node[0] <- node[1] *)
+  wp.                                                  (* the msf *)
+  ecall (Wots.Hash.H_correct (to_list pkseed0) (adrs_of adrs0) (to_list buf0) (to_list buf1)). (* lines 12 / 15: H (HashT) *)
+  if. (* the node is a left or a right child *)
+  + ecall (Wots.Hash.copy_nbytes_correct (Array_spx_n.init (fun i => sig_xmss0.[to_uint offset + i]))). (* the right input: AUTH[k] *)
+    ecall (Wots.Hash.copy_nbytes_correct node0). (* the left input: node[0] *)
+    ecall (Wots.Adrs.setTreeIndex_correct (adrs_of adrs0) (to_uint idx_tree)). (* line 11: the parent index (AdrsT) *)
+    wp.                                                     (* its shift *)
+    ecall (Wots.Adrs.getTreeIndex_correct (adrs_of adrs0)). (* of the tree index (AdrsT) *)
+    skip => &hr [#] hps hsg hi0 hi1 -> hk0 hk1 hia hoff hsz hti hN hst had hc hc0 /=. (* a left child *)
+    move=> t ht r0 hr0 b0 -> b1 -> h hh _ ->.       (* the call results *)
+    have hH := spx_hp_bounds.                       (* h' is 3 .. 9 *)
+    have hn := Wots.Hash.spx_n_bounds.              (* n is 16 .. 32 *)
+    have hhp : spx_hp = R.p.`hp by rewrite /spx_hp. (* h' of the parameters *)
+    have hwp : 0 <= wots_sig by rewrite tl_wsig; smt(Wots.spx_len_bounds). (* wots_sig >= 0 *)
+    have hws : wots_sig <= 2144 by rewrite tl_wsig; have := tl_cases; smt(). (* the WOTS+ signature is small *)
+    have hkS : to_uint (K + W32.one) = to_uint K + 1 by rewrite W32.to_uintD_small /=; smt(). (* k + 1 does not wrap *)
+    have hx0 : 0 <= _idx %/ 2 ^ to_uint K by apply divz_ge0; [apply StdOrder.IntOrder.expr_gt0 | ]. (* the node index is >= 0 *)
+    have hx1 : _idx %/ 2 ^ to_uint K < 4294967296 by rewrite -hia; have := W32.to_uint_cmp idx_auth{hr}; smt(). (* ... and fits in 32 bits *)
+    have hpar : (_idx %/ 2 ^ to_uint K) %% 2 = 0 by rewrite -hc hc0. (* it is even *)
+    have hdiv : _idx %/ 2 ^ (to_uint K + 1) = _idx %/ 2 ^ to_uint K %/ 2 by rewrite exprSr // divzMr 1:StdOrder.IntOrder.expr_ge0. (* idx / 2^(k+1) *)
+    have htx : to_uint t = _idx %/ 2 ^ to_uint K by rewrite ht had getTI_setTH. (* the tree index read *)
+    have hsh : to_uint (t `>>` W8.one) = _idx %/ 2 ^ to_uint K %/ 2 by rewrite /(`>>`) /= W32.to_uint_shr // htx. (* shifted *)
+    have hra : adrs_of r0 = setTreeIndex (setTreeHeight A (to_uint K + 1)) (getTreeIndex (setTreeHeight A (to_uint K + 1)) %/ 2) by rewrite hr0 had hsh getTI_setTH // hti. (* the ADRS of line 11 *)
+    have hg := getTI_setTI (setTreeHeight A (to_uint K + 1)) (_idx %/ 2 ^ to_uint K %/ 2) _ _; 1: by apply size_chain. (* its tree index ... *)
+    * smt().         (* ... fits in 32 bits *)
+    split; 1: done.  (* PK.seed *)
+    split; 1: done.  (* SIG_XMSS *)
+    split; 1: smt(). (* idx bounds *)
+    split; 1: smt(). (* k + 1 <= h' *)
+    split; 1: by rewrite /(`>>`) /= W32.to_uint_shr // hia hkS hdiv. (* idx >> 1 *)
+    split. (* offset + n *)
+    * rewrite W64.to_uintD_small W64.of_uintK modz_small; 1,3: smt(pow2_64). (* does not wrap *)
+      - have : (to_uint K + 1) * spx_n <= 9 * 32 by apply StdOrder.IntOrder.ler_pmul; smt(). (* the path is small *)
+        smt(pow2_64).                                        (* the bound *)
+      by rewrite hoff hkS; ring.                             (* wots_sig + (k + 1) n *)
+    split; 1: by rewrite hra getTI_setTH // hti hg hkS hdiv. (* the tree index is idx / 2^(k+1) *)
+    rewrite hkS pfs_stS // -hst /pfs_step /= hpar /= -hra hh hps hN. (* the spec step, left child *)
+    by rewrite hoff (pfs_auth _ (to_uint K)) 1:/# hsg. (* H(node[0] || AUTH[k]) *)
+  ecall (Wots.Hash.copy_nbytes_correct node0).         (* the right input: node[0] *)
+  ecall (Wots.Hash.copy_nbytes_correct (Array_spx_n.init (fun i => sig_xmss0.[to_uint offset + i]))). (* the left input: AUTH[k] *)
+  ecall (Wots.Adrs.setTreeIndex_correct (adrs_of adrs0) (to_uint idx_tree)). (* line 14: the parent index (AdrsT) *)
+  wp.                                                     (* its decrement and shift *)
+  ecall (Wots.Adrs.getTreeIndex_correct (adrs_of adrs0)). (* of the tree index (AdrsT) *)
+  skip => &hr [#] hps hsg hi0 hi1 -> hk0 hk1 hia hoff hsz hti hN hst had hc hc0 /=. (* a right child *)
+  move=> t ht r0 hr0 b0 -> b1 -> h hh _ ->.       (* the call results *)
+  have hH := spx_hp_bounds.                       (* h' is 3 .. 9 *)
+  have hn := Wots.Hash.spx_n_bounds.              (* n is 16 .. 32 *)
+  have hhp : spx_hp = R.p.`hp by rewrite /spx_hp. (* h' of the parameters *)
+  have hwp : 0 <= wots_sig by rewrite tl_wsig; smt(Wots.spx_len_bounds). (* wots_sig >= 0 *)
+  have hws : wots_sig <= 2144 by rewrite tl_wsig; have := tl_cases; smt(). (* the WOTS+ signature is small *)
+  have hkS : to_uint (K + W32.one) = to_uint K + 1 by rewrite W32.to_uintD_small /=; smt(). (* k + 1 does not wrap *)
+  have hx0 : 0 <= _idx %/ 2 ^ to_uint K by apply divz_ge0; [apply StdOrder.IntOrder.expr_gt0 | ]. (* the node index is >= 0 *)
+  have hx1 : _idx %/ 2 ^ to_uint K < 4294967296 by rewrite -hia; have := W32.to_uint_cmp idx_auth{hr}; smt(). (* ... and fits in 32 bits *)
+  have hpar : (_idx %/ 2 ^ to_uint K) %% 2 <> 0 by rewrite -hc; apply/negP => hc1; apply hc0; apply W32.to_uint_eq => /=; rewrite hc1. (* it is odd *)
+  have hdiv : _idx %/ 2 ^ (to_uint K + 1) = _idx %/ 2 ^ to_uint K %/ 2 by rewrite exprSr // divzMr 1:StdOrder.IntOrder.expr_ge0. (* idx / 2^(k+1) *)
+  have htx : to_uint t = _idx %/ 2 ^ to_uint K by rewrite ht had getTI_setTH. (* the tree index read *)
+  have hsub : to_uint (t - W32.one) = _idx %/ 2 ^ to_uint K - 1 by rewrite W32.to_uintB 1:W32.uleE /=; smt(). (* minus 1 does not wrap (odd, so >= 1) *)
+  have hsh : to_uint (t - W32.one `>>` W8.one) = (_idx %/ 2 ^ to_uint K - 1) %/ 2 by rewrite /(`>>`) /= W32.to_uint_shr // hsub. (* shifted *)
+  have hra : adrs_of r0 = setTreeIndex (setTreeHeight A (to_uint K + 1)) ((getTreeIndex (setTreeHeight A (to_uint K + 1)) - 1) %/ 2) by rewrite hr0 had hsh getTI_setTH // hti. (* the ADRS of line 14 *)
+  have hg := getTI_setTI (setTreeHeight A (to_uint K + 1)) ((_idx %/ 2 ^ to_uint K - 1) %/ 2) _ _; 1: by apply size_chain. (* its tree index ... *)
+  + smt().         (* ... fits in 32 bits *)
+  split; 1: done.  (* PK.seed *)
+  split; 1: done.  (* SIG_XMSS *)
+  split; 1: smt(). (* idx bounds *)
+  split; 1: smt(). (* k + 1 <= h' *)
+  split; 1: by rewrite /(`>>`) /= W32.to_uint_shr // hia hkS hdiv /#. (* idx >> 1 *)
+  split. (* offset + n *)
+  + rewrite W64.to_uintD_small W64.of_uintK modz_small; 1,3: smt(pow2_64). (* does not wrap *)
+    * have : (to_uint K + 1) * spx_n <= 9 * 32 by apply StdOrder.IntOrder.ler_pmul; smt(). (* the path is small *)
+      smt(pow2_64).                                           (* the bound *)
+    by rewrite hoff hkS; ring.                                (* wots_sig + (k + 1) n *)
+  split; 1: by rewrite hra getTI_setTH // hti hg hkS hdiv /#. (* the tree index is idx / 2^(k+1) *)
+  rewrite hkS pfs_stS // -hst /pfs_step /= hpar /= -hra hh hps hN. (* the spec step, right child *)
+  by rewrite hoff (pfs_auth _ (to_uint K)) 1:/# hsg. (* H(AUTH[k] || node[0]) *)
+wp.                                                  (* the start values of the loop *)
+ecall (Wots.Adrs.setTreeIndex_correct (adrs_of adrs0) (to_uint idx0)). (* line 7: tree index idx (AdrsT) *)
+ecall (Wots.Adrs.setTypeAndClear_correct (adrs_of adrs0) 2). (* line 6: type TREE (AdrsT) *)
+wp.                                                          (* the msf *)
+ecall (wots_pkFromSig_adrs (to_list sig_wots) (to_list m0) (to_list pkseed0) adrs0). (* line 5: node[0], ADRS unchanged *)
+wp. (* line 3: the WOTS+ signature *)
+ecall (Wots.Adrs.setKeyPairAddress_correct (adrs_of adrs0) (to_uint idx0)). (* line 2: key pair idx (AdrsT) *)
+ecall (Wots.Adrs.setTypeAndClear_correct (adrs_of adrs0) 0). (* line 1: type WOTS_HASH (AdrsT) *)
+wp; skip => &hr [#] hidx hsg hm hps ha hi0 hi1 /=.           (* the arguments *)
+move: hidx hsg hm hps ha => /= hidx hsg hm hps ha.           (* as the inputs *)
+move=> r1 hr1 r2 hr2 [n0 a0] /= [hn0 ->] r3 hr3 r4 hr4.      (* the call results *)
+have hH := spx_hp_bounds.                                    (* h' is 3 .. 9 *)
+have hhp : spx_hp = R.p.`hp by rewrite /spx_hp.              (* h' of the parameters *)
+have hwg : 0 <= wots_sig by rewrite tl_wsig; smt(Wots.spx_len_bounds). (* wots_sig >= 0 *)
+have hws : wots_sig <= 2144 by rewrite tl_wsig; have := tl_cases; smt(). (* the WOTS+ signature is small *)
+have hi2 : _idx < 4294967296 by rewrite -hidx; have := W32.to_uint_cmp idx{hr}; smt(). (* idx fits in 32 bits *)
+have hA : adrs_of r4 = setTreeIndex (setTypeAndClear (setKeyPairAddress (setTypeAndClear _a WOTS_HASH) _idx) TREE) _idx by rewrite hr4 hr3 hr2 hr1 ha hidx. (* the leaf ADRS of lines 1-7 *)
+split. (* loop entry, then exit *)
+- rewrite hps hsg hidx hhp hi0 hi1 /= W64.of_uintK modz_small; 1: smt(pow2_64). (* k = 0, offset = wots_sig *)
+  split; 1: smt(). (* 0 <= h' *)
+  split; 1: done.  (* offset *)
+  split; 1: by rewrite hr4 getTI_setTI 1:size_adrs_of // hidx /#. (* tree index idx *)
+  have hw := pfs_wsig sig_xmss{hr}.                            (* the WOTS+ signature is SIG_XMSS[0 .. len n] *)
+  rewrite /= in hw.                                            (* as the code reads it *)
+  by rewrite pfs_st0 hA hn0 -hm -hps -hsg hw hr2 hr1 ha hidx.  (* the state before any step *)
+move=> ad ia k0 nd off hexit [#] _ _ _ _ _ hk1 _ _ _ hst r ->. (* after the loop *)
+have hkE : to_uint k0 = spx_hp by move: hexit; rewrite W32.ultE W32.of_uintK modz_small //; smt(pow2_32). (* all h' steps *)
+by rewrite pfs_stE -hhp -hkE -hst. (* node[0] is the spec root *)
+qed.
 
 (* Completeness: __xmss_pkfromsig always terminates, with the result of the
    specification (total correctness: xmss_pkFromSig_terminates and
