@@ -443,6 +443,81 @@ lemma ht_sign_complete (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : i
        to_list res = ht_sign R.p _msg _sk_seed _pk_seed _idx_tree _idx_leaf ] = 1%r.
 proof. by conseq ht_sign_terminates (ht_sign_correct _msg _sk_seed _pk_seed _idx_tree _idx_leaf). qed.
 
+(* A byte or / xor is zero exactly when ... *)
+lemma or0 (x y : W8.t) : (x `|` y = W8.zero) = (x = W8.zero /\ y = W8.zero).
+proof.
+rewrite eq_iff; split => [hz|[-> ->]]; 2: by rewrite W8.orw0. (* both are zero *)
+have hb : forall i, 0 <= i < 8 => !(x.[i] \/ y.[i]) by move=> i hi; have := congr1 (fun (w : W8.t) => w.[i]) _ _ hz; rewrite /=; smt(W8.orwE W8.zerowE). (* no bit is set *)
+by split; apply W8.wordP => i hi; rewrite W8.zerowE; smt(). (* in either *)
+qed.
+
+lemma xor0 (x y : W8.t) : (x `^` y = W8.zero) = (x = y).
+proof.
+rewrite eq_iff; split => [hz|->]; 2: by rewrite W8.xorwK. (* the bytes are equal *)
+apply W8.wordP => i hi.                                   (* bit by bit *)
+have := congr1 (fun (w : W8.t) => w.[i]) _ _ hz; rewrite /=; smt(W8.xorwE W8.zerowE). (* no bit differs *)
+qed.
+
+(* __memcmp returns 0 exactly when the two n-byte values are equal. *)
+lemma memcmp_correct (_a _b : W8.t Array_spx_n.t) :
+  hoare [ M.__memcmp : a = _a /\ b = _b ==> (res = W8.zero) = (_a = _b) ].
+proof.
+proc. (* the body of __memcmp *)
+while (a = _a /\ b = _b /\ 0 <= i <= spx_n /\ (acc = W8.zero) = (forall k, 0 <= k < i => a.[k] = b.[k])). (* acc = 0 iff the first i bytes agree *)
+- auto => &hr [[-> [-> [hi hacc]]] hlt] /=.                     (* byte i *)
+  rewrite or0 xor0 hacc.                                        (* acc | (a[i] ^ b[i]) = 0 *)
+  split; 1: smt().                                              (* i + 1 <= n *)
+  rewrite eq_iff; split => [[hk heq] k hk'|hk]; 2: smt().       (* the first i + 1 bytes *)
+  by case: (k = i{hr}) => [->|?]; smt().                        (* byte i or before *)
+auto => &hr [-> ->] /=; have hn := Xmss.Wots.Hash.spx_n_bounds. (* the loop starts *)
+split; 1: smt().                                                (* acc = 0, no byte yet *)
+move=> acc i0 hi [hge ->].                                      (* after the loop *)
+rewrite eq_iff; split => [hk|->//].                             (* all n bytes agree *)
+by apply Array_spx_n.ext_eq => k hk'; apply hk; smt().          (* so the arrays do *)
+qed.
+
+(* The spec's XMSS signature length is the code's. *)
+lemma xmss_sig_lengthE : xmss_sig_length R.p = xmss_sig.
+proof.
+by rewrite /xmss_sig_length /xmss_sig Xmss.Wots.wots_sigE Xmss.Wots.p_len Xmss.Wots.p_n Xmss.p_hp; ring. (* (h' + len) n *)
+qed.
+
+(* Reading one XMSS signature at offset o is a slice of SIG_HT. *)
+lemma slice_read (s : W8.t Array_ht_sig.t) (o : int) : 0 <= o => o + xmss_sig <= ht_sig =>
+  to_list (Array_xmss_sig.init (fun i => s.[o + i])) = slice (to_list s) o (o + xmss_sig).
+proof.
+move=> ho hs; have hx := ge0_xmss_sig. (* the bounds *)
+apply (eq_from_nth witness).           (* byte by byte *)
+- by rewrite size_to_list /slice size_take 1:/# size_drop // size_to_list /#. (* xmss_sig bytes *)
+rewrite size_to_list => i hi. (* byte i *)
+rewrite Array_xmss_sig.get_to_list Array_xmss_sig.initE ifT 1:/# /=. (* byte o + i of SIG_HT *)
+by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# Array_ht_sig.get_to_list. (* in the slice *)
+qed.
+
+(* ht_verify as a loop: the state (node, idx_tree, ADRS) before layer k. *)
+op htv_step (sg ps : bytes) (st : bytes * int * adrs) (j : int) : bytes * int * adrs =
+  let t = st.`2 %/ 2 ^ R.p.`hp in
+  let a = setTreeAddress (setLayerAddress st.`3 j) t in
+  (xmss_pkFromSig R.p (st.`2 %% 2 ^ R.p.`hp) (slice sg (j * xmss_sig_length R.p) ((j + 1) * xmss_sig_length R.p)) st.`1 ps a, t, a).
+
+op htv_st (msg sg ps : bytes) (t l k : int) : bytes * int * adrs =
+  let a = setTreeAddress (toByte 0 32) t in
+  foldl (htv_step sg ps) (xmss_pkFromSig R.p l (slice sg 0 (xmss_sig_length R.p)) msg ps a, t, a) (range 1 k).
+
+lemma ht_verifyE (msg sg ps : bytes) (t l : int) (r : bytes) : ht_verify R.p msg sg ps t l r = ((htv_st msg sg ps t l spx_d).`1 = r).
+proof.
+rewrite /ht_verify /htv_st /spx_d /=.    (* the same fold *)
+congr; congr; congr.                     (* the same step *)
+apply fun_ext => st; apply fun_ext => j. (* on every state and layer *)
+by case: st.                             (* a 3-tuple *)
+qed.
+
+lemma htv_stS (msg sg ps : bytes) (t l k : int) : 1 <= k =>
+  htv_st msg sg ps t l (k + 1) = htv_step sg ps (htv_st msg sg ps t l k) k.
+proof.
+by move=> hk; rewrite /htv_st /= rangeSr // foldl_rcons. (* one layer more *)
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* Algorithm 13: ht_verify(M, SIG_HT, PK.seed, idx_tree, idx_leaf, PK.root):
    whether the d XMSS signatures lead to PK.root. The procedure returns 0
@@ -506,7 +581,81 @@ lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int)
     /\ 0 <= _idx_leaf < 2 ^ R.p.`hp
     ==>
        (res = W64.zero) = ht_verify R.p _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root ].
-proof. admit. qed.
+proof.
+proc; inline M.ht_verify; wp.        (* the body of ht_verify *)
+ecall (memcmp_correct pkroot0 root). (* lines 13-17: the compare *)
+wp.                                  (* the loop result *)
+while (1 <= to_uint j <= spx_d
+    /\ to_uint offset = to_uint j * xmss_sig
+    /\ to_list root = (htv_st _msg _sig _pk_seed _idx_tree _idx_leaf (to_uint j)).`1
+    /\ tree_of idx_tree = (htv_st _msg _sig _pk_seed _idx_tree _idx_leaf (to_uint j)).`2
+    /\ size (htv_st _msg _sig _pk_seed _idx_tree _idx_leaf (to_uint j)).`3 = 32
+    /\ to_list sig_ht0 = _sig /\ to_list pkseed0 = _pk_seed). (* layers 1 .. d-1: the spec state before layer j *)
+- wp.                                                         (* the counters *)
+  ecall (Xmss.xmss_pkFromSig_correct (to_uint idx_leaf) (to_list sig_xmss) (to_list root_prev) (to_list pkseed0) (adrs_of adrs)). (* line 11: the root (XmssT) *)
+  wp.                                              (* line 10: the signature slice *)
+  ecall (Xmss.Wots.Hash.copy_nbytes_correct root). (* root_prev *)
+  ecall (Xmss.Wots.Adrs.setTreeAddress_correct (adrs_of adrs) (tree_of idx_tree)). (* line 9: the tree address *)
+  ecall (Xmss.Wots.Adrs.setLayerAddress_correct (adrs_of adrs) (to_uint j)). (* line 8: the layer address *)
+  ecall (ht_update_idx_correct (tree_of idx_tree)).        (* lines 6-7: the next indices *)
+  skip => &hr [[hj [ho [hr [ht [ha [hsg hps]]]]]] hlt] /=. (* the invariant *)
+  move=> [l t] /= [hl ht'] a1 ha1 a2 ha2 rp -> {rp}.       (* the results *)
+  have hH := Xmss.spx_hp_bounds; have hK : 0 < 2 ^ spx_hp by apply StdOrder.IntOrder.expr_gt0. (* 2^h' > 0 *)
+  split; 1: by rewrite hl Xmss.p_hp; smt(). (* the leaf is below 2^h' *)
+  move=> _ [r a3] /= hr'.                   (* the root *)
+  move: hlt; rewrite ult_d => hlt.          (* j < d *)
+  have hd := spx_d_bounds; have hx := ge0_xmss_sig; have hb := ht_sig_bounds. (* the bounds *)
+  have hj1 : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1 by rewrite W32.to_uintD_small /= /#. (* j + 1 does not wrap *)
+  have hjx : (to_uint j{hr} + 1) * xmss_sig <= ht_sig by rewrite /ht_sig; apply StdOrder.IntOrder.ler_wpmul2r => /#. (* layer j fits *)
+  have ho1 : to_uint (offset{hr} + W64.of_int xmss_sig) = to_uint offset{hr} + xmss_sig. (* nor does the offset *)
+  - rewrite W64.to_uintD_small W64.of_uintK modz_small //; smt(pow2_64). (* below 2^64 *)
+  rewrite hj1 ho1 htv_stS 1:/# /htv_step /=. (* the spec state after layer j *)
+  pose S := htv_st _msg _sig _pk_seed _idx_tree _idx_leaf (to_uint j{hr}). (* before layer j *)
+  have ht2 : tree_of t = S.`2 %/ 2 ^ R.p.`hp by rewrite ht' ht Xmss.p_hp. (* line 7 *)
+  have hA : adrs_of a2 = setTreeAddress (setLayerAddress (adrs_of adrs{hr}) (to_uint j{hr})) (S.`2 %/ 2 ^ R.p.`hp) by rewrite ha2 ha1 ht2. (* lines 8-9 on the code ADRS *)
+  have htop : slice (adrs_of a2) 0 16 = slice (setTreeAddress (setLayerAddress S.`3 (to_uint j{hr})) (S.`2 %/ 2 ^ R.p.`hp)) 0 16 by rewrite hA !top_layer_tree // AdrsProps.size_adrs_of. (* same first 16 bytes as the spec ADRS *)
+  split; 1: smt().                          (* 1 <= j + 1 <= d *)
+  split; 1: by rewrite ho; ring.            (* the offset *)
+  split; 2: by rewrite ht2 size_layer_tree. (* the tree index and ADRS *)
+  rewrite hr' hr hps hl ht Xmss.p_hp -/S xmss_sig_lengthE (xmss_pkFromSig_top _ _ _ _ _ _ htop). (* the same root ... *)
+  rewrite slice_read; 1: by rewrite ho; apply StdOrder.IntOrder.mulr_ge0 => /#. (* ... of the same slice *)
+  - by move: hjx; rewrite ho mulzDl /=. (* in range *)
+  by rewrite hsg ho mulzDl.             (* bytes j L .. (j + 1) L *)
+wp.                                     (* layer 0 *)
+ecall (Xmss.xmss_pkFromSig_correct (to_uint idx_leaf) (to_list sig_xmss) (to_list pk_fors0) (to_list pkseed0) (adrs_of adrs)). (* line 4: its root (XmssT) *)
+wp. (* line 3: the signature slice *)
+ecall (Xmss.Wots.Adrs.setTreeAddress_correct (adrs_of adrs) (tree_of idx_tree)). (* line 2: the tree address *)
+ecall (Xmss.Wots.Adrs.adrs_zero_correct). (* line 1: ADRS = 0 *)
+while (0 <= i <= 3 /\ forall k, 0 <= k < i => idx_tree.[k] = tree0.[k]). (* the copy of the tree index *)
+- by auto => &hr [[hi hk] hlt] /=; smt(Array3.get_setE).     (* word i *)
+wp; skip => &hr [hm [hsg [hps [ht [hl [hpr [_ hlr]]]]]]] /=. (* the arguments *)
+split; 1: smt().                                             (* the copy starts *)
+move=> i0 it hi0 [hge hk] a0 ha0 a1 ha1.                     (* after the copy *)
+have heq : it = tree{hr} by apply Array3.ext_eq => k hk'; apply hk; smt(). (* the tree index is copied *)
+move: hm hsg hps ht hl hpr ha1; rewrite /= heq => hm hsg hps ht hl hpr ha1. (* in terms of the arguments *)
+have hA : adrs_of a1 = setTreeAddress (toByte 0 32) _idx_tree by rewrite ha1 ha0 ht. (* lines 1-2 *)
+split; 1: by rewrite hl. (* the leaf is below 2^h' *)
+move=> _ [r a3] /= hr.   (* the root *)
+have hd := spx_d_bounds; have hx := ge0_xmss_sig; have hb := ht_sig_bounds. (* the bounds *)
+split. (* the invariant holds at j = 1 *)
+- rewrite /htv_st range_geq //= W64.of_uintK modz_small; 1: smt(pow2_64). (* the state before the fold *)
+  rewrite hr hm hps hl hA hsg ht /=.               (* in terms of the arguments *)
+  have := slice_read sig_ht{hr} 0 _ _; 1,2: smt(). (* the first signature *)
+  rewrite /= => ->.                                (* is the slice at 0 *)
+  rewrite xmss_sig_lengthE hsg /=.                 (* of length xmss_sig *)
+  split; 1: smt().                                 (* d >= 1 *)
+  by rewrite /setTreeAddress /slice !size_cat !size_take // !size_drop // !size_toByte. (* ADRS has 32 bytes *)
+move=> it' j0 o0 r0; rewrite ult_d => hj0 [hj [ho [hr0 _]]]. (* after the loop *)
+have hjd : to_uint j0 = spx_d by smt().                      (* j = d *)
+move=> rr hres.                                              (* the compare *)
+rewrite ht_verifyE -hjd -hr0 -hpr.                           (* node = PK.root *)
+have -> : (zeroextu64 rr = W64.zero) = (rr = W8.zero).       (* the result is 0 iff the byte is *)
+- rewrite /zeroextu64 eq_iff; split => [hz|->//].            (* a zero byte gives 0 *)
+  apply W8.to_uint_eq; move: (congr1 W64.to_uint _ _ hz); rewrite W64.of_uintK /=. (* as integers *)
+  by have := W8.to_uint_cmp rr; smt(modz_small). (* a byte fits *)
+rewrite hres eq_iff; split => [->//|hz].         (* memcmp *)
+by apply (Array_spx_n.to_list_inj); rewrite hz.  (* equal lists, equal arrays *)
+qed.
 
 (* Completeness: __ht_verify always terminates, with the result of the
    specification (total correctness: ht_verify_terminates and
