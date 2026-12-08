@@ -2995,14 +2995,8 @@ while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
          /\ 0 <= l <= 4
          /\ (forall l' t, 0 <= l' < l => 0 <= t < spx_n =>
                pks.[l' * wots_sig + to_uint chain * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l') (to_uint chain) 15) t)). (* chain c is written in lanes l' < l *)
-  - wp. (* the lane counter *)
-    while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
-           /\ (forall l, 0 <= l < 4 => Wots.Hash.lane seeds l = _sk)
-           /\ adrs_of adrs_hash = setTypeAndClear _a WOTS_HASH
-           /\ adrs_of adrs_prf = setTypeAndClear _a WOTS_PRF
-           /\ adrs_of adrs_pk = setTypeAndClear _a WOTS_PK
-           /\ (forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l)
-           /\ 0 <= to_uint chain < spx_len
+  - wp.                                 (* the lane counter *)
+    while (0 <= to_uint chain < spx_len (* only what the body uses: pks and w change *)
            /\ (forall l, 0 <= l < 4 => Wots.Hash.lane next l = wl_ch _sk _ps _a (_k + l) (to_uint chain) 15)
            /\ to_uint off = to_uint chain * spx_n
            /\ (forall l c t, 0 <= l < 4 => 0 <= c < to_uint chain => 0 <= t < spx_n =>
@@ -3013,7 +3007,7 @@ while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
            /\ inc = spx_n %/ 8 /\ 0 <= w <= inc
            /\ (forall t, 0 <= t < 8 * w =>
                  pks.[l * wots_sig + to_uint chain * spx_n + t] = nth W8.zero (wl_ch _sk _ps _a (_k + l) (to_uint chain) 15) t)). (* and its words w' < w in lane l *)
-    + auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hnx hoff hold hl0 hl1 hcur -> hw0 hw1 hwk hlt /=. (* one word *)
+    + auto => &hr [#] hc0 hc1 hnx hoff hold hl0 hl1 hcur -> hw0 hw1 hwk hlt /=. (* one word *)
       have hidx : to_uint (W64.of_int (l{hr} * spx_len * spx_n) + off{hr} + W64.of_int (8 * w{hr})) = l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr}. (* the store offset *)
       * rewrite /wots_sig !W64.to_uintD_small !W64.of_uintK hoff. (* as integers ... *)
         - by have := hcs; case=> [|[|]] [hn hlen]; rewrite hn hlen /= !modz_small; smt(). (* ... without overflow *)
@@ -3034,7 +3028,6 @@ while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
         - by have := hcs; case=> [|[|]] [hn hlen]; rewrite /sk_bytes hn /=; smt(). (* ... in the buffer *)
         rewrite -hnx 1:// /Wots.Hash.lane nth_mkseq 1:/#. (* ... of lane l *)
         by beta; congr; ring.                             (* at the same position *)
-      do 9! (split; 1: done).                             (* the frame *)
       split; 1: smt().                                    (* the chain bounds *)
       do 2! (split; 1: done).                             (* next and the offset *)
       split.                                              (* the chains c < chain ... *)
@@ -3062,12 +3055,11 @@ while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
       by apply hwk; smt(). (* as before *)
     auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hnx hoff hold hl0 hl1 hcur hlt /=. (* one lane *)
     split.                    (* the word loop starts *)
-    - do 9! (split; 1: done). (* the frame *)
-      split; 1: smt().        (* the chain bounds *)
+    - split; 1: smt().        (* the chain bounds *)
       do 5! (split; 1: done). (* the lanes before *)
       split; 1: by have := hcs; case=> [|[|]] [hn hlen]; rewrite hn. (* n / 8 words *)
-      smt(). (* none written yet *)
-    move=> pks0 w0 hw0 [#] _ _ _ _ _ _ _ _ _ _ _ _ _ hold0 _ _ hcur0 _ _ hwk0. (* it ends *)
+      smt().                                                    (* none written yet *)
+    move=> pks0 w0 hw0 [#] _ _ _ _ hold0 _ _ hcur0 _ _ hwk0.    (* it ends *)
     do 9! (split; 1: done).                                     (* the frame *)
     split; 1: smt().                                            (* the chain bounds *)
     do 3! (split; 1: done).                                     (* next, the offset, the chains before *)
