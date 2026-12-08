@@ -3133,7 +3133,7 @@ lemma xmss_node_body_correct (_sk _ps : bytes) (_i _z : int) (_a : adrs) :
        to_list skseed = _sk /\ to_list pkseed = _ps /\ to_uint i = _i /\ to_uint z = _z
     /\ adrs_of adrs = _a /\ 0 <= _z <= spx_hp /\ 0 <= _i < 2 ^ (spx_hp - _z)
     ==>
-       to_list res.`1 = xmss_node R.p _sk _i _z _ps _a ].
+       to_list res.`1 = xmss_node R.p _sk _i _z _ps _a /\ slice (adrs_of res.`2) 0 16 = slice _a 0 16 ].
 proof.
 proc.                              (* replace the procedure by its body *)
 have hH := spx_hp_bounds.          (* 3 <= h' <= 9 *)
@@ -3561,9 +3561,10 @@ auto => &hr [#] hsk hps hi hz ha hz0 hz1 hi0 hi1 /=.   (* the precondition *)
 split.                                                 (* the invariant at layer 0, and the exit *)
 - rewrite hsk hps hi hz -ha AdrsProps.size_adrs_of /=. (* nothing is done yet *)
   smt().                                               (* the bounds *)
-move=> ad ft lay na hexit [#] _ _ _ _ _ _ _ _ _ _ hlay hft hna r ->. (* after the heights *)
+move=> ad ft lay na hexit [#] _ _ _ _ _ _ _ _ _ hsl hlay hft hna r ->. (* after the heights *)
 rewrite W32.uleE hz /= in hexit.                     (* layer > z *)
 have hl : to_uint lay = _z + 1 by smt().             (* so layer = z + 1 *)
+split; last by exact hsl.                            (* the address keeps its top *)
 rewrite -(hft _z _i) 1,2:/#.                         (* the root is node i of height z ... *)
 rewrite /tnode -hna 1://.                            (* ... at node_addr *)
 apply (eq_from_nth W8.zero).                         (* bytewise *)
@@ -3654,6 +3655,75 @@ wp.                              (* the copies of the results *)
 by call xmss_sign_body_ll; auto. (* the one call terminates *)
 qed.
 
+(* The sibling of a node index is the index xor 1 (formosa-xmss
+   Utils.xor1_even / xor1_odd). *)
+lemma sib_xor (x : W32.t) : to_uint (x `^` W32.one) = sibling (to_uint x).
+proof.
+have hx := W32.to_uint_cmp x. (* x is below 2^32 *)
+have E0 : W32.one.[0] by rewrite /W32.one bits2wE initiE //= /int2bs nth_mkseq. (* bit 0 of one is set *)
+have E1 : forall k, 0 < k < 32 => W32.one.[k] = false by move=> k hk; rewrite get_to_uint /= divz_small //; smt(StdOrder.IntOrder.exprn_egt1). (* the other bits are not *)
+rewrite /sibling; case: (to_uint x %% 2 = 0) => hp.              (* x even or odd *)
+- have -> : x `^` W32.one = x + W32.one.                         (* even: xor 1 adds 1 *)
+  + have w0E : x.[0] = false by rewrite get_to_uint /= /#.       (* bit 0 of x is clear *)
+    rewrite wordP => j hj.                                       (* bitwise *)
+    rewrite xorwE.                                               (* the xor of the bits *)
+    case: (j = 0) => [-> | hj0].                                 (* bit 0 or a higher bit *)
+    * rewrite E0 w0E /= eq_sym get_to_uint /= to_uintD_small /=. (* bit 0: x + 1 is odd ... *)
+      - smt(pow2_32).                                            (* (x + 1 does not wrap) *)
+      smt().                                                     (* ... so bit 0 is set *)
+    rewrite E1 1:/# /= eq_sym !get_to_uint hj /= to_uintD_small; 1: smt(pow2_32). (* a higher bit: as in x *)
+    do 4! congr.                                              (* the same quotient *)
+    have -> : 2 ^ j = 2 * 2 ^ (j - 1) by rewrite -exprS 1:/#. (* 2^j = 2 * 2^(j-1) *)
+    rewrite !divzMr 1?StdOrder.IntOrder.expr_ge0 ~-1://.      (* divide by 2 first *)
+    by congr; rewrite /= divzDl.                              (* (x + 1) / 2 = x / 2 for x even *)
+  by rewrite to_uintD_small /=; smt(pow2_32).                 (* x + 1 does not wrap *)
+have -> : x `^` W32.one = x - W32.one.                        (* odd: xor 1 subtracts 1 *)
+- have w0E : x.[0] by rewrite get_to_uint /= /#.              (* bit 0 of x is set *)
+  rewrite wordP => j hj.                                      (* bitwise *)
+  rewrite xorwE.                                              (* the xor of the bits *)
+  case: (j = 0) => [-> | hj0]; [rewrite E0 | rewrite E1 1:/#] => /=. (* bit 0 or a higher bit *)
+  + by rewrite !get_to_uint /= to_uintB 2:/# uleE /#.            (* bit 0: x - 1 is even *)
+  rewrite !get_to_uint hj /= to_uintB /=; 1: by rewrite uleE /#. (* a higher bit: as in x *)
+  do 4! congr.                                                   (* the same quotient *)
+  have -> : 2 ^ j = 2 * 2 ^ (j - 1) by rewrite -exprS 1:/#.      (* 2^j = 2 * 2^(j-1) *)
+  rewrite !divzMr 1?StdOrder.IntOrder.expr_ge0 ~-1://.           (* divide by 2 first *)
+  congr => /#.                                                   (* (x - 1) / 2 = x / 2 for x odd *)
+by rewrite to_uintB 1:uleE /#.                                   (* x - 1 does not wrap *)
+qed.
+
+(* xmss_node only reads the first 16 bytes of ADRS (layer and tree
+   address): every other field is set by setTypeAndClear. *)
+lemma xmss_node_top (sk ps : bytes) (i z : int) (a b : adrs) : 0 <= z => slice a 0 16 = slice b 0 16 =>
+  xmss_node R.p sk i z ps a = xmss_node R.p sk i z ps b.
+proof.
+move=> hz hab.                            (* the same top 16 bytes *)
+elim: z hz i => [|z hz ih] i.             (* by induction on the height, for every node *)
+- by rewrite !xmss_node0 (clear_top a b). (* a leaf: the same WOTS+ address *)
+have hz1 : 0 < z + 1 by rewrite ltzS.     (* a parent *)
+rewrite (xmss_nodeS _ _ _ _ a hz1) (xmss_nodeS _ _ _ _ b hz1) /=. (* one level (not `!`: it would unfold forever) *)
+by rewrite (clear_top a b) // !ih. (* the same tree address and children *)
+qed.
+
+(* __xmss_node also keeps the first 16 bytes of ADRS. *)
+lemma xmss_node_top_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
+  hoare [ M.__xmss_node :
+       to_list skseed = _sk_seed
+    /\ to_list pkseed = _pk_seed
+    /\ to_uint i = _i
+    /\ to_uint z = _z
+    /\ adrs_of adrs = _a
+    /\ 0 <= _z <= R.p.`hp
+    /\ 0 <= _i < 2 ^ (R.p.`hp - _z)
+    ==>
+       to_list res.`1 = xmss_node R.p _sk_seed _i _z _pk_seed _a
+    /\ slice (adrs_of res.`2) 0 16 = slice _a 0 16 ].
+proof.
+proc.                                                     (* replace the procedure by its body *)
+wp.                                                       (* the copies of the result *)
+call (xmss_node_body_correct _sk_seed _pk_seed _i _z _a). (* the tree and its address (xmss_node_body_correct) *)
+by auto => /> /#.                                         (* spx_hp is p.`hp *)
+qed.
+
 (* Correctness: if __xmss_sign terminates, its result is the one of the
    specification (partial correctness). *)
 lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
@@ -3666,7 +3736,117 @@ lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) 
     /\ 0 <= _idx < 2 ^ R.p.`hp
     ==>
        to_list res.`1 = xmss_sign R.p _m _sk_seed _idx _pk_seed _a ].
-proof. admit. qed.
+proof.
+proc.               (* the body of __xmss_sign *)
+inline M.xmss_sign. (* the inner xmss_sign *)
+wp.                 (* the copy of the WOTS+ signature *)
+ecall (Wots.wots_sign_correct (to_list m0) (to_list skseed0) (to_list pkseed0) (adrs_of adrs0)). (* the WOTS+ signature (WotsT) *)
+wp. (* the WOTS+ buffer *)
+ecall (Wots.Adrs.setKeyPairAddress_correct (adrs_of adrs0) (to_uint idx0)). (* key pair idx *)
+ecall (Wots.Adrs.setTypeAndClear_correct (adrs_of adrs0) 0). (* type WOTS_HASH *)
+wp.                                                          (* after the loop *)
+while (to_list m0 = _m /\ to_list skseed0 = _sk_seed /\ to_list pkseed0 = _pk_seed /\ to_uint idx0 = _idx
+       /\ 0 <= _idx < 2 ^ spx_hp /\ size _a = 32 /\ slice (adrs_of adrs0) 0 16 = slice _a 0 16
+       /\ 0 <= to_uint j <= spx_hp /\ to_uint k = sibling (_idx %/ 2 ^ to_uint j)
+       /\ to_uint offset = wots_sig + to_uint j * spx_n
+       /\ (forall jj, 0 <= jj < to_uint j => size (xmss_node R.p _sk_seed (sibling (_idx %/ 2 ^ jj)) jj _pk_seed _a) = spx_n)
+       /\ (forall jj t, 0 <= jj < to_uint j => 0 <= t < spx_n =>
+             sig_xmss0.[wots_sig + jj * spx_n + t] = nth W8.zero (xmss_node R.p _sk_seed (sibling (_idx %/ 2 ^ jj)) jj _pk_seed _a) t)). (* auth nodes of heights jj < j at offset wots_sig + jj * n *)
+- wp. (* the copy and the counters *)
+  ecall (xmss_node_top_correct _sk_seed _pk_seed (to_uint k) (to_uint j) (adrs_of adrs0)). (* the sibling node at height j *)
+  auto => &hr [#] hm hsk hps hidx hi0 hi1 ha htop hj0 hj1 hk hoff hsz hsig hlt /=. (* one height *)
+  have hH := spx_hp_bounds.                       (* h' is 3 .. 9 *)
+  have hhp : spx_hp = R.p.`hp by rewrite /spx_hp. (* h' of the parameters *)
+  have hjl : to_uint j{hr} < spx_hp by move: hlt; rewrite W32.ultE W32.of_uintK modz_small //; smt(). (* j < h' *)
+  have hjS : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1 by rewrite W32.to_uintD_small /=; smt(). (* j + 1 does not wrap *)
+  have hpw : 2 ^ (spx_hp - to_uint j{hr}) * 2 ^ to_uint j{hr} = 2 ^ spx_hp. (* 2^(h'-j) * 2^j = 2^h' *)
+  - by rewrite -exprD_nneg 1,2:/# (_ : spx_hp - to_uint j{hr} + to_uint j{hr} = spx_hp) 1:/#. (* exponents add up *)
+  have hx0 : 0 <= _idx %/ 2 ^ to_uint j{hr} by apply divz_ge0; [apply StdOrder.IntOrder.expr_gt0 | ]. (* the node index is >= 0 *)
+  have hx1 : _idx %/ 2 ^ to_uint j{hr} < 2 ^ (spx_hp - to_uint j{hr}) by rewrite ltz_divLR 1:StdOrder.IntOrder.expr_gt0 // hpw. (* ... and < 2^(h'-j) *)
+  have hev : 2 ^ (spx_hp - to_uint j{hr}) %% 2 = 0 by rewrite (_ : spx_hp - to_uint j{hr} = (spx_hp - to_uint j{hr} - 1) + 1) 1:/# exprS 1:/# modzMr. (* 2^(h'-j) is even *)
+  split; 1: by rewrite -hhp hk hsk hps /sibling /=; smt(). (* the pre of __xmss_node: the sibling is in range *)
+  move=> _ [r ad] /= [hr hra].                             (* the node and its address *)
+  have hnode : to_list r = xmss_node R.p _sk_seed (sibling (_idx %/ 2 ^ to_uint j{hr})) (to_uint j{hr}) _pk_seed _a by rewrite hr hk (xmss_node_top _ _ _ _ _ _a) // htop. (* it is the spec node for _a *)
+  do 4! (split; 1: done).                                     (* the inputs are unchanged *)
+  split; 1: smt().                                            (* idx bounds *)
+  split; 1: done.                                             (* size _a *)
+  split; 1: by rewrite hra htop.                              (* the address keeps its top *)
+  split; 1: smt().                                            (* j + 1 <= h' *)
+  split.                                                      (* k *)
+  - rewrite sib_xor hjS /(`>>`) /= W32.to_uint_shr // hk /=.  (* ((k >> 1) ^ 1) is sibling (idx / 2^(j+1)) *)
+    congr.                                                    (* under sibling *)
+    rewrite exprSr // divzMr 1:StdOrder.IntOrder.expr_ge0 //. (* idx / 2^(j+1) = idx / 2^j / 2 *)
+    by move: (_idx %/ 2 ^ to_uint j{hr}) => x; rewrite /sibling; case: (x %% 2 = 0) => hx2 /=; smt(). (* sibling x / 2 = x / 2 *)
+  have hws : wots_sig <= 2144 by rewrite tl_wsig; have := tl_cases; smt(). (* the WOTS+ signature is small *)
+  have hjn : (to_uint j{hr} + 1) * spx_n <= 9 * 32 by have hn := Wots.Hash.spx_n_bounds; apply StdOrder.IntOrder.ler_pmul; smt(). (* so is the auth path *)
+  have hn := Wots.Hash.spx_n_bounds. (* n is 16 .. 32 *)
+  have hwp : 0 <= wots_sig by rewrite tl_wsig; smt(Wots.spx_len_bounds). (* wots_sig >= 0 *)
+  rewrite hjS.                               (* j + 1 *)
+  split.                                     (* offset *)
+  - rewrite W64.to_uintD_small W64.of_uintK. (* offset + n does not wrap *)
+    + rewrite modz_small; smt(pow2_64).      (* the bound *)
+    rewrite modz_small; 1: smt(pow2_64).     (* n *)
+    rewrite hoff; ring.                      (* wots_sig + (j + 1) * n *)
+  split.                                     (* the node sizes *)
+  - move=> jj hjj.                           (* height jj <= j *)
+    case: (jj = to_uint j{hr}) => [->|hne]; 1: by rewrite -hnode Array_spx_n.size_to_list. (* the new node has n bytes *)
+    by apply hsz; smt(). (* the older ones too *)
+  move=> jj t hjj ht.    (* byte t of the node of height jj *)
+  have hjn2 : (jj + 1) * spx_n <= spx_hp * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt(). (* inside the auth path *)
+  have hjn0 : 0 <= jj * spx_n by apply StdOrder.IntOrder.mulr_ge0; smt(). (* its offset is >= 0 *)
+  rewrite Array_xmss_sig.initiE /=; 1: by rewrite /xmss_sig; smt(). (* the byte of the copy *)
+  rewrite hoff.                           (* offset *)
+  case: (jj = to_uint j{hr}) => [->|hne]. (* the new node or an older one *)
+  - rewrite (_ : wots_sig + to_uint j{hr} * spx_n <= wots_sig + to_uint j{hr} * spx_n + t < wots_sig + to_uint j{hr} * spx_n + spx_n) 1:/# /=. (* inside the window *)
+    rewrite (_ : wots_sig + to_uint j{hr} * spx_n + t - (wots_sig + to_uint j{hr} * spx_n) = t) 1:/#. (* byte t of the node *)
+    by rewrite -hnode /Array_spx_n.to_list nth_mkseq. (* is byte t of the spec node *)
+  have hjj2 : (jj + 1) * spx_n <= to_uint j{hr} * spx_n by apply StdOrder.IntOrder.ler_wpmul2r; smt(). (* an older node ends before the window *)
+  rewrite (_ : !(wots_sig + to_uint j{hr} * spx_n <= wots_sig + jj * spx_n + t < wots_sig + to_uint j{hr} * spx_n + spx_n)) 1:/# /=. (* outside the window *)
+  by apply hsig; smt().                            (* unchanged *)
+wp; skip => &hr [#] hm hsk hps hidx ha hi0 hi1.    (* loop entry and exit *)
+move: hm hsk hps hidx ha => /= hm hsk hps hidx ha. (* the inputs *)
+have hhp : spx_hp = R.p.`hp by rewrite /spx_hp.    (* h' of the parameters *)
+have hH := spx_hp_bounds.                          (* h' is 3 .. 9 *)
+have hn := Wots.Hash.spx_n_bounds.                 (* n is 16 .. 32 *)
+have hws : wots_sig <= 2144 by rewrite tl_wsig; have := tl_cases; smt(). (* the WOTS+ signature is small *)
+have hwp : 0 <= wots_sig by rewrite tl_wsig; smt(Wots.spx_len_bounds). (* wots_sig >= 0 *)
+split. (* entry, then exit *)
+- rewrite hm hsk hps hidx -ha size_adrs_of sib_xor hidx hhp hi0 /=. (* j = 0, k = idx ^ 1 *)
+  split; 1: smt().                                     (* idx < 2^h' *)
+  split; 1: smt().                                     (* 0 <= h' *)
+  split; 2: smt().                                     (* no node yet *)
+  by rewrite W64.of_uintK modz_small //; smt(pow2_64). (* offset = wots_sig *)
+move=> ad j0 k0 off sx hexit [#] _ _ _ _ _ _ _ htop hj0 hj1 _ _ hsz hsig r1 hr1 r2 hr2 [sw ad2] /= hsw. (* after the loop *)
+have hjE : to_uint j0 = spx_hp by move: hexit; rewrite W32.ultE W32.of_uintK modz_small //; smt(pow2_32). (* all h' heights *)
+have hwa : adrs_of r2 = setKeyPairAddress (setTypeAndClear _a WOTS_HASH) _idx by rewrite hr2 hr1 hidx (clear_top _ _a) //. (* the WOTS+ address of the spec *)
+rewrite /xmss_sign /= -hwa -hm -hsk -hps -hsw. (* the spec signature *)
+have hszw : size (to_list sw) = wots_sig by rewrite Array_wots_sig.size_to_list. (* the WOTS+ part has wots_sig bytes *)
+rewrite hsk hps. (* the seeds *)
+have hall : forall x, x \in map (fun (j1 : int) => xmss_node R.p _sk_seed (sibling (_idx %/ 2 ^ j1)) j1 _pk_seed _a) (range 0 R.p.`hp) => size x = spx_n. (* every auth node has n bytes *)
+- move=> x /mapP [jj [hjj ->]].                       (* the node of height jj *)
+  by apply hsz; move: hjj; rewrite mem_range hjE hhp. (* jj < h' *)
+have hszf := size_flatten' spx_n _ hall.              (* the auth path has h' * n bytes *)
+rewrite size_map size_range /= in hszf.               (* h' nodes *)
+apply (eq_from_nth W8.zero).                          (* byte by byte *)
+- rewrite Array_xmss_sig.size_to_list size_cat hszw hszf /xmss_sig. (* the sizes *)
+  rewrite -hhp. (* h' *)
+  have hp0 : 0 <= spx_hp * spx_n by apply StdOrder.IntOrder.mulr_ge0; smt(). (* the auth path size is >= 0 *)
+  rewrite (_ : max 0 spx_hp = spx_hp) 1:/# (_ : max 0 (wots_sig + spx_hp * spx_n) = wots_sig + spx_hp * spx_n) 1:/#. (* no max *)
+  by rewrite mulrC.                                  (* n * h' *)
+move=> i; rewrite Array_xmss_sig.size_to_list => hi. (* byte i *)
+rewrite {1}/Array_xmss_sig.to_list nth_mkseq 1:/# /= Array_xmss_sig.initiE 1:/# /= nth_cat hszw. (* the final copy, and the concatenation *)
+case: (i < wots_sig) => hiw. (* the WOTS+ part or the auth path *)
+- by rewrite (_ : 0 <= i) 1:/# /= /Array_wots_sig.to_list nth_mkseq 1:/#. (* the WOTS+ signature *)
+rewrite (_ : (0 <= i && false) = false) 1:/# /=. (* the loop's bytes *)
+rewrite (BitEncoding.BitChunking.nth_flatten _ spx_n); 1: by apply/List.allP. (* byte (i - wots_sig) mod n of node (i - wots_sig) / n *)
+have hq0 : 0 <= (i - wots_sig) %/ spx_n by apply divz_ge0; smt(). (* the height is >= 0 *)
+have hq1 : (i - wots_sig) %/ spx_n < spx_hp by rewrite ltz_divLR 1:/#; smt(). (* ... and < h' *)
+have hr0 := modz_ge0 (i - wots_sig) spx_n _; 1: smt().   (* the byte is >= 0 *)
+have hr1' := ltz_pmod (i - wots_sig) spx_n _; 1: smt().  (* ... and < n *)
+rewrite (nth_map 0) 1:size_range 1:/# nth_range 1:/# /=. (* the node of that height *)
+rewrite -hsig 1:/# 1:/#.                                 (* the loop invariant *)
+congr; smt(divz_eq).                                     (* i = wots_sig + q * n + r *)
+qed.
 
 (* Completeness: __xmss_sign always terminates, with the result of the
    specification (total correctness: xmss_sign_terminates and
