@@ -34,7 +34,7 @@ require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Has
 require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_Internal.
 require import FIPS205_External.
 require import SlhdsaRepr.
-require BaseShakeT BaseSha2sT BaseSha2lT.
+require BaseShakeT BaseSha2sT BaseSha2lT ForsT HtT.
 
 (* The external functions (Algorithms 21 to 25) are not in the model: the
    extraction stops at the internal entry points, as for ML-DSA, because the
@@ -52,6 +52,11 @@ require BaseShakeT BaseSha2sT BaseSha2lT.
 abstract theory InternalShakeT.
 
 clone import BaseShakeT.BaseShakeT as B.
+
+(* The lemmas of ForsT and HtT (and through them XmssT, WotsT, AdrsT,
+   EncodingT and HashT), about this same model M. *)
+clone ForsT.ForsShakeT as Fors with theory B <- B.
+clone HtT.HtShakeT     as Ht   with theory B <- B.
 import R.
 import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  WArray_fors_roots Array_fors_sig WArray_fors_sig Array_fors_tree_bytes
@@ -72,7 +77,14 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 
 (* Termination: __indices_to_regs always terminates. *)
 lemma split_digest_terminates : islossless M.__indices_to_regs.
-proof. admit. qed.
+proof.
+proc.                                              (* replace the procedure by its body *)
+wp.                                                (* the leaf mask *)
+while (true) (idx_leaf_len - i); 1: by auto => /#. (* the leaf bytes: variant idx_leaf_len - i *)
+wp.                                                (* the tree mask (straight-line branches) *)
+while (true) (idx_tree_len - i); 1: by auto => /#. (* the tree bytes: variant idx_tree_len - i *)
+by auto => /#.                                     (* both loops start at 0 *)
+qed.
 
 (* Correctness: if __indices_to_regs terminates, its result is the one of the
    specification (partial correctness). *)
@@ -110,7 +122,15 @@ proof. by conseq split_digest_terminates (split_digest_correct _dg). qed.
 
 (* Termination: slh_keygen_internal_ always terminates. *)
 lemma slh_keygen_internal_terminates : islossless M.slh_keygen_internal_.
-proof. admit. qed.
+proof.
+proc.                                                  (* replace the procedure by its body *)
+wp; call Ht.Xmss.Wots.Hash.copy_nbytes_ll.             (* the copy of PK.root terminates *)
+wp; call Ht.Xmss.xmss_node_terminates.                 (* the root of the top tree (height h') terminates *)
+wp; call Ht.Xmss.Wots.Adrs.setLayerAddress_terminates. (* the layer address terminates *)
+wp; call Ht.Xmss.Wots.Adrs.adrs_zero_terminates.       (* ADRS = 0 terminates *)
+wp; do 4! (call Ht.Xmss.Wots.Hash.copy_nbytes_ll; wp). (* the four seed copies terminate *)
+by auto => />; rewrite Ht.Xmss.hp_w32.                 (* z = h' *)
+qed.
 
 (* Correctness: if slh_keygen_internal_ terminates, its result is the one of the
    specification (partial correctness). *)
@@ -149,7 +169,20 @@ proof. by conseq slh_keygen_internal_terminates (slh_keygen_internal_correct _sk
 
 (* Termination: slh_sign_internal_ always terminates. *)
 lemma slh_sign_internal_terminates : islossless M.slh_sign_internal_.
-proof. admit. qed.
+proof.
+proc.                                                    (* replace the procedure by its body *)
+wp; call Ht.ht_sign_terminates.                          (* the hypertree signature terminates (HtT) *)
+wp; call Fors.fors_pkFromSig_terminates.                 (* the FORS public key terminates (ForsT) *)
+wp; call Fors.fors_sign_terminates.                      (* the FORS signature terminates (ForsT) *)
+wp; call Ht.Xmss.Wots.Adrs.setKeyPairAddress_terminates. (* the key pair address terminates *)
+call Ht.Xmss.Wots.Adrs.setTypeAndClear_terminates.       (* the type terminates *)
+call Ht.Xmss.Wots.Adrs.setTreeAddress_terminates.        (* the tree address terminates *)
+call split_digest_terminates.                            (* the indices terminate *)
+wp; call Ht.Xmss.Wots.Hash.H_msg_terminates.             (* the digest terminates *)
+wp; call Ht.Xmss.Wots.Hash.PRF_msg_terminates.           (* the randomizer R terminates *)
+wp; call Ht.Xmss.Wots.Adrs.adrs_zero_terminates.         (* ADRS = 0 terminates *)
+by auto.                                                 (* the arguments *)
+qed.
 
 (* Correctness: if slh_sign_internal_ terminates, its result is the one of the
    specification (partial correctness). *)
@@ -196,7 +229,18 @@ proof. by conseq slh_sign_internal_terminates (slh_sign_internal_correct _mem _m
 
 (* Termination: slh_verify_internal_ always terminates. *)
 lemma slh_verify_internal_terminates : islossless M.slh_verify_internal_.
-proof. admit. qed.
+proof.
+proc.                                                    (* replace the procedure by its body *)
+wp; call Ht.ht_verify_terminates.                        (* the hypertree verification terminates (HtT) *)
+wp; call Fors.fors_pkFromSig_terminates.                 (* the FORS public key terminates (ForsT) *)
+wp; call Ht.Xmss.Wots.Adrs.setKeyPairAddress_terminates. (* the key pair address terminates *)
+call Ht.Xmss.Wots.Adrs.setTypeAndClear_terminates.       (* the type terminates *)
+call Ht.Xmss.Wots.Adrs.setTreeAddress_terminates.        (* the tree address terminates *)
+call split_digest_terminates.                            (* the indices terminate *)
+wp; call Ht.Xmss.Wots.Hash.H_msg_terminates.             (* the digest terminates *)
+wp; call Ht.Xmss.Wots.Adrs.adrs_zero_terminates.         (* ADRS = 0 terminates *)
+by auto.                                                 (* the arguments *)
+qed.
 
 (* Correctness: if slh_verify_internal_ terminates, its result is the one of the
    specification (partial correctness). *)
@@ -238,6 +282,11 @@ end InternalShakeT.
 abstract theory InternalSha2sT.
 
 clone import BaseSha2sT.BaseSha2sT as B.
+
+(* The lemmas of ForsT and HtT (and through them XmssT, WotsT, AdrsT,
+   EncodingT and HashT), about this same model M. *)
+clone ForsT.ForsSha2sT as Fors with theory B <- B.
+clone HtT.HtSha2sT     as Ht   with theory B <- B.
 import R.
 import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
  WArray_fors_kpad8_bytes Array_fors_roots Array_fors_sig WArray_fors_sig
@@ -423,6 +472,11 @@ end InternalSha2sT.
 abstract theory InternalSha2lT.
 
 clone import BaseSha2lT.BaseSha2lT as B.
+
+(* The lemmas of ForsT and HtT (and through them XmssT, WotsT, AdrsT,
+   EncodingT and HashT), about this same model M. *)
+clone ForsT.ForsSha2lT as Fors with theory B <- B.
+clone HtT.HtSha2lT     as Ht   with theory B <- B.
 import R.
 import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
  Array_adrsc_n WArray_adrsc_n Array_adrsc_wots WArray_adrsc_wots
