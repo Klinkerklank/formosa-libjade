@@ -2900,7 +2900,6 @@ while (size _a = 32 /\ 0 <= _k /\ _k + 4 <= 4294967296 /\ to_list seed = _ps
                  /\ 0 <= to_uint pos < 14 /\ to_uint pos %% 2 = 0 /\ (forall l, 0 <= l < 4 => Wots.Hash.lane cur l = wl_ch _sk _ps _a (_k + l) (to_uint chain) (to_uint pos))
                  /\ 0 <= l <= 4 /\ forall l', 0 <= l' < l => wh.[2 * l' + 1] = pos). (* hash address pos in lanes l' < l *)
           * auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hpks hw2 hp0 hp1 hpe hcur hl0 hl1 hprev hl /=. (* one lane *)
-            auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hpks hw2 hp0 hp1 hpe hcur hl0 hl1 hprev hl /=. (* one lane *)
             do 8! (split; 1: done). (* the frame *)
             split; 1: by move=> l' hl'; rewrite Array12.get_setE 1:/# (_ : 8 + l' <> 2 * l{hr} + 1) 1:/# /=; apply hw. (* the key pairs are kept *)
             split; 1: smt(). (* the chain bounds *)
