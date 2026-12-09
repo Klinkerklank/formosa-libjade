@@ -586,6 +586,64 @@ wp; call Ht.Xmss.Wots.Adrs.adrs_zero_terminates.         (* ADRS = 0 terminates 
 by auto.                                                 (* the arguments *)
 qed.
 
+(* The signature length: R, SIG_FORS and SIG_HT fill it. *)
+lemma sig_len : spx_sig = sig_length p /\ (1 + p.`k * (1 + p.`a)) * p.`n = spx_n + fors_sig.
+proof.
+have hl := Ht.Xmss.Wots.p_len. (* len *)
+have hh : p.`h = p.`d * p.`hp. (* h = d h' *)
+- case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
+  + by rewrite /slh_dsa_shake_128s. (* shake128s: compute *)
+  + by rewrite /slh_dsa_shake_128f. (* shake128f: compute *)
+  + by rewrite /slh_dsa_shake_192s. (* shake192s: compute *)
+  + by rewrite /slh_dsa_shake_192f. (* shake192f: compute *)
+  + by rewrite /slh_dsa_shake_256s. (* shake256s: compute *)
+  by rewrite /slh_dsa_shake_256f. (* shake256f: compute *)
+rewrite /spx_sig /fors_sig /ht_sig /xmss_sig /wots_sig /sig_length -hl /spx_n /spx_k /spx_a /spx_d /spx_hp hh. (* unfold the sizes *)
+by split; ring. (* the same products *)
+qed.
+
+(* PK.seed and PK.root are the two halves of PK. *)
+lemma pk_parts (t : W8.t Array_spx_len1.t) :
+     to_list (Array_spx_n.init (fun i => t.[0 * spx_n + i])) = slice (to_list t) 0 spx_n
+  /\ to_list (Array_spx_n.init (fun i => t.[1 * spx_n + i])) = slice (to_list t) spx_n (2 * spx_n).
+proof.
+have hn := Ht.Xmss.Wots.Hash.spx_n_bounds. (* 16 <= n <= 32 *)
+have hl1 : spx_len1 = 2 * spx_n by rewrite /spx_len1; smt(). (* PK has 2n bytes *)
+have nt : forall k, 0 <= k < 2 * spx_n => nth W8.zero (to_list t) k = t.[k] by move=> k hk; rewrite /Array_spx_len1.to_list nth_mkseq /#. (* bytes of PK *)
+have hs : size (to_list t) = 2 * spx_n by rewrite Array_spx_len1.size_to_list /#. (* 2n of them *)
+split. (* PK.seed, then PK.root *)
+- apply (eq_from_nth W8.zero); 1: by rewrite Array_spx_n.size_to_list /slice size_take 1:/# size_drop 1:/# hs; smt(). (* PK.seed: the sizes *)
+  rewrite Array_spx_n.size_to_list => j hj. (* byte j *)
+  by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_spx_n.to_list nth_mkseq 1:/# /= Array_spx_n.initiE 1:/#. (* byte j of PK *)
+apply (eq_from_nth W8.zero); 1: by rewrite Array_spx_n.size_to_list /slice size_take 1:/# size_drop 1:/# hs; smt(). (* PK.root: the sizes *)
+rewrite Array_spx_n.size_to_list => j hj. (* byte j *)
+by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_spx_n.to_list nth_mkseq 1:/# /= Array_spx_n.initiE 1:/#. (* byte n + j of PK *)
+qed.
+
+(* R, SIG_FORS and SIG_HT are slices of the signature. *)
+lemma sig_parts (s : W8.t Array_spx_sig.t) :
+     to_list (Array_spx_n.init (fun i => s.[0 + i])) = slice (to_list s) 0 spx_n
+  /\ to_list (Array_fors_sig.init (fun i => s.[spx_n + i])) = slice (to_list s) spx_n (spx_n + fors_sig)
+  /\ to_list (Array_ht_sig.init (fun i => s.[spx_n + fors_sig + i])) = slice (to_list s) (spx_n + fors_sig) spx_sig.
+proof.
+have hn := Ht.Xmss.Wots.Hash.spx_n_bounds. (* 16 <= n <= 32 *)
+have hf : 0 < fors_sig by rewrite /fors_sig; smt(Fors.spx_k_bounds Fors.spx_a_bounds). (* SIG_FORS is not empty *)
+have hh : 0 < ht_sig by rewrite /ht_sig /xmss_sig; smt(Ht.spx_d_bounds Ht.Xmss.spx_hp_bounds). (* SIG_HT is not empty *)
+have hss : spx_sig = spx_n + fors_sig + ht_sig by rewrite /spx_sig. (* the three parts fill the signature *)
+have nt : forall k, 0 <= k < spx_sig => nth W8.zero (to_list s) k = s.[k] by move=> k hk; rewrite /Array_spx_sig.to_list nth_mkseq /#. (* bytes of the signature *)
+have hs : size (to_list s) = spx_sig by rewrite Array_spx_sig.size_to_list /#. (* the size *)
+split; 2: split. (* the three parts *)
+- apply (eq_from_nth W8.zero); 1: by rewrite Array_spx_n.size_to_list /slice size_take 1:/# size_drop 1:/# hs; smt(). (* R: the sizes *)
+  rewrite Array_spx_n.size_to_list => j hj. (* byte j *)
+  by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_spx_n.to_list nth_mkseq 1:/# /= Array_spx_n.initiE 1:/#. (* byte j of the signature *)
+- apply (eq_from_nth W8.zero); 1: by rewrite Array_fors_sig.size_to_list /slice size_take 1:/# size_drop 1:/# hs; smt(). (* SIG_FORS: the sizes *)
+  rewrite Array_fors_sig.size_to_list => j hj. (* byte j *)
+  by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_fors_sig.to_list nth_mkseq 1:/# /= Array_fors_sig.initiE 1:/#. (* byte n + j of the signature *)
+apply (eq_from_nth W8.zero); 1: by rewrite Array_ht_sig.size_to_list /slice size_take 1:/# size_drop 1:/# hs; smt(). (* SIG_HT: the sizes *)
+rewrite Array_ht_sig.size_to_list => j hj. (* byte j *)
+by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_ht_sig.to_list nth_mkseq 1:/# /= Array_ht_sig.initiE 1:/#. (* byte n + fors_sig + j of the signature *)
+qed.
+
 (* Correctness: if slh_verify_internal_ terminates, its result is the one of the
    specification (partial correctness). *)
 lemma slh_verify_internal_correct (_mem : global_mem_t) (_msg _sig _pk : bytes) :
@@ -600,7 +658,48 @@ lemma slh_verify_internal_correct (_mem : global_mem_t) (_msg _sig _pk : bytes) 
     ==>
        Glob.mem = _mem
     /\ (res = W64.zero) = slh_verify_internal R.p _msg _sig _pk ].
-proof. admit. qed.
+proof.
+proc. (* replace the procedure by its body *)
+seq 16 : (Glob.mem = _mem /\ to_list sig_slh = _sig /\ to_list pk = _pk /\ adrs_of adrs = toByte 0 32
+    /\ to_list pkseed = slice _pk 0 spx_n /\ to_list pkroot = slice _pk spx_n (2 * spx_n)
+    /\ to_list digest = H_msg p (slice _sig 0 spx_n) (slice _pk 0 spx_n) (slice _pk spx_n (2 * spx_n)) _msg). (* ADRS = 0, PK, R and the digest (lines 4-8) *)
+- ecall (Ht.Xmss.Wots.Hash.H_msg_correct (slice _sig 0 spx_n) (slice _pk 0 spx_n) (slice _pk spx_n (2 * spx_n)) _msg). (* digest = H_msg *)
+  wp; ecall (Ht.Xmss.Wots.Adrs.adrs_zero_correct). (* ADRS = 0 *)
+  auto => &hr [#] hg hs hp hc1 hc2 hc3 hc4 /= a -> /=. (* the arguments *)
+  have [hp0 hp1] := pk_parts pk{hr}. (* PK.seed and PK.root *)
+  have [hr0 _] := sig_parts sig_slh{hr}. (* R *)
+  move: hp0 hp1 hr0 => /= -> -> ->. (* are slices *)
+  by rewrite hs hp hg /= hc1 hc2 hc3 hc4. (* of SIG and PK *)
+seq 5 : (#pre /\ to_list md = (split_digest p (to_list digest)).`1
+    /\ tree_of idx_tree = (split_digest p (to_list digest)).`2
+    /\ to_uint idx_leaf = (split_digest p (to_list digest)).`3). (* md and the indices (lines 9-13) *)
+- ecall (split_digest_correct (to_list digest)). (* the indices (split_digest_correct) *)
+  auto => &hr [#] hg hs hp ha hps hpr hd /=. (* the arguments *)
+  have [hmd [htb [hlb _]]] := digest_params. (* the field sizes *)
+  have [h1 [h2 h3]] := dg_parts digest{hr}. (* the fields are slices *)
+  rewrite h2 h3 hmd htb hlb /=. (* of the index bytes *)
+  move=> [it il] /= [-> ->] /=. (* the indices *)
+  move: h1 => /= ->. (* md *)
+  split; 1: done. (* the rest is unchanged *)
+  by rewrite /split_digest /= hmd. (* md is the first field *)
+ecall (Ht.ht_verify_correct (to_list pk_fors) (slice _sig (spx_n + fors_sig) spx_sig) (to_list pkseed) (tree_of idx_tree) (to_uint idx_leaf) (to_list pkroot)). (* the hypertree check (line 18) *)
+wp; ecall (Fors.fors_pkFromSig_correct (to_list sig_fors) (to_list md) (to_list pkseed) (adrs_of adrs)). (* PK_FORS (line 17) *)
+wp; ecall (Ht.Xmss.Wots.Adrs.setKeyPairAddress_correct (adrs_of adrs) (to_uint idx_leaf)). (* the key pair address (line 16) *)
+ecall (Ht.Xmss.Wots.Adrs.setTypeAndClear_correct (adrs_of adrs) 3). (* FORS_TREE (line 15) *)
+ecall (Ht.Xmss.Wots.Adrs.setTreeAddress_correct (adrs_of adrs) (tree_of idx_tree)). (* the tree address (line 14) *)
+auto => &hr [#] hg hs hp ha hps hpr hd hmd hit hil /=. (* the state after the indices *)
+move=> a1 ha1 a2 ha2 a3 ha3 [pf a4] /= hpf. (* the ADRS and PK_FORS *)
+have [hb1 hb2] := split_bounds (to_list digest{hr}). (* the indices are in range *)
+have [_ [hsf hsh]] := sig_parts sig_slh{hr}. (* SIG_FORS and SIG_HT are slices *)
+split; 1: by rewrite hsh hs hit hil. (* the ht_verify arguments *)
+move=> _ rv hht. (* its result *)
+split; 1: done. (* memory is unchanged *)
+have [hsl hfl] := sig_len. (* the signature length *)
+have hsz : size _sig = sig_length p by rewrite -hs Array_spx_sig.size_to_list -hsl; smt(). (* SIG has the right length (lines 1-3) *)
+rewrite hht /slh_verify_internal hsz /= hpf hsf hs hps hpr hmd ha3 ha2 ha1 ha hit hil hd -hsl. (* the spec *)
+rewrite hfl /spx_n /FORS_TREE. (* the same slices *)
+by case: (split_digest _ _). (* the same fields *)
+qed.
 
 (* Completeness: slh_verify_internal_ always terminates, with the result of the
    specification (total correctness: slh_verify_internal_terminates and
