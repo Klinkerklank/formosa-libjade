@@ -1512,7 +1512,8 @@ lemma fors_sign_body_correct (_md _sk _ps : bytes) (_a : adrs) :
     /\ to_list pkseed = _ps
     /\ adrs_of adrs = _a
     ==>
-       to_list res.`1 = fors_sign R.p _md _sk _ps _a ].
+       to_list res.`1 = fors_sign R.p _md _sk _ps _a
+    /\ slice (adrs_of res.`2) 0 24 = slice _a 0 24 ].
 proof.
 proc. (* replace the procedure by its body *)
 have hA := spx_a_bounds; have hK := spx_k_bounds; have hn := Xmss.Wots.Hash.spx_n_bounds. (* the bounds *)
@@ -1656,7 +1657,8 @@ lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
     /\ to_list pkseed = _pk_seed
     /\ adrs_of adrs = _a
     ==>
-       to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a ].
+       to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a
+    /\ slice (adrs_of res.`2) 0 24 = slice _a 0 24 ].
 proof.
 proc. (* replace the procedure by its body *)
 wp. (* the copies of the results *)
@@ -2684,6 +2686,37 @@ move=> _ r ->.                                                                  
 rewrite fors_pkFromSig_roots // 1:AdrsProps.size_adrs_of.                           (* is the spec (fors_pkFromSig_roots) *)
 - done.                                                                             (* ADRS has 32 bytes *)
 by rewrite -hmd Array_md_len.size_to_list.                                          (* md has md_len bytes *)
+qed.
+
+(* The tree height and index setters read only the first 24 bytes of ADRS. *)
+lemma tree_top24 (a b : adrs) (l j : int) : size a = 32 => size b = 32 => slice a 0 24 = slice b 0 24 =>
+  setTreeIndex (setTreeHeight a l) j = setTreeIndex (setTreeHeight b l) j.
+proof.
+move=> ha hb h. (* the same first 24 bytes *)
+have e : forall (x : adrs), size x = 32 => slice (setChainAddress x l) 0 28 = slice x 0 24 ++ toByte l 4. (* the first 28 bytes after the height *)
+- move=> x hx; rewrite /setChainAddress -catA catA Xmss.slice0_cat. (* are in the first two parts *)
+  + by rewrite size_cat /slice size_take // size_drop // hx. (* of 28 bytes *)
+  rewrite {1}/slice drop0 take_oversize //. (* all of them *)
+  by rewrite size_cat /slice size_take // size_drop // hx. (* 28 bytes *)
+by rewrite /setHashAddress !e // h. (* the same 28 bytes, then the index *)
+qed.
+
+(* fors_pkFromSig reads only the first 24 bytes of ADRS: __fors_sign changes
+   the rest, and slh_sign_internal_ passes its ADRS on (InternalT). *)
+lemma fors_pkFromSig_top24 (sig md ps : bytes) (a b : adrs) : size a = 32 => size b = 32 => slice a 0 24 = slice b 0 24 => size md = md_len =>
+  fors_pkFromSig R.p sig md ps a = fors_pkFromSig R.p sig md ps b.
+proof.
+move=> ha hb h hmd. (* the same first 24 bytes *)
+rewrite !fors_pkFromSig_roots //. (* T_k of the roots *)
+have h16 : slice a 0 16 = slice b 0 16 by rewrite -(Xmss.slice0_slice0 a 16 24) // h Xmss.slice0_slice0. (* the same first 16 bytes *)
+have hk : slice a 20 24 = slice b 20 24. (* and the same key pair address *)
+- have e : forall (x : adrs), slice x 20 24 = drop 20 (slice x 0 24) by move=> x; rewrite /slice drop0 /= drop_take. (* bytes 20 .. 23 are in the first 24 *)
+  by rewrite !e h. (* of the same bytes *)
+rewrite /getKeyPairAddress hk (Xmss.clear_top a b) //. (* the ADRS of T_k *)
+congr; congr; congr; apply fun_ext => i /=. (* root by root *)
+rewrite /fnode /fstep (tree_top24 a b) //. (* the leaf *)
+congr; apply fun_ext => x; apply fun_ext => k. (* height by height *)
+by rewrite (tree_top24 a b). (* the same ADRS *)
 qed.
 
 (* Correctness: if __fors_pkfromsig terminates, its result is the one of the
