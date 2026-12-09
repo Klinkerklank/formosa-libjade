@@ -20,11 +20,13 @@ build: []
 depends: [
   "jasmin" {= "2026.09.0"}
 
-  # EasyCrypt is not published on the default opam repository; its tip
-  # is the current "release" and is pinned via pin-depends below.
+  # EasyCrypt is not published on the default opam repository; it is
+  # pinned via pin-depends below. Pinned to a commit, not to main: main's
+  # 6fd0de4d (bind required theories under their namespace root) makes
+  # JazzEC:ArrayN and ArrayN clash in the SLH-DSA correctness proofs.
   "easycrypt"
 ]
 
 pin-depends: [
-  [ "easycrypt.dev" "git+https://github.com/EasyCrypt/easycrypt.git#main" ]
+  [ "easycrypt.dev" "git+https://github.com/EasyCrypt/easycrypt.git#52145e2ca9131bda4380023042e6448bc2ddabba" ]
 ]
