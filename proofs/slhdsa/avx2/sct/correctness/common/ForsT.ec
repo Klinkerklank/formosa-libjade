@@ -363,13 +363,14 @@ while (to_list skseed0 = _sk /\ to_list pkseed0 = _ps /\ adrs0 = _A /\ to_uint i
   rewrite Array_sk_bytes.initiE /=; 1: by rewrite /sk_bytes /#. (* of the buffer *)
   by rewrite ifF 1:/#. (* is kept *)
 auto => &hr /> hk0 hk4. (* the state at the start *)
+try (split; 1: smt()). (* the empty entry case, if auto kept it *)
 move=> j0 seeds0 hj0 hj00 hj4 hs. (* the seeds are copied *)
 split; 1: smt(). (* the lane loop starts *)
 move=> idx1 j1 w hj1 _ hj10 hj14 hidx hw sk1 hsk1 kp hkp skA hskA sks0 hsks lv hlv l hl0 hl4. (* the lane words, the addresses, the two hashes; lane l *)
 have [hw6 hw7] := hw l _; 1: smt(). (* words 2l and 2l + 1 *)
 rewrite hlv 1:/# hsks 1:/# hs 1:/#. (* F of PRF of SK.seed *)
 rewrite /Xmss.Wots.Hash.lane_adrs !AdrsProps.adrs_of_chain_hash hw6 hw7 W32.to_uint0. (* tree height 0, tree index idx + l *)
-rewrite /fors_skGen /= hskA hsk1 hkp chain0_clear 1:AdrsProps.size_adrs_of. (* the PRF address of the specification *)
+rewrite /fors_skGen /= hskA hsk1 hkp chain0_clear; 1: exact AdrsProps.size_adrs_of. (* the PRF address of the specification *)
 by rewrite /FORS_PRF /PRF /F. (* PRF and F are the same SHAKE256 call *)
 qed.
 
@@ -2108,8 +2109,8 @@ qed.
 lemma size_fnode (sig md ps : bytes) (a : adrs) (i k : int) : 0 <= k => size (fnode sig md ps a i k) = spx_n.
 proof.
 move=> hk; elim: k hk => [|k hk ih]. (* by induction on the height *)
-- rewrite /fnode range_geq // /= /F Xmss.Wots.Hash.p_shake /= FIPS202_Bytes.size_shake256; smt(Xmss.Wots.p_n). (* the leaf: SHAKE256 to n bytes *)
-rewrite fnodeS // /fstep /H Xmss.Wots.Hash.p_shake /= FIPS202_Bytes.size_shake256; smt(Xmss.Wots.p_n). (* a parent: also *)
+- rewrite /fnode range_geq // /= /F Xmss.Wots.Hash.p_shake /= FIPS202_Bytes.size_shake256; smt(Xmss.Wots.p_n Xmss.Wots.Hash.spx_n_bounds). (* the leaf: SHAKE256 to n bytes *)
+rewrite fnodeS // /fstep /H Xmss.Wots.Hash.p_shake /= FIPS202_Bytes.size_shake256; smt(Xmss.Wots.p_n Xmss.Wots.Hash.spx_n_bounds). (* a parent: also *)
 qed.
 
 (* Byte k of the nodes of height j of batch b: byte k mod n of the node of
