@@ -58,7 +58,19 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 
 (* (SHAKE) Termination: __adrs_init always terminates. *)
 lemma adrs_zero_terminates : islossless M.__adrs_init.
-proof. admit. qed.
+proof.
+  proc.                 (* replace M.__adrs_init by its body *)
+  while (true) (4 - i). (* loop variant 4 - i will decrease *)
+
+  (* case 1: the loop body *)
+  - move=> z.           (* introduce z, the loop variant *)
+    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
+    smt().              (* solve loop variant quantifier *)
+
+  (* case 2: the code before the loop *)
+  - auto.               (* the code before the loop is only a simple assignment *)
+    smt().              (* solve the loop stopping condition *)
+qed.
 
 (* (SHAKE) Correctness: if __adrs_init terminates, its result is the one of
    the specification (partial correctness). *)
@@ -89,7 +101,10 @@ proof. by conseq adrs_zero_terminates (adrs_zero_correct). qed.
 
 (* (SHAKE) Termination: __adrs_set_layer_addr always terminates. *)
 lemma setLayerAddress_terminates : islossless M.__adrs_set_layer_addr.
-proof. admit. qed.
+proof.
+  proc. (* replace M.__adrs_set_layer_addr by its body *)
+  auto. (* only a simple assignment remains *)
+qed.
 
 (* (SHAKE) Correctness: if __adrs_set_layer_addr terminates, its result is
    the one of the specification (partial correctness). *)
@@ -121,7 +136,19 @@ proof. by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l). qed
 
 (* (SHAKE) Termination: __adrs_set_tree_addr always terminates. *)
 lemma setTreeAddress_terminates : islossless M.__adrs_set_tree_addr.
-proof. admit. qed.
+proof.
+  proc.                 (* replace M.__adrs_set_tree_addr by its body *)
+  while (true) (3 - i). (* loop variant 3 - i will decrease *)
+
+  (* case 1: the loop body *)
+  - move=> z.           (* introduce z, the loop variant *)
+    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
+    smt().              (* solve loop variant quantifier *)
+
+  (* case 2: the code before the loop *)
+  - auto.               (* the code before the loop is only a simple assignment *)
+    smt().              (* solve the loop stopping condition *)
+qed.
 
 (* (SHAKE) Correctness: if __adrs_set_tree_addr terminates, its result is the
    one of the specification (partial correctness). *)
@@ -153,7 +180,20 @@ proof. by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t). qed.
 
 (* (SHAKE) Termination: __adrs_set_type_and_clear always terminates. *)
 lemma setTypeAndClear_terminates : islossless M.__adrs_set_type_and_clear.
-proof. admit. qed.
+proof.
+  proc.                 (* replace M.__adrs_set_type_and_clear by its body *)
+  wp.                   (* remove simple statement after the loop *)
+  while (true) (4 - i). (* loop variant 4 - i will decrease *)
+
+  (* case 1: the loop body *)
+  - move=> z.           (* introduce z, the loop variant *)
+    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
+    smt().              (* solve loop variant quantifier *)
+
+  (* case 2: the code before the loop *)
+  - auto.               (* the code before the loop is only a simple assignment *)
+    smt().              (* solve the loop stopping condition *)
+qed.
 
 (* (SHAKE) Correctness: if __adrs_set_type_and_clear terminates, its result
    is the one of the specification (partial correctness). *)
@@ -187,7 +227,10 @@ proof. by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y). qed
 
 (* (SHAKE) Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma setKeyPairAddress_terminates : islossless M.__adrs_set_key_pair_addr.
-proof. admit. qed.
+proof.
+  proc. (* replace M.__adrs_set_key_pair_addr by its body *)
+  auto. (* only a simple assignment remains *)
+qed.
 
 (* (SHAKE) Correctness: if __adrs_set_key_pair_addr terminates, its result is
    the one of the specification (partial correctness). *)
@@ -220,7 +263,10 @@ proof. by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i).
 
 (* (SHAKE) Termination: __adrs_set_tree_height always terminates. *)
 lemma setTreeHeight_terminates : islossless M.__adrs_set_tree_height.
-proof. admit. qed.
+proof.
+  proc. (* replace M.__adrs_set_tree_height by its body *)
+  auto. (* only a simple assignment remains *)
+qed.
 
 (* (SHAKE) Correctness: if __adrs_set_tree_height terminates, its result is
    the one of the specification (partial correctness). *)
@@ -251,7 +297,10 @@ proof. by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z). qed.
 
 (* (SHAKE) Termination: __adrs_set_tree_index always terminates. *)
 lemma setTreeIndex_terminates : islossless M.__adrs_set_tree_index.
-proof. admit. qed.
+proof.
+  proc. (* replace M.__adrs_set_tree_index by its body *)
+  auto. (* only a simple assignment remains *)
+qed.
 
 (* (SHAKE) Correctness: if __adrs_set_tree_index terminates, its result is
    the one of the specification (partial correctness). *)
@@ -279,7 +328,10 @@ proof. by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i). qed.
 
 (* (SHAKE) Termination: __adrs_get_key_pair_addr always terminates. *)
 lemma getKeyPairAddress_terminates : islossless M.__adrs_get_key_pair_addr.
-proof. admit. qed.
+proof.
+  proc. (* replace M.__adrs_get_key_pair_addr by its body *)
+  auto. (* only a simple assignment remains *)
+qed.
 
 (* (SHAKE) Correctness: if __adrs_get_key_pair_addr terminates, its result is
    the one of the specification (partial correctness). *)
@@ -307,7 +359,10 @@ proof. by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a). qe
 
 (* (SHAKE) Termination: __adrs_get_tree_index always terminates. *)
 lemma getTreeIndex_terminates : islossless M.__adrs_get_tree_index.
-proof. admit. qed.
+proof.
+  proc. (* replace M.__adrs_get_tree_index by its body *)
+  auto. (* only a simple assignment remains *)
+qed.
 
 (* (SHAKE) Correctness: if __adrs_get_tree_index terminates, its result is
    the one of the specification (partial correctness). *)
@@ -339,7 +394,19 @@ proof. by conseq getTreeIndex_terminates (getTreeIndex_correct _a). qed.
 
 (* (SHAKE) Termination: __adrs_to_bytes always terminates. *)
 lemma adrs_toBytes_terminates : islossless M.__adrs_to_bytes.
-proof. admit. qed.
+proof.
+  proc.                 (* replace M.__adrs_to_bytes by its body *)
+  while (true) (8 - i). (* loop variant 8 - i will decrease *)
+
+  (* case 1: the loop body *)
+  - move=> z.           (* introduce z, the loop variant *)
+    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
+    smt().              (* solve loop variant quantifier *)
+
+  (* case 2: the code before the loop *)
+  - auto.               (* the code before the loop is only a simple assignment *)
+    smt().              (* solve the loop stopping condition *)
+qed.
 
 (* (SHAKE) Correctness: if __adrs_to_bytes terminates, its result is the one
    of the specification (partial correctness). *)
