@@ -70,9 +70,11 @@ SAFETY      := $(JASMIN2EC_SAFETY) -m safety --array-model=barray --output-array
 
 extract: extract-correctness extract-safety
 
-# ML-DSA, ML-KEM and SLH-DSA: the internal entry points (the exported
-# functions only add the misspeculation-flag initialisation and the
-# context-length check)
+# ML-DSA and ML-KEM: the internal entry points (the exported functions
+# only add the misspeculation-flag initialisation and the context-length
+# check). SLH-DSA: the internal entry points and the inline functions
+# __slh_dsa_{keygen,sign,verify} that add those two steps; each exported
+# slh_dsa_<set>_{keygen,sign,verify} is a single call to one of them.
 extract-correctness:
 	$(CORRECTNESS) $(KECCAK) fips202/extracted/toEC_keccak1600.jazz \
 	  -o fips202/extracted/Keccak1600_Jazz.ec
@@ -94,7 +96,8 @@ extract-correctness:
 	for s in $(SLHDSA_SETS); do \
 	  $(CORRECTNESS) $(SLHDSA_COMMON) $(KECCAK) $(SRC)/slhdsa/avx2/sct/$$s/slhdsa.jazz \
 	    -o slhdsa/avx2/sct/correctness/extraction/Slhdsa$$s.ec \
-	    -f slh_keygen_internal_ -f slh_sign_internal_ -f slh_verify_internal_ || exit 1; \
+	    -f slh_keygen_internal_ -f slh_sign_internal_ -f slh_verify_internal_ \
+	    -f __slh_dsa_keygen -f __slh_dsa_sign -f __slh_dsa_verify || exit 1; \
 	done
 	python3 mldsa/avx2/sct/correctness/extraction/generalize.py
 	python3 mlkem/avx2/sct/correctness/extraction/generalize.py

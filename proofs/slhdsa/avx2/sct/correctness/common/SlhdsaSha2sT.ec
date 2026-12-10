@@ -7751,6 +7751,19 @@ module M = {
     res_0 <- (W64.of_int 0);
     return (sk, pk, res_0);
   }
+  proc __slh_keygen_internal (sk:W8.t Array64.t, pk:W8.t Array32.t,
+                              keyrnd:W8.t Array48.t) : W8.t Array64.t *
+                                                       W8.t Array32.t * W64.t = {
+    var res_0:W64.t;
+    sk <- sk;
+    pk <- pk;
+    keyrnd <- keyrnd;
+    (sk, pk, res_0) <@ slh_keygen_internal_ (sk, pk, keyrnd);
+    sk <- sk;
+    pk <- pk;
+    res_0 <- res_0;
+    return (sk, pk, res_0);
+  }
   proc slh_sign_internal_ (sig_slh:W8.t Array_spx_sig.t, ctx_ptr:W64.t,
                            ctx_len:W64.t, msg_ptr:W64.t, msg_len:W64.t,
                            sk:W8.t Array64.t, addrnd:W8.t Array16.t) : 
@@ -7862,6 +7875,24 @@ module M = {
     res_0 <- (W64.of_int 0);
     return (sig_slh, res_0);
   }
+  proc __slh_sign_internal (sig_slh:W8.t Array_spx_sig.t, ctx_ptr:W64.t,
+                            ctx_len:W64.t, msg_ptr:W64.t, msg_len:W64.t,
+                            sk:W8.t Array64.t, addrnd:W8.t Array16.t) : 
+  W8.t Array_spx_sig.t * W64.t = {
+    var res_0:W64.t;
+    sig_slh <- sig_slh;
+    ctx_ptr <- ctx_ptr;
+    ctx_len <- ctx_len;
+    msg_ptr <- msg_ptr;
+    msg_len <- msg_len;
+    sk <- sk;
+    addrnd <- addrnd;
+    (sig_slh, res_0) <@ slh_sign_internal_ (sig_slh, ctx_ptr, ctx_len,
+    msg_ptr, msg_len, sk, addrnd);
+    sig_slh <- sig_slh;
+    res_0 <- res_0;
+    return (sig_slh, res_0);
+  }
   proc slh_verify_internal_ (ctx_ptr:W64.t, ctx_len:W64.t, msg_ptr:W64.t,
                              msg_len:W64.t, sig_slh:W8.t Array_spx_sig.t,
                              pk:W8.t Array32.t) : W64.t = {
@@ -7925,6 +7956,82 @@ module M = {
     (Array_ht_sig.init (fun i => sig_slh.[((16 + fors_sig) + i)])), idx_tree,
     idx_leaf, pkroot, sha2_state_caches);
     return res_0;
+  }
+  proc __slh_verify_internal (ctx_ptr:W64.t, ctx_len:W64.t, msg_ptr:W64.t,
+                              msg_len:W64.t, sig_slh:W8.t Array_spx_sig.t,
+                              pk:W8.t Array32.t) : W64.t = {
+    var res_0:W64.t;
+    ctx_ptr <- ctx_ptr;
+    ctx_len <- ctx_len;
+    msg_ptr <- msg_ptr;
+    msg_len <- msg_len;
+    sig_slh <- sig_slh;
+    pk <- pk;
+    res_0 <@ slh_verify_internal_ (ctx_ptr, ctx_len, msg_ptr, msg_len,
+    sig_slh, pk);
+    res_0 <- res_0;
+    return res_0;
+  }
+  proc __slh_dsa_keygen (verification_key:W8.t Array32.t,
+                         signing_key:W8.t Array64.t,
+                         randomness:W8.t Array48.t) : W8.t Array32.t *
+                                                      W8.t Array64.t = {
+    var  _0:W64.t;
+    var  _1:W64.t;
+     _0 <- (init_msf);
+    (signing_key, verification_key,  _1) <@ __slh_keygen_internal (signing_key,
+    verification_key, randomness);
+    return (verification_key, signing_key);
+  }
+  proc __slh_dsa_sign (signature:W8.t Array_spx_sig.t,
+                       signing_key:W8.t Array64.t, context:W64.t Array2.t,
+                       message_pointer:int, message_size:int,
+                       randomness:W8.t Array16.t) : W8.t Array_spx_sig.t * W64.t = {
+    var result:W64.t;
+    var ctx_ptr:W64.t;
+    var ctx_len:W64.t;
+    var msg_ptr:W64.t;
+    var msg_len:W64.t;
+    var  _0:W64.t;
+    var  _1:W64.t;
+     _0 <- (init_msf);
+    ctx_ptr <- context.[0];
+    ctx_len <- context.[1];
+    msg_ptr <- (W64.of_int message_pointer);
+    msg_len <- (W64.of_int message_size);
+     _1 <- (init_msf);
+    if ((ctx_len \ule (W64.of_int 255))) {
+      (signature, result) <@ __slh_sign_internal (signature, ctx_ptr,
+      ctx_len, msg_ptr, msg_len, signing_key, randomness);
+    } else {
+      result <- (W64.of_int (- 1));
+    }
+    return (signature, result);
+  }
+  proc __slh_dsa_verify (verification_key:W8.t Array32.t,
+                         context:W64.t Array2.t, message_pointer:int,
+                         message_size:int, signature:W8.t Array_spx_sig.t) : 
+  W64.t = {
+    var result:W64.t;
+    var ctx_ptr:W64.t;
+    var ctx_len:W64.t;
+    var msg_ptr:W64.t;
+    var msg_len:W64.t;
+    var  _0:W64.t;
+    var  _1:W64.t;
+     _0 <- (init_msf);
+    ctx_ptr <- context.[0];
+    ctx_len <- context.[1];
+    msg_ptr <- (W64.of_int message_pointer);
+    msg_len <- (W64.of_int message_size);
+     _1 <- (init_msf);
+    if ((ctx_len \ule (W64.of_int 255))) {
+      result <@ __slh_verify_internal (ctx_ptr, ctx_len, msg_ptr, msg_len,
+      signature, verification_key);
+    } else {
+      result <- (W64.of_int (- 1));
+    }
+    return result;
   }
 }.
 
