@@ -59,11 +59,11 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
    specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
    shows how a tree signature is placed in the output. *)
 
-(* Termination: __ht_sign always terminates. *)
+(* (SHAKE) Termination: __ht_sign always terminates. *)
 lemma ht_sign_terminates : islossless M.__ht_sign.
 proof. admit. qed.
 
-(* Correctness: if __ht_sign terminates, its result is the one of the
+(* (SHAKE) Correctness: if __ht_sign terminates, its result is the one of the
    specification (partial correctness). *)
 lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
   hoare [ M.__ht_sign :
@@ -78,9 +78,9 @@ lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : in
        to_list res = ht_sign R.p _msg _sk_seed _pk_seed _idx_tree _idx_leaf ].
 proof. admit. qed.
 
-(* Completeness: __ht_sign always terminates, with the result of the
-   specification (total correctness: ht_sign_terminates and
-   ht_sign_correct together). *)
+(* (SHAKE) Completeness: __ht_sign always terminates, with the result of the
+   specification (total correctness: ht_sign_terminates and ht_sign_correct
+   together). *)
 lemma ht_sign_complete (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
   phoare [ M.__ht_sign :
        to_list pk_fors = _msg
@@ -102,12 +102,12 @@ proof. by conseq ht_sign_terminates (ht_sign_correct _msg _sk_seed _pk_seed _idx
    formosa-xmss: VerifyProof.verify_correctness for the final comparison of
    roots (one layer only there). *)
 
-(* Termination: __ht_verify always terminates. *)
+(* (SHAKE) Termination: __ht_verify always terminates. *)
 lemma ht_verify_terminates : islossless M.__ht_verify.
 proof. admit. qed.
 
-(* Correctness: if __ht_verify terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __ht_verify terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
   hoare [ M.__ht_verify :
        to_list pk_fors = _msg
@@ -122,8 +122,8 @@ lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int)
        (res = W64.zero) = ht_verify R.p _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root ].
 proof. admit. qed.
 
-(* Completeness: __ht_verify always terminates, with the result of the
-   specification (total correctness: ht_verify_terminates and
+(* (SHAKE) Completeness: __ht_verify always terminates, with the result of
+   the specification (total correctness: ht_verify_terminates and
    ht_verify_correct together). *)
 lemma ht_verify_complete (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
   phoare [ M.__ht_verify :
@@ -163,12 +163,12 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
    specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
    shows how a tree signature is placed in the output. *)
 
-(* Termination: __ht_sign always terminates. *)
+(* (SHA2-128) Termination: __ht_sign always terminates. *)
 lemma ht_sign_terminates : islossless M.__ht_sign.
 proof. admit. qed.
 
-(* Correctness: if __ht_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __ht_sign terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
   hoare [ M.__ht_sign :
        to_list pk_fors = _msg
@@ -182,8 +182,8 @@ lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : in
        to_list res = ht_sign R.p _msg _sk_seed _pk_seed _idx_tree _idx_leaf ].
 proof. admit. qed.
 
-(* Completeness: __ht_sign always terminates, with the result of the
-   specification (total correctness: ht_sign_terminates and
+(* (SHA2-128) Completeness: __ht_sign always terminates, with the result of
+   the specification (total correctness: ht_sign_terminates and
    ht_sign_correct together). *)
 lemma ht_sign_complete (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
   phoare [ M.__ht_sign :
@@ -206,12 +206,12 @@ proof. by conseq ht_sign_terminates (ht_sign_correct _msg _sk_seed _pk_seed _idx
    formosa-xmss: VerifyProof.verify_correctness for the final comparison of
    roots (one layer only there). *)
 
-(* Termination: __ht_verify always terminates. *)
+(* (SHA2-128) Termination: __ht_verify always terminates. *)
 lemma ht_verify_terminates : islossless M.__ht_verify.
 proof. admit. qed.
 
-(* Correctness: if __ht_verify terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __ht_verify terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
   hoare [ M.__ht_verify :
        to_list pk_fors = _msg
@@ -226,8 +226,8 @@ lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int)
        (res = W64.zero) = ht_verify R.p _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root ].
 proof. admit. qed.
 
-(* Completeness: __ht_verify always terminates, with the result of the
-   specification (total correctness: ht_verify_terminates and
+(* (SHA2-128) Completeness: __ht_verify always terminates, with the result of
+   the specification (total correctness: ht_verify_terminates and
    ht_verify_correct together). *)
 lemma ht_verify_complete (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
   phoare [ M.__ht_verify :
@@ -275,12 +275,12 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
    specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
    shows how a tree signature is placed in the output. *)
 
-(* Termination: __ht_sign always terminates. *)
+(* (SHA2-192/256) Termination: __ht_sign always terminates. *)
 lemma ht_sign_terminates : islossless M.__ht_sign.
 proof. admit. qed.
 
-(* Correctness: if __ht_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __ht_sign terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
   hoare [ M.__ht_sign :
        to_list pk_fors = _msg
@@ -294,8 +294,8 @@ lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : in
        to_list res = ht_sign R.p _msg _sk_seed _pk_seed _idx_tree _idx_leaf ].
 proof. admit. qed.
 
-(* Completeness: __ht_sign always terminates, with the result of the
-   specification (total correctness: ht_sign_terminates and
+(* (SHA2-192/256) Completeness: __ht_sign always terminates, with the result
+   of the specification (total correctness: ht_sign_terminates and
    ht_sign_correct together). *)
 lemma ht_sign_complete (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
   phoare [ M.__ht_sign :
@@ -318,12 +318,12 @@ proof. by conseq ht_sign_terminates (ht_sign_correct _msg _sk_seed _pk_seed _idx
    formosa-xmss: VerifyProof.verify_correctness for the final comparison of
    roots (one layer only there). *)
 
-(* Termination: __ht_verify always terminates. *)
+(* (SHA2-192/256) Termination: __ht_verify always terminates. *)
 lemma ht_verify_terminates : islossless M.__ht_verify.
 proof. admit. qed.
 
-(* Correctness: if __ht_verify terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __ht_verify terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
   hoare [ M.__ht_verify :
        to_list pk_fors = _msg
@@ -338,8 +338,8 @@ lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int)
        (res = W64.zero) = ht_verify R.p _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root ].
 proof. admit. qed.
 
-(* Completeness: __ht_verify always terminates, with the result of the
-   specification (total correctness: ht_verify_terminates and
+(* (SHA2-192/256) Completeness: __ht_verify always terminates, with the
+   result of the specification (total correctness: ht_verify_terminates and
    ht_verify_correct together). *)
 lemma ht_verify_complete (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
   phoare [ M.__ht_verify :

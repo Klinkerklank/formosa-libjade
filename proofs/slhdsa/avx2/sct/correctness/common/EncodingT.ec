@@ -61,12 +61,12 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
    formosa-xmss: Correctness_WOTS.base_w_results_64 (64 digits of 32 bytes,
    w = 16): adapt the length to len_1 = 2n. *)
 
-(* Termination: baseb_wots_m____base_b always terminates. *)
+(* (SHAKE) Termination: baseb_wots_m____base_b always terminates. *)
 lemma base_2b_wots_msg_terminates : islossless M.baseb_wots_m____base_b.
 proof. admit. qed.
 
-(* Correctness: if baseb_wots_m____base_b terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if baseb_wots_m____base_b terminates, its result is
+   the one of the specification (partial correctness). *)
 lemma base_2b_wots_msg_correct (_x : bytes) :
   hoare [ M.baseb_wots_m____base_b :
        to_list input = _x
@@ -74,9 +74,9 @@ lemma base_2b_wots_msg_correct (_x : bytes) :
        map W32.to_uint (to_list res) = base_2b _x R.p.`lgw (len1 R.p) ].
 proof. admit. qed.
 
-(* Completeness: baseb_wots_m____base_b always terminates, with the result of the
-   specification (total correctness: base_2b_wots_msg_terminates and
-   base_2b_wots_msg_correct together). *)
+(* (SHAKE) Completeness: baseb_wots_m____base_b always terminates, with the
+   result of the specification (total correctness:
+   base_2b_wots_msg_terminates and base_2b_wots_msg_correct together). *)
 lemma base_2b_wots_msg_complete (_x : bytes) :
   phoare [ M.baseb_wots_m____base_b :
        to_list input = _x
@@ -91,12 +91,12 @@ proof. by conseq base_2b_wots_msg_terminates (base_2b_wots_msg_correct _x). qed.
    formosa-xmss: Correctness_WOTS.base_w_results_3 (3 digits of 2 bytes):
    reusable almost as is. *)
 
-(* Termination: baseb_wots_c____base_b always terminates. *)
+(* (SHAKE) Termination: baseb_wots_c____base_b always terminates. *)
 lemma base_2b_wots_csum_terminates : islossless M.baseb_wots_c____base_b.
 proof. admit. qed.
 
-(* Correctness: if baseb_wots_c____base_b terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if baseb_wots_c____base_b terminates, its result is
+   the one of the specification (partial correctness). *)
 lemma base_2b_wots_csum_correct (_x : bytes) :
   hoare [ M.baseb_wots_c____base_b :
        to_list input = _x
@@ -104,9 +104,9 @@ lemma base_2b_wots_csum_correct (_x : bytes) :
        map W32.to_uint (to_list res) = base_2b _x R.p.`lgw (len2 R.p) ].
 proof. admit. qed.
 
-(* Completeness: baseb_wots_c____base_b always terminates, with the result of the
-   specification (total correctness: base_2b_wots_csum_terminates and
-   base_2b_wots_csum_correct together). *)
+(* (SHAKE) Completeness: baseb_wots_c____base_b always terminates, with the
+   result of the specification (total correctness:
+   base_2b_wots_csum_terminates and base_2b_wots_csum_correct together). *)
 lemma base_2b_wots_csum_complete (_x : bytes) :
   phoare [ M.baseb_wots_c____base_b :
        to_list input = _x
@@ -121,12 +121,12 @@ proof. by conseq base_2b_wots_csum_terminates (base_2b_wots_csum_correct _x). qe
    formosa-xmss: none (XMSS has no FORS); the loop structure is the one of
    Correctness_WOTS.base_w_results_64 with b = a instead of 4. *)
 
-(* Termination: baseb_fors____base_b always terminates. *)
+(* (SHAKE) Termination: baseb_fors____base_b always terminates. *)
 lemma base_2b_fors_terminates : islossless M.baseb_fors____base_b.
 proof. admit. qed.
 
-(* Correctness: if baseb_fors____base_b terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if baseb_fors____base_b terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma base_2b_fors_correct (_x : bytes) :
   hoare [ M.baseb_fors____base_b :
        to_list input = _x
@@ -134,9 +134,9 @@ lemma base_2b_fors_correct (_x : bytes) :
        map W32.to_uint (to_list res) = base_2b _x R.p.`a R.p.`k ].
 proof. admit. qed.
 
-(* Completeness: baseb_fors____base_b always terminates, with the result of the
-   specification (total correctness: base_2b_fors_terminates and
-   base_2b_fors_correct together). *)
+(* (SHAKE) Completeness: baseb_fors____base_b always terminates, with the
+   result of the specification (total correctness: base_2b_fors_terminates
+   and base_2b_fors_correct together). *)
 lemma base_2b_fors_complete (_x : bytes) :
   phoare [ M.baseb_fors____base_b :
        to_list input = _x
@@ -154,12 +154,12 @@ proof. by conseq base_2b_fors_terminates (base_2b_fors_correct _x). qed.
    WOTS.checksum) and the two base_w lemmas; XMSS composes them inside
    pk_from_sig_correct. *)
 
-(* Termination: __chain_lengths always terminates. *)
+(* (SHAKE) Termination: __chain_lengths always terminates. *)
 lemma wots_digits_terminates : islossless M.__chain_lengths.
 proof. admit. qed.
 
-(* Correctness: if __chain_lengths terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __chain_lengths terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma wots_digits_correct (_msg : bytes) :
   hoare [ M.__chain_lengths :
        to_list msg = _msg
@@ -167,8 +167,8 @@ lemma wots_digits_correct (_msg : bytes) :
        map W32.to_uint (to_list res) = wots_digits R.p _msg ].
 proof. admit. qed.
 
-(* Completeness: __chain_lengths always terminates, with the result of the
-   specification (total correctness: wots_digits_terminates and
+(* (SHAKE) Completeness: __chain_lengths always terminates, with the result
+   of the specification (total correctness: wots_digits_terminates and
    wots_digits_correct together). *)
 lemma wots_digits_complete (_msg : bytes) :
   phoare [ M.__chain_lengths :
@@ -199,12 +199,12 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
    formosa-xmss: Correctness_WOTS.base_w_results_64 (64 digits of 32 bytes,
    w = 16): adapt the length to len_1 = 2n. *)
 
-(* Termination: baseb_wots_m____base_b always terminates. *)
+(* (SHA2-128) Termination: baseb_wots_m____base_b always terminates. *)
 lemma base_2b_wots_msg_terminates : islossless M.baseb_wots_m____base_b.
 proof. admit. qed.
 
-(* Correctness: if baseb_wots_m____base_b terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if baseb_wots_m____base_b terminates, its result
+   is the one of the specification (partial correctness). *)
 lemma base_2b_wots_msg_correct (_x : bytes) :
   hoare [ M.baseb_wots_m____base_b :
        to_list input = _x
@@ -212,9 +212,9 @@ lemma base_2b_wots_msg_correct (_x : bytes) :
        map W32.to_uint (to_list res) = base_2b _x R.p.`lgw (len1 R.p) ].
 proof. admit. qed.
 
-(* Completeness: baseb_wots_m____base_b always terminates, with the result of the
-   specification (total correctness: base_2b_wots_msg_terminates and
-   base_2b_wots_msg_correct together). *)
+(* (SHA2-128) Completeness: baseb_wots_m____base_b always terminates, with
+   the result of the specification (total correctness:
+   base_2b_wots_msg_terminates and base_2b_wots_msg_correct together). *)
 lemma base_2b_wots_msg_complete (_x : bytes) :
   phoare [ M.baseb_wots_m____base_b :
        to_list input = _x
@@ -229,12 +229,12 @@ proof. by conseq base_2b_wots_msg_terminates (base_2b_wots_msg_correct _x). qed.
    formosa-xmss: Correctness_WOTS.base_w_results_3 (3 digits of 2 bytes):
    reusable almost as is. *)
 
-(* Termination: baseb_wots_c____base_b always terminates. *)
+(* (SHA2-128) Termination: baseb_wots_c____base_b always terminates. *)
 lemma base_2b_wots_csum_terminates : islossless M.baseb_wots_c____base_b.
 proof. admit. qed.
 
-(* Correctness: if baseb_wots_c____base_b terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if baseb_wots_c____base_b terminates, its result
+   is the one of the specification (partial correctness). *)
 lemma base_2b_wots_csum_correct (_x : bytes) :
   hoare [ M.baseb_wots_c____base_b :
        to_list input = _x
@@ -242,9 +242,9 @@ lemma base_2b_wots_csum_correct (_x : bytes) :
        map W32.to_uint (to_list res) = base_2b _x R.p.`lgw (len2 R.p) ].
 proof. admit. qed.
 
-(* Completeness: baseb_wots_c____base_b always terminates, with the result of the
-   specification (total correctness: base_2b_wots_csum_terminates and
-   base_2b_wots_csum_correct together). *)
+(* (SHA2-128) Completeness: baseb_wots_c____base_b always terminates, with
+   the result of the specification (total correctness:
+   base_2b_wots_csum_terminates and base_2b_wots_csum_correct together). *)
 lemma base_2b_wots_csum_complete (_x : bytes) :
   phoare [ M.baseb_wots_c____base_b :
        to_list input = _x
@@ -259,12 +259,12 @@ proof. by conseq base_2b_wots_csum_terminates (base_2b_wots_csum_correct _x). qe
    formosa-xmss: none (XMSS has no FORS); the loop structure is the one of
    Correctness_WOTS.base_w_results_64 with b = a instead of 4. *)
 
-(* Termination: baseb_fors____base_b always terminates. *)
+(* (SHA2-128) Termination: baseb_fors____base_b always terminates. *)
 lemma base_2b_fors_terminates : islossless M.baseb_fors____base_b.
 proof. admit. qed.
 
-(* Correctness: if baseb_fors____base_b terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if baseb_fors____base_b terminates, its result is
+   the one of the specification (partial correctness). *)
 lemma base_2b_fors_correct (_x : bytes) :
   hoare [ M.baseb_fors____base_b :
        to_list input = _x
@@ -272,9 +272,9 @@ lemma base_2b_fors_correct (_x : bytes) :
        map W32.to_uint (to_list res) = base_2b _x R.p.`a R.p.`k ].
 proof. admit. qed.
 
-(* Completeness: baseb_fors____base_b always terminates, with the result of the
-   specification (total correctness: base_2b_fors_terminates and
-   base_2b_fors_correct together). *)
+(* (SHA2-128) Completeness: baseb_fors____base_b always terminates, with the
+   result of the specification (total correctness: base_2b_fors_terminates
+   and base_2b_fors_correct together). *)
 lemma base_2b_fors_complete (_x : bytes) :
   phoare [ M.baseb_fors____base_b :
        to_list input = _x
@@ -292,12 +292,12 @@ proof. by conseq base_2b_fors_terminates (base_2b_fors_correct _x). qed.
    WOTS.checksum) and the two base_w lemmas; XMSS composes them inside
    pk_from_sig_correct. *)
 
-(* Termination: __chain_lengths always terminates. *)
+(* (SHA2-128) Termination: __chain_lengths always terminates. *)
 lemma wots_digits_terminates : islossless M.__chain_lengths.
 proof. admit. qed.
 
-(* Correctness: if __chain_lengths terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __chain_lengths terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma wots_digits_correct (_msg : bytes) :
   hoare [ M.__chain_lengths :
        to_list msg = _msg
@@ -305,8 +305,8 @@ lemma wots_digits_correct (_msg : bytes) :
        map W32.to_uint (to_list res) = wots_digits R.p _msg ].
 proof. admit. qed.
 
-(* Completeness: __chain_lengths always terminates, with the result of the
-   specification (total correctness: wots_digits_terminates and
+(* (SHA2-128) Completeness: __chain_lengths always terminates, with the
+   result of the specification (total correctness: wots_digits_terminates and
    wots_digits_correct together). *)
 lemma wots_digits_complete (_msg : bytes) :
   phoare [ M.__chain_lengths :
@@ -345,12 +345,12 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
    formosa-xmss: Correctness_WOTS.base_w_results_64 (64 digits of 32 bytes,
    w = 16): adapt the length to len_1 = 2n. *)
 
-(* Termination: baseb_wots_m____base_b always terminates. *)
+(* (SHA2-192/256) Termination: baseb_wots_m____base_b always terminates. *)
 lemma base_2b_wots_msg_terminates : islossless M.baseb_wots_m____base_b.
 proof. admit. qed.
 
-(* Correctness: if baseb_wots_m____base_b terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if baseb_wots_m____base_b terminates, its
+   result is the one of the specification (partial correctness). *)
 lemma base_2b_wots_msg_correct (_x : bytes) :
   hoare [ M.baseb_wots_m____base_b :
        to_list input = _x
@@ -358,9 +358,9 @@ lemma base_2b_wots_msg_correct (_x : bytes) :
        map W32.to_uint (to_list res) = base_2b _x R.p.`lgw (len1 R.p) ].
 proof. admit. qed.
 
-(* Completeness: baseb_wots_m____base_b always terminates, with the result of the
-   specification (total correctness: base_2b_wots_msg_terminates and
-   base_2b_wots_msg_correct together). *)
+(* (SHA2-192/256) Completeness: baseb_wots_m____base_b always terminates,
+   with the result of the specification (total correctness:
+   base_2b_wots_msg_terminates and base_2b_wots_msg_correct together). *)
 lemma base_2b_wots_msg_complete (_x : bytes) :
   phoare [ M.baseb_wots_m____base_b :
        to_list input = _x
@@ -375,12 +375,12 @@ proof. by conseq base_2b_wots_msg_terminates (base_2b_wots_msg_correct _x). qed.
    formosa-xmss: Correctness_WOTS.base_w_results_3 (3 digits of 2 bytes):
    reusable almost as is. *)
 
-(* Termination: baseb_wots_c____base_b always terminates. *)
+(* (SHA2-192/256) Termination: baseb_wots_c____base_b always terminates. *)
 lemma base_2b_wots_csum_terminates : islossless M.baseb_wots_c____base_b.
 proof. admit. qed.
 
-(* Correctness: if baseb_wots_c____base_b terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if baseb_wots_c____base_b terminates, its
+   result is the one of the specification (partial correctness). *)
 lemma base_2b_wots_csum_correct (_x : bytes) :
   hoare [ M.baseb_wots_c____base_b :
        to_list input = _x
@@ -388,9 +388,9 @@ lemma base_2b_wots_csum_correct (_x : bytes) :
        map W32.to_uint (to_list res) = base_2b _x R.p.`lgw (len2 R.p) ].
 proof. admit. qed.
 
-(* Completeness: baseb_wots_c____base_b always terminates, with the result of the
-   specification (total correctness: base_2b_wots_csum_terminates and
-   base_2b_wots_csum_correct together). *)
+(* (SHA2-192/256) Completeness: baseb_wots_c____base_b always terminates,
+   with the result of the specification (total correctness:
+   base_2b_wots_csum_terminates and base_2b_wots_csum_correct together). *)
 lemma base_2b_wots_csum_complete (_x : bytes) :
   phoare [ M.baseb_wots_c____base_b :
        to_list input = _x
@@ -405,12 +405,12 @@ proof. by conseq base_2b_wots_csum_terminates (base_2b_wots_csum_correct _x). qe
    formosa-xmss: none (XMSS has no FORS); the loop structure is the one of
    Correctness_WOTS.base_w_results_64 with b = a instead of 4. *)
 
-(* Termination: baseb_fors____base_b always terminates. *)
+(* (SHA2-192/256) Termination: baseb_fors____base_b always terminates. *)
 lemma base_2b_fors_terminates : islossless M.baseb_fors____base_b.
 proof. admit. qed.
 
-(* Correctness: if baseb_fors____base_b terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if baseb_fors____base_b terminates, its result
+   is the one of the specification (partial correctness). *)
 lemma base_2b_fors_correct (_x : bytes) :
   hoare [ M.baseb_fors____base_b :
        to_list input = _x
@@ -418,9 +418,9 @@ lemma base_2b_fors_correct (_x : bytes) :
        map W32.to_uint (to_list res) = base_2b _x R.p.`a R.p.`k ].
 proof. admit. qed.
 
-(* Completeness: baseb_fors____base_b always terminates, with the result of the
-   specification (total correctness: base_2b_fors_terminates and
-   base_2b_fors_correct together). *)
+(* (SHA2-192/256) Completeness: baseb_fors____base_b always terminates, with
+   the result of the specification (total correctness:
+   base_2b_fors_terminates and base_2b_fors_correct together). *)
 lemma base_2b_fors_complete (_x : bytes) :
   phoare [ M.baseb_fors____base_b :
        to_list input = _x
@@ -438,12 +438,12 @@ proof. by conseq base_2b_fors_terminates (base_2b_fors_correct _x). qed.
    WOTS.checksum) and the two base_w lemmas; XMSS composes them inside
    pk_from_sig_correct. *)
 
-(* Termination: __chain_lengths always terminates. *)
+(* (SHA2-192/256) Termination: __chain_lengths always terminates. *)
 lemma wots_digits_terminates : islossless M.__chain_lengths.
 proof. admit. qed.
 
-(* Correctness: if __chain_lengths terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __chain_lengths terminates, its result is
+   the one of the specification (partial correctness). *)
 lemma wots_digits_correct (_msg : bytes) :
   hoare [ M.__chain_lengths :
        to_list msg = _msg
@@ -451,8 +451,8 @@ lemma wots_digits_correct (_msg : bytes) :
        map W32.to_uint (to_list res) = wots_digits R.p _msg ].
 proof. admit. qed.
 
-(* Completeness: __chain_lengths always terminates, with the result of the
-   specification (total correctness: wots_digits_terminates and
+(* (SHA2-192/256) Completeness: __chain_lengths always terminates, with the
+   result of the specification (total correctness: wots_digits_terminates and
    wots_digits_correct together). *)
 lemma wots_digits_complete (_msg : bytes) :
   phoare [ M.__chain_lengths :

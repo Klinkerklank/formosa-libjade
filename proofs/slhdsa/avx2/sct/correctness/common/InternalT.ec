@@ -70,12 +70,12 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
    formosa-xmss: Correctness_Bytes.bytes_to_ull_correct (bytes_to_ull ~ the
    big-endian value of the index bytes). *)
 
-(* Termination: __indices_to_regs always terminates. *)
+(* (SHAKE) Termination: __indices_to_regs always terminates. *)
 lemma split_digest_terminates : islossless M.__indices_to_regs.
 proof. admit. qed.
 
-(* Correctness: if __indices_to_regs terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __indices_to_regs terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma split_digest_correct (_dg : bytes) :
   hoare [ M.__indices_to_regs :
        to_list tmp_idx_tree = slice _dg (md_bytes R.p) (md_bytes R.p + tree_bytes R.p)
@@ -86,8 +86,8 @@ lemma split_digest_correct (_dg : bytes) :
     /\ to_uint res.`2 = (split_digest R.p _dg).`3 ].
 proof. admit. qed.
 
-(* Completeness: __indices_to_regs always terminates, with the result of the
-   specification (total correctness: split_digest_terminates and
+(* (SHAKE) Completeness: __indices_to_regs always terminates, with the result
+   of the specification (total correctness: split_digest_terminates and
    split_digest_correct together). *)
 lemma split_digest_complete (_dg : bytes) :
   phoare [ M.__indices_to_regs :
@@ -108,12 +108,12 @@ proof. by conseq split_digest_terminates (split_digest_correct _dg). qed.
    formosa-xmss: KeyGenProof.xmss_kg_correct (key generation of single-tree
    XMSS: the root through treehash). *)
 
-(* Termination: slh_keygen_internal_ always terminates. *)
+(* (SHAKE) Termination: slh_keygen_internal_ always terminates. *)
 lemma slh_keygen_internal_terminates : islossless M.slh_keygen_internal_.
 proof. admit. qed.
 
-(* Correctness: if slh_keygen_internal_ terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if slh_keygen_internal_ terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma slh_keygen_internal_correct (_sk_seed _sk_prf _pk_seed : bytes) :
   hoare [ M.slh_keygen_internal_ :
        to_list keyrnd = _sk_seed ++ _sk_prf ++ _pk_seed
@@ -125,9 +125,9 @@ lemma slh_keygen_internal_correct (_sk_seed _sk_prf _pk_seed : bytes) :
     /\ res.`3 = W64.zero ].
 proof. admit. qed.
 
-(* Completeness: slh_keygen_internal_ always terminates, with the result of the
-   specification (total correctness: slh_keygen_internal_terminates and
-   slh_keygen_internal_correct together). *)
+(* (SHAKE) Completeness: slh_keygen_internal_ always terminates, with the
+   result of the specification (total correctness:
+   slh_keygen_internal_terminates and slh_keygen_internal_correct together). *)
 lemma slh_keygen_internal_complete (_sk_seed _sk_prf _pk_seed : bytes) :
   phoare [ M.slh_keygen_internal_ :
        to_list keyrnd = _sk_seed ++ _sk_prf ++ _pk_seed
@@ -147,12 +147,12 @@ proof. by conseq slh_keygen_internal_terminates (slh_keygen_internal_correct _sk
    formosa-xmss: SignProof.sign_correct (XMSS signing with the message in
    memory). *)
 
-(* Termination: slh_sign_internal_ always terminates. *)
+(* (SHAKE) Termination: slh_sign_internal_ always terminates. *)
 lemma slh_sign_internal_terminates : islossless M.slh_sign_internal_.
 proof. admit. qed.
 
-(* Correctness: if slh_sign_internal_ terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if slh_sign_internal_ terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma slh_sign_internal_correct (_mem : global_mem_t) (_msg _sk _addrnd : bytes) :
   hoare [ M.slh_sign_internal_ :
        Glob.mem = _mem
@@ -168,9 +168,9 @@ lemma slh_sign_internal_correct (_mem : global_mem_t) (_msg _sk _addrnd : bytes)
     /\ res.`2 = W64.zero ].
 proof. admit. qed.
 
-(* Completeness: slh_sign_internal_ always terminates, with the result of the
-   specification (total correctness: slh_sign_internal_terminates and
-   slh_sign_internal_correct together). *)
+(* (SHAKE) Completeness: slh_sign_internal_ always terminates, with the
+   result of the specification (total correctness:
+   slh_sign_internal_terminates and slh_sign_internal_correct together). *)
 lemma slh_sign_internal_complete (_mem : global_mem_t) (_msg _sk _addrnd : bytes) :
   phoare [ M.slh_sign_internal_ :
        Glob.mem = _mem
@@ -194,12 +194,12 @@ proof. by conseq slh_sign_internal_terminates (slh_sign_internal_correct _mem _m
    formosa-xmss: VerifyProof.verify_correctness (XMSS verification, message
    in memory). *)
 
-(* Termination: slh_verify_internal_ always terminates. *)
+(* (SHAKE) Termination: slh_verify_internal_ always terminates. *)
 lemma slh_verify_internal_terminates : islossless M.slh_verify_internal_.
 proof. admit. qed.
 
-(* Correctness: if slh_verify_internal_ terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if slh_verify_internal_ terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma slh_verify_internal_correct (_mem : global_mem_t) (_msg _sig _pk : bytes) :
   hoare [ M.slh_verify_internal_ :
        Glob.mem = _mem
@@ -214,9 +214,9 @@ lemma slh_verify_internal_correct (_mem : global_mem_t) (_msg _sig _pk : bytes) 
     /\ (res = W64.zero) = slh_verify_internal R.p _msg _sig _pk ].
 proof. admit. qed.
 
-(* Completeness: slh_verify_internal_ always terminates, with the result of the
-   specification (total correctness: slh_verify_internal_terminates and
-   slh_verify_internal_correct together). *)
+(* (SHAKE) Completeness: slh_verify_internal_ always terminates, with the
+   result of the specification (total correctness:
+   slh_verify_internal_terminates and slh_verify_internal_correct together). *)
 lemma slh_verify_internal_complete (_mem : global_mem_t) (_msg _sig _pk : bytes) :
   phoare [ M.slh_verify_internal_ :
        Glob.mem = _mem
@@ -245,12 +245,12 @@ import JWordList. (* memread: the context and the message in memory *)
 (* ------------------------------------------------------------------ *)
 (* Algorithm 21: slh_keygen, from the three n-byte seeds of lines 1 to 3. *)
 
-(* Termination: __slh_dsa_keygen always terminates. *)
+(* (SHAKE) Termination: __slh_dsa_keygen always terminates. *)
 lemma slh_keygen_terminates : islossless M.__slh_dsa_keygen.
 proof. admit. qed.
 
-(* Correctness: if __slh_dsa_keygen terminates, it returns (PK, SK) of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __slh_dsa_keygen terminates, it returns (PK, SK)
+   of the specification (partial correctness). *)
 lemma slh_keygen_correct (_sk_seed _sk_prf _pk_seed : bytes) :
   hoare [ M.__slh_dsa_keygen :
        to_list randomness = _sk_seed ++ _sk_prf ++ _pk_seed
@@ -261,8 +261,8 @@ lemma slh_keygen_correct (_sk_seed _sk_prf _pk_seed : bytes) :
        (to_list res.`2, to_list res.`1) = slh_keygen R.p _sk_seed _sk_prf _pk_seed ].
 proof. admit. qed.
 
-(* Completeness: __slh_dsa_keygen always terminates, with (PK, SK) of the
-   specification (total correctness: slh_keygen_terminates and
+(* (SHAKE) Completeness: __slh_dsa_keygen always terminates, with (PK, SK) of
+   the specification (total correctness: slh_keygen_terminates and
    slh_keygen_correct together). *)
 lemma slh_keygen_complete (_sk_seed _sk_prf _pk_seed : bytes) :
   phoare [ M.__slh_dsa_keygen :
@@ -279,12 +279,12 @@ proof. by conseq slh_keygen_terminates (slh_keygen_correct _sk_seed _sk_prf _pk_
    is 0 with the signature, or nonzero (-1) where the specification
    returns no signature (a context of more than 255 bytes). *)
 
-(* Termination: __slh_dsa_sign always terminates. *)
+(* (SHAKE) Termination: __slh_dsa_sign always terminates. *)
 lemma slh_sign_terminates : islossless M.__slh_dsa_sign.
 proof. admit. qed.
 
-(* Correctness: if __slh_dsa_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __slh_dsa_sign terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma slh_sign_correct (_mem : global_mem_t) (_msg _ctx _sk _addrnd : bytes) :
   hoare [ M.__slh_dsa_sign :
        Glob.mem = _mem
@@ -301,8 +301,8 @@ lemma slh_sign_correct (_mem : global_mem_t) (_msg _ctx _sk _addrnd : bytes) :
        = slh_sign R.p _msg _ctx _sk (Some _addrnd) ].
 proof. admit. qed.
 
-(* Completeness: __slh_dsa_sign always terminates, with the result of the
-   specification (total correctness: slh_sign_terminates and
+(* (SHAKE) Completeness: __slh_dsa_sign always terminates, with the result of
+   the specification (total correctness: slh_sign_terminates and
    slh_sign_correct together). *)
 lemma slh_sign_complete (_mem : global_mem_t) (_msg _ctx _sk _addrnd : bytes) :
   phoare [ M.__slh_dsa_sign :
@@ -324,12 +324,12 @@ proof. by conseq slh_sign_terminates (slh_sign_correct _mem _msg _ctx _sk _addrn
 (* Algorithm 24: slh_verify(M, SIG, ctx, PK). The result is 0 exactly when
    the specification accepts. *)
 
-(* Termination: __slh_dsa_verify always terminates. *)
+(* (SHAKE) Termination: __slh_dsa_verify always terminates. *)
 lemma slh_verify_terminates : islossless M.__slh_dsa_verify.
 proof. admit. qed.
 
-(* Correctness: if __slh_dsa_verify terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __slh_dsa_verify terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma slh_verify_correct (_mem : global_mem_t) (_msg _ctx _sig _pk : bytes) :
   hoare [ M.__slh_dsa_verify :
        Glob.mem = _mem
@@ -345,8 +345,8 @@ lemma slh_verify_correct (_mem : global_mem_t) (_msg _ctx _sig _pk : bytes) :
     /\ (res = W64.zero) = slh_verify R.p _msg _sig _ctx _pk ].
 proof. admit. qed.
 
-(* Completeness: __slh_dsa_verify always terminates, with the result of the
-   specification (total correctness: slh_verify_terminates and
+(* (SHAKE) Completeness: __slh_dsa_verify always terminates, with the result
+   of the specification (total correctness: slh_verify_terminates and
    slh_verify_correct together). *)
 lemma slh_verify_complete (_mem : global_mem_t) (_msg _ctx _sig _pk : bytes) :
   phoare [ M.__slh_dsa_verify :
@@ -386,12 +386,12 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
    formosa-xmss: Correctness_Bytes.bytes_to_ull_correct (bytes_to_ull ~ the
    big-endian value of the index bytes). *)
 
-(* Termination: __indices_to_regs always terminates. *)
+(* (SHA2-128) Termination: __indices_to_regs always terminates. *)
 lemma split_digest_terminates : islossless M.__indices_to_regs.
 proof. admit. qed.
 
-(* Correctness: if __indices_to_regs terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __indices_to_regs terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma split_digest_correct (_dg : bytes) :
   hoare [ M.__indices_to_regs :
        to_list tmp_idx_tree = slice _dg (md_bytes R.p) (md_bytes R.p + tree_bytes R.p)
@@ -402,9 +402,9 @@ lemma split_digest_correct (_dg : bytes) :
     /\ to_uint res.`2 = (split_digest R.p _dg).`3 ].
 proof. admit. qed.
 
-(* Completeness: __indices_to_regs always terminates, with the result of the
-   specification (total correctness: split_digest_terminates and
-   split_digest_correct together). *)
+(* (SHA2-128) Completeness: __indices_to_regs always terminates, with the
+   result of the specification (total correctness: split_digest_terminates
+   and split_digest_correct together). *)
 lemma split_digest_complete (_dg : bytes) :
   phoare [ M.__indices_to_regs :
        to_list tmp_idx_tree = slice _dg (md_bytes R.p) (md_bytes R.p + tree_bytes R.p)
@@ -424,12 +424,12 @@ proof. by conseq split_digest_terminates (split_digest_correct _dg). qed.
    formosa-xmss: KeyGenProof.xmss_kg_correct (key generation of single-tree
    XMSS: the root through treehash). *)
 
-(* Termination: slh_keygen_internal_ always terminates. *)
+(* (SHA2-128) Termination: slh_keygen_internal_ always terminates. *)
 lemma slh_keygen_internal_terminates : islossless M.slh_keygen_internal_.
 proof. admit. qed.
 
-(* Correctness: if slh_keygen_internal_ terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if slh_keygen_internal_ terminates, its result is
+   the one of the specification (partial correctness). *)
 lemma slh_keygen_internal_correct (_sk_seed _sk_prf _pk_seed : bytes) :
   hoare [ M.slh_keygen_internal_ :
        to_list keyrnd = _sk_seed ++ _sk_prf ++ _pk_seed
@@ -441,9 +441,9 @@ lemma slh_keygen_internal_correct (_sk_seed _sk_prf _pk_seed : bytes) :
     /\ res.`3 = W64.zero ].
 proof. admit. qed.
 
-(* Completeness: slh_keygen_internal_ always terminates, with the result of the
-   specification (total correctness: slh_keygen_internal_terminates and
-   slh_keygen_internal_correct together). *)
+(* (SHA2-128) Completeness: slh_keygen_internal_ always terminates, with the
+   result of the specification (total correctness:
+   slh_keygen_internal_terminates and slh_keygen_internal_correct together). *)
 lemma slh_keygen_internal_complete (_sk_seed _sk_prf _pk_seed : bytes) :
   phoare [ M.slh_keygen_internal_ :
        to_list keyrnd = _sk_seed ++ _sk_prf ++ _pk_seed
@@ -463,12 +463,12 @@ proof. by conseq slh_keygen_internal_terminates (slh_keygen_internal_correct _sk
    formosa-xmss: SignProof.sign_correct (XMSS signing with the message in
    memory). *)
 
-(* Termination: slh_sign_internal_ always terminates. *)
+(* (SHA2-128) Termination: slh_sign_internal_ always terminates. *)
 lemma slh_sign_internal_terminates : islossless M.slh_sign_internal_.
 proof. admit. qed.
 
-(* Correctness: if slh_sign_internal_ terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if slh_sign_internal_ terminates, its result is
+   the one of the specification (partial correctness). *)
 lemma slh_sign_internal_correct (_mem : global_mem_t) (_msg _sk _addrnd : bytes) :
   hoare [ M.slh_sign_internal_ :
        Glob.mem = _mem
@@ -484,9 +484,9 @@ lemma slh_sign_internal_correct (_mem : global_mem_t) (_msg _sk _addrnd : bytes)
     /\ res.`2 = W64.zero ].
 proof. admit. qed.
 
-(* Completeness: slh_sign_internal_ always terminates, with the result of the
-   specification (total correctness: slh_sign_internal_terminates and
-   slh_sign_internal_correct together). *)
+(* (SHA2-128) Completeness: slh_sign_internal_ always terminates, with the
+   result of the specification (total correctness:
+   slh_sign_internal_terminates and slh_sign_internal_correct together). *)
 lemma slh_sign_internal_complete (_mem : global_mem_t) (_msg _sk _addrnd : bytes) :
   phoare [ M.slh_sign_internal_ :
        Glob.mem = _mem
@@ -510,12 +510,12 @@ proof. by conseq slh_sign_internal_terminates (slh_sign_internal_correct _mem _m
    formosa-xmss: VerifyProof.verify_correctness (XMSS verification, message
    in memory). *)
 
-(* Termination: slh_verify_internal_ always terminates. *)
+(* (SHA2-128) Termination: slh_verify_internal_ always terminates. *)
 lemma slh_verify_internal_terminates : islossless M.slh_verify_internal_.
 proof. admit. qed.
 
-(* Correctness: if slh_verify_internal_ terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if slh_verify_internal_ terminates, its result is
+   the one of the specification (partial correctness). *)
 lemma slh_verify_internal_correct (_mem : global_mem_t) (_msg _sig _pk : bytes) :
   hoare [ M.slh_verify_internal_ :
        Glob.mem = _mem
@@ -530,9 +530,9 @@ lemma slh_verify_internal_correct (_mem : global_mem_t) (_msg _sig _pk : bytes) 
     /\ (res = W64.zero) = slh_verify_internal R.p _msg _sig _pk ].
 proof. admit. qed.
 
-(* Completeness: slh_verify_internal_ always terminates, with the result of the
-   specification (total correctness: slh_verify_internal_terminates and
-   slh_verify_internal_correct together). *)
+(* (SHA2-128) Completeness: slh_verify_internal_ always terminates, with the
+   result of the specification (total correctness:
+   slh_verify_internal_terminates and slh_verify_internal_correct together). *)
 lemma slh_verify_internal_complete (_mem : global_mem_t) (_msg _sig _pk : bytes) :
   phoare [ M.slh_verify_internal_ :
        Glob.mem = _mem
@@ -578,12 +578,12 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
    formosa-xmss: Correctness_Bytes.bytes_to_ull_correct (bytes_to_ull ~ the
    big-endian value of the index bytes). *)
 
-(* Termination: __indices_to_regs always terminates. *)
+(* (SHA2-192/256) Termination: __indices_to_regs always terminates. *)
 lemma split_digest_terminates : islossless M.__indices_to_regs.
 proof. admit. qed.
 
-(* Correctness: if __indices_to_regs terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __indices_to_regs terminates, its result is
+   the one of the specification (partial correctness). *)
 lemma split_digest_correct (_dg : bytes) :
   hoare [ M.__indices_to_regs :
        to_list tmp_idx_tree = slice _dg (md_bytes R.p) (md_bytes R.p + tree_bytes R.p)
@@ -594,9 +594,9 @@ lemma split_digest_correct (_dg : bytes) :
     /\ to_uint res.`2 = (split_digest R.p _dg).`3 ].
 proof. admit. qed.
 
-(* Completeness: __indices_to_regs always terminates, with the result of the
-   specification (total correctness: split_digest_terminates and
-   split_digest_correct together). *)
+(* (SHA2-192/256) Completeness: __indices_to_regs always terminates, with the
+   result of the specification (total correctness: split_digest_terminates
+   and split_digest_correct together). *)
 lemma split_digest_complete (_dg : bytes) :
   phoare [ M.__indices_to_regs :
        to_list tmp_idx_tree = slice _dg (md_bytes R.p) (md_bytes R.p + tree_bytes R.p)
@@ -616,12 +616,12 @@ proof. by conseq split_digest_terminates (split_digest_correct _dg). qed.
    formosa-xmss: KeyGenProof.xmss_kg_correct (key generation of single-tree
    XMSS: the root through treehash). *)
 
-(* Termination: slh_keygen_internal_ always terminates. *)
+(* (SHA2-192/256) Termination: slh_keygen_internal_ always terminates. *)
 lemma slh_keygen_internal_terminates : islossless M.slh_keygen_internal_.
 proof. admit. qed.
 
-(* Correctness: if slh_keygen_internal_ terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if slh_keygen_internal_ terminates, its result
+   is the one of the specification (partial correctness). *)
 lemma slh_keygen_internal_correct (_sk_seed _sk_prf _pk_seed : bytes) :
   hoare [ M.slh_keygen_internal_ :
        to_list keyrnd = _sk_seed ++ _sk_prf ++ _pk_seed
@@ -633,9 +633,9 @@ lemma slh_keygen_internal_correct (_sk_seed _sk_prf _pk_seed : bytes) :
     /\ res.`3 = W64.zero ].
 proof. admit. qed.
 
-(* Completeness: slh_keygen_internal_ always terminates, with the result of the
-   specification (total correctness: slh_keygen_internal_terminates and
-   slh_keygen_internal_correct together). *)
+(* (SHA2-192/256) Completeness: slh_keygen_internal_ always terminates, with
+   the result of the specification (total correctness:
+   slh_keygen_internal_terminates and slh_keygen_internal_correct together). *)
 lemma slh_keygen_internal_complete (_sk_seed _sk_prf _pk_seed : bytes) :
   phoare [ M.slh_keygen_internal_ :
        to_list keyrnd = _sk_seed ++ _sk_prf ++ _pk_seed
@@ -655,12 +655,12 @@ proof. by conseq slh_keygen_internal_terminates (slh_keygen_internal_correct _sk
    formosa-xmss: SignProof.sign_correct (XMSS signing with the message in
    memory). *)
 
-(* Termination: slh_sign_internal_ always terminates. *)
+(* (SHA2-192/256) Termination: slh_sign_internal_ always terminates. *)
 lemma slh_sign_internal_terminates : islossless M.slh_sign_internal_.
 proof. admit. qed.
 
-(* Correctness: if slh_sign_internal_ terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if slh_sign_internal_ terminates, its result
+   is the one of the specification (partial correctness). *)
 lemma slh_sign_internal_correct (_mem : global_mem_t) (_msg _sk _addrnd : bytes) :
   hoare [ M.slh_sign_internal_ :
        Glob.mem = _mem
@@ -676,9 +676,9 @@ lemma slh_sign_internal_correct (_mem : global_mem_t) (_msg _sk _addrnd : bytes)
     /\ res.`2 = W64.zero ].
 proof. admit. qed.
 
-(* Completeness: slh_sign_internal_ always terminates, with the result of the
-   specification (total correctness: slh_sign_internal_terminates and
-   slh_sign_internal_correct together). *)
+(* (SHA2-192/256) Completeness: slh_sign_internal_ always terminates, with
+   the result of the specification (total correctness:
+   slh_sign_internal_terminates and slh_sign_internal_correct together). *)
 lemma slh_sign_internal_complete (_mem : global_mem_t) (_msg _sk _addrnd : bytes) :
   phoare [ M.slh_sign_internal_ :
        Glob.mem = _mem
@@ -702,12 +702,12 @@ proof. by conseq slh_sign_internal_terminates (slh_sign_internal_correct _mem _m
    formosa-xmss: VerifyProof.verify_correctness (XMSS verification, message
    in memory). *)
 
-(* Termination: slh_verify_internal_ always terminates. *)
+(* (SHA2-192/256) Termination: slh_verify_internal_ always terminates. *)
 lemma slh_verify_internal_terminates : islossless M.slh_verify_internal_.
 proof. admit. qed.
 
-(* Correctness: if slh_verify_internal_ terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if slh_verify_internal_ terminates, its result
+   is the one of the specification (partial correctness). *)
 lemma slh_verify_internal_correct (_mem : global_mem_t) (_msg _sig _pk : bytes) :
   hoare [ M.slh_verify_internal_ :
        Glob.mem = _mem
@@ -722,9 +722,9 @@ lemma slh_verify_internal_correct (_mem : global_mem_t) (_msg _sig _pk : bytes) 
     /\ (res = W64.zero) = slh_verify_internal R.p _msg _sig _pk ].
 proof. admit. qed.
 
-(* Completeness: slh_verify_internal_ always terminates, with the result of the
-   specification (total correctness: slh_verify_internal_terminates and
-   slh_verify_internal_correct together). *)
+(* (SHA2-192/256) Completeness: slh_verify_internal_ always terminates, with
+   the result of the specification (total correctness:
+   slh_verify_internal_terminates and slh_verify_internal_correct together). *)
 lemma slh_verify_internal_complete (_mem : global_mem_t) (_msg _sig _pk : bytes) :
   phoare [ M.slh_verify_internal_ :
        Glob.mem = _mem

@@ -61,12 +61,12 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
    treehash), except that the leaves are WOTS+ keys compressed with T_len
    instead of an L-tree. *)
 
-(* Termination: __xmss_node always terminates. *)
+(* (SHAKE) Termination: __xmss_node always terminates. *)
 lemma xmss_node_terminates : phoare [M.__xmss_node : to_uint z <= spx_hp ==> true] = 1%r.
 proof. admit. qed.
 
-(* Correctness: if __xmss_node terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __xmss_node terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma xmss_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__xmss_node :
        to_list skseed = _sk_seed
@@ -80,8 +80,8 @@ lemma xmss_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
        to_list res.`1 = xmss_node R.p _sk_seed _i _z _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __xmss_node always terminates, with the result of the
-   specification (total correctness: xmss_node_terminates and
+(* (SHAKE) Completeness: __xmss_node always terminates, with the result of
+   the specification (total correctness: xmss_node_terminates and
    xmss_node_correct together). *)
 lemma xmss_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   phoare [ M.__xmss_node :
@@ -106,12 +106,12 @@ proof. by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z
    formosa-xmss: TreeSigAuthPathProof.treesig_correct (~ TreeSig.treesig)
    and build_auth_path_correct (~ TreeSig.buildAuthPath). *)
 
-(* Termination: __xmss_sign always terminates. *)
+(* (SHAKE) Termination: __xmss_sign always terminates. *)
 lemma xmss_sign_terminates : islossless M.__xmss_sign.
 proof. admit. qed.
 
-(* Correctness: if __xmss_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __xmss_sign terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
   hoare [ M.__xmss_sign :
        to_list m = _m
@@ -124,8 +124,8 @@ lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) 
        to_list res.`1 = xmss_sign R.p _m _sk_seed _idx _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __xmss_sign always terminates, with the result of the
-   specification (total correctness: xmss_sign_terminates and
+(* (SHAKE) Completeness: __xmss_sign always terminates, with the result of
+   the specification (total correctness: xmss_sign_terminates and
    xmss_sign_correct together). *)
 lemma xmss_sign_complete (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
   phoare [ M.__xmss_sign :
@@ -148,12 +148,12 @@ proof. by conseq xmss_sign_terminates (xmss_sign_correct _m _sk_seed _pk_seed _i
    ComputeRoot.compute_root) for the authentication path loop, and
    Correctness_WOTS.pk_from_sig_correct for the leaf. *)
 
-(* Termination: __xmss_pkfromsig always terminates. *)
+(* (SHAKE) Termination: __xmss_pkfromsig always terminates. *)
 lemma xmss_pkFromSig_terminates : islossless M.__xmss_pkfromsig.
 proof. admit. qed.
 
-(* Correctness: if __xmss_pkfromsig terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __xmss_pkfromsig terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma xmss_pkFromSig_correct (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__xmss_pkfromsig :
        to_uint idx = _idx
@@ -166,8 +166,8 @@ lemma xmss_pkFromSig_correct (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs)
        to_list res.`1 = xmss_pkFromSig R.p _idx _sig _m _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __xmss_pkfromsig always terminates, with the result of the
-   specification (total correctness: xmss_pkFromSig_terminates and
+(* (SHAKE) Completeness: __xmss_pkfromsig always terminates, with the result
+   of the specification (total correctness: xmss_pkFromSig_terminates and
    xmss_pkFromSig_correct together). *)
 lemma xmss_pkFromSig_complete (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__xmss_pkfromsig :
@@ -209,12 +209,12 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
    treehash), except that the leaves are WOTS+ keys compressed with T_len
    instead of an L-tree. *)
 
-(* Termination: __xmss_node always terminates. *)
+(* (SHA2-128) Termination: __xmss_node always terminates. *)
 lemma xmss_node_terminates : phoare [M.__xmss_node : to_uint z <= spx_hp ==> true] = 1%r.
 proof. admit. qed.
 
-(* Correctness: if __xmss_node terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __xmss_node terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma xmss_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__xmss_node :
        to_list skseed = _sk_seed
@@ -229,8 +229,8 @@ lemma xmss_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
          = xmss_node R.p _sk_seed _i _z _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __xmss_node always terminates, with the result of the
-   specification (total correctness: xmss_node_terminates and
+(* (SHA2-128) Completeness: __xmss_node always terminates, with the result of
+   the specification (total correctness: xmss_node_terminates and
    xmss_node_correct together). *)
 lemma xmss_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   phoare [ M.__xmss_node :
@@ -256,12 +256,12 @@ proof. by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z
    formosa-xmss: TreeSigAuthPathProof.treesig_correct (~ TreeSig.treesig)
    and build_auth_path_correct (~ TreeSig.buildAuthPath). *)
 
-(* Termination: __xmss_sign always terminates. *)
+(* (SHA2-128) Termination: __xmss_sign always terminates. *)
 lemma xmss_sign_terminates : islossless M.__xmss_sign.
 proof. admit. qed.
 
-(* Correctness: if __xmss_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __xmss_sign terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
   hoare [ M.__xmss_sign :
        to_list m = _m
@@ -275,8 +275,8 @@ lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) 
     /\ to_list res.`2 = xmss_node R.p _sk_seed 0 R.p.`hp _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __xmss_sign always terminates, with the result of the
-   specification (total correctness: xmss_sign_terminates and
+(* (SHA2-128) Completeness: __xmss_sign always terminates, with the result of
+   the specification (total correctness: xmss_sign_terminates and
    xmss_sign_correct together). *)
 lemma xmss_sign_complete (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
   phoare [ M.__xmss_sign :
@@ -300,12 +300,12 @@ proof. by conseq xmss_sign_terminates (xmss_sign_correct _m _sk_seed _pk_seed _i
    ComputeRoot.compute_root) for the authentication path loop, and
    Correctness_WOTS.pk_from_sig_correct for the leaf. *)
 
-(* Termination: __xmss_pkfromsig always terminates. *)
+(* (SHA2-128) Termination: __xmss_pkfromsig always terminates. *)
 lemma xmss_pkFromSig_terminates : islossless M.__xmss_pkfromsig.
 proof. admit. qed.
 
-(* Correctness: if __xmss_pkfromsig terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __xmss_pkfromsig terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma xmss_pkFromSig_correct (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__xmss_pkfromsig :
        to_uint idx = _idx
@@ -318,9 +318,9 @@ lemma xmss_pkFromSig_correct (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs)
        to_list res.`1 = xmss_pkFromSig R.p _idx _sig _m _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __xmss_pkfromsig always terminates, with the result of the
-   specification (total correctness: xmss_pkFromSig_terminates and
-   xmss_pkFromSig_correct together). *)
+(* (SHA2-128) Completeness: __xmss_pkfromsig always terminates, with the
+   result of the specification (total correctness: xmss_pkFromSig_terminates
+   and xmss_pkFromSig_correct together). *)
 lemma xmss_pkFromSig_complete (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__xmss_pkfromsig :
        to_uint idx = _idx
@@ -369,12 +369,12 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
    treehash), except that the leaves are WOTS+ keys compressed with T_len
    instead of an L-tree. *)
 
-(* Termination: __xmss_node always terminates. *)
+(* (SHA2-192/256) Termination: __xmss_node always terminates. *)
 lemma xmss_node_terminates : phoare [M.__xmss_node : to_uint z <= spx_hp ==> true] = 1%r.
 proof. admit. qed.
 
-(* Correctness: if __xmss_node terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __xmss_node terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma xmss_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__xmss_node :
        to_list skseed = _sk_seed
@@ -389,8 +389,8 @@ lemma xmss_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
          = xmss_node R.p _sk_seed _i _z _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __xmss_node always terminates, with the result of the
-   specification (total correctness: xmss_node_terminates and
+(* (SHA2-192/256) Completeness: __xmss_node always terminates, with the
+   result of the specification (total correctness: xmss_node_terminates and
    xmss_node_correct together). *)
 lemma xmss_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   phoare [ M.__xmss_node :
@@ -416,12 +416,12 @@ proof. by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z
    formosa-xmss: TreeSigAuthPathProof.treesig_correct (~ TreeSig.treesig)
    and build_auth_path_correct (~ TreeSig.buildAuthPath). *)
 
-(* Termination: __xmss_sign always terminates. *)
+(* (SHA2-192/256) Termination: __xmss_sign always terminates. *)
 lemma xmss_sign_terminates : islossless M.__xmss_sign.
 proof. admit. qed.
 
-(* Correctness: if __xmss_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __xmss_sign terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
   hoare [ M.__xmss_sign :
        to_list m = _m
@@ -435,8 +435,8 @@ lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) 
     /\ to_list res.`2 = xmss_node R.p _sk_seed 0 R.p.`hp _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __xmss_sign always terminates, with the result of the
-   specification (total correctness: xmss_sign_terminates and
+(* (SHA2-192/256) Completeness: __xmss_sign always terminates, with the
+   result of the specification (total correctness: xmss_sign_terminates and
    xmss_sign_correct together). *)
 lemma xmss_sign_complete (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
   phoare [ M.__xmss_sign :
@@ -460,12 +460,12 @@ proof. by conseq xmss_sign_terminates (xmss_sign_correct _m _sk_seed _pk_seed _i
    ComputeRoot.compute_root) for the authentication path loop, and
    Correctness_WOTS.pk_from_sig_correct for the leaf. *)
 
-(* Termination: __xmss_pkfromsig always terminates. *)
+(* (SHA2-192/256) Termination: __xmss_pkfromsig always terminates. *)
 lemma xmss_pkFromSig_terminates : islossless M.__xmss_pkfromsig.
 proof. admit. qed.
 
-(* Correctness: if __xmss_pkfromsig terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __xmss_pkfromsig terminates, its result is
+   the one of the specification (partial correctness). *)
 lemma xmss_pkFromSig_correct (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__xmss_pkfromsig :
        to_uint idx = _idx
@@ -478,9 +478,9 @@ lemma xmss_pkFromSig_correct (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs)
        to_list res.`1 = xmss_pkFromSig R.p _idx _sig _m _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __xmss_pkfromsig always terminates, with the result of the
-   specification (total correctness: xmss_pkFromSig_terminates and
-   xmss_pkFromSig_correct together). *)
+(* (SHA2-192/256) Completeness: __xmss_pkfromsig always terminates, with the
+   result of the specification (total correctness: xmss_pkFromSig_terminates
+   and xmss_pkFromSig_correct together). *)
 lemma xmss_pkFromSig_complete (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__xmss_pkfromsig :
        to_uint idx = _idx

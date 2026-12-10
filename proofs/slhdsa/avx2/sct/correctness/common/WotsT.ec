@@ -64,12 +64,12 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
    GenChainProof.gen_chain_correct for the chains. SLH-DSA has no L-tree:
    the end is one T_len call. *)
 
-(* Termination: __wots_pkgen always terminates. *)
+(* (SHAKE) Termination: __wots_pkgen always terminates. *)
 lemma wots_pkGen_terminates : islossless M.__wots_pkgen.
 proof. admit. qed.
 
-(* Correctness: if __wots_pkgen terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __wots_pkgen terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma wots_pkGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_pkgen :
        to_list skseed = _sk_seed
@@ -79,8 +79,8 @@ lemma wots_pkGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = wots_pkGen R.p _sk_seed _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __wots_pkgen always terminates, with the result of the
-   specification (total correctness: wots_pkGen_terminates and
+(* (SHAKE) Completeness: __wots_pkgen always terminates, with the result of
+   the specification (total correctness: wots_pkGen_terminates and
    wots_pkGen_correct together). *)
 lemma wots_pkGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__wots_pkgen :
@@ -99,12 +99,12 @@ proof. by conseq wots_pkGen_terminates (wots_pkGen_correct _sk_seed _pk_seed _a)
    WOTS.sign_seed): the closest one; the secret values come from the PRF as
    in SLH-DSA. *)
 
-(* Termination: __wots_sign always terminates. *)
+(* (SHAKE) Termination: __wots_sign always terminates. *)
 lemma wots_sign_terminates : islossless M.__wots_sign.
 proof. admit. qed.
 
-(* Correctness: if __wots_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __wots_sign terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma wots_sign_correct (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_sign :
        to_list m = _m
@@ -115,8 +115,8 @@ lemma wots_sign_correct (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = wots_sign R.p _m _sk_seed _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __wots_sign always terminates, with the result of the
-   specification (total correctness: wots_sign_terminates and
+(* (SHAKE) Completeness: __wots_sign always terminates, with the result of
+   the specification (total correctness: wots_sign_terminates and
    wots_sign_correct together). *)
 lemma wots_sign_complete (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__wots_sign :
@@ -136,12 +136,12 @@ proof. by conseq wots_sign_terminates (wots_sign_correct _m _sk_seed _pk_seed _a
    WOTS.pkFromSig); the signature is an array here, not a pointer into
    memory as there. *)
 
-(* Termination: __wots_pkfromsig always terminates. *)
+(* (SHAKE) Termination: __wots_pkfromsig always terminates. *)
 lemma wots_pkFromSig_terminates : islossless M.__wots_pkfromsig.
 proof. admit. qed.
 
-(* Correctness: if __wots_pkfromsig terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __wots_pkfromsig terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma wots_pkFromSig_correct (_sig _m _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_pkfromsig :
        to_list sig_wots = _sig
@@ -152,8 +152,8 @@ lemma wots_pkFromSig_correct (_sig _m _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = wots_pkFromSig R.p _sig _m _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __wots_pkfromsig always terminates, with the result of the
-   specification (total correctness: wots_pkFromSig_terminates and
+(* (SHAKE) Completeness: __wots_pkfromsig always terminates, with the result
+   of the specification (total correctness: wots_pkFromSig_terminates and
    wots_pkFromSig_correct together). *)
 lemma wots_pkFromSig_complete (_sig _m _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__wots_pkfromsig :
@@ -189,12 +189,12 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
    GenChainProof.gen_chain_correct for the chains. SLH-DSA has no L-tree:
    the end is one T_len call. *)
 
-(* Termination: __wots_pkgen always terminates. *)
+(* (SHA2-128) Termination: __wots_pkgen always terminates. *)
 lemma wots_pkGen_terminates : islossless M.__wots_pkgen.
 proof. admit. qed.
 
-(* Correctness: if __wots_pkgen terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __wots_pkgen terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma wots_pkGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_pkgen :
        to_list skseed = _sk_seed
@@ -204,8 +204,8 @@ lemma wots_pkGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = wots_pkGen R.p _sk_seed _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __wots_pkgen always terminates, with the result of the
-   specification (total correctness: wots_pkGen_terminates and
+(* (SHA2-128) Completeness: __wots_pkgen always terminates, with the result
+   of the specification (total correctness: wots_pkGen_terminates and
    wots_pkGen_correct together). *)
 lemma wots_pkGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__wots_pkgen :
@@ -224,12 +224,12 @@ proof. by conseq wots_pkGen_terminates (wots_pkGen_correct _sk_seed _pk_seed _a)
    WOTS.sign_seed): the closest one; the secret values come from the PRF as
    in SLH-DSA. *)
 
-(* Termination: __wots_sign always terminates. *)
+(* (SHA2-128) Termination: __wots_sign always terminates. *)
 lemma wots_sign_terminates : islossless M.__wots_sign.
 proof. admit. qed.
 
-(* Correctness: if __wots_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __wots_sign terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma wots_sign_correct (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_sign :
        to_list m = _m
@@ -240,8 +240,8 @@ lemma wots_sign_correct (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = wots_sign R.p _m _sk_seed _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __wots_sign always terminates, with the result of the
-   specification (total correctness: wots_sign_terminates and
+(* (SHA2-128) Completeness: __wots_sign always terminates, with the result of
+   the specification (total correctness: wots_sign_terminates and
    wots_sign_correct together). *)
 lemma wots_sign_complete (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__wots_sign :
@@ -261,12 +261,12 @@ proof. by conseq wots_sign_terminates (wots_sign_correct _m _sk_seed _pk_seed _a
    WOTS.pkFromSig); the signature is an array here, not a pointer into
    memory as there. *)
 
-(* Termination: __wots_pkfromsig always terminates. *)
+(* (SHA2-128) Termination: __wots_pkfromsig always terminates. *)
 lemma wots_pkFromSig_terminates : islossless M.__wots_pkfromsig.
 proof. admit. qed.
 
-(* Correctness: if __wots_pkfromsig terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __wots_pkfromsig terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma wots_pkFromSig_correct (_sig _m _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_pkfromsig :
        to_list sig_wots = _sig
@@ -277,9 +277,9 @@ lemma wots_pkFromSig_correct (_sig _m _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = wots_pkFromSig R.p _sig _m _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __wots_pkfromsig always terminates, with the result of the
-   specification (total correctness: wots_pkFromSig_terminates and
-   wots_pkFromSig_correct together). *)
+(* (SHA2-128) Completeness: __wots_pkfromsig always terminates, with the
+   result of the specification (total correctness: wots_pkFromSig_terminates
+   and wots_pkFromSig_correct together). *)
 lemma wots_pkFromSig_complete (_sig _m _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__wots_pkfromsig :
        to_list sig_wots = _sig
@@ -322,12 +322,12 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
    GenChainProof.gen_chain_correct for the chains. SLH-DSA has no L-tree:
    the end is one T_len call. *)
 
-(* Termination: __wots_pkgen always terminates. *)
+(* (SHA2-192/256) Termination: __wots_pkgen always terminates. *)
 lemma wots_pkGen_terminates : islossless M.__wots_pkgen.
 proof. admit. qed.
 
-(* Correctness: if __wots_pkgen terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __wots_pkgen terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma wots_pkGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_pkgen :
        to_list skseed = _sk_seed
@@ -337,8 +337,8 @@ lemma wots_pkGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = wots_pkGen R.p _sk_seed _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __wots_pkgen always terminates, with the result of the
-   specification (total correctness: wots_pkGen_terminates and
+(* (SHA2-192/256) Completeness: __wots_pkgen always terminates, with the
+   result of the specification (total correctness: wots_pkGen_terminates and
    wots_pkGen_correct together). *)
 lemma wots_pkGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__wots_pkgen :
@@ -357,12 +357,12 @@ proof. by conseq wots_pkGen_terminates (wots_pkGen_correct _sk_seed _pk_seed _a)
    WOTS.sign_seed): the closest one; the secret values come from the PRF as
    in SLH-DSA. *)
 
-(* Termination: __wots_sign always terminates. *)
+(* (SHA2-192/256) Termination: __wots_sign always terminates. *)
 lemma wots_sign_terminates : islossless M.__wots_sign.
 proof. admit. qed.
 
-(* Correctness: if __wots_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __wots_sign terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma wots_sign_correct (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_sign :
        to_list m = _m
@@ -373,8 +373,8 @@ lemma wots_sign_correct (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = wots_sign R.p _m _sk_seed _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __wots_sign always terminates, with the result of the
-   specification (total correctness: wots_sign_terminates and
+(* (SHA2-192/256) Completeness: __wots_sign always terminates, with the
+   result of the specification (total correctness: wots_sign_terminates and
    wots_sign_correct together). *)
 lemma wots_sign_complete (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__wots_sign :
@@ -394,12 +394,12 @@ proof. by conseq wots_sign_terminates (wots_sign_correct _m _sk_seed _pk_seed _a
    WOTS.pkFromSig); the signature is an array here, not a pointer into
    memory as there. *)
 
-(* Termination: __wots_pkfromsig always terminates. *)
+(* (SHA2-192/256) Termination: __wots_pkfromsig always terminates. *)
 lemma wots_pkFromSig_terminates : islossless M.__wots_pkfromsig.
 proof. admit. qed.
 
-(* Correctness: if __wots_pkfromsig terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __wots_pkfromsig terminates, its result is
+   the one of the specification (partial correctness). *)
 lemma wots_pkFromSig_correct (_sig _m _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_pkfromsig :
        to_list sig_wots = _sig
@@ -410,9 +410,9 @@ lemma wots_pkFromSig_correct (_sig _m _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = wots_pkFromSig R.p _sig _m _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __wots_pkfromsig always terminates, with the result of the
-   specification (total correctness: wots_pkFromSig_terminates and
-   wots_pkFromSig_correct together). *)
+(* (SHA2-192/256) Completeness: __wots_pkfromsig always terminates, with the
+   result of the specification (total correctness: wots_pkFromSig_terminates
+   and wots_pkFromSig_correct together). *)
 lemma wots_pkFromSig_complete (_sig _m _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__wots_pkfromsig :
        to_list sig_wots = _sig

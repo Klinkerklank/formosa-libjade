@@ -55,12 +55,12 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
    formosa-xmss: Correctness_WOTS.expand_seed_correct derives the WOTS+
    secret values the same way (PRF of SK.seed under an address). *)
 
-(* Termination: __fors_skgen always terminates. *)
+(* (SHAKE) Termination: __fors_skgen always terminates. *)
 lemma fors_skGen_terminates : islossless M.__fors_skgen.
 proof. admit. qed.
 
-(* Correctness: if __fors_skgen terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __fors_skgen terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   hoare [ M.__fors_skgen :
        to_list skseed = _sk_seed
@@ -71,8 +71,8 @@ lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
        to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ].
 proof. admit. qed.
 
-(* Completeness: __fors_skgen always terminates, with the result of the
-   specification (total correctness: fors_skGen_terminates and
+(* (SHAKE) Completeness: __fors_skgen always terminates, with the result of
+   the specification (total correctness: fors_skGen_terminates and
    fors_skGen_correct together). *)
 lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   phoare [ M.__fors_skgen :
@@ -91,12 +91,12 @@ proof. by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a 
    formosa-xmss: TreeHashProof.treehash_correct: the same tree computation,
    with leaves F(PRF(..)) instead of WOTS+ public keys. *)
 
-(* Termination: __fors_node always terminates. *)
+(* (SHAKE) Termination: __fors_node always terminates. *)
 lemma fors_node_terminates : phoare [M.__fors_node : to_uint z <= spx_a ==> true] = 1%r.
 proof. admit. qed.
 
-(* Correctness: if __fors_node terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __fors_node terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma fors_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__fors_node :
        to_list skseed = _sk_seed
@@ -110,8 +110,8 @@ lemma fors_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
        to_list res.`1 = fors_node R.p _sk_seed _i _z _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __fors_node always terminates, with the result of the
-   specification (total correctness: fors_node_terminates and
+(* (SHAKE) Completeness: __fors_node always terminates, with the result of
+   the specification (total correctness: fors_node_terminates and
    fors_node_correct together). *)
 lemma fors_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   phoare [ M.__fors_node :
@@ -134,12 +134,12 @@ proof. by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z
    formosa-xmss: TreeSigAuthPathProof.build_auth_path_correct, for the
    authentication path of each tree. *)
 
-(* Termination: __fors_sign always terminates. *)
+(* (SHAKE) Termination: __fors_sign always terminates. *)
 lemma fors_sign_terminates : islossless M.__fors_sign.
 proof. admit. qed.
 
-(* Correctness: if __fors_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __fors_sign terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__fors_sign :
        to_list md = _md
@@ -151,8 +151,8 @@ lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
     /\ slice (adrs_of res.`2) 0 24 = slice _a 0 24 ].
 proof. admit. qed.
 
-(* Completeness: __fors_sign always terminates, with the result of the
-   specification (total correctness: fors_sign_terminates and
+(* (SHAKE) Completeness: __fors_sign always terminates, with the result of
+   the specification (total correctness: fors_sign_terminates and
    fors_sign_correct together). *)
 lemma fors_sign_complete (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__fors_sign :
@@ -171,12 +171,12 @@ proof. by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _
    formosa-xmss: RootFromSigProof.compute_root_equiv, for the authentication
    path loop of each tree. *)
 
-(* Termination: __fors_pkfromsig always terminates. *)
+(* (SHAKE) Termination: __fors_pkfromsig always terminates. *)
 lemma fors_pkFromSig_terminates : islossless M.__fors_pkfromsig.
 proof. admit. qed.
 
-(* Correctness: if __fors_pkfromsig terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHAKE) Correctness: if __fors_pkfromsig terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma fors_pkFromSig_correct (_sig _md _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__fors_pkfromsig :
        to_list sig_fors = _sig
@@ -187,8 +187,8 @@ lemma fors_pkFromSig_correct (_sig _md _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = fors_pkFromSig R.p _sig _md _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __fors_pkfromsig always terminates, with the result of the
-   specification (total correctness: fors_pkFromSig_terminates and
+(* (SHAKE) Completeness: __fors_pkfromsig always terminates, with the result
+   of the specification (total correctness: fors_pkFromSig_terminates and
    fors_pkFromSig_correct together). *)
 lemma fors_pkFromSig_complete (_sig _md _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__fors_pkfromsig :
@@ -222,12 +222,12 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
    formosa-xmss: Correctness_WOTS.expand_seed_correct derives the WOTS+
    secret values the same way (PRF of SK.seed under an address). *)
 
-(* Termination: __fors_skgen always terminates. *)
+(* (SHA2-128) Termination: __fors_skgen always terminates. *)
 lemma fors_skGen_terminates : islossless M.__fors_skgen.
 proof. admit. qed.
 
-(* Correctness: if __fors_skgen terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __fors_skgen terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   hoare [ M.__fors_skgen :
        to_list skseed = _sk_seed
@@ -238,8 +238,8 @@ lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
        to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ].
 proof. admit. qed.
 
-(* Completeness: __fors_skgen always terminates, with the result of the
-   specification (total correctness: fors_skGen_terminates and
+(* (SHA2-128) Completeness: __fors_skgen always terminates, with the result
+   of the specification (total correctness: fors_skGen_terminates and
    fors_skGen_correct together). *)
 lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   phoare [ M.__fors_skgen :
@@ -258,12 +258,12 @@ proof. by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a 
    formosa-xmss: TreeHashProof.treehash_correct: the same tree computation,
    with leaves F(PRF(..)) instead of WOTS+ public keys. *)
 
-(* Termination: __fors_node always terminates. *)
+(* (SHA2-128) Termination: __fors_node always terminates. *)
 lemma fors_node_terminates : phoare [M.__fors_node : to_uint z <= spx_a ==> true] = 1%r.
 proof. admit. qed.
 
-(* Correctness: if __fors_node terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __fors_node terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma fors_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__fors_node :
        to_list skseed = _sk_seed
@@ -277,8 +277,8 @@ lemma fors_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
        to_list res.`1 = fors_node R.p _sk_seed _i _z _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __fors_node always terminates, with the result of the
-   specification (total correctness: fors_node_terminates and
+(* (SHA2-128) Completeness: __fors_node always terminates, with the result of
+   the specification (total correctness: fors_node_terminates and
    fors_node_correct together). *)
 lemma fors_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   phoare [ M.__fors_node :
@@ -301,12 +301,12 @@ proof. by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z
    formosa-xmss: TreeSigAuthPathProof.build_auth_path_correct, for the
    authentication path of each tree. *)
 
-(* Termination: __fors_sign always terminates. *)
+(* (SHA2-128) Termination: __fors_sign always terminates. *)
 lemma fors_sign_terminates : islossless M.__fors_sign.
 proof. admit. qed.
 
-(* Correctness: if __fors_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __fors_sign terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__fors_sign :
        to_list md = _md
@@ -317,8 +317,8 @@ lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __fors_sign always terminates, with the result of the
-   specification (total correctness: fors_sign_terminates and
+(* (SHA2-128) Completeness: __fors_sign always terminates, with the result of
+   the specification (total correctness: fors_sign_terminates and
    fors_sign_correct together). *)
 lemma fors_sign_complete (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__fors_sign :
@@ -337,12 +337,12 @@ proof. by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _
    formosa-xmss: RootFromSigProof.compute_root_equiv, for the authentication
    path loop of each tree. *)
 
-(* Termination: __fors_pkfromsig always terminates. *)
+(* (SHA2-128) Termination: __fors_pkfromsig always terminates. *)
 lemma fors_pkFromSig_terminates : islossless M.__fors_pkfromsig.
 proof. admit. qed.
 
-(* Correctness: if __fors_pkfromsig terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __fors_pkfromsig terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma fors_pkFromSig_correct (_sig _md _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__fors_pkfromsig :
        to_list sig_fors = _sig
@@ -353,9 +353,9 @@ lemma fors_pkFromSig_correct (_sig _md _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = fors_pkFromSig R.p _sig _md _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __fors_pkfromsig always terminates, with the result of the
-   specification (total correctness: fors_pkFromSig_terminates and
-   fors_pkFromSig_correct together). *)
+(* (SHA2-128) Completeness: __fors_pkfromsig always terminates, with the
+   result of the specification (total correctness: fors_pkFromSig_terminates
+   and fors_pkFromSig_correct together). *)
 lemma fors_pkFromSig_complete (_sig _md _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__fors_pkfromsig :
        to_list sig_fors = _sig
@@ -396,12 +396,12 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
    formosa-xmss: Correctness_WOTS.expand_seed_correct derives the WOTS+
    secret values the same way (PRF of SK.seed under an address). *)
 
-(* Termination: __fors_skgen always terminates. *)
+(* (SHA2-192/256) Termination: __fors_skgen always terminates. *)
 lemma fors_skGen_terminates : islossless M.__fors_skgen.
 proof. admit. qed.
 
-(* Correctness: if __fors_skgen terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __fors_skgen terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   hoare [ M.__fors_skgen :
        to_list skseed = _sk_seed
@@ -412,8 +412,8 @@ lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
        to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ].
 proof. admit. qed.
 
-(* Completeness: __fors_skgen always terminates, with the result of the
-   specification (total correctness: fors_skGen_terminates and
+(* (SHA2-192/256) Completeness: __fors_skgen always terminates, with the
+   result of the specification (total correctness: fors_skGen_terminates and
    fors_skGen_correct together). *)
 lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   phoare [ M.__fors_skgen :
@@ -432,12 +432,12 @@ proof. by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a 
    formosa-xmss: TreeHashProof.treehash_correct: the same tree computation,
    with leaves F(PRF(..)) instead of WOTS+ public keys. *)
 
-(* Termination: __fors_node always terminates. *)
+(* (SHA2-192/256) Termination: __fors_node always terminates. *)
 lemma fors_node_terminates : phoare [M.__fors_node : to_uint z <= spx_a ==> true] = 1%r.
 proof. admit. qed.
 
-(* Correctness: if __fors_node terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __fors_node terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma fors_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__fors_node :
        to_list skseed = _sk_seed
@@ -451,8 +451,8 @@ lemma fors_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
        to_list res.`1 = fors_node R.p _sk_seed _i _z _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __fors_node always terminates, with the result of the
-   specification (total correctness: fors_node_terminates and
+(* (SHA2-192/256) Completeness: __fors_node always terminates, with the
+   result of the specification (total correctness: fors_node_terminates and
    fors_node_correct together). *)
 lemma fors_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   phoare [ M.__fors_node :
@@ -475,12 +475,12 @@ proof. by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z
    formosa-xmss: TreeSigAuthPathProof.build_auth_path_correct, for the
    authentication path of each tree. *)
 
-(* Termination: __fors_sign always terminates. *)
+(* (SHA2-192/256) Termination: __fors_sign always terminates. *)
 lemma fors_sign_terminates : islossless M.__fors_sign.
 proof. admit. qed.
 
-(* Correctness: if __fors_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __fors_sign terminates, its result is the
+   one of the specification (partial correctness). *)
 lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__fors_sign :
        to_list md = _md
@@ -491,8 +491,8 @@ lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __fors_sign always terminates, with the result of the
-   specification (total correctness: fors_sign_terminates and
+(* (SHA2-192/256) Completeness: __fors_sign always terminates, with the
+   result of the specification (total correctness: fors_sign_terminates and
    fors_sign_correct together). *)
 lemma fors_sign_complete (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__fors_sign :
@@ -511,12 +511,12 @@ proof. by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _
    formosa-xmss: RootFromSigProof.compute_root_equiv, for the authentication
    path loop of each tree. *)
 
-(* Termination: __fors_pkfromsig always terminates. *)
+(* (SHA2-192/256) Termination: __fors_pkfromsig always terminates. *)
 lemma fors_pkFromSig_terminates : islossless M.__fors_pkfromsig.
 proof. admit. qed.
 
-(* Correctness: if __fors_pkfromsig terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __fors_pkfromsig terminates, its result is
+   the one of the specification (partial correctness). *)
 lemma fors_pkFromSig_correct (_sig _md _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__fors_pkfromsig :
        to_list sig_fors = _sig
@@ -527,9 +527,9 @@ lemma fors_pkFromSig_correct (_sig _md _pk_seed : bytes) (_a : adrs) :
        to_list res.`1 = fors_pkFromSig R.p _sig _md _pk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __fors_pkfromsig always terminates, with the result of the
-   specification (total correctness: fors_pkFromSig_terminates and
-   fors_pkFromSig_correct together). *)
+(* (SHA2-192/256) Completeness: __fors_pkfromsig always terminates, with the
+   result of the specification (total correctness: fors_pkFromSig_terminates
+   and fors_pkFromSig_correct together). *)
 lemma fors_pkFromSig_complete (_sig _md _pk_seed : bytes) (_a : adrs) :
   phoare [ M.__fors_pkfromsig :
        to_list sig_fors = _sig

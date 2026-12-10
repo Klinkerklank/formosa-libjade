@@ -69,11 +69,11 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
    Correctness_Hash.prf_correctness, and has no HMAC); the memory reading is
    the one of hash_message_correct. *)
 
-(* Termination: __PRF_msg always terminates. *)
+(* (SHAKE) Termination: __PRF_msg always terminates. *)
 lemma PRF_msg_terminates : islossless M.__PRF_msg.
 proof. admit. qed.
 
-(* Correctness: if __PRF_msg terminates, its result is the one of the
+(* (SHAKE) Correctness: if __PRF_msg terminates, its result is the one of the
    specification (partial correctness). *)
 lemma PRF_msg_correct (_sk_prf _opt_rand _msg : bytes) :
   hoare [ M.__PRF_msg :
@@ -87,9 +87,9 @@ lemma PRF_msg_correct (_sk_prf _opt_rand _msg : bytes) :
        to_list res = PRF_msg R.p _sk_prf _opt_rand _msg ].
 proof. admit. qed.
 
-(* Completeness: __PRF_msg always terminates, with the result of the
-   specification (total correctness: PRF_msg_terminates and
-   PRF_msg_correct together). *)
+(* (SHAKE) Completeness: __PRF_msg always terminates, with the result of the
+   specification (total correctness: PRF_msg_terminates and PRF_msg_correct
+   together). *)
 lemma PRF_msg_complete (_sk_prf _opt_rand _msg : bytes) :
   phoare [ M.__PRF_msg :
        to_list skprf = _sk_prf
@@ -111,11 +111,11 @@ proof. by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg). qe
    M_Hash.hash): the reading of the message from memory carries over; the
    hash differs (and SHA-256 itself is axiomatised there). *)
 
-(* Termination: __H_msg always terminates. *)
+(* (SHAKE) Termination: __H_msg always terminates. *)
 lemma H_msg_terminates : islossless M.__H_msg.
 proof. admit. qed.
 
-(* Correctness: if __H_msg terminates, its result is the one of the
+(* (SHAKE) Correctness: if __H_msg terminates, its result is the one of the
    specification (partial correctness). *)
 lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
   hoare [ M.__H_msg :
@@ -130,9 +130,9 @@ lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
        to_list res = H_msg R.p _r _pk_seed _pk_root _msg ].
 proof. admit. qed.
 
-(* Completeness: __H_msg always terminates, with the result of the
-   specification (total correctness: H_msg_terminates and
-   H_msg_correct together). *)
+(* (SHAKE) Completeness: __H_msg always terminates, with the result of the
+   specification (total correctness: H_msg_terminates and H_msg_correct
+   together). *)
 lemma H_msg_complete (_r _pk_seed _pk_root _msg : bytes) :
   phoare [ M.__H_msg :
        to_list r = _r
@@ -154,11 +154,11 @@ proof. by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg). qed
    Hash.prf_keygen, PRF(SK.seed, PK.seed || ADRS) of the RFC 8391 errata):
    the closest one. *)
 
-(* Termination: __PRF always terminates. *)
+(* (SHAKE) Termination: __PRF always terminates. *)
 lemma PRF_terminates : islossless M.__PRF.
 proof. admit. qed.
 
-(* Correctness: if __PRF terminates, its result is the one of the
+(* (SHAKE) Correctness: if __PRF terminates, its result is the one of the
    specification (partial correctness). *)
 lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
   hoare [ M.__PRF :
@@ -169,9 +169,9 @@ lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
        to_list res = PRF R.p _pk_seed _sk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __PRF always terminates, with the result of the
-   specification (total correctness: PRF_terminates and
-   PRF_correct together). *)
+(* (SHAKE) Completeness: __PRF always terminates, with the result of the
+   specification (total correctness: PRF_terminates and PRF_correct
+   together). *)
 lemma PRF_complete (_pk_seed _sk_seed : bytes) (_a : adrs) :
   phoare [ M.__PRF :
        to_list pkseed = _pk_seed
@@ -190,11 +190,11 @@ proof. by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a). qed.
    same shape, but RFC 8391 F derives a key and a bitmask with the PRF
    first; SLH-DSA has neither, so the proof gets simpler. *)
 
-(* Termination: __F always terminates. *)
+(* (SHAKE) Termination: __F always terminates. *)
 lemma F_terminates : islossless M.__F.
 proof. admit. qed.
 
-(* Correctness: if __F terminates, its result is the one of the
+(* (SHAKE) Correctness: if __F terminates, its result is the one of the
    specification (partial correctness). *)
 lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
   hoare [ M.__F :
@@ -205,9 +205,8 @@ lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
        to_list res = F R.p _pk_seed _a _m1 ].
 proof. admit. qed.
 
-(* Completeness: __F always terminates, with the result of the
-   specification (total correctness: F_terminates and
-   F_correct together). *)
+(* (SHAKE) Completeness: __F always terminates, with the result of the
+   specification (total correctness: F_terminates and F_correct together). *)
 lemma F_complete (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
   phoare [ M.__F :
        to_list pkseed = _pk_seed
@@ -225,11 +224,11 @@ proof. by conseq F_terminates (F_correct _pk_seed _a _m1). qed.
    Hash.rand_hash): same inputs, minus the two bitmasks and the key of RFC
    8391. *)
 
-(* Termination: __H always terminates. *)
+(* (SHAKE) Termination: __H always terminates. *)
 lemma H_terminates : islossless M.__H.
 proof. admit. qed.
 
-(* Correctness: if __H terminates, its result is the one of the
+(* (SHAKE) Correctness: if __H terminates, its result is the one of the
    specification (partial correctness). *)
 lemma H_correct (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
   hoare [ M.__H :
@@ -241,9 +240,8 @@ lemma H_correct (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
        to_list res = H R.p _pk_seed _a (_m1 ++ _m2) ].
 proof. admit. qed.
 
-(* Completeness: __H always terminates, with the result of the
-   specification (total correctness: H_terminates and
-   H_correct together). *)
+(* (SHAKE) Completeness: __H always terminates, with the result of the
+   specification (total correctness: H_terminates and H_correct together). *)
 lemma H_complete (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
   phoare [ M.__H :
        to_list pkseed = _pk_seed
@@ -262,11 +260,11 @@ proof. by conseq H_terminates (H_correct _pk_seed _a _m1 _m2). qed.
    formosa-xmss: none: XMSS compresses the WOTS+ public key with an L-tree
    of H calls (LTReeProof.ltree_correct), SLH-DSA with one call of T_len. *)
 
-(* Termination: __T_len always terminates. *)
+(* (SHAKE) Termination: __T_len always terminates. *)
 lemma T_len_terminates : islossless M.__T_len.
 proof. admit. qed.
 
-(* Correctness: if __T_len terminates, its result is the one of the
+(* (SHAKE) Correctness: if __T_len terminates, its result is the one of the
    specification (partial correctness). *)
 lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   hoare [ M.__T_len :
@@ -277,9 +275,9 @@ lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
        to_list res = T_l R.p _pk_seed _a _ml ].
 proof. admit. qed.
 
-(* Completeness: __T_len always terminates, with the result of the
-   specification (total correctness: T_len_terminates and
-   T_len_correct together). *)
+(* (SHAKE) Completeness: __T_len always terminates, with the result of the
+   specification (total correctness: T_len_terminates and T_len_correct
+   together). *)
 lemma T_len_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   phoare [ M.__T_len :
        to_list pkseed = _pk_seed
@@ -295,11 +293,11 @@ proof. by conseq T_len_terminates (T_len_correct _pk_seed _a _ml). qed.
 
    formosa-xmss: none (XMSS has no FORS). *)
 
-(* Termination: __T_k always terminates. *)
+(* (SHAKE) Termination: __T_k always terminates. *)
 lemma T_k_terminates : islossless M.__T_k.
 proof. admit. qed.
 
-(* Correctness: if __T_k terminates, its result is the one of the
+(* (SHAKE) Correctness: if __T_k terminates, its result is the one of the
    specification (partial correctness). *)
 lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   hoare [ M.__T_k :
@@ -310,9 +308,9 @@ lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
        to_list res = T_l R.p _pk_seed _a _ml ].
 proof. admit. qed.
 
-(* Completeness: __T_k always terminates, with the result of the
-   specification (total correctness: T_k_terminates and
-   T_k_correct together). *)
+(* (SHAKE) Completeness: __T_k always terminates, with the result of the
+   specification (total correctness: T_k_terminates and T_k_correct
+   together). *)
 lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   phoare [ M.__T_k :
        to_list pkseed = _pk_seed
@@ -347,12 +345,12 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
    Correctness_Hash.prf_correctness, and has no HMAC); the memory reading is
    the one of hash_message_correct. *)
 
-(* Termination: __PRF_msg always terminates. *)
+(* (SHA2-128) Termination: __PRF_msg always terminates. *)
 lemma PRF_msg_terminates : islossless M.__PRF_msg.
 proof. admit. qed.
 
-(* Correctness: if __PRF_msg terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __PRF_msg terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma PRF_msg_correct (_sk_prf _opt_rand _msg : bytes) :
   hoare [ M.__PRF_msg :
        to_list skprf = _sk_prf
@@ -365,8 +363,8 @@ lemma PRF_msg_correct (_sk_prf _opt_rand _msg : bytes) :
        to_list res = PRF_msg R.p _sk_prf _opt_rand _msg ].
 proof. admit. qed.
 
-(* Completeness: __PRF_msg always terminates, with the result of the
-   specification (total correctness: PRF_msg_terminates and
+(* (SHA2-128) Completeness: __PRF_msg always terminates, with the result of
+   the specification (total correctness: PRF_msg_terminates and
    PRF_msg_correct together). *)
 lemma PRF_msg_complete (_sk_prf _opt_rand _msg : bytes) :
   phoare [ M.__PRF_msg :
@@ -389,12 +387,12 @@ proof. by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg). qe
    M_Hash.hash): the reading of the message from memory carries over; the
    hash differs (and SHA-256 itself is axiomatised there). *)
 
-(* Termination: __H_msg always terminates. *)
+(* (SHA2-128) Termination: __H_msg always terminates. *)
 lemma H_msg_terminates : islossless M.__H_msg.
 proof. admit. qed.
 
-(* Correctness: if __H_msg terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __H_msg terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
   hoare [ M.__H_msg :
        to_list r = _r
@@ -408,9 +406,9 @@ lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
        to_list res = H_msg R.p _r _pk_seed _pk_root _msg ].
 proof. admit. qed.
 
-(* Completeness: __H_msg always terminates, with the result of the
-   specification (total correctness: H_msg_terminates and
-   H_msg_correct together). *)
+(* (SHA2-128) Completeness: __H_msg always terminates, with the result of the
+   specification (total correctness: H_msg_terminates and H_msg_correct
+   together). *)
 lemma H_msg_complete (_r _pk_seed _pk_root _msg : bytes) :
   phoare [ M.__H_msg :
        to_list r = _r
@@ -432,11 +430,11 @@ proof. by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg). qed
    Hash.prf_keygen, PRF(SK.seed, PK.seed || ADRS) of the RFC 8391 errata):
    the closest one. *)
 
-(* Termination: __PRF always terminates. *)
+(* (SHA2-128) Termination: __PRF always terminates. *)
 lemma PRF_terminates : islossless M.__PRF.
 proof. admit. qed.
 
-(* Correctness: if __PRF terminates, its result is the one of the
+(* (SHA2-128) Correctness: if __PRF terminates, its result is the one of the
    specification (partial correctness). *)
 lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
   hoare [ M.__PRF :
@@ -447,9 +445,9 @@ lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
        to_list res = PRF R.p _pk_seed _sk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __PRF always terminates, with the result of the
-   specification (total correctness: PRF_terminates and
-   PRF_correct together). *)
+(* (SHA2-128) Completeness: __PRF always terminates, with the result of the
+   specification (total correctness: PRF_terminates and PRF_correct
+   together). *)
 lemma PRF_complete (_pk_seed _sk_seed : bytes) (_a : adrs) :
   phoare [ M.__PRF :
        cache_ok _pk_seed h_cache
@@ -468,11 +466,11 @@ proof. by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a). qed.
    same shape, but RFC 8391 F derives a key and a bitmask with the PRF
    first; SLH-DSA has neither, so the proof gets simpler. *)
 
-(* Termination: __F always terminates. *)
+(* (SHA2-128) Termination: __F always terminates. *)
 lemma F_terminates : islossless M.__F.
 proof. admit. qed.
 
-(* Correctness: if __F terminates, its result is the one of the
+(* (SHA2-128) Correctness: if __F terminates, its result is the one of the
    specification (partial correctness). *)
 lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
   hoare [ M.__F :
@@ -483,9 +481,8 @@ lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
        to_list res = F R.p _pk_seed _a _m1 ].
 proof. admit. qed.
 
-(* Completeness: __F always terminates, with the result of the
-   specification (total correctness: F_terminates and
-   F_correct together). *)
+(* (SHA2-128) Completeness: __F always terminates, with the result of the
+   specification (total correctness: F_terminates and F_correct together). *)
 lemma F_complete (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
   phoare [ M.__F :
        cache_ok _pk_seed h_cache
@@ -503,11 +500,11 @@ proof. by conseq F_terminates (F_correct _pk_seed _a _m1). qed.
    Hash.rand_hash): same inputs, minus the two bitmasks and the key of RFC
    8391. *)
 
-(* Termination: __H always terminates. *)
+(* (SHA2-128) Termination: __H always terminates. *)
 lemma H_terminates : islossless M.__H.
 proof. admit. qed.
 
-(* Correctness: if __H terminates, its result is the one of the
+(* (SHA2-128) Correctness: if __H terminates, its result is the one of the
    specification (partial correctness). *)
 lemma H_correct (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
   hoare [ M.__H :
@@ -519,9 +516,8 @@ lemma H_correct (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
        to_list res = H R.p _pk_seed _a (_m1 ++ _m2) ].
 proof. admit. qed.
 
-(* Completeness: __H always terminates, with the result of the
-   specification (total correctness: H_terminates and
-   H_correct together). *)
+(* (SHA2-128) Completeness: __H always terminates, with the result of the
+   specification (total correctness: H_terminates and H_correct together). *)
 lemma H_complete (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
   phoare [ M.__H :
        cache_ok _pk_seed h_cache
@@ -540,12 +536,12 @@ proof. by conseq H_terminates (H_correct _pk_seed _a _m1 _m2). qed.
    formosa-xmss: none: XMSS compresses the WOTS+ public key with an L-tree
    of H calls (LTReeProof.ltree_correct), SLH-DSA with one call of T_len. *)
 
-(* Termination: __T_len always terminates. *)
+(* (SHA2-128) Termination: __T_len always terminates. *)
 lemma T_len_terminates : islossless M.__T_len.
 proof. admit. qed.
 
-(* Correctness: if __T_len terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-128) Correctness: if __T_len terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   hoare [ M.__T_len :
        cache_ok _pk_seed h_cache
@@ -555,9 +551,9 @@ lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
        to_list res = T_l R.p _pk_seed _a _ml ].
 proof. admit. qed.
 
-(* Completeness: __T_len always terminates, with the result of the
-   specification (total correctness: T_len_terminates and
-   T_len_correct together). *)
+(* (SHA2-128) Completeness: __T_len always terminates, with the result of the
+   specification (total correctness: T_len_terminates and T_len_correct
+   together). *)
 lemma T_len_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   phoare [ M.__T_len :
        cache_ok _pk_seed h_cache
@@ -573,11 +569,11 @@ proof. by conseq T_len_terminates (T_len_correct _pk_seed _a _ml). qed.
 
    formosa-xmss: none (XMSS has no FORS). *)
 
-(* Termination: __T_k always terminates. *)
+(* (SHA2-128) Termination: __T_k always terminates. *)
 lemma T_k_terminates : islossless M.__T_k.
 proof. admit. qed.
 
-(* Correctness: if __T_k terminates, its result is the one of the
+(* (SHA2-128) Correctness: if __T_k terminates, its result is the one of the
    specification (partial correctness). *)
 lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   hoare [ M.__T_k :
@@ -588,9 +584,9 @@ lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
        to_list res = T_l R.p _pk_seed _a _ml ].
 proof. admit. qed.
 
-(* Completeness: __T_k always terminates, with the result of the
-   specification (total correctness: T_k_terminates and
-   T_k_correct together). *)
+(* (SHA2-128) Completeness: __T_k always terminates, with the result of the
+   specification (total correctness: T_k_terminates and T_k_correct
+   together). *)
 lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   phoare [ M.__T_k :
        cache_ok _pk_seed h_cache
@@ -633,12 +629,12 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
    Correctness_Hash.prf_correctness, and has no HMAC); the memory reading is
    the one of hash_message_correct. *)
 
-(* Termination: __PRF_msg always terminates. *)
+(* (SHA2-192/256) Termination: __PRF_msg always terminates. *)
 lemma PRF_msg_terminates : islossless M.__PRF_msg.
 proof. admit. qed.
 
-(* Correctness: if __PRF_msg terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __PRF_msg terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma PRF_msg_correct (_sk_prf _opt_rand _msg : bytes) :
   hoare [ M.__PRF_msg :
        to_list skprf = _sk_prf
@@ -651,8 +647,8 @@ lemma PRF_msg_correct (_sk_prf _opt_rand _msg : bytes) :
        to_list res = PRF_msg R.p _sk_prf _opt_rand _msg ].
 proof. admit. qed.
 
-(* Completeness: __PRF_msg always terminates, with the result of the
-   specification (total correctness: PRF_msg_terminates and
+(* (SHA2-192/256) Completeness: __PRF_msg always terminates, with the result
+   of the specification (total correctness: PRF_msg_terminates and
    PRF_msg_correct together). *)
 lemma PRF_msg_complete (_sk_prf _opt_rand _msg : bytes) :
   phoare [ M.__PRF_msg :
@@ -675,12 +671,12 @@ proof. by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg). qe
    M_Hash.hash): the reading of the message from memory carries over; the
    hash differs (and SHA-256 itself is axiomatised there). *)
 
-(* Termination: __H_msg always terminates. *)
+(* (SHA2-192/256) Termination: __H_msg always terminates. *)
 lemma H_msg_terminates : islossless M.__H_msg.
 proof. admit. qed.
 
-(* Correctness: if __H_msg terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __H_msg terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
   hoare [ M.__H_msg :
        to_list r = _r
@@ -694,9 +690,9 @@ lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
        to_list res = H_msg R.p _r _pk_seed _pk_root _msg ].
 proof. admit. qed.
 
-(* Completeness: __H_msg always terminates, with the result of the
-   specification (total correctness: H_msg_terminates and
-   H_msg_correct together). *)
+(* (SHA2-192/256) Completeness: __H_msg always terminates, with the result of
+   the specification (total correctness: H_msg_terminates and H_msg_correct
+   together). *)
 lemma H_msg_complete (_r _pk_seed _pk_root _msg : bytes) :
   phoare [ M.__H_msg :
        to_list r = _r
@@ -718,12 +714,12 @@ proof. by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg). qed
    Hash.prf_keygen, PRF(SK.seed, PK.seed || ADRS) of the RFC 8391 errata):
    the closest one. *)
 
-(* Termination: __PRF always terminates. *)
+(* (SHA2-192/256) Termination: __PRF always terminates. *)
 lemma PRF_terminates : islossless M.__PRF.
 proof. admit. qed.
 
-(* Correctness: if __PRF terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __PRF terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
   hoare [ M.__PRF :
        cache_ok _pk_seed h_cache
@@ -733,9 +729,9 @@ lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
        to_list res = PRF R.p _pk_seed _sk_seed _a ].
 proof. admit. qed.
 
-(* Completeness: __PRF always terminates, with the result of the
-   specification (total correctness: PRF_terminates and
-   PRF_correct together). *)
+(* (SHA2-192/256) Completeness: __PRF always terminates, with the result of
+   the specification (total correctness: PRF_terminates and PRF_correct
+   together). *)
 lemma PRF_complete (_pk_seed _sk_seed : bytes) (_a : adrs) :
   phoare [ M.__PRF :
        cache_ok _pk_seed h_cache
@@ -754,12 +750,12 @@ proof. by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a). qed.
    same shape, but RFC 8391 F derives a key and a bitmask with the PRF
    first; SLH-DSA has neither, so the proof gets simpler. *)
 
-(* Termination: __F always terminates. *)
+(* (SHA2-192/256) Termination: __F always terminates. *)
 lemma F_terminates : islossless M.__F.
 proof. admit. qed.
 
-(* Correctness: if __F terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __F terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
   hoare [ M.__F :
        cache_ok _pk_seed h_cache
@@ -769,9 +765,8 @@ lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
        to_list res = F R.p _pk_seed _a _m1 ].
 proof. admit. qed.
 
-(* Completeness: __F always terminates, with the result of the
-   specification (total correctness: F_terminates and
-   F_correct together). *)
+(* (SHA2-192/256) Completeness: __F always terminates, with the result of the
+   specification (total correctness: F_terminates and F_correct together). *)
 lemma F_complete (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
   phoare [ M.__F :
        cache_ok _pk_seed h_cache
@@ -789,12 +784,12 @@ proof. by conseq F_terminates (F_correct _pk_seed _a _m1). qed.
    Hash.rand_hash): same inputs, minus the two bitmasks and the key of RFC
    8391. *)
 
-(* Termination: __H always terminates. *)
+(* (SHA2-192/256) Termination: __H always terminates. *)
 lemma H_terminates : islossless M.__H.
 proof. admit. qed.
 
-(* Correctness: if __H terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __H terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma H_correct (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
   hoare [ M.__H :
        cache_ok _pk_seed h_cache
@@ -805,9 +800,8 @@ lemma H_correct (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
        to_list res = H R.p _pk_seed _a (_m1 ++ _m2) ].
 proof. admit. qed.
 
-(* Completeness: __H always terminates, with the result of the
-   specification (total correctness: H_terminates and
-   H_correct together). *)
+(* (SHA2-192/256) Completeness: __H always terminates, with the result of the
+   specification (total correctness: H_terminates and H_correct together). *)
 lemma H_complete (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
   phoare [ M.__H :
        cache_ok _pk_seed h_cache
@@ -826,12 +820,12 @@ proof. by conseq H_terminates (H_correct _pk_seed _a _m1 _m2). qed.
    formosa-xmss: none: XMSS compresses the WOTS+ public key with an L-tree
    of H calls (LTReeProof.ltree_correct), SLH-DSA with one call of T_len. *)
 
-(* Termination: __T_len always terminates. *)
+(* (SHA2-192/256) Termination: __T_len always terminates. *)
 lemma T_len_terminates : islossless M.__T_len.
 proof. admit. qed.
 
-(* Correctness: if __T_len terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __T_len terminates, its result is the one
+   of the specification (partial correctness). *)
 lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   hoare [ M.__T_len :
        cache_ok _pk_seed h_cache
@@ -841,9 +835,9 @@ lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
        to_list res = T_l R.p _pk_seed _a _ml ].
 proof. admit. qed.
 
-(* Completeness: __T_len always terminates, with the result of the
-   specification (total correctness: T_len_terminates and
-   T_len_correct together). *)
+(* (SHA2-192/256) Completeness: __T_len always terminates, with the result of
+   the specification (total correctness: T_len_terminates and T_len_correct
+   together). *)
 lemma T_len_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   phoare [ M.__T_len :
        cache_ok _pk_seed h_cache
@@ -859,12 +853,12 @@ proof. by conseq T_len_terminates (T_len_correct _pk_seed _a _ml). qed.
 
    formosa-xmss: none (XMSS has no FORS). *)
 
-(* Termination: __T_k always terminates. *)
+(* (SHA2-192/256) Termination: __T_k always terminates. *)
 lemma T_k_terminates : islossless M.__T_k.
 proof. admit. qed.
 
-(* Correctness: if __T_k terminates, its result is the one of the
-   specification (partial correctness). *)
+(* (SHA2-192/256) Correctness: if __T_k terminates, its result is the one of
+   the specification (partial correctness). *)
 lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   hoare [ M.__T_k :
        cache_ok _pk_seed h_cache
@@ -874,9 +868,9 @@ lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
        to_list res = T_l R.p _pk_seed _a _ml ].
 proof. admit. qed.
 
-(* Completeness: __T_k always terminates, with the result of the
-   specification (total correctness: T_k_terminates and
-   T_k_correct together). *)
+(* (SHA2-192/256) Completeness: __T_k always terminates, with the result of
+   the specification (total correctness: T_k_terminates and T_k_correct
+   together). *)
 lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   phoare [ M.__T_k :
        cache_ok _pk_seed h_cache
