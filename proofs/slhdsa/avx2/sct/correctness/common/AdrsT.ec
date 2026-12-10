@@ -59,13 +59,15 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 (* Termination: __adrs_init always terminates. *)
 lemma adrs_zero_terminates : islossless M.__adrs_init.
 proof.
-proc.                 (* replace the procedure by its body *)
-while (true) (4 - i). (* loop rule: invariant true, variant 4 - i (two goals) *)
-- move=> z.           (* goal 1, the loop body: z is the value of 4 - i before it *)
-  auto.               (* zero 64-bit word i (ADRS words 2i, 2i+1); i grows by 1, and the body terminates *)
-  smt().              (* so 4 - i ends below z *)
-- auto.               (* goal 2, the code before the loop: i <- 0, terminates *)
-  smt().              (* once 4 - i <= 0, i < 4 is false: the loop has stopped *)
+proc.                 (* replace M.__adrs_init by its body *)
+  while (true) (4 - i). (* loop variant 4 - i will decrease *)
+(* case 1: the loop body *)
+- move=> z.           (* introduce z, the loop variant *)
+  auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
+  smt().              (* solve loop variant quantifier *)
+(* case 2: the code before the loop *)
+- auto.               (* the code before the loop is only a simple assignment *)
+  smt().              (* solve the loop stopping condition *)
 qed.
 
 (* Correctness: if __adrs_init terminates, its result is the one of the
