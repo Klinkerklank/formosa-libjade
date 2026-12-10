@@ -1,17 +1,18 @@
-(* The functional correctness of SLH-DSA-SHAKE-256s: the internal key
-   generation, signing and verification of the implementation (the model
-   Slhdsashake256s.M of src/slhdsa/avx2/sct/shake256s) always terminate
-   with the results of FIPS 205 at the parameter set slh_dsa_shake_256s. *)
+(* The functional correctness of SLH-DSA-SHAKE-256s: the internal key generation,
+   signing and verification of the implementation (the model Slhdsashake256s.M
+   of src/slhdsa/avx2/sct/shake256s), and the external ones that the exported functions
+   call, always terminate with the results of FIPS 205 at the parameter set
+   slh_dsa_shake_256s. *)
 
 require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
 require import Slhdsashake256s.
-require import Array1 Array7 Array22 Array32 Array39 Array47 Array64 Array67
- Array68 Array96 Array128 Array256 Array704 Array768 Array2144 Array2176
- Array2400 Array8576 Array10560 Array16352 Array19200 Array29792 Array1048544
- WArray32 WArray128 WArray256 WArray704 WArray768 WArray2144 WArray2176
- WArray8576 WArray10560.
-require import Bytes FIPS205_Params FIPS205_Internal SlhdsaRepr.
+require import Array1 Array2 Array7 Array22 Array32 Array39 Array47 Array64
+ Array67 Array68 Array96 Array128 Array256 Array704 Array768 Array2144
+ Array2176 Array2400 Array8576 Array10560 Array16352 Array19200 Array29792
+ Array1048544 WArray32 WArray128 WArray256 WArray704 WArray768 WArray2144
+ WArray2176 WArray8576 WArray10560.
+require import JWordList Bytes FIPS205_Params FIPS205_Internal FIPS205_External SlhdsaRepr.
 require Instancesshake256s.
 
 (* Key generation (FIPS 205 Algorithm 18): from the seeds SK.seed, SK.prf
@@ -63,3 +64,61 @@ lemma slh_verify_internal_complete (_mem : global_mem_t) (_msg _sig _pk : bytes)
        Glob.mem = _mem
     /\ (res = W64.zero) = slh_verify_internal slh_dsa_shake_256s _msg _sig _pk ] = 1%r.
 proof. by exact (Instancesshake256s.Internal_shake256s.slh_verify_internal_complete _mem _msg _sig _pk). qed.
+
+(* ------------------------------------------------------------------ *)
+(* The external functions (FIPS 205 section 10). The exported
+   slh_dsa_shake256s_{keygen,sign,verify} are each a single call to
+   __slh_dsa_keygen, __slh_dsa_sign or __slh_dsa_verify, which add the
+   misspeculation-flag initialisation and, for sign and verify, read the
+   context from context[0..1] and reject one of more than 255 bytes. *)
+
+(* Key generation (FIPS 205 Algorithm 21): from SK.seed, SK.prf and PK.seed
+   in randomness, __slh_dsa_keygen always terminates with the
+   specification's PK and SK. *)
+lemma slh_keygen_complete (_sk_seed _sk_prf _pk_seed : bytes) :
+  phoare [ M.__slh_dsa_keygen :
+       to_list randomness = _sk_seed ++ _sk_prf ++ _pk_seed
+    /\ size _sk_seed = slh_dsa_shake_256s.`n
+    /\ size _sk_prf = slh_dsa_shake_256s.`n
+    /\ size _pk_seed = slh_dsa_shake_256s.`n
+    ==>
+       (to_list res.`2, to_list res.`1) = slh_keygen slh_dsa_shake_256s _sk_seed _sk_prf _pk_seed ] = 1%r.
+proof. by exact (Instancesshake256s.Internal_shake256s.slh_keygen_complete _sk_seed _sk_prf _pk_seed). qed.
+
+(* Signing (FIPS 205 Algorithm 22, with the given addrnd): __slh_dsa_sign
+   always terminates, leaving memory unchanged, with 0 and the
+   specification's signature of M under ctx, or with a nonzero result
+   where the specification gives none (|ctx| > 255). *)
+lemma slh_sign_complete (_mem : global_mem_t) (_msg _ctx _sk _addrnd : bytes) :
+  phoare [ M.__slh_dsa_sign :
+       Glob.mem = _mem
+    /\ to_list signing_key = _sk
+    /\ to_list randomness = _addrnd
+    /\ memread _mem (to_uint context.[0]) (to_uint context.[1]) = _ctx
+    /\ memread _mem message_pointer message_size = _msg
+    /\ to_uint context.[0] + to_uint context.[1] < W64.modulus
+    /\ 0 <= message_pointer /\ 0 <= message_size
+    /\ message_pointer + message_size < W64.modulus
+    ==>
+       Glob.mem = _mem
+    /\ (if res.`2 = W64.zero then Some (to_list res.`1) else None)
+       = slh_sign slh_dsa_shake_256s _msg _ctx _sk (Some _addrnd) ] = 1%r.
+proof. by exact (Instancesshake256s.Internal_shake256s.slh_sign_complete _mem _msg _ctx _sk _addrnd). qed.
+
+(* Verification (FIPS 205 Algorithm 24): __slh_dsa_verify always
+   terminates, leaves memory unchanged, and returns 0 exactly when the
+   specification accepts SIG on M under ctx. *)
+lemma slh_verify_complete (_mem : global_mem_t) (_msg _ctx _sig _pk : bytes) :
+  phoare [ M.__slh_dsa_verify :
+       Glob.mem = _mem
+    /\ to_list signature = _sig
+    /\ to_list verification_key = _pk
+    /\ memread _mem (to_uint context.[0]) (to_uint context.[1]) = _ctx
+    /\ memread _mem message_pointer message_size = _msg
+    /\ to_uint context.[0] + to_uint context.[1] < W64.modulus
+    /\ 0 <= message_pointer /\ 0 <= message_size
+    /\ message_pointer + message_size < W64.modulus
+    ==>
+       Glob.mem = _mem
+    /\ (res = W64.zero) = slh_verify slh_dsa_shake_256s _msg _sig _ctx _pk ] = 1%r.
+proof. by exact (Instancesshake256s.Internal_shake256s.slh_verify_complete _mem _msg _ctx _sig _pk). qed.

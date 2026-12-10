@@ -718,6 +718,193 @@ lemma slh_verify_internal_complete (_mem : global_mem_t) (_msg _sig _pk : bytes)
     /\ (res = W64.zero) = slh_verify_internal R.p _msg _sig _pk ] = 1%r.
 proof. by conseq slh_verify_internal_terminates (slh_verify_internal_correct _mem _msg _sig _pk). qed.
 
+(* ==================================================================== *)
+(* The external functions (FIPS 205 section 10): __slh_dsa_keygen,
+   __slh_dsa_sign and __slh_dsa_verify of src/slhdsa/avx2/sct/common/
+   slhdsa.jinc. Each exported slh_dsa_<set>_{keygen,sign,verify} is a single
+   call to one of them. They initialise the misspeculation flag (no effect
+   on the results), read the context pointer and length from context[0..1],
+   and, for sign and verify, reject a context longer than 255 bytes
+   (Algorithms 22 and 24, lines 1-3) before calling the internal functions. *)
+
+import JWordList. (* memread: the context and the message in memory *)
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 21: slh_keygen, from the three n-byte seeds of lines 1 to 3. *)
+
+(* Termination: __slh_dsa_keygen always terminates. *)
+lemma slh_keygen_terminates : islossless M.__slh_dsa_keygen.
+proof.
+proc; inline M.__slh_keygen_internal. (* the wrapper and the internal call *)
+by wp; call slh_keygen_internal_terminates; auto. (* slh_keygen_internal terminates *)
+qed.
+
+(* Correctness: if __slh_dsa_keygen terminates, it returns (PK, SK) of the
+   specification (partial correctness). *)
+lemma slh_keygen_correct (_sk_seed _sk_prf _pk_seed : bytes) :
+  hoare [ M.__slh_dsa_keygen :
+       to_list randomness = _sk_seed ++ _sk_prf ++ _pk_seed
+    /\ size _sk_seed = R.p.`n
+    /\ size _sk_prf = R.p.`n
+    /\ size _pk_seed = R.p.`n
+    ==>
+       (to_list res.`2, to_list res.`1) = slh_keygen R.p _sk_seed _sk_prf _pk_seed ].
+proof.
+proc; inline M.__slh_keygen_internal. (* the wrapper and the internal call *)
+wp; ecall (slh_keygen_internal_correct _sk_seed _sk_prf _pk_seed). (* SK and PK (slh_keygen_internal_correct) *)
+by auto => &hr [#] hk hs1 hs2 hs3 [sk pk r] /= [h _]; rewrite /slh_keygen -h. (* returned as (PK, SK) *)
+qed.
+
+(* Completeness: __slh_dsa_keygen always terminates, with (PK, SK) of the
+   specification (total correctness: slh_keygen_terminates and
+   slh_keygen_correct together). *)
+lemma slh_keygen_complete (_sk_seed _sk_prf _pk_seed : bytes) :
+  phoare [ M.__slh_dsa_keygen :
+       to_list randomness = _sk_seed ++ _sk_prf ++ _pk_seed
+    /\ size _sk_seed = R.p.`n
+    /\ size _sk_prf = R.p.`n
+    /\ size _pk_seed = R.p.`n
+    ==>
+       (to_list res.`2, to_list res.`1) = slh_keygen R.p _sk_seed _sk_prf _pk_seed ] = 1%r.
+proof. by conseq slh_keygen_terminates (slh_keygen_correct _sk_seed _sk_prf _pk_seed). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 22: slh_sign(M, ctx, SK), with addrnd as opt_rand. The result
+   is 0 with the signature, or nonzero (-1) where the specification
+   returns no signature (a context of more than 255 bytes). *)
+
+(* Termination: __slh_dsa_sign always terminates. *)
+lemma slh_sign_terminates : islossless M.__slh_dsa_sign.
+proof.
+proc; inline M.__slh_sign_internal. (* the wrapper and the internal call *)
+sp; if; [wp; call slh_sign_internal_terminates |]; by auto. (* either branch terminates *)
+qed.
+
+(* Correctness: if __slh_dsa_sign terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma slh_sign_correct (_mem : global_mem_t) (_msg _ctx _sk _addrnd : bytes) :
+  hoare [ M.__slh_dsa_sign :
+       Glob.mem = _mem
+    /\ to_list signing_key = _sk
+    /\ to_list randomness = _addrnd
+    /\ memread _mem (to_uint context.[0]) (to_uint context.[1]) = _ctx
+    /\ memread _mem message_pointer message_size = _msg
+    /\ to_uint context.[0] + to_uint context.[1] < W64.modulus
+    /\ 0 <= message_pointer /\ 0 <= message_size
+    /\ message_pointer + message_size < W64.modulus
+    ==>
+       Glob.mem = _mem
+    /\ (if res.`2 = W64.zero then Some (to_list res.`1) else None)
+       = slh_sign R.p _msg _ctx _sk (Some _addrnd) ].
+proof.
+proc; inline M.__slh_sign_internal. (* the wrapper and the internal call *)
+sp; if. (* the context length check *)
+- wp; ecall (slh_sign_internal_correct _mem (pure_message _ctx _msg) _sk _addrnd). (* at most 255 bytes: slh_sign_internal_correct *)
+  auto => &hr [#] hg hsk ha hc hm hc0 hp0 hs0 hps hcl hml hcb hmp hms hmb hle /=. (* the pointers and lengths *)
+  have hl : to_uint ctx_len{hr} <= 255 by move: hle; rewrite W64.uleE. (* the check *)
+  have hmp' : to_uint msg_ptr{hr} = message_pointer{hr} by rewrite hc W64.of_uintK modz_small /#. (* the message pointer as a word *)
+  have hms' : to_uint msg_len{hr} = message_size{hr} by rewrite hm W64.of_uintK modz_small /#. (* the message length as a word *)
+  have hsz : size _ctx = to_uint ctx_len{hr} by rewrite -hcl ha size_memread //; smt(W64.to_uint_cmp). (* |ctx| *)
+  split. (* the internal precondition, then its result *)
+  + do 3! (split; 1: done). (* memory, SK and addrnd *)
+    split; 1: by rewrite /ctx_msg hmp' hms' hsk ha hcl hml. (* M' = pure_message ctx M (Algorithm 22 line 8) *)
+    by rewrite hmp' hms' hsk; smt(). (* the bounds *)
+  move=> _ [sg r] /= [_ [hsg ->]] /=. (* the signature, and 0 *)
+  by rewrite hp0 /slh_sign hsz ifF 1:/# hsg. (* Some SIG *)
+auto => &hr [#] _ _ ha _ _ _ hg _ _ hcl _ _ _ _ _ hle /=. (* more than 255 bytes: -1 *)
+have hsz : size _ctx = to_uint context{hr}.[1] by rewrite -hcl size_memread //; smt(W64.to_uint_cmp). (* |ctx| *)
+have hl : 255 < to_uint context{hr}.[1] by move: hle; rewrite W64.uleE ha /#. (* is more than 255 *)
+split; 1: done. (* memory is unchanged *)
+rewrite /slh_sign hsz hl /= ifF //. (* the spec gives None (lines 1-3) *)
+by apply/negP => /(congr1 W64.to_uint); rewrite W64.of_uintK. (* and -1 is not 0 *)
+qed.
+
+(* Completeness: __slh_dsa_sign always terminates, with the result of the
+   specification (total correctness: slh_sign_terminates and
+   slh_sign_correct together). *)
+lemma slh_sign_complete (_mem : global_mem_t) (_msg _ctx _sk _addrnd : bytes) :
+  phoare [ M.__slh_dsa_sign :
+       Glob.mem = _mem
+    /\ to_list signing_key = _sk
+    /\ to_list randomness = _addrnd
+    /\ memread _mem (to_uint context.[0]) (to_uint context.[1]) = _ctx
+    /\ memread _mem message_pointer message_size = _msg
+    /\ to_uint context.[0] + to_uint context.[1] < W64.modulus
+    /\ 0 <= message_pointer /\ 0 <= message_size
+    /\ message_pointer + message_size < W64.modulus
+    ==>
+       Glob.mem = _mem
+    /\ (if res.`2 = W64.zero then Some (to_list res.`1) else None)
+       = slh_sign R.p _msg _ctx _sk (Some _addrnd) ] = 1%r.
+proof. by conseq slh_sign_terminates (slh_sign_correct _mem _msg _ctx _sk _addrnd). qed.
+
+(* ------------------------------------------------------------------ *)
+(* Algorithm 24: slh_verify(M, SIG, ctx, PK). The result is 0 exactly when
+   the specification accepts. *)
+
+(* Termination: __slh_dsa_verify always terminates. *)
+lemma slh_verify_terminates : islossless M.__slh_dsa_verify.
+proof.
+proc; inline M.__slh_verify_internal. (* the wrapper and the internal call *)
+sp; if; [wp; call slh_verify_internal_terminates |]; by auto. (* either branch terminates *)
+qed.
+
+(* Correctness: if __slh_dsa_verify terminates, its result is the one of the
+   specification (partial correctness). *)
+lemma slh_verify_correct (_mem : global_mem_t) (_msg _ctx _sig _pk : bytes) :
+  hoare [ M.__slh_dsa_verify :
+       Glob.mem = _mem
+    /\ to_list signature = _sig
+    /\ to_list verification_key = _pk
+    /\ memread _mem (to_uint context.[0]) (to_uint context.[1]) = _ctx
+    /\ memread _mem message_pointer message_size = _msg
+    /\ to_uint context.[0] + to_uint context.[1] < W64.modulus
+    /\ 0 <= message_pointer /\ 0 <= message_size
+    /\ message_pointer + message_size < W64.modulus
+    ==>
+       Glob.mem = _mem
+    /\ (res = W64.zero) = slh_verify R.p _msg _sig _ctx _pk ].
+proof.
+proc; inline M.__slh_verify_internal. (* the wrapper and the internal call *)
+sp; if. (* the context length check *)
+- wp; ecall (slh_verify_internal_correct _mem (pure_message _ctx _msg) _sig _pk). (* at most 255 bytes: slh_verify_internal_correct *)
+  auto => &hr [#] _ hsk ha hc hm _ hp0 hs0 hps hcl hml hcb hmp hms hmb hle /=. (* the pointers and lengths *)
+  have hl : to_uint ctx_len{hr} <= 255 by move: hle; rewrite W64.uleE. (* the check *)
+  have hmp' : to_uint msg_ptr{hr} = message_pointer{hr} by rewrite hc W64.of_uintK modz_small /#. (* the message pointer as a word *)
+  have hms' : to_uint msg_len{hr} = message_size{hr} by rewrite hm W64.of_uintK modz_small /#. (* the message length as a word *)
+  have hsz : size _ctx = to_uint ctx_len{hr} by rewrite -hcl ha size_memread //; smt(W64.to_uint_cmp). (* |ctx| *)
+  split. (* the internal precondition, then its result *)
+  + do 3! (split; 1: done). (* memory, SIG and PK *)
+    split; 1: by rewrite /ctx_msg hmp' hms' hsk ha hcl hml. (* M' = pure_message ctx M (Algorithm 24 line 4) *)
+    by rewrite hmp' hms' hsk; smt(). (* the bounds *)
+  move=> _ r /= [_ ->]. (* the internal result *)
+  by rewrite hp0 /slh_verify hsz ifF 1:/#. (* is the spec's *)
+auto => &hr [#] _ _ ha _ _ _ hg _ _ hcl _ _ _ _ _ hle /=. (* more than 255 bytes: -1 *)
+have hsz : size _ctx = to_uint context{hr}.[1] by rewrite -hcl size_memread //; smt(W64.to_uint_cmp). (* |ctx| *)
+have hl : 255 < to_uint context{hr}.[1] by move: hle; rewrite W64.uleE ha /#. (* is more than 255 *)
+split; 1: done. (* memory is unchanged *)
+rewrite /slh_verify hsz hl /= neqF. (* the spec rejects (lines 1-3) *)
+by apply/negP => /(congr1 W64.to_uint); rewrite W64.of_uintK. (* and -1 is not 0 *)
+qed.
+
+(* Completeness: __slh_dsa_verify always terminates, with the result of the
+   specification (total correctness: slh_verify_terminates and
+   slh_verify_correct together). *)
+lemma slh_verify_complete (_mem : global_mem_t) (_msg _ctx _sig _pk : bytes) :
+  phoare [ M.__slh_dsa_verify :
+       Glob.mem = _mem
+    /\ to_list signature = _sig
+    /\ to_list verification_key = _pk
+    /\ memread _mem (to_uint context.[0]) (to_uint context.[1]) = _ctx
+    /\ memread _mem message_pointer message_size = _msg
+    /\ to_uint context.[0] + to_uint context.[1] < W64.modulus
+    /\ 0 <= message_pointer /\ 0 <= message_size
+    /\ message_pointer + message_size < W64.modulus
+    ==>
+       Glob.mem = _mem
+    /\ (res = W64.zero) = slh_verify R.p _msg _sig _ctx _pk ] = 1%r.
+proof. by conseq slh_verify_terminates (slh_verify_correct _mem _msg _ctx _sig _pk). qed.
+
 end InternalShakeT.
 
 (* ==================================================================== *)
