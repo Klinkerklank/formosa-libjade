@@ -86,13 +86,15 @@ while (true) (idx_tree_len - i); 1: by auto => /#. (* the tree bytes: variant id
 by auto => /#.                                     (* both loops start at 0 *)
 qed.
 
-(* The digest fields of the specification have the byte counts of the code,
-   h / d is h', and the tree index has between 33 and 64 bits. *)
+(* The digest fields of the specification have the byte counts of the code
+   and fit in the digest, h / d is h' (h = d h'), and the tree index has
+   between 33 and 64 bits. *)
 lemma digest_params :
      md_bytes R.p = md_len /\ tree_bytes R.p = idx_tree_len /\ leaf_bytes R.p = idx_leaf_len
-  /\ R.p.`h %/ R.p.`d = spx_hp /\ 32 < spx_h - spx_hp <= 64 /\ idx_tree_len <= 8 /\ idx_leaf_len <= 2.
+  /\ R.p.`h %/ R.p.`d = spx_hp /\ 32 < spx_h - spx_hp <= 64 /\ idx_tree_len <= 8 /\ idx_leaf_len <= 2
+  /\ md_len + idx_tree_len + idx_leaf_len <= spx_m /\ R.p.`h = R.p.`d * R.p.`hp.
 proof.
-rewrite /md_bytes /tree_bytes /leaf_bytes /cdiv /md_len /idx_tree_len /idx_leaf_len /spx_h /spx_hp /spx_k /spx_a. (* unfold the counts and the roles *)
+rewrite /md_bytes /tree_bytes /leaf_bytes /cdiv /md_len /idx_tree_len /idx_leaf_len /spx_m /spx_h /spx_hp /spx_k /spx_a. (* unfold the counts and the roles *)
 case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_128s. (* shake128s: compute *)
 - by rewrite /slh_dsa_shake_128f. (* shake128f: compute *)
@@ -333,19 +335,18 @@ move=> _ [rt a2] /= hrt rr ->. (* the root *)
 have hroot : to_list rt = xmss_node p _sk_seed 0 p.`hp _pk_seed (setLayerAddress (toByte 0 32) (p.`d - 1)) by rewrite hrt hA ha0. (* is PK.root of the specification *)
 rewrite /slh_keygen_internal /= -hroot. (* line 4 *)
 have hsr : size (to_list rt) = spx_n by rewrite Array_spx_n.size_to_list. (* PK.root has n bytes *)
+have nsn : forall (t : W8.t Array_spx_n.t) k, 0 <= k < spx_n => nth W8.zero (to_list t) k = t.[k] by move=> t k hk0; rewrite /Array_spx_n.to_list nth_mkseq //; smt(). (* bytes of PK.root *)
 split. (* SK, then PK *)
 + apply (eq_from_nth W8.zero). (* SK bytewise *)
   - by rewrite Array_sk_bytes.size_to_list !size_cat hs1 hs2 hs3 hsr /sk_bytes; smt(). (* 4n bytes *)
   rewrite Array_sk_bytes.size_to_list => j hj. (* byte j *)
   have hj' : 0 <= j < 4 * spx_n by move: hj; rewrite /sk_bytes; smt(). (* below 4n *)
   have nsk : forall (t : W8.t Array_sk_bytes.t) k, 0 <= k < 4 * spx_n => nth W8.zero (to_list t) k = t.[k] by move=> t k hk0; rewrite /Array_sk_bytes.to_list nth_mkseq //; smt(). (* bytes of SK *)
-  have nsn : forall (t : W8.t Array_spx_n.t) k, 0 <= k < spx_n => nth W8.zero (to_list t) k = t.[k] by move=> t k hk0; rewrite /Array_spx_n.to_list nth_mkseq //; smt(). (* bytes of PK.root *)
   rewrite nth_cat !size_cat hs1 hs2 hs3 nsk 1:/# Array_sk_bytes.initiE 1:/sk_bytes 1:/# /=. (* the three seeds, then PK.root *)
   case: (3 * spx_n <= j < 3 * spx_n + spx_n) => hj3. (* PK.root or a seed *)
   - by rewrite ifF 1:/# nsn 1:/#; congr; ring. (* PK.root *)
   by rewrite ifT 1:/# hsk 1:/#. (* a seed *)
 have hl1 : spx_len1 = 2 * spx_n by rewrite /spx_len1; smt(). (* PK has 2n bytes *)
-have nsn : forall (t : W8.t Array_spx_n.t) k, 0 <= k < spx_n => nth W8.zero (to_list t) k = t.[k] by move=> t k hk0; rewrite /Array_spx_n.to_list nth_mkseq //; smt(). (* bytes of PK.root *)
 have nl1 : forall (t : W8.t Array_spx_len1.t) k, 0 <= k < 2 * spx_n => nth W8.zero (to_list t) k = t.[k] by move=> t k hk0; rewrite /Array_spx_len1.to_list nth_mkseq //; smt(). (* bytes of PK *)
 apply (eq_from_nth W8.zero). (* PK bytewise *)
 - rewrite Array_spx_len1.size_to_list size_cat hs3 hsr hl1; smt(). (* 2n bytes *)
@@ -432,26 +433,12 @@ case: (spx_n <= j < spx_n + fors_sig) => h1. (* in SIG_FORS or not *)
 rewrite Array_spx_sig.initiE 1:/# /= ifT 1:/# ifT 1:/# /Array_spx_n.to_list nth_mkseq 1:/#; smt(). (* R *)
 qed.
 
-(* The three digest fields fit in the digest. *)
-lemma digest_len : md_len + idx_tree_len + idx_leaf_len <= spx_m.
-proof.
-rewrite /md_len /idx_tree_len /idx_leaf_len /spx_m /spx_h /spx_hp /spx_k /spx_a. (* unfold the counts *)
-case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
-- by rewrite /slh_dsa_shake_128s. (* shake128s: compute *)
-- by rewrite /slh_dsa_shake_128f. (* shake128f: compute *)
-- by rewrite /slh_dsa_shake_192s. (* shake192s: compute *)
-- by rewrite /slh_dsa_shake_192f. (* shake192f: compute *)
-- by rewrite /slh_dsa_shake_256s. (* shake256s: compute *)
-by rewrite /slh_dsa_shake_256f. (* shake256f: compute *)
-qed.
-
 (* md, the tree index bytes and the leaf index bytes are slices of the digest. *)
 lemma dg_parts (d : W8.t Array_spx_m.t) :
      to_list (Array_md_len.init (fun i => d.[0 + i])) = slice (to_list d) 0 md_len
   /\ to_list (Array_idx_tree_len.init (fun i => d.[md_len + i])) = slice (to_list d) md_len (md_len + idx_tree_len)
   /\ to_list (Array_idx_leaf_len.init (fun i => d.[md_len + idx_tree_len + i])) = slice (to_list d) (md_len + idx_tree_len) (md_len + idx_tree_len + idx_leaf_len).
 proof.
-have hl := digest_len. (* the fields fit *)
 have [hmd [htb [hlb [hhd [hk [htl hll]]]]]] := digest_params. (* the field sizes *)
 have h0 : 0 < md_len /\ 0 < idx_tree_len /\ 0 < idx_leaf_len by move: hmd htb hlb; rewrite /md_bytes /tree_bytes /leaf_bytes /cdiv; smt(Fors.spx_k_bounds Fors.spx_a_bounds Ht.Xmss.spx_hp_bounds). (* and are not empty *)
 have hm : size (to_list d) = spx_m by rewrite Array_spx_m.size_to_list; smt(). (* m bytes *)
@@ -589,15 +576,8 @@ qed.
 (* The signature length: R, SIG_FORS and SIG_HT fill it. *)
 lemma sig_len : spx_sig = sig_length p /\ (1 + p.`k * (1 + p.`a)) * p.`n = spx_n + fors_sig.
 proof.
-have hl := Ht.Xmss.Wots.p_len. (* len *)
-have hh : p.`h = p.`d * p.`hp. (* h = d h' *)
-- case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
-  + by rewrite /slh_dsa_shake_128s. (* shake128s: compute *)
-  + by rewrite /slh_dsa_shake_128f. (* shake128f: compute *)
-  + by rewrite /slh_dsa_shake_192s. (* shake192s: compute *)
-  + by rewrite /slh_dsa_shake_192f. (* shake192f: compute *)
-  + by rewrite /slh_dsa_shake_256s. (* shake256s: compute *)
-  by rewrite /slh_dsa_shake_256f. (* shake256f: compute *)
+have hl := Ht.Xmss.Wots.p_len.                                 (* len *)
+have hh : p.`h = p.`d * p.`hp by have := digest_params; smt(). (* h = d h' *)
 rewrite /spx_sig /fors_sig /ht_sig /xmss_sig /wots_sig /sig_length -hl /spx_n /spx_k /spx_a /spx_d /spx_hp hh. (* unfold the sizes *)
 by split; ring. (* the same products *)
 qed.
