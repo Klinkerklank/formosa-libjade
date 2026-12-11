@@ -82,7 +82,9 @@ lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
     /\ to_uint idx = _idx
     ==>
        to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ] = 1%r.
-proof. by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a _idx). qed.
+proof.
+  by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a _idx).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 15: fors_node(SK.seed, i, z, PK.seed, ADRS): the node at height
@@ -124,7 +126,9 @@ lemma fors_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
     /\ 0 <= _i < R.p.`k * 2 ^ (R.p.`a - _z)
     ==>
        to_list res.`1 = fors_node R.p _sk_seed _i _z _pk_seed _a ] = 1%r.
-proof. by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z _a). qed.
+proof.
+  by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 16: fors_sign(md, SK.seed, PK.seed, ADRS): for each of the k
@@ -162,7 +166,9 @@ lemma fors_sign_complete (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a ] = 1%r.
-proof. by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _a). qed.
+proof.
+  by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 17: fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS): the FORS
@@ -198,7 +204,9 @@ lemma fors_pkFromSig_complete (_sig _md _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = fors_pkFromSig R.p _sig _md _pk_seed _a ] = 1%r.
-proof. by conseq fors_pkFromSig_terminates (fors_pkFromSig_correct _sig _md _pk_seed _a). qed.
+proof.
+  by conseq fors_pkFromSig_terminates (fors_pkFromSig_correct _sig _md _pk_seed _a).
+qed.
 
 end ForsShakeT.
 
@@ -249,7 +257,9 @@ lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
     /\ to_uint idx = _idx
     ==>
        to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ] = 1%r.
-proof. by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a _idx). qed.
+proof.
+  by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a _idx).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 15: fors_node(SK.seed, i, z, PK.seed, ADRS): the node at height
@@ -291,7 +301,9 @@ lemma fors_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
     /\ 0 <= _i < R.p.`k * 2 ^ (R.p.`a - _z)
     ==>
        to_list res.`1 = fors_node R.p _sk_seed _i _z _pk_seed _a ] = 1%r.
-proof. by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z _a). qed.
+proof.
+  by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 16: fors_sign(md, SK.seed, PK.seed, ADRS): for each of the k
@@ -328,7 +340,9 @@ lemma fors_sign_complete (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a ] = 1%r.
-proof. by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _a). qed.
+proof.
+  by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 17: fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS): the FORS
@@ -364,7 +378,9 @@ lemma fors_pkFromSig_complete (_sig _md _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = fors_pkFromSig R.p _sig _md _pk_seed _a ] = 1%r.
-proof. by conseq fors_pkFromSig_terminates (fors_pkFromSig_correct _sig _md _pk_seed _a). qed.
+proof.
+  by conseq fors_pkFromSig_terminates (fors_pkFromSig_correct _sig _md _pk_seed _a).
+qed.
 
 end ForsSha2sT.
 
@@ -423,7 +439,9 @@ lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
     /\ to_uint idx = _idx
     ==>
        to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ] = 1%r.
-proof. by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a _idx). qed.
+proof.
+  by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a _idx).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 15: fors_node(SK.seed, i, z, PK.seed, ADRS): the node at height
@@ -465,7 +483,9 @@ lemma fors_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
     /\ 0 <= _i < R.p.`k * 2 ^ (R.p.`a - _z)
     ==>
        to_list res.`1 = fors_node R.p _sk_seed _i _z _pk_seed _a ] = 1%r.
-proof. by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z _a). qed.
+proof.
+  by conseq fors_node_terminates (fors_node_correct _sk_seed _pk_seed _i _z _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 16: fors_sign(md, SK.seed, PK.seed, ADRS): for each of the k
@@ -502,7 +522,9 @@ lemma fors_sign_complete (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = fors_sign R.p _md _sk_seed _pk_seed _a ] = 1%r.
-proof. by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _a). qed.
+proof.
+  by conseq fors_sign_terminates (fors_sign_correct _md _sk_seed _pk_seed _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 17: fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS): the FORS
@@ -538,6 +560,8 @@ lemma fors_pkFromSig_complete (_sig _md _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = fors_pkFromSig R.p _sig _md _pk_seed _a ] = 1%r.
-proof. by conseq fors_pkFromSig_terminates (fors_pkFromSig_correct _sig _md _pk_seed _a). qed.
+proof.
+  by conseq fors_pkFromSig_terminates (fors_pkFromSig_correct _sig _md _pk_seed _a).
+qed.
 
 end ForsSha2lT.

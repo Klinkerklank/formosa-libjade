@@ -97,7 +97,9 @@ lemma split_digest_complete (_dg : bytes) :
     ==>
        tree_of res.`1 = (split_digest R.p _dg).`2
     /\ to_uint res.`2 = (split_digest R.p _dg).`3 ] = 1%r.
-proof. by conseq split_digest_terminates (split_digest_correct _dg). qed.
+proof.
+  by conseq split_digest_terminates (split_digest_correct _dg).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 18: slh_keygen_internal(SK.seed, SK.prf, PK.seed), with the
@@ -137,7 +139,9 @@ lemma slh_keygen_internal_complete (_sk_seed _sk_prf _pk_seed : bytes) :
     ==>
        (to_list res.`1, to_list res.`2) = slh_keygen_internal R.p _sk_seed _sk_prf _pk_seed
     /\ res.`3 = W64.zero ] = 1%r.
-proof. by conseq slh_keygen_internal_terminates (slh_keygen_internal_correct _sk_seed _sk_prf _pk_seed). qed.
+proof.
+  by conseq slh_keygen_internal_terminates (slh_keygen_internal_correct _sk_seed _sk_prf _pk_seed).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 19: slh_sign_internal(M', SK, addrnd) with M' = toByte(0, 1) ||
@@ -184,7 +188,9 @@ lemma slh_sign_internal_complete (_mem : global_mem_t) (_msg _sk _addrnd : bytes
        Glob.mem = _mem
     /\ to_list res.`1 = slh_sign_internal R.p _msg _sk (Some _addrnd)
     /\ res.`2 = W64.zero ] = 1%r.
-proof. by conseq slh_sign_internal_terminates (slh_sign_internal_correct _mem _msg _sk _addrnd). qed.
+proof.
+  by conseq slh_sign_internal_terminates (slh_sign_internal_correct _mem _msg _sk _addrnd).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 20: slh_verify_internal(M', SIG, PK) with M' as for signing:
@@ -229,7 +235,9 @@ lemma slh_verify_internal_complete (_mem : global_mem_t) (_msg _sig _pk : bytes)
     ==>
        Glob.mem = _mem
     /\ (res = W64.zero) = slh_verify_internal R.p _msg _sig _pk ] = 1%r.
-proof. by conseq slh_verify_internal_terminates (slh_verify_internal_correct _mem _msg _sig _pk). qed.
+proof.
+  by conseq slh_verify_internal_terminates (slh_verify_internal_correct _mem _msg _sig _pk).
+qed.
 
 (* ==================================================================== *)
 (* The external functions (FIPS 205 section 10): __slh_dsa_keygen,
@@ -272,7 +280,9 @@ lemma slh_keygen_complete (_sk_seed _sk_prf _pk_seed : bytes) :
     /\ size _pk_seed = R.p.`n
     ==>
        (to_list res.`2, to_list res.`1) = slh_keygen R.p _sk_seed _sk_prf _pk_seed ] = 1%r.
-proof. by conseq slh_keygen_terminates (slh_keygen_correct _sk_seed _sk_prf _pk_seed). qed.
+proof.
+  by conseq slh_keygen_terminates (slh_keygen_correct _sk_seed _sk_prf _pk_seed).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 22: slh_sign(M, ctx, SK), with addrnd as opt_rand. The result
@@ -318,7 +328,9 @@ lemma slh_sign_complete (_mem : global_mem_t) (_msg _ctx _sk _addrnd : bytes) :
        Glob.mem = _mem
     /\ (if res.`2 = W64.zero then Some (to_list res.`1) else None)
        = slh_sign R.p _msg _ctx _sk (Some _addrnd) ] = 1%r.
-proof. by conseq slh_sign_terminates (slh_sign_correct _mem _msg _ctx _sk _addrnd). qed.
+proof.
+  by conseq slh_sign_terminates (slh_sign_correct _mem _msg _ctx _sk _addrnd).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 24: slh_verify(M, SIG, ctx, PK). The result is 0 exactly when
@@ -361,7 +373,9 @@ lemma slh_verify_complete (_mem : global_mem_t) (_msg _ctx _sig _pk : bytes) :
     ==>
        Glob.mem = _mem
     /\ (res = W64.zero) = slh_verify R.p _msg _sig _ctx _pk ] = 1%r.
-proof. by conseq slh_verify_terminates (slh_verify_correct _mem _msg _ctx _sig _pk). qed.
+proof.
+  by conseq slh_verify_terminates (slh_verify_correct _mem _msg _ctx _sig _pk).
+qed.
 
 end InternalShakeT.
 
@@ -413,7 +427,9 @@ lemma split_digest_complete (_dg : bytes) :
     ==>
        tree_of res.`1 = (split_digest R.p _dg).`2
     /\ to_uint res.`2 = (split_digest R.p _dg).`3 ] = 1%r.
-proof. by conseq split_digest_terminates (split_digest_correct _dg). qed.
+proof.
+  by conseq split_digest_terminates (split_digest_correct _dg).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 18: slh_keygen_internal(SK.seed, SK.prf, PK.seed), with the
@@ -453,7 +469,9 @@ lemma slh_keygen_internal_complete (_sk_seed _sk_prf _pk_seed : bytes) :
     ==>
        (to_list res.`1, to_list res.`2) = slh_keygen_internal R.p _sk_seed _sk_prf _pk_seed
     /\ res.`3 = W64.zero ] = 1%r.
-proof. by conseq slh_keygen_internal_terminates (slh_keygen_internal_correct _sk_seed _sk_prf _pk_seed). qed.
+proof.
+  by conseq slh_keygen_internal_terminates (slh_keygen_internal_correct _sk_seed _sk_prf _pk_seed).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 19: slh_sign_internal(M', SK, addrnd) with M' = toByte(0, 1) ||
@@ -500,7 +518,9 @@ lemma slh_sign_internal_complete (_mem : global_mem_t) (_msg _sk _addrnd : bytes
        Glob.mem = _mem
     /\ to_list res.`1 = slh_sign_internal R.p _msg _sk (Some _addrnd)
     /\ res.`2 = W64.zero ] = 1%r.
-proof. by conseq slh_sign_internal_terminates (slh_sign_internal_correct _mem _msg _sk _addrnd). qed.
+proof.
+  by conseq slh_sign_internal_terminates (slh_sign_internal_correct _mem _msg _sk _addrnd).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 20: slh_verify_internal(M', SIG, PK) with M' as for signing:
@@ -545,7 +565,9 @@ lemma slh_verify_internal_complete (_mem : global_mem_t) (_msg _sig _pk : bytes)
     ==>
        Glob.mem = _mem
     /\ (res = W64.zero) = slh_verify_internal R.p _msg _sig _pk ] = 1%r.
-proof. by conseq slh_verify_internal_terminates (slh_verify_internal_correct _mem _msg _sig _pk). qed.
+proof.
+  by conseq slh_verify_internal_terminates (slh_verify_internal_correct _mem _msg _sig _pk).
+qed.
 
 end InternalSha2sT.
 
@@ -605,7 +627,9 @@ lemma split_digest_complete (_dg : bytes) :
     ==>
        tree_of res.`1 = (split_digest R.p _dg).`2
     /\ to_uint res.`2 = (split_digest R.p _dg).`3 ] = 1%r.
-proof. by conseq split_digest_terminates (split_digest_correct _dg). qed.
+proof.
+  by conseq split_digest_terminates (split_digest_correct _dg).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 18: slh_keygen_internal(SK.seed, SK.prf, PK.seed), with the
@@ -645,7 +669,9 @@ lemma slh_keygen_internal_complete (_sk_seed _sk_prf _pk_seed : bytes) :
     ==>
        (to_list res.`1, to_list res.`2) = slh_keygen_internal R.p _sk_seed _sk_prf _pk_seed
     /\ res.`3 = W64.zero ] = 1%r.
-proof. by conseq slh_keygen_internal_terminates (slh_keygen_internal_correct _sk_seed _sk_prf _pk_seed). qed.
+proof.
+  by conseq slh_keygen_internal_terminates (slh_keygen_internal_correct _sk_seed _sk_prf _pk_seed).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 19: slh_sign_internal(M', SK, addrnd) with M' = toByte(0, 1) ||
@@ -692,7 +718,9 @@ lemma slh_sign_internal_complete (_mem : global_mem_t) (_msg _sk _addrnd : bytes
        Glob.mem = _mem
     /\ to_list res.`1 = slh_sign_internal R.p _msg _sk (Some _addrnd)
     /\ res.`2 = W64.zero ] = 1%r.
-proof. by conseq slh_sign_internal_terminates (slh_sign_internal_correct _mem _msg _sk _addrnd). qed.
+proof.
+  by conseq slh_sign_internal_terminates (slh_sign_internal_correct _mem _msg _sk _addrnd).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 20: slh_verify_internal(M', SIG, PK) with M' as for signing:
@@ -737,6 +765,8 @@ lemma slh_verify_internal_complete (_mem : global_mem_t) (_msg _sig _pk : bytes)
     ==>
        Glob.mem = _mem
     /\ (res = W64.zero) = slh_verify_internal R.p _msg _sig _pk ] = 1%r.
-proof. by conseq slh_verify_internal_terminates (slh_verify_internal_correct _mem _msg _sig _pk). qed.
+proof.
+  by conseq slh_verify_internal_terminates (slh_verify_internal_correct _mem _msg _sig _pk).
+qed.
 
 end InternalSha2lT.

@@ -89,7 +89,9 @@ lemma adrs_zero_complete :
        true
     ==>
        adrs_of res = toByte 0 32 ] = 1%r.
-proof. by conseq adrs_zero_terminates (adrs_zero_correct). qed.
+proof.
+  by conseq adrs_zero_terminates (adrs_zero_correct).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setLayerAddress(l) sets the layer address (bytes 0 to 3,
@@ -125,7 +127,9 @@ lemma setLayerAddress_complete (_a : adrs) (_l : int) :
     /\ to_uint layer = _l
     ==>
        adrs_of res = setLayerAddress _a _l ] = 1%r.
-proof. by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l). qed.
+proof.
+  by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeAddress(t) sets the 12-byte tree address (bytes 4 to
@@ -169,7 +173,9 @@ lemma setTreeAddress_complete (_a : adrs) (_t : int) :
     /\ tree_of tree = _t
     ==>
        adrs_of res = setTreeAddress _a _t ] = 1%r.
-proof. by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t). qed.
+proof.
+  by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTypeAndClear(Y) sets the type (bytes 16 to 19, word 4)
@@ -216,7 +222,9 @@ lemma setTypeAndClear_complete (_a : adrs) (_y : int) :
     /\ 0 <= _y < W32.modulus
     ==>
        adrs_of res = setTypeAndClear _a _y ] = 1%r.
-proof. by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y). qed.
+proof.
+  by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setKeyPairAddress(i) sets the key pair address (bytes 20 to
@@ -251,7 +259,9 @@ lemma setKeyPairAddress_complete (_a : adrs) (_i : int) :
     /\ to_uint keypair = _i
     ==>
        adrs_of res = setKeyPairAddress _a _i ] = 1%r.
-proof. by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i). qed.
+proof.
+  by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeHeight(z), that is setChainAddress(z): bytes 24 to
@@ -287,7 +297,9 @@ lemma setTreeHeight_complete (_a : adrs) (_z : int) :
     /\ to_uint height = _z
     ==>
        adrs_of res = setTreeHeight _a _z ] = 1%r.
-proof. by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z). qed.
+proof.
+  by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeIndex(i), that is setHashAddress(i): bytes 28 to 31,
@@ -321,7 +333,9 @@ lemma setTreeIndex_complete (_a : adrs) (_i : int) :
     /\ to_uint treeindex = _i
     ==>
        adrs_of res = setTreeIndex _a _i ] = 1%r.
-proof. by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i). qed.
+proof.
+  by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.getKeyPairAddress() reads the key pair address. *)
@@ -350,7 +364,9 @@ lemma getKeyPairAddress_complete (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_uint res = getKeyPairAddress _a ] = 1%r.
-proof. by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a). qed.
+proof.
+  by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.getTreeIndex() reads the tree index.
@@ -381,7 +397,9 @@ lemma getTreeIndex_complete (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_uint res = getTreeIndex _a ] = 1%r.
-proof. by conseq getTreeIndex_terminates (getTreeIndex_correct _a). qed.
+proof.
+  by conseq getTreeIndex_terminates (getTreeIndex_correct _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 4.2: ADRS as the 32-byte string the specification hashes: every
@@ -425,7 +443,9 @@ lemma adrs_toBytes_complete (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_list res = _a ] = 1%r.
-proof. by conseq adrs_toBytes_terminates (adrs_toBytes_correct _a). qed.
+proof.
+  by conseq adrs_toBytes_terminates (adrs_toBytes_correct _a).
+qed.
 
 end AdrsShakeT.
 
@@ -482,7 +502,9 @@ lemma adrs_zero_complete :
        true
     ==>
        adrs_of res = toByte 0 32 ] = 1%r.
-proof. by conseq adrs_zero_terminates (adrs_zero_correct). qed.
+proof.
+  by conseq adrs_zero_terminates (adrs_zero_correct).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setLayerAddress(l) sets the layer address (bytes 0 to 3,
@@ -518,7 +540,9 @@ lemma setLayerAddress_complete (_a : adrs) (_l : int) :
     /\ to_uint layer = _l
     ==>
        adrs_of res = setLayerAddress _a _l ] = 1%r.
-proof. by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l). qed.
+proof.
+  by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeAddress(t) sets the 12-byte tree address (bytes 4 to
@@ -562,7 +586,9 @@ lemma setTreeAddress_complete (_a : adrs) (_t : int) :
     /\ tree_of tree = _t
     ==>
        adrs_of res = setTreeAddress _a _t ] = 1%r.
-proof. by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t). qed.
+proof.
+  by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTypeAndClear(Y) sets the type (bytes 16 to 19, word 4)
@@ -609,7 +635,9 @@ lemma setTypeAndClear_complete (_a : adrs) (_y : int) :
     /\ 0 <= _y < W32.modulus
     ==>
        adrs_of res = setTypeAndClear _a _y ] = 1%r.
-proof. by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y). qed.
+proof.
+  by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setKeyPairAddress(i) sets the key pair address (bytes 20 to
@@ -644,7 +672,9 @@ lemma setKeyPairAddress_complete (_a : adrs) (_i : int) :
     /\ to_uint keypair = _i
     ==>
        adrs_of res = setKeyPairAddress _a _i ] = 1%r.
-proof. by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i). qed.
+proof.
+  by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeHeight(z), that is setChainAddress(z): bytes 24 to
@@ -680,7 +710,9 @@ lemma setTreeHeight_complete (_a : adrs) (_z : int) :
     /\ to_uint height = _z
     ==>
        adrs_of res = setTreeHeight _a _z ] = 1%r.
-proof. by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z). qed.
+proof.
+  by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeIndex(i), that is setHashAddress(i): bytes 28 to 31,
@@ -714,7 +746,9 @@ lemma setTreeIndex_complete (_a : adrs) (_i : int) :
     /\ to_uint treeindex = _i
     ==>
        adrs_of res = setTreeIndex _a _i ] = 1%r.
-proof. by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i). qed.
+proof.
+  by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.getKeyPairAddress() reads the key pair address. *)
@@ -743,7 +777,9 @@ lemma getKeyPairAddress_complete (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_uint res = getKeyPairAddress _a ] = 1%r.
-proof. by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a). qed.
+proof.
+  by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.getTreeIndex() reads the tree index.
@@ -774,7 +810,9 @@ lemma getTreeIndex_complete (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_uint res = getTreeIndex _a ] = 1%r.
-proof. by conseq getTreeIndex_terminates (getTreeIndex_correct _a). qed.
+proof.
+  by conseq getTreeIndex_terminates (getTreeIndex_correct _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 11.2: ADRS^c, the 22-byte compressed address of the SHA2
@@ -807,7 +845,9 @@ lemma compress_complete (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_list res = compress _a ] = 1%r.
-proof. by conseq compress_terminates (compress_correct _a). qed.
+proof.
+  by conseq compress_terminates (compress_correct _a).
+qed.
 
 end AdrsSha2sT.
 
@@ -872,7 +912,9 @@ lemma adrs_zero_complete :
        true
     ==>
        adrs_of res = toByte 0 32 ] = 1%r.
-proof. by conseq adrs_zero_terminates (adrs_zero_correct). qed.
+proof.
+  by conseq adrs_zero_terminates (adrs_zero_correct).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setLayerAddress(l) sets the layer address (bytes 0 to 3,
@@ -908,7 +950,9 @@ lemma setLayerAddress_complete (_a : adrs) (_l : int) :
     /\ to_uint layer = _l
     ==>
        adrs_of res = setLayerAddress _a _l ] = 1%r.
-proof. by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l). qed.
+proof.
+  by conseq setLayerAddress_terminates (setLayerAddress_correct _a _l).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeAddress(t) sets the 12-byte tree address (bytes 4 to
@@ -952,7 +996,9 @@ lemma setTreeAddress_complete (_a : adrs) (_t : int) :
     /\ tree_of tree = _t
     ==>
        adrs_of res = setTreeAddress _a _t ] = 1%r.
-proof. by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t). qed.
+proof.
+  by conseq setTreeAddress_terminates (setTreeAddress_correct _a _t).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTypeAndClear(Y) sets the type (bytes 16 to 19, word 4)
@@ -999,7 +1045,9 @@ lemma setTypeAndClear_complete (_a : adrs) (_y : int) :
     /\ 0 <= _y < W32.modulus
     ==>
        adrs_of res = setTypeAndClear _a _y ] = 1%r.
-proof. by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y). qed.
+proof.
+  by conseq setTypeAndClear_terminates (setTypeAndClear_correct _a _y).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setKeyPairAddress(i) sets the key pair address (bytes 20 to
@@ -1034,7 +1082,9 @@ lemma setKeyPairAddress_complete (_a : adrs) (_i : int) :
     /\ to_uint keypair = _i
     ==>
        adrs_of res = setKeyPairAddress _a _i ] = 1%r.
-proof. by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i). qed.
+proof.
+  by conseq setKeyPairAddress_terminates (setKeyPairAddress_correct _a _i).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeHeight(z), that is setChainAddress(z): bytes 24 to
@@ -1070,7 +1120,9 @@ lemma setTreeHeight_complete (_a : adrs) (_z : int) :
     /\ to_uint height = _z
     ==>
        adrs_of res = setTreeHeight _a _z ] = 1%r.
-proof. by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z). qed.
+proof.
+  by conseq setTreeHeight_terminates (setTreeHeight_correct _a _z).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeIndex(i), that is setHashAddress(i): bytes 28 to 31,
@@ -1104,7 +1156,9 @@ lemma setTreeIndex_complete (_a : adrs) (_i : int) :
     /\ to_uint treeindex = _i
     ==>
        adrs_of res = setTreeIndex _a _i ] = 1%r.
-proof. by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i). qed.
+proof.
+  by conseq setTreeIndex_terminates (setTreeIndex_correct _a _i).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.getKeyPairAddress() reads the key pair address. *)
@@ -1133,7 +1187,9 @@ lemma getKeyPairAddress_complete (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_uint res = getKeyPairAddress _a ] = 1%r.
-proof. by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a). qed.
+proof.
+  by conseq getKeyPairAddress_terminates (getKeyPairAddress_correct _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.getTreeIndex() reads the tree index.
@@ -1164,7 +1220,9 @@ lemma getTreeIndex_complete (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_uint res = getTreeIndex _a ] = 1%r.
-proof. by conseq getTreeIndex_terminates (getTreeIndex_correct _a). qed.
+proof.
+  by conseq getTreeIndex_terminates (getTreeIndex_correct _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 11.2: ADRS^c, the 22-byte compressed address of the SHA2
@@ -1197,6 +1255,8 @@ lemma compress_complete (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_list res = compress _a ] = 1%r.
-proof. by conseq compress_terminates (compress_correct _a). qed.
+proof.
+  by conseq compress_terminates (compress_correct _a).
+qed.
 
 end AdrsSha2lT.

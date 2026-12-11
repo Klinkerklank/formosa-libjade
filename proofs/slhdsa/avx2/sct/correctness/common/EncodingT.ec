@@ -82,7 +82,9 @@ lemma base_2b_wots_msg_complete (_x : bytes) :
        to_list input = _x
     ==>
        map W32.to_uint (to_list res) = base_2b _x R.p.`lgw (len1 R.p) ] = 1%r.
-proof. by conseq base_2b_wots_msg_terminates (base_2b_wots_msg_correct _x). qed.
+proof.
+  by conseq base_2b_wots_msg_terminates (base_2b_wots_msg_correct _x).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(toByte(csum, 2), lg_w, len_2): the len_2 = 3 base-w
@@ -112,7 +114,9 @@ lemma base_2b_wots_csum_complete (_x : bytes) :
        to_list input = _x
     ==>
        map W32.to_uint (to_list res) = base_2b _x R.p.`lgw (len2 R.p) ] = 1%r.
-proof. by conseq base_2b_wots_csum_terminates (base_2b_wots_csum_correct _x). qed.
+proof.
+  by conseq base_2b_wots_csum_terminates (base_2b_wots_csum_correct _x).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(md, a, k): the k FORS indices of a bits each
@@ -142,7 +146,9 @@ lemma base_2b_fors_complete (_x : bytes) :
        to_list input = _x
     ==>
        map W32.to_uint (to_list res) = base_2b _x R.p.`a R.p.`k ] = 1%r.
-proof. by conseq base_2b_fors_terminates (base_2b_fors_correct _x). qed.
+proof.
+  by conseq base_2b_fors_terminates (base_2b_fors_correct _x).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithms 7 and 8, lines 1 to 7: the len base-w digits that Algorithms 7
@@ -175,7 +181,9 @@ lemma wots_digits_complete (_msg : bytes) :
        to_list msg = _msg
     ==>
        map W32.to_uint (to_list res) = wots_digits R.p _msg ] = 1%r.
-proof. by conseq wots_digits_terminates (wots_digits_correct _msg). qed.
+proof.
+  by conseq wots_digits_terminates (wots_digits_correct _msg).
+qed.
 
 end EncodingShakeT.
 
@@ -220,7 +228,9 @@ lemma base_2b_wots_msg_complete (_x : bytes) :
        to_list input = _x
     ==>
        map W32.to_uint (to_list res) = base_2b _x R.p.`lgw (len1 R.p) ] = 1%r.
-proof. by conseq base_2b_wots_msg_terminates (base_2b_wots_msg_correct _x). qed.
+proof.
+  by conseq base_2b_wots_msg_terminates (base_2b_wots_msg_correct _x).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(toByte(csum, 2), lg_w, len_2): the len_2 = 3 base-w
@@ -250,7 +260,9 @@ lemma base_2b_wots_csum_complete (_x : bytes) :
        to_list input = _x
     ==>
        map W32.to_uint (to_list res) = base_2b _x R.p.`lgw (len2 R.p) ] = 1%r.
-proof. by conseq base_2b_wots_csum_terminates (base_2b_wots_csum_correct _x). qed.
+proof.
+  by conseq base_2b_wots_csum_terminates (base_2b_wots_csum_correct _x).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(md, a, k): the k FORS indices of a bits each
@@ -280,7 +292,9 @@ lemma base_2b_fors_complete (_x : bytes) :
        to_list input = _x
     ==>
        map W32.to_uint (to_list res) = base_2b _x R.p.`a R.p.`k ] = 1%r.
-proof. by conseq base_2b_fors_terminates (base_2b_fors_correct _x). qed.
+proof.
+  by conseq base_2b_fors_terminates (base_2b_fors_correct _x).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithms 7 and 8, lines 1 to 7: the len base-w digits that Algorithms 7
@@ -313,7 +327,9 @@ lemma wots_digits_complete (_msg : bytes) :
        to_list msg = _msg
     ==>
        map W32.to_uint (to_list res) = wots_digits R.p _msg ] = 1%r.
-proof. by conseq wots_digits_terminates (wots_digits_correct _msg). qed.
+proof.
+  by conseq wots_digits_terminates (wots_digits_correct _msg).
+qed.
 
 end EncodingSha2sT.
 
@@ -366,7 +382,9 @@ lemma base_2b_wots_msg_complete (_x : bytes) :
        to_list input = _x
     ==>
        map W32.to_uint (to_list res) = base_2b _x R.p.`lgw (len1 R.p) ] = 1%r.
-proof. by conseq base_2b_wots_msg_terminates (base_2b_wots_msg_correct _x). qed.
+proof.
+  by conseq base_2b_wots_msg_terminates (base_2b_wots_msg_correct _x).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(toByte(csum, 2), lg_w, len_2): the len_2 = 3 base-w
@@ -396,7 +414,9 @@ lemma base_2b_wots_csum_complete (_x : bytes) :
        to_list input = _x
     ==>
        map W32.to_uint (to_list res) = base_2b _x R.p.`lgw (len2 R.p) ] = 1%r.
-proof. by conseq base_2b_wots_csum_terminates (base_2b_wots_csum_correct _x). qed.
+proof.
+  by conseq base_2b_wots_csum_terminates (base_2b_wots_csum_correct _x).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(md, a, k): the k FORS indices of a bits each
@@ -426,7 +446,9 @@ lemma base_2b_fors_complete (_x : bytes) :
        to_list input = _x
     ==>
        map W32.to_uint (to_list res) = base_2b _x R.p.`a R.p.`k ] = 1%r.
-proof. by conseq base_2b_fors_terminates (base_2b_fors_correct _x). qed.
+proof.
+  by conseq base_2b_fors_terminates (base_2b_fors_correct _x).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithms 7 and 8, lines 1 to 7: the len base-w digits that Algorithms 7
@@ -459,6 +481,8 @@ lemma wots_digits_complete (_msg : bytes) :
        to_list msg = _msg
     ==>
        map W32.to_uint (to_list res) = wots_digits R.p _msg ] = 1%r.
-proof. by conseq wots_digits_terminates (wots_digits_correct _msg). qed.
+proof.
+  by conseq wots_digits_terminates (wots_digits_correct _msg).
+qed.
 
 end EncodingSha2lT.

@@ -94,7 +94,9 @@ lemma xmss_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
     /\ 0 <= _i < 2 ^ (R.p.`hp - _z)
     ==>
        to_list res.`1 = xmss_node R.p _sk_seed _i _z _pk_seed _a ] = 1%r.
-proof. by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z _a). qed.
+proof.
+  by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 10: xmss_sign(M, SK.seed, idx, PK.seed, ADRS): the WOTS+
@@ -137,7 +139,9 @@ lemma xmss_sign_complete (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs)
     /\ 0 <= _idx < 2 ^ R.p.`hp
     ==>
        to_list res.`1 = xmss_sign R.p _m _sk_seed _idx _pk_seed _a ] = 1%r.
-proof. by conseq xmss_sign_terminates (xmss_sign_correct _m _sk_seed _pk_seed _idx _a). qed.
+proof.
+  by conseq xmss_sign_terminates (xmss_sign_correct _m _sk_seed _pk_seed _idx _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 11: xmss_pkFromSig(idx, SIG_XMSS, M, PK.seed, ADRS): the root
@@ -179,7 +183,9 @@ lemma xmss_pkFromSig_complete (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs
     /\ 0 <= _idx < 2 ^ R.p.`hp
     ==>
        to_list res.`1 = xmss_pkFromSig R.p _idx _sig _m _pk_seed _a ] = 1%r.
-proof. by conseq xmss_pkFromSig_terminates (xmss_pkFromSig_correct _idx _sig _m _pk_seed _a). qed.
+proof.
+  by conseq xmss_pkFromSig_terminates (xmss_pkFromSig_correct _idx _sig _m _pk_seed _a).
+qed.
 
 end XmssShakeT.
 
@@ -244,7 +250,9 @@ lemma xmss_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
     ==>
        slice (to_list res.`1) (R.p.`hp * R.p.`n) ((R.p.`hp + 1) * R.p.`n)
          = xmss_node R.p _sk_seed _i _z _pk_seed _a ] = 1%r.
-proof. by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z _a). qed.
+proof.
+  by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 10: xmss_sign(M, SK.seed, idx, PK.seed, ADRS): the WOTS+
@@ -289,7 +297,9 @@ lemma xmss_sign_complete (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs)
     ==>
        to_list res.`1 = xmss_sign R.p _m _sk_seed _idx _pk_seed _a
     /\ to_list res.`2 = xmss_node R.p _sk_seed 0 R.p.`hp _pk_seed _a ] = 1%r.
-proof. by conseq xmss_sign_terminates (xmss_sign_correct _m _sk_seed _pk_seed _idx _a). qed.
+proof.
+  by conseq xmss_sign_terminates (xmss_sign_correct _m _sk_seed _pk_seed _idx _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 11: xmss_pkFromSig(idx, SIG_XMSS, M, PK.seed, ADRS): the root
@@ -331,7 +341,9 @@ lemma xmss_pkFromSig_complete (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs
     /\ 0 <= _idx < 2 ^ R.p.`hp
     ==>
        to_list res.`1 = xmss_pkFromSig R.p _idx _sig _m _pk_seed _a ] = 1%r.
-proof. by conseq xmss_pkFromSig_terminates (xmss_pkFromSig_correct _idx _sig _m _pk_seed _a). qed.
+proof.
+  by conseq xmss_pkFromSig_terminates (xmss_pkFromSig_correct _idx _sig _m _pk_seed _a).
+qed.
 
 end XmssSha2sT.
 
@@ -404,7 +416,9 @@ lemma xmss_node_complete (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
     ==>
        slice (to_list res.`1) (R.p.`hp * R.p.`n) ((R.p.`hp + 1) * R.p.`n)
          = xmss_node R.p _sk_seed _i _z _pk_seed _a ] = 1%r.
-proof. by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z _a). qed.
+proof.
+  by conseq xmss_node_terminates (xmss_node_correct _sk_seed _pk_seed _i _z _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 10: xmss_sign(M, SK.seed, idx, PK.seed, ADRS): the WOTS+
@@ -449,7 +463,9 @@ lemma xmss_sign_complete (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs)
     ==>
        to_list res.`1 = xmss_sign R.p _m _sk_seed _idx _pk_seed _a
     /\ to_list res.`2 = xmss_node R.p _sk_seed 0 R.p.`hp _pk_seed _a ] = 1%r.
-proof. by conseq xmss_sign_terminates (xmss_sign_correct _m _sk_seed _pk_seed _idx _a). qed.
+proof.
+  by conseq xmss_sign_terminates (xmss_sign_correct _m _sk_seed _pk_seed _idx _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 11: xmss_pkFromSig(idx, SIG_XMSS, M, PK.seed, ADRS): the root
@@ -491,6 +507,8 @@ lemma xmss_pkFromSig_complete (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs
     /\ 0 <= _idx < 2 ^ R.p.`hp
     ==>
        to_list res.`1 = xmss_pkFromSig R.p _idx _sig _m _pk_seed _a ] = 1%r.
-proof. by conseq xmss_pkFromSig_terminates (xmss_pkFromSig_correct _idx _sig _m _pk_seed _a). qed.
+proof.
+  by conseq xmss_pkFromSig_terminates (xmss_pkFromSig_correct _idx _sig _m _pk_seed _a).
+qed.
 
 end XmssSha2lT.

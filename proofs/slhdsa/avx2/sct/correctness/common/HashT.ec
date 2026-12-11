@@ -216,7 +216,9 @@ lemma PRF_msg_complete (_sk_prf _opt_rand _msg : bytes) :
     /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
     ==>
        to_list res = PRF_msg R.p _sk_prf _opt_rand _msg ] = 1%r.
-proof. by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg). qed.
+proof.
+  by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: H_msg(R, PK.seed, PK.root, M'), the m-byte digest of
@@ -272,7 +274,9 @@ lemma H_msg_complete (_r _pk_seed _pk_root _msg : bytes) :
     /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
     ==>
        to_list res = H_msg R.p _r _pk_seed _pk_root _msg ] = 1%r.
-proof. by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg). qed.
+proof.
+  by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: PRF(PK.seed, SK.seed, ADRS): the n-byte secret values
@@ -325,7 +329,9 @@ lemma PRF_complete (_pk_seed _sk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res = PRF R.p _pk_seed _sk_seed _a ] = 1%r.
-proof. by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a). qed.
+proof.
+  by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: F(PK.seed, ADRS, M_1), the n-byte chaining function of
@@ -378,7 +384,9 @@ lemma F_complete (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
     /\ to_list out = _m1
     ==>
        to_list res = F R.p _pk_seed _a _m1 ] = 1%r.
-proof. by conseq F_terminates (F_correct _pk_seed _a _m1). qed.
+proof.
+  by conseq F_terminates (F_correct _pk_seed _a _m1).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: H(PK.seed, ADRS, M_2), the 2n-to-n tree hash of XMSS
@@ -433,7 +441,9 @@ lemma H_complete (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
     /\ to_list in2 = _m2
     ==>
        to_list res = H R.p _pk_seed _a (_m1 ++ _m2) ] = 1%r.
-proof. by conseq H_terminates (H_correct _pk_seed _a _m1 _m2). qed.
+proof.
+  by conseq H_terminates (H_correct _pk_seed _a _m1 _m2).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = len: the compression
@@ -486,7 +496,9 @@ lemma T_len_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
     /\ to_list chains = _ml
     ==>
        to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
-proof. by conseq T_len_terminates (T_len_correct _pk_seed _a _ml). qed.
+proof.
+  by conseq T_len_terminates (T_len_correct _pk_seed _a _ml).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = k: the compression of
@@ -537,7 +549,9 @@ lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
     /\ to_list roots = _ml
     ==>
        to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
-proof. by conseq T_k_terminates (T_k_correct _pk_seed _a _ml). qed.
+proof.
+  by conseq T_k_terminates (T_k_correct _pk_seed _a _ml).
+qed.
 
 end HashShakeT.
 
@@ -595,7 +609,9 @@ lemma PRF_msg_complete (_sk_prf _opt_rand _msg : bytes) :
     /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
     ==>
        to_list res = PRF_msg R.p _sk_prf _opt_rand _msg ] = 1%r.
-proof. by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg). qed.
+proof.
+  by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: H_msg(R, PK.seed, PK.root, M'), the m-byte digest of
@@ -639,7 +655,9 @@ lemma H_msg_complete (_r _pk_seed _pk_root _msg : bytes) :
     /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
     ==>
        to_list res = H_msg R.p _r _pk_seed _pk_root _msg ] = 1%r.
-proof. by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg). qed.
+proof.
+  by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: PRF(PK.seed, SK.seed, ADRS): the n-byte secret values
@@ -674,7 +692,9 @@ lemma PRF_complete (_pk_seed _sk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res = PRF R.p _pk_seed _sk_seed _a ] = 1%r.
-proof. by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a). qed.
+proof.
+  by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: F(PK.seed, ADRS, M_1), the n-byte chaining function of
@@ -709,7 +729,9 @@ lemma F_complete (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
     /\ to_list out = _m1
     ==>
        to_list res = F R.p _pk_seed _a _m1 ] = 1%r.
-proof. by conseq F_terminates (F_correct _pk_seed _a _m1). qed.
+proof.
+  by conseq F_terminates (F_correct _pk_seed _a _m1).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: H(PK.seed, ADRS, M_2), the 2n-to-n tree hash of XMSS
@@ -745,7 +767,9 @@ lemma H_complete (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
     /\ to_list in2 = _m2
     ==>
        to_list res = H R.p _pk_seed _a (_m1 ++ _m2) ] = 1%r.
-proof. by conseq H_terminates (H_correct _pk_seed _a _m1 _m2). qed.
+proof.
+  by conseq H_terminates (H_correct _pk_seed _a _m1 _m2).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = len: the compression
@@ -780,7 +804,9 @@ lemma T_len_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
     /\ to_list chains = _ml
     ==>
        to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
-proof. by conseq T_len_terminates (T_len_correct _pk_seed _a _ml). qed.
+proof.
+  by conseq T_len_terminates (T_len_correct _pk_seed _a _ml).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = k: the compression of
@@ -813,7 +839,9 @@ lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
     /\ to_list roots = _ml
     ==>
        to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
-proof. by conseq T_k_terminates (T_k_correct _pk_seed _a _ml). qed.
+proof.
+  by conseq T_k_terminates (T_k_correct _pk_seed _a _ml).
+qed.
 
 end HashSha2sT.
 
@@ -879,7 +907,9 @@ lemma PRF_msg_complete (_sk_prf _opt_rand _msg : bytes) :
     /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
     ==>
        to_list res = PRF_msg R.p _sk_prf _opt_rand _msg ] = 1%r.
-proof. by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg). qed.
+proof.
+  by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: H_msg(R, PK.seed, PK.root, M'), the m-byte digest of
@@ -923,7 +953,9 @@ lemma H_msg_complete (_r _pk_seed _pk_root _msg : bytes) :
     /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
     ==>
        to_list res = H_msg R.p _r _pk_seed _pk_root _msg ] = 1%r.
-proof. by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg). qed.
+proof.
+  by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: PRF(PK.seed, SK.seed, ADRS): the n-byte secret values
@@ -958,7 +990,9 @@ lemma PRF_complete (_pk_seed _sk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res = PRF R.p _pk_seed _sk_seed _a ] = 1%r.
-proof. by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a). qed.
+proof.
+  by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: F(PK.seed, ADRS, M_1), the n-byte chaining function of
@@ -993,7 +1027,9 @@ lemma F_complete (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
     /\ to_list out = _m1
     ==>
        to_list res = F R.p _pk_seed _a _m1 ] = 1%r.
-proof. by conseq F_terminates (F_correct _pk_seed _a _m1). qed.
+proof.
+  by conseq F_terminates (F_correct _pk_seed _a _m1).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: H(PK.seed, ADRS, M_2), the 2n-to-n tree hash of XMSS
@@ -1029,7 +1065,9 @@ lemma H_complete (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
     /\ to_list in2 = _m2
     ==>
        to_list res = H R.p _pk_seed _a (_m1 ++ _m2) ] = 1%r.
-proof. by conseq H_terminates (H_correct _pk_seed _a _m1 _m2). qed.
+proof.
+  by conseq H_terminates (H_correct _pk_seed _a _m1 _m2).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = len: the compression
@@ -1064,7 +1102,9 @@ lemma T_len_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
     /\ to_list chains = _ml
     ==>
        to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
-proof. by conseq T_len_terminates (T_len_correct _pk_seed _a _ml). qed.
+proof.
+  by conseq T_len_terminates (T_len_correct _pk_seed _a _ml).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = k: the compression of
@@ -1097,6 +1137,8 @@ lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
     /\ to_list roots = _ml
     ==>
        to_list res = T_l R.p _pk_seed _a _ml ] = 1%r.
-proof. by conseq T_k_terminates (T_k_correct _pk_seed _a _ml). qed.
+proof.
+  by conseq T_k_terminates (T_k_correct _pk_seed _a _ml).
+qed.
 
 end HashSha2lT.

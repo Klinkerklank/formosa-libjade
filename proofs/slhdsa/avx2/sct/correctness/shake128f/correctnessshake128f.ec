@@ -26,7 +26,9 @@ lemma slh_keygen_internal_complete (_sk_seed _sk_prf _pk_seed : bytes) :
     ==>
        (to_list res.`1, to_list res.`2) = slh_keygen_internal slh_dsa_shake_128f _sk_seed _sk_prf _pk_seed
     /\ res.`3 = W64.zero ] = 1%r.
-proof. by exact (Instancesshake128f.Internal_shake128f.slh_keygen_internal_complete _sk_seed _sk_prf _pk_seed). qed.
+proof.
+  by exact (Instancesshake128f.Internal_shake128f.slh_keygen_internal_complete _sk_seed _sk_prf _pk_seed).
+qed.
 
 (* Signing (FIPS 205 Algorithm 19; Algorithm 22 for the given addrnd):
    slh_sign_internal_ always terminates and returns the specification's
@@ -45,7 +47,9 @@ lemma slh_sign_internal_complete (_mem : global_mem_t) (_msg _sk _addrnd : bytes
        Glob.mem = _mem
     /\ to_list res.`1 = slh_sign_internal slh_dsa_shake_128f _msg _sk (Some _addrnd)
     /\ res.`2 = W64.zero ] = 1%r.
-proof. by exact (Instancesshake128f.Internal_shake128f.slh_sign_internal_complete _mem _msg _sk _addrnd). qed.
+proof.
+  by exact (Instancesshake128f.Internal_shake128f.slh_sign_internal_complete _mem _msg _sk _addrnd).
+qed.
 
 (* Verification (FIPS 205 Algorithm 20; Algorithm 24): slh_verify_internal_
    always terminates, leaves memory unchanged, and returns 0 exactly when
@@ -62,7 +66,9 @@ lemma slh_verify_internal_complete (_mem : global_mem_t) (_msg _sig _pk : bytes)
     ==>
        Glob.mem = _mem
     /\ (res = W64.zero) = slh_verify_internal slh_dsa_shake_128f _msg _sig _pk ] = 1%r.
-proof. by exact (Instancesshake128f.Internal_shake128f.slh_verify_internal_complete _mem _msg _sig _pk). qed.
+proof.
+  by exact (Instancesshake128f.Internal_shake128f.slh_verify_internal_complete _mem _msg _sig _pk).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* The external functions (FIPS 205 section 10). The exported
@@ -82,7 +88,9 @@ lemma slh_keygen_complete (_sk_seed _sk_prf _pk_seed : bytes) :
     /\ size _pk_seed = slh_dsa_shake_128f.`n
     ==>
        (to_list res.`2, to_list res.`1) = slh_keygen slh_dsa_shake_128f _sk_seed _sk_prf _pk_seed ] = 1%r.
-proof. by exact (Instancesshake128f.Internal_shake128f.slh_keygen_complete _sk_seed _sk_prf _pk_seed). qed.
+proof.
+  by exact (Instancesshake128f.Internal_shake128f.slh_keygen_complete _sk_seed _sk_prf _pk_seed).
+qed.
 
 (* Signing (FIPS 205 Algorithm 22, with the given addrnd): __slh_dsa_sign
    always terminates, leaving memory unchanged, with 0 and the
@@ -102,7 +110,9 @@ lemma slh_sign_complete (_mem : global_mem_t) (_msg _ctx _sk _addrnd : bytes) :
        Glob.mem = _mem
     /\ (if res.`2 = W64.zero then Some (to_list res.`1) else None)
        = slh_sign slh_dsa_shake_128f _msg _ctx _sk (Some _addrnd) ] = 1%r.
-proof. by exact (Instancesshake128f.Internal_shake128f.slh_sign_complete _mem _msg _ctx _sk _addrnd). qed.
+proof.
+  by exact (Instancesshake128f.Internal_shake128f.slh_sign_complete _mem _msg _ctx _sk _addrnd).
+qed.
 
 (* Verification (FIPS 205 Algorithm 24): __slh_dsa_verify always
    terminates, leaves memory unchanged, and returns 0 exactly when the
@@ -120,4 +130,6 @@ lemma slh_verify_complete (_mem : global_mem_t) (_msg _ctx _sig _pk : bytes) :
     ==>
        Glob.mem = _mem
     /\ (res = W64.zero) = slh_verify slh_dsa_shake_128f _msg _sig _ctx _pk ] = 1%r.
-proof. by exact (Instancesshake128f.Internal_shake128f.slh_verify_complete _mem _msg _ctx _sig _pk). qed.
+proof.
+  by exact (Instancesshake128f.Internal_shake128f.slh_verify_complete _mem _msg _ctx _sig _pk).
+qed.

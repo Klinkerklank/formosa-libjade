@@ -89,7 +89,9 @@ lemma wots_pkGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = wots_pkGen R.p _sk_seed _pk_seed _a ] = 1%r.
-proof. by conseq wots_pkGen_terminates (wots_pkGen_correct _sk_seed _pk_seed _a). qed.
+proof.
+  by conseq wots_pkGen_terminates (wots_pkGen_correct _sk_seed _pk_seed _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 7: wots_sign(M, SK.seed, PK.seed, ADRS): the len chain values,
@@ -126,7 +128,9 @@ lemma wots_sign_complete (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = wots_sign R.p _m _sk_seed _pk_seed _a ] = 1%r.
-proof. by conseq wots_sign_terminates (wots_sign_correct _m _sk_seed _pk_seed _a). qed.
+proof.
+  by conseq wots_sign_terminates (wots_sign_correct _m _sk_seed _pk_seed _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 8: wots_pkFromSig(sig, M, PK.seed, ADRS): the WOTS+ public key
@@ -163,7 +167,9 @@ lemma wots_pkFromSig_complete (_sig _m _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = wots_pkFromSig R.p _sig _m _pk_seed _a ] = 1%r.
-proof. by conseq wots_pkFromSig_terminates (wots_pkFromSig_correct _sig _m _pk_seed _a). qed.
+proof.
+  by conseq wots_pkFromSig_terminates (wots_pkFromSig_correct _sig _m _pk_seed _a).
+qed.
 
 end WotsShakeT.
 
@@ -214,7 +220,9 @@ lemma wots_pkGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = wots_pkGen R.p _sk_seed _pk_seed _a ] = 1%r.
-proof. by conseq wots_pkGen_terminates (wots_pkGen_correct _sk_seed _pk_seed _a). qed.
+proof.
+  by conseq wots_pkGen_terminates (wots_pkGen_correct _sk_seed _pk_seed _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 7: wots_sign(M, SK.seed, PK.seed, ADRS): the len chain values,
@@ -251,7 +259,9 @@ lemma wots_sign_complete (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = wots_sign R.p _m _sk_seed _pk_seed _a ] = 1%r.
-proof. by conseq wots_sign_terminates (wots_sign_correct _m _sk_seed _pk_seed _a). qed.
+proof.
+  by conseq wots_sign_terminates (wots_sign_correct _m _sk_seed _pk_seed _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 8: wots_pkFromSig(sig, M, PK.seed, ADRS): the WOTS+ public key
@@ -288,7 +298,9 @@ lemma wots_pkFromSig_complete (_sig _m _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = wots_pkFromSig R.p _sig _m _pk_seed _a ] = 1%r.
-proof. by conseq wots_pkFromSig_terminates (wots_pkFromSig_correct _sig _m _pk_seed _a). qed.
+proof.
+  by conseq wots_pkFromSig_terminates (wots_pkFromSig_correct _sig _m _pk_seed _a).
+qed.
 
 end WotsSha2sT.
 
@@ -347,7 +359,9 @@ lemma wots_pkGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = wots_pkGen R.p _sk_seed _pk_seed _a ] = 1%r.
-proof. by conseq wots_pkGen_terminates (wots_pkGen_correct _sk_seed _pk_seed _a). qed.
+proof.
+  by conseq wots_pkGen_terminates (wots_pkGen_correct _sk_seed _pk_seed _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 7: wots_sign(M, SK.seed, PK.seed, ADRS): the len chain values,
@@ -384,7 +398,9 @@ lemma wots_sign_complete (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = wots_sign R.p _m _sk_seed _pk_seed _a ] = 1%r.
-proof. by conseq wots_sign_terminates (wots_sign_correct _m _sk_seed _pk_seed _a). qed.
+proof.
+  by conseq wots_sign_terminates (wots_sign_correct _m _sk_seed _pk_seed _a).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 8: wots_pkFromSig(sig, M, PK.seed, ADRS): the WOTS+ public key
@@ -421,6 +437,8 @@ lemma wots_pkFromSig_complete (_sig _m _pk_seed : bytes) (_a : adrs) :
     /\ adrs_of adrs = _a
     ==>
        to_list res.`1 = wots_pkFromSig R.p _sig _m _pk_seed _a ] = 1%r.
-proof. by conseq wots_pkFromSig_terminates (wots_pkFromSig_correct _sig _m _pk_seed _a). qed.
+proof.
+  by conseq wots_pkFromSig_terminates (wots_pkFromSig_correct _sig _m _pk_seed _a).
+qed.
 
 end WotsSha2lT.
