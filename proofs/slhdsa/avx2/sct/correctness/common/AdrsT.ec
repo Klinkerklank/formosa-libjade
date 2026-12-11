@@ -104,8 +104,8 @@ qed.
 (* (SHAKE) Termination: __adrs_set_layer_addr always terminates. *)
 lemma setLayerAddress_terminates : islossless M.__adrs_set_layer_addr.
 proof.
-  proc. (* replace M.__adrs_set_layer_addr by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_set_layer_addr by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_layer_addr terminates, its result is
@@ -236,8 +236,8 @@ qed.
 (* (SHAKE) Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma setKeyPairAddress_terminates : islossless M.__adrs_set_key_pair_addr.
 proof.
-  proc. (* replace M.__adrs_set_key_pair_addr by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_set_key_pair_addr by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_key_pair_addr terminates, its result is
@@ -274,8 +274,8 @@ qed.
 (* (SHAKE) Termination: __adrs_set_tree_height always terminates. *)
 lemma setTreeHeight_terminates : islossless M.__adrs_set_tree_height.
 proof.
-  proc. (* replace M.__adrs_set_tree_height by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_set_tree_height by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_tree_height terminates, its result is
@@ -310,8 +310,8 @@ qed.
 (* (SHAKE) Termination: __adrs_set_tree_index always terminates. *)
 lemma setTreeIndex_terminates : islossless M.__adrs_set_tree_index.
 proof.
-  proc. (* replace M.__adrs_set_tree_index by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_set_tree_index by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_tree_index terminates, its result is
@@ -343,8 +343,8 @@ qed.
 (* (SHAKE) Termination: __adrs_get_key_pair_addr always terminates. *)
 lemma getKeyPairAddress_terminates : islossless M.__adrs_get_key_pair_addr.
 proof.
-  proc. (* replace M.__adrs_get_key_pair_addr by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_get_key_pair_addr by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHAKE) Correctness: if __adrs_get_key_pair_addr terminates, its result is
@@ -376,8 +376,8 @@ qed.
 (* (SHAKE) Termination: __adrs_get_tree_index always terminates. *)
 lemma getTreeIndex_terminates : islossless M.__adrs_get_tree_index.
 proof.
-  proc. (* replace M.__adrs_get_tree_index by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_get_tree_index by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHAKE) Correctness: if __adrs_get_tree_index terminates, its result is
@@ -517,8 +517,8 @@ qed.
 (* (SHA2-128) Termination: __adrs_set_layer_addr always terminates. *)
 lemma setLayerAddress_terminates : islossless M.__adrs_set_layer_addr.
 proof.
-  proc. (* replace M.__adrs_set_layer_addr by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_set_layer_addr by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_layer_addr terminates, its result is
@@ -649,8 +649,8 @@ qed.
 (* (SHA2-128) Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma setKeyPairAddress_terminates : islossless M.__adrs_set_key_pair_addr.
 proof.
-  proc. (* replace M.__adrs_set_key_pair_addr by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_set_key_pair_addr by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_key_pair_addr terminates, its result
@@ -687,8 +687,8 @@ qed.
 (* (SHA2-128) Termination: __adrs_set_tree_height always terminates. *)
 lemma setTreeHeight_terminates : islossless M.__adrs_set_tree_height.
 proof.
-  proc. (* replace M.__adrs_set_tree_height by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_set_tree_height by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_tree_height terminates, its result
@@ -723,8 +723,8 @@ qed.
 (* (SHA2-128) Termination: __adrs_set_tree_index always terminates. *)
 lemma setTreeIndex_terminates : islossless M.__adrs_set_tree_index.
 proof.
-  proc. (* replace M.__adrs_set_tree_index by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_set_tree_index by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_tree_index terminates, its result is
@@ -756,8 +756,8 @@ qed.
 (* (SHA2-128) Termination: __adrs_get_key_pair_addr always terminates. *)
 lemma getKeyPairAddress_terminates : islossless M.__adrs_get_key_pair_addr.
 proof.
-  proc. (* replace M.__adrs_get_key_pair_addr by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_get_key_pair_addr by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_get_key_pair_addr terminates, its result
@@ -789,8 +789,8 @@ qed.
 (* (SHA2-128) Termination: __adrs_get_tree_index always terminates. *)
 lemma getTreeIndex_terminates : islossless M.__adrs_get_tree_index.
 proof.
-  proc. (* replace M.__adrs_get_tree_index by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_get_tree_index by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_get_tree_index terminates, its result is
@@ -824,8 +824,8 @@ qed.
 (* (SHA2-128) Termination: __adrs_compress always terminates. *)
 lemma compress_terminates : islossless M.__adrs_compress.
 proof.
-  proc. (* replace M.__adrs_compress by its body *)
-  auto. (* only simple assignments remain *)
+  proc.    (* replace M.__adrs_compress by its body *)
+  by auto. (* only simple assignments remain *)
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_compress terminates, its result is the
@@ -927,8 +927,8 @@ qed.
 (* (SHA2-192/256) Termination: __adrs_set_layer_addr always terminates. *)
 lemma setLayerAddress_terminates : islossless M.__adrs_set_layer_addr.
 proof.
-  proc. (* replace M.__adrs_set_layer_addr by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_set_layer_addr by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_layer_addr terminates, its
@@ -1059,8 +1059,8 @@ qed.
 (* (SHA2-192/256) Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma setKeyPairAddress_terminates : islossless M.__adrs_set_key_pair_addr.
 proof.
-  proc. (* replace M.__adrs_set_key_pair_addr by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_set_key_pair_addr by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_key_pair_addr terminates, its
@@ -1097,8 +1097,8 @@ qed.
 (* (SHA2-192/256) Termination: __adrs_set_tree_height always terminates. *)
 lemma setTreeHeight_terminates : islossless M.__adrs_set_tree_height.
 proof.
-  proc. (* replace M.__adrs_set_tree_height by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_set_tree_height by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_tree_height terminates, its
@@ -1133,8 +1133,8 @@ qed.
 (* (SHA2-192/256) Termination: __adrs_set_tree_index always terminates. *)
 lemma setTreeIndex_terminates : islossless M.__adrs_set_tree_index.
 proof.
-  proc. (* replace M.__adrs_set_tree_index by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_set_tree_index by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_tree_index terminates, its
@@ -1166,8 +1166,8 @@ qed.
 (* (SHA2-192/256) Termination: __adrs_get_key_pair_addr always terminates. *)
 lemma getKeyPairAddress_terminates : islossless M.__adrs_get_key_pair_addr.
 proof.
-  proc. (* replace M.__adrs_get_key_pair_addr by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_get_key_pair_addr by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_get_key_pair_addr terminates, its
@@ -1199,8 +1199,8 @@ qed.
 (* (SHA2-192/256) Termination: __adrs_get_tree_index always terminates. *)
 lemma getTreeIndex_terminates : islossless M.__adrs_get_tree_index.
 proof.
-  proc. (* replace M.__adrs_get_tree_index by its body *)
-  auto. (* only a simple assignment remains *)
+  proc.    (* replace M.__adrs_get_tree_index by its body *)
+  by auto. (* only a simple assignment remains *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_get_tree_index terminates, its
@@ -1234,8 +1234,8 @@ qed.
 (* (SHA2-192/256) Termination: __adrs_compress always terminates. *)
 lemma compress_terminates : islossless M.__adrs_compress.
 proof.
-  proc. (* replace M.__adrs_compress by its body *)
-  auto. (* only simple assignments remain *)
+  proc.    (* replace M.__adrs_compress by its body *)
+  by auto. (* only simple assignments remain *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_compress terminates, its result is

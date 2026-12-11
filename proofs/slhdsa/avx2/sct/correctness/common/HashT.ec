@@ -176,7 +176,7 @@ qed.
 (* (SHAKE) Termination: M.pRF_msg always terminates. *)
 lemma pRF_msg_terminates : islossless M.pRF_msg.
 proof.
-  proc.                              (* replace M.pRF_msg by its body *)
+  proc. (* replace M.pRF_msg by its body *)
   admit.
 qed.
 
@@ -232,7 +232,7 @@ qed.
 (* (SHAKE) Termination: M.h_msg always terminates. *)
 lemma h_msg_terminates : islossless M.h_msg.
 proof.
-  proc.                              (* replace M.h_msg by its body *)
+  proc. (* replace M.h_msg by its body *)
   admit.
 qed.
 
@@ -296,7 +296,7 @@ proof.
   call Adrs.adrs_toBytes_terminates. (* ADRS: converting to bytes always terminates *)
   call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
   call init_ll.                      (* SHAKE: initialisation always terminates *)
-  auto.                              (* only simple assignments remain *)
+  by auto.                           (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Termination: __PRF always terminates. *)
@@ -305,7 +305,7 @@ proof.
   proc.                (* replace M.__PRF by its body *)
   wp.                  (* remove the trailing simple assignment *)
   call pRF_terminates. (* M.pRF always terminates *)
-  auto.                (* only simple assignments remain *)
+  by auto.             (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Correctness: if __PRF terminates, its result is the one of the
@@ -352,7 +352,7 @@ proof.
   call Adrs.adrs_toBytes_terminates. (* ADRS: converting to bytes always terminates *)
   call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
   call init_ll.                      (* SHAKE: initialisation always terminates *)
-  auto.                              (* only simple assignments remain *)
+  by auto.                           (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Termination: __F always terminates. *)
@@ -361,7 +361,7 @@ proof.
   proc.              (* replace M.__F by its body *)
   wp.                (* remove the trailing simple assignment *)
   call f_terminates. (* M.f always terminates *)
-  auto.              (* only simple assignments remain *)
+  by auto.           (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Correctness: if __F terminates, its result is the one of the
@@ -407,7 +407,7 @@ proof.
   call Adrs.adrs_toBytes_terminates. (* ADRS: converting to bytes always terminates *)
   call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
   call init_ll.                      (* SHAKE: initialisation always terminates *)
-  auto.                              (* only simple assignments remain *)
+  by auto.                           (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Termination: __H always terminates. *)
@@ -416,7 +416,7 @@ proof.
   proc.              (* replace M.__H by its body *)
   wp.                (* remove the trailing simple assignment *)
   call h_terminates. (* M.h always terminates *)
-  auto.              (* only simple assignments remain *)
+  by auto.           (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Correctness: if __H terminates, its result is the one of the
@@ -463,7 +463,7 @@ proof.
   call Adrs.adrs_toBytes_terminates. (* ADRS: converting to bytes always terminates *)
   call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
   call init_ll.                      (* SHAKE: initialisation always terminates *)
-  auto.                              (* only simple assignments remain *)
+  by auto.                           (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Termination: __T_len always terminates. *)
@@ -472,7 +472,7 @@ proof.
   proc.                  (* replace M.__T_len by its body *)
   wp.                    (* remove the trailing simple assignment *)
   call t_len_terminates. (* M.t_len always terminates *)
-  auto.                  (* only simple assignments remain *)
+  by auto.               (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Correctness: if __T_len terminates, its result is the one of the
@@ -516,7 +516,7 @@ proof.
   call Adrs.adrs_toBytes_terminates. (* ADRS: converting to bytes always terminates *)
   call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
   call init_ll.                      (* SHAKE: initialisation always terminates *)
-  auto.                              (* only simple assignments remain *)
+  by auto.                           (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Termination: __T_k always terminates. *)
@@ -525,7 +525,7 @@ proof.
   proc.                (* replace M.__T_k by its body *)
   wp.                  (* remove the trailing simple assignment *)
   call t_k_terminates. (* M.t_k always terminates *)
-  auto.                (* only simple assignments remain *)
+  by auto.             (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Correctness: if __T_k terminates, its result is the one of the
