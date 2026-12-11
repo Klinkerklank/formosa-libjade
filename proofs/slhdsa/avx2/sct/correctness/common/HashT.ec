@@ -35,7 +35,8 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
 require import FIPS205_External.
 require import SlhdsaRepr.
-require BaseShakeT BaseSha2sT BaseSha2lT.
+require BaseShakeT BaseSha2sT BaseSha2lT AdrsT.
+from Keccak require import Keccak1600_fixedsizes_avx2.
 
 (* The parallel variants (thash_x4 and t_len_x4 for SHAKE; __F_x8,
    __T_len_x8, __H_lanes and the other x8 procedures for SHA2) compute
@@ -58,6 +59,60 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  Array_spx_n WArray_spx_n Array_spx_sig Array_wots_lanes
  Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
  Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
+
+(* The ADRS procedures of this same model M (AdrsT). *)
+clone AdrsT.AdrsShakeT as Adrs with theory B <- B.
+
+clone KeccakArrayAvx2 as AN  with op _ASIZE <- spx_n, theory A <- Array_spx_n, theory WA <- WArray_spx_n.
+clone KeccakArrayAvx2 as A32 with op _ASIZE <- 32,    theory A <- Array32, theory WA <- WArray32.
+
+(* M's squeeze of n bytes is fips202's __squeeze_avx2 at size n. *)
+equiv squeeze_N_eq :
+  M.a_N____squeeze_avx2 ~ AN.MM.__squeeze_avx2 : ={arg} ==> ={res}.
+proof.
+  proc.   (* replace both procedures by their bodies *)
+  by sim. (* the two bodies are the same code *)
+qed.
+
+(* M's squeeze of n bytes always terminates. *)
+lemma squeeze_N_ll : islossless M.a_N____squeeze_avx2.
+proof.
+  conseq squeeze_N_eq AN.squeeze_avx2_ll => //. (* lossless as fips202's __squeeze_avx2, through the equivalence *)
+  move=> &1 _ /=.                               (* introduce M's memory &1, drop the true precondition *)
+  by exists arg{1}.                             (* run fips202's __squeeze_avx2 on M's argument arg{1} *)
+qed.
+
+(* M's absorb of n bytes is fips202's __absorb_avx2 at size n. *)
+equiv absorb_N_eq :
+  M.a_N____absorb_avx2 ~ AN.MM.__absorb_avx2 : ={arg} ==> ={res}.
+proof.
+  proc.   (* replace both procedures by their bodies *)
+  by sim. (* the two bodies are the same code *)
+qed.
+
+(* M's absorb of n bytes always terminates. *)
+lemma absorb_N_ll : islossless M.a_N____absorb_avx2.
+proof.
+  conseq absorb_N_eq AN.absorb_avx2_ll => //. (* lossless as fips202's __absorb_avx2, through the equivalence *)
+  move=> &1 _ /=.                             (* introduce M's memory &1, drop the true precondition *)
+  by exists arg{1}.                           (* run fips202's __absorb_avx2 on M's argument arg{1} *)
+qed.
+
+(* M's absorb of 32 bytes is fips202's __absorb_avx2 at size 32. *)
+equiv absorb_32_eq :
+  M.a_32____absorb_avx2 ~ A32.MM.__absorb_avx2 : ={arg} ==> ={res}.
+proof.
+  proc.   (* replace both procedures by their bodies *)
+  by sim. (* the two bodies are the same code *)
+qed.
+
+(* M's absorb of 32 bytes always terminates. *)
+lemma absorb_32_ll : islossless M.a_32____absorb_avx2.
+proof.
+  conseq absorb_32_eq A32.absorb_avx2_ll => //. (* lossless as fips202's __absorb_avx2, through the equivalence *)
+  move=> &1 _ /=.                               (* introduce M's memory &1, drop the true precondition *)
+  by exists arg{1}.                             (* run fips202's __absorb_avx2 on M's argument arg{1} *)
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: PRF_msg(SK.prf, opt_rand, M') with M' = toByte(0, 1)
@@ -154,9 +209,26 @@ proof. by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg). qed
    Hash.prf_keygen, PRF(SK.seed, PK.seed || ADRS) of the RFC 8391 errata):
    the closest one. *)
 
+(* (SHAKE) Termination: M.pRF always terminates. *)
+lemma pRF_terminates : islossless M.pRF.
+proof.
+  proc.
+  call squeeze_N_ll.
+  call absorb_N_ll.
+  call absorb_32_ll.
+  call Adrs.adrs_toBytes_terminates.
+  call absorb_N_ll.
+  admit.
+qed.
+
 (* (SHAKE) Termination: __PRF always terminates. *)
 lemma PRF_terminates : islossless M.__PRF.
-proof. admit. qed.
+proof.
+  proc.
+  wp.
+  call pRF_terminates.
+  auto.
+qed.
 
 (* (SHAKE) Correctness: if __PRF terminates, its result is the one of the
    specification (partial correctness). *)
