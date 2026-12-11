@@ -63,39 +63,24 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 (* The ADRS procedures of this same model M (AdrsT). *)
 clone AdrsT.AdrsShakeT as Adrs with theory B <- B.
 
-clone KeccakArrayAvx2 as AN  with op _ASIZE <- spx_n, theory A <- Array_spx_n, theory WA <- WArray_spx_n.
-clone KeccakArrayAvx2 as A32 with op _ASIZE <- 32,    theory A <- Array32, theory WA <- WArray32.
+(* the SHAKE procedures init, absorb, and squeeze, for the different sizes *)
+clone KeccakArrayAvx2 as A32   with op _ASIZE <- 32,         theory A <- Array32,          theory WA <- WArray32.
+clone KeccakArrayAvx2 as AN    with op _ASIZE <- spx_n,      theory A <- Array_spx_n,      theory WA <- WArray_spx_n.
+clone KeccakArrayAvx2 as ALENN with op _ASIZE <- wots_sig,   theory A <- Array_wots_sig,   theory WA <- WArray_wots_sig.
+clone KeccakArrayAvx2 as AKN   with op _ASIZE <- fors_roots, theory A <- Array_fors_roots, theory WA <- WArray_fors_roots.
 
-(* M's squeeze of n bytes is fips202's __squeeze_avx2 at size n. *)
-equiv squeeze_N_eq :
-  M.a_N____squeeze_avx2 ~ AN.MM.__squeeze_avx2 : ={arg} ==> ={res}.
+(* M's initialisation is fips202's __state_init_avx2. *)
+equiv init_eq :
+  M.__state_init_avx2 ~ Keccak1600_Jazz.M.__state_init_avx2 : ={arg} ==> ={res}.
 proof.
   proc.   (* replace both procedures by their bodies *)
   by sim. (* the two bodies are the same code *)
 qed.
 
-(* M's squeeze of n bytes always terminates. *)
-lemma squeeze_N_ll : islossless M.a_N____squeeze_avx2.
+(*  M's initialisation always terminates. *)
+lemma init_ll : islossless M.__state_init_avx2.
 proof.
-  conseq squeeze_N_eq AN.squeeze_avx2_ll => //. (* lossless as fips202's __squeeze_avx2, through the equivalence *)
-  move=> &1 _ /=.                               (* introduce M's memory &1, drop the true precondition *)
-  by exists arg{1}.                             (* run fips202's __squeeze_avx2 on M's argument arg{1} *)
-qed.
-
-(* M's absorb of n bytes is fips202's __absorb_avx2 at size n. *)
-equiv absorb_N_eq :
-  M.a_N____absorb_avx2 ~ AN.MM.__absorb_avx2 : ={arg} ==> ={res}.
-proof.
-  proc.   (* replace both procedures by their bodies *)
-  by sim. (* the two bodies are the same code *)
-qed.
-
-(* M's absorb of n bytes always terminates. *)
-lemma absorb_N_ll : islossless M.a_N____absorb_avx2.
-proof.
-  conseq absorb_N_eq AN.absorb_avx2_ll => //. (* lossless as fips202's __absorb_avx2, through the equivalence *)
-  move=> &1 _ /=.                             (* introduce M's memory &1, drop the true precondition *)
-  by exists arg{1}.                           (* run fips202's __absorb_avx2 on M's argument arg{1} *)
+  by conseq init_eq Keccak1600_avx2.state_init_avx2_ll => //. (* lossless as fips202's __state_init_avx2, through the equivalence *)
 qed.
 
 (* M's absorb of 32 bytes is fips202's __absorb_avx2 at size 32. *)
@@ -114,6 +99,70 @@ proof.
   by exists arg{1}.                             (* run fips202's __absorb_avx2 on M's argument arg{1} *)
 qed.
 
+(* M's absorb of n bytes is fips202's __absorb_avx2 at size n. *)
+equiv absorb_N_eq :
+  M.a_N____absorb_avx2 ~ AN.MM.__absorb_avx2 : ={arg} ==> ={res}.
+proof.
+  proc.   (* replace both procedures by their bodies *)
+  by sim. (* the two bodies are the same code *)
+qed.
+
+(* M's absorb of n bytes always terminates. *)
+lemma absorb_N_ll : islossless M.a_N____absorb_avx2.
+proof.
+  conseq absorb_N_eq AN.absorb_avx2_ll => //. (* lossless as fips202's __absorb_avx2, through the equivalence *)
+  move=> &1 _ /=.                             (* introduce M's memory &1, drop the true precondition *)
+  by exists arg{1}.                           (* run fips202's __absorb_avx2 on M's argument arg{1} *)
+qed.
+
+(* M's absorb of len*n bytes is fips202's __absorb_avx2 at size len*n. *)
+equiv absorb_LENN_eq :
+  M.a_LENN____absorb_avx2 ~ ALENN.MM.__absorb_avx2 : ={arg} ==> ={res}.
+proof.
+  proc.   (* replace both procedures by their bodies *)
+  by sim. (* the two bodies are the same code *)
+qed.
+
+(* M's absorb of len*n bytes always terminates. *)
+lemma absorb_LENN_ll : islossless M.a_LENN____absorb_avx2.
+proof.
+  conseq absorb_LENN_eq ALENN.absorb_avx2_ll => //. (* lossless as fips202's __absorb_avx2, through the equivalence *)
+  move=> &1 _ /=.                                   (* introduce M's memory &1, drop the true precondition *)
+  by exists arg{1}.                                 (* run fips202's __absorb_avx2 on M's argument arg{1} *)
+qed.
+
+(* M's absorb of k*n bytes is fips202's __absorb_avx2 at size k*n. *)
+equiv absorb_KN_eq :
+  M.a_KN____absorb_avx2 ~ AKN.MM.__absorb_avx2 : ={arg} ==> ={res}.
+proof.
+  proc.   (* replace both procedures by their bodies *)
+  by sim. (* the two bodies are the same code *)
+qed.
+
+(* M's absorb of len*n bytes always terminates. *)
+lemma absorb_KN_ll : islossless M.a_KN____absorb_avx2.
+proof.
+  conseq absorb_KN_eq AKN.absorb_avx2_ll => //. (* lossless as fips202's __absorb_avx2, through the equivalence *)
+  move=> &1 _ /=.                               (* introduce M's memory &1, drop the true precondition *)
+  by exists arg{1}.                             (* run fips202's __absorb_avx2 on M's argument arg{1} *)
+qed.
+
+(* M's squeeze of n bytes is fips202's __squeeze_avx2 at size n. *)
+equiv squeeze_N_eq :
+  M.a_N____squeeze_avx2 ~ AN.MM.__squeeze_avx2 : ={arg} ==> ={res}.
+proof.
+  proc.   (* replace both procedures by their bodies *)
+  by sim. (* the two bodies are the same code *)
+qed.
+
+(* M's squeeze of n bytes always terminates. *)
+lemma squeeze_N_ll : islossless M.a_N____squeeze_avx2.
+proof.
+  conseq squeeze_N_eq AN.squeeze_avx2_ll => //. (* lossless as fips202's __squeeze_avx2, through the equivalence *)
+  move=> &1 _ /=.                               (* introduce M's memory &1, drop the true precondition *)
+  by exists arg{1}.                             (* run fips202's __squeeze_avx2 on M's argument arg{1} *)
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: PRF_msg(SK.prf, opt_rand, M') with M' = toByte(0, 1)
    || toByte(|ctx|, 1) || ctx || M read from memory: the randomizer R of
@@ -124,9 +173,21 @@ qed.
    Correctness_Hash.prf_correctness, and has no HMAC); the memory reading is
    the one of hash_message_correct. *)
 
+(* (SHAKE) Termination: M.pRF_msg always terminates. *)
+lemma pRF_msg_terminates : islossless M.pRF_msg.
+proof.
+  proc.                              (* replace M.pRF_msg by its body *)
+  admit.
+qed.
+
 (* (SHAKE) Termination: __PRF_msg always terminates. *)
 lemma PRF_msg_terminates : islossless M.__PRF_msg.
-proof. admit. qed.
+proof.
+  proc.
+  wp.
+  call pRF_msg_terminates.
+  by auto.
+qed.
 
 (* (SHAKE) Correctness: if __PRF_msg terminates, its result is the one of the
    specification (partial correctness). *)
@@ -166,9 +227,21 @@ proof. by conseq PRF_msg_terminates (PRF_msg_correct _sk_prf _opt_rand _msg). qe
    M_Hash.hash): the reading of the message from memory carries over; the
    hash differs (and SHA-256 itself is axiomatised there). *)
 
+(* (SHAKE) Termination: M.h_msg always terminates. *)
+lemma h_msg_terminates : islossless M.h_msg.
+proof.
+  proc.                              (* replace M.h_msg by its body *)
+  admit.
+qed.
+
 (* (SHAKE) Termination: __H_msg always terminates. *)
 lemma H_msg_terminates : islossless M.__H_msg.
-proof. admit. qed.
+proof.
+  proc.
+  wp.
+  call h_msg_terminates.
+  by auto.
+qed.
 
 (* (SHAKE) Correctness: if __H_msg terminates, its result is the one of the
    specification (partial correctness). *)
@@ -212,22 +285,23 @@ proof. by conseq H_msg_terminates (H_msg_correct _r _pk_seed _pk_root _msg). qed
 (* (SHAKE) Termination: M.pRF always terminates. *)
 lemma pRF_terminates : islossless M.pRF.
 proof.
-  proc.
-  call squeeze_N_ll.
-  call absorb_N_ll.
-  call absorb_32_ll.
-  call Adrs.adrs_toBytes_terminates.
-  call absorb_N_ll.
-  admit.
+  proc.                              (* replace M.pRF by its body *)
+  call squeeze_N_ll.                 (* SHAKE: squeezing always terminates *)
+  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
+  call absorb_32_ll.                 (* SHAKE: absorbing 32 bytes always terminates *)
+  call Adrs.adrs_toBytes_terminates. (* ADRS: converting to bytes always terminates *)
+  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
+  call init_ll.                      (* SHAKE: initialisation always terminates *)
+  auto.                              (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Termination: __PRF always terminates. *)
 lemma PRF_terminates : islossless M.__PRF.
 proof.
-  proc.
-  wp.
-  call pRF_terminates.
-  auto.
+  proc.                (* replace M.__PRF by its body *)
+  wp.                  (* remove the trailing simple assignment *)
+  call pRF_terminates. (* M.pRF always terminates *)
+  auto.                (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Correctness: if __PRF terminates, its result is the one of the
@@ -262,9 +336,27 @@ proof. by conseq PRF_terminates (PRF_correct _pk_seed _sk_seed _a). qed.
    same shape, but RFC 8391 F derives a key and a bitmask with the PRF
    first; SLH-DSA has neither, so the proof gets simpler. *)
 
+(* (SHAKE) Termination: M.f always terminates. *)
+lemma f_terminates : islossless M.f.
+proof.
+  proc.                              (* replace M.f by its body *)
+  call squeeze_N_ll.                 (* SHAKE: squeezing always terminates *)
+  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
+  call absorb_32_ll.                 (* SHAKE: absorbing 32 bytes always terminates *)
+  call Adrs.adrs_toBytes_terminates. (* ADRS: converting to bytes always terminates *)
+  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
+  call init_ll.                      (* SHAKE: initialisation always terminates *)
+  auto.                              (* only simple assignments remain *)
+qed.
+
 (* (SHAKE) Termination: __F always terminates. *)
 lemma F_terminates : islossless M.__F.
-proof. admit. qed.
+proof.
+  proc.              (* replace M.__F by its body *)
+  wp.                (* remove the trailing simple assignment *)
+  call f_terminates. (* M.f always terminates *)
+  auto.              (* only simple assignments remain *)
+qed.
 
 (* (SHAKE) Correctness: if __F terminates, its result is the one of the
    specification (partial correctness). *)
@@ -296,9 +388,28 @@ proof. by conseq F_terminates (F_correct _pk_seed _a _m1). qed.
    Hash.rand_hash): same inputs, minus the two bitmasks and the key of RFC
    8391. *)
 
+(* (SHAKE) Termination: M.h always terminates. *)
+lemma h_terminates : islossless M.h.
+proof.
+  proc.                              (* replace M.h by its body *)
+  call squeeze_N_ll.                 (* SHAKE: squeezing always terminates *)
+  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
+  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
+  call absorb_32_ll.                 (* SHAKE: absorbing 32 bytes always terminates *)
+  call Adrs.adrs_toBytes_terminates. (* ADRS: converting to bytes always terminates *)
+  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
+  call init_ll.                      (* SHAKE: initialisation always terminates *)
+  auto.                              (* only simple assignments remain *)
+qed.
+
 (* (SHAKE) Termination: __H always terminates. *)
 lemma H_terminates : islossless M.__H.
-proof. admit. qed.
+proof.
+  proc.              (* replace M.__H by its body *)
+  wp.                (* remove the trailing simple assignment *)
+  call h_terminates. (* M.h always terminates *)
+  auto.              (* only simple assignments remain *)
+qed.
 
 (* (SHAKE) Correctness: if __H terminates, its result is the one of the
    specification (partial correctness). *)
@@ -332,9 +443,27 @@ proof. by conseq H_terminates (H_correct _pk_seed _a _m1 _m2). qed.
    formosa-xmss: none: XMSS compresses the WOTS+ public key with an L-tree
    of H calls (LTReeProof.ltree_correct), SLH-DSA with one call of T_len. *)
 
+(* (SHAKE) Termination: M.t_len always terminates. *)
+lemma t_len_terminates : islossless M.t_len.
+proof.
+  proc.                              (* replace M.t_len by its body *)
+  call squeeze_N_ll.                 (* SHAKE: squeezing always terminates *)
+  call absorb_LENN_ll.               (* SHAKE: absorbing LEN*N bytes always terminates *)
+  call absorb_32_ll.                 (* SHAKE: absorbing 32 bytes always terminates *)
+  call Adrs.adrs_toBytes_terminates. (* ADRS: converting to bytes always terminates *)
+  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
+  call init_ll.                      (* SHAKE: initialisation always terminates *)
+  auto.                              (* only simple assignments remain *)
+qed.
+
 (* (SHAKE) Termination: __T_len always terminates. *)
 lemma T_len_terminates : islossless M.__T_len.
-proof. admit. qed.
+proof.
+  proc.                  (* replace M.__T_len by its body *)
+  wp.                    (* remove the trailing simple assignment *)
+  call t_len_terminates. (* M.t_len always terminates *)
+  auto.                  (* only simple assignments remain *)
+qed.
 
 (* (SHAKE) Correctness: if __T_len terminates, its result is the one of the
    specification (partial correctness). *)
@@ -365,9 +494,27 @@ proof. by conseq T_len_terminates (T_len_correct _pk_seed _a _ml). qed.
 
    formosa-xmss: none (XMSS has no FORS). *)
 
+(* (SHAKE) Termination: M.t_k always terminates. *)
+lemma t_k_terminates : islossless M.t_k.
+proof.
+  proc.                              (* replace M.t_k by its body *)
+  call squeeze_N_ll.                 (* SHAKE: squeezing always terminates *)
+  call absorb_KN_ll.                 (* SHAKE: absorbing K*N bytes always terminates *)
+  call absorb_32_ll.                 (* SHAKE: absorbing 32 bytes always terminates *)
+  call Adrs.adrs_toBytes_terminates. (* ADRS: converting to bytes always terminates *)
+  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
+  call init_ll.                      (* SHAKE: initialisation always terminates *)
+  auto.                              (* only simple assignments remain *)
+qed.
+
 (* (SHAKE) Termination: __T_k always terminates. *)
 lemma T_k_terminates : islossless M.__T_k.
-proof. admit. qed.
+proof.
+  proc.                (* replace M.__T_k by its body *)
+  wp.                  (* remove the trailing simple assignment *)
+  call t_k_terminates. (* M.t_k always terminates *)
+  auto.                (* only simple assignments remain *)
+qed.
 
 (* (SHAKE) Correctness: if __T_k terminates, its result is the one of the
    specification (partial correctness). *)
