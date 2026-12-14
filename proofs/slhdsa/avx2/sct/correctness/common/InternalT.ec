@@ -33,7 +33,7 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
 require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_Internal.
 require import FIPS205_External.
-require import SlhdsaRepr.
+require import SlhdsaRepr SlhdsaSupport.
 require BaseShakeT BaseSha2sT BaseSha2lT AdrsT MiscT HashT XmssT ForsT HtT.
 
 (* The external functions (Algorithms 21 to 25) are not in the model: the
@@ -80,7 +80,23 @@ clone HtT.HtShakeT     as Ht   with theory B <- B. (* HT procedures *)
 
 (* (SHAKE) Termination: __indices_to_regs always terminates. *)
 lemma split_digest_terminates : islossless M.__indices_to_regs.
-proof. admit. qed.
+proof.
+  proc. (* replace M.__indices_to_regs by its body *)
+
+  wp. while (true) (idx_leaf_len - i). (* idx_leaf loop *)
+
+  (* code in the idx_leaf loop *)
+  - auto. move=> &hr [_ <-]. exact lt_incr. (* the variant idx_leaf_len - i shrinks *)
+
+  (* code before the idx_leaf loop *)
+  - auto. while (true) (idx_tree_len - i). (* idx_tree loop *)
+
+    (* code in the idx_tree loop *)
+    - auto. move=> &hr [_ <-] /=. exact lt_incr. (* the variant idx_tree_len - i shrinks *)
+
+    (* code before the idx_tree loop *)
+    - auto. move=> _ _ i0. split=> [|_ i1]; exact lt_stop. (* both loops stop once their variants are <= 0 *)
+qed.
 
 (* (SHAKE) Correctness: if __indices_to_regs terminates, its result is the
    one of the specification (partial correctness). *)
@@ -130,7 +146,7 @@ proof.
   wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
   wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
   wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
-  wp. skip. move=> &hr _ r0 r1 r2 /=.                  (* xmss_node's precondition for the top node: z = h' *)
+  wp. skip. move=> &hr _ r0 r1 r2 /=.           (* xmss_node's precondition for the top node: z = h' *)
   rewrite W32.of_uintK. exact (le_modz _ _ ge0_spx_hp). (* h' mod 2^32 <= h', as h' >= 0 *)
 qed.
 
