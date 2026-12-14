@@ -208,6 +208,25 @@ proof.
   - by auto. (* the else branch is empty *)
 qed.
 
+(* Adding one to a word offset below its length shrinks the loop variant
+   len - offset: the offset cannot wrap around, as it is below len < 2^64. *)
+lemma ult_incr (x y : W64.t) :
+  x \ult y => to_uint y - to_uint (x + W64.one) < to_uint y - to_uint x.
+proof.
+  rewrite W64.ultE. move=> hlt.                (* x < y as integers, call it hlt *)
+  rewrite W64.to_uintD_small /=.               (* x + 1 does not wrap around ... *)
+  - move: (W64.to_uint_cmp y) => /=. by smt(). (* ... as x < y < 2^64 *)
+  by smt().                                    (* and then y - (x + 1) < y - x *)
+qed.
+
+(* A word loop with variant len - offset stops once the variant is <= 0. *)
+lemma ult_stop (x y : W64.t) :
+  to_uint y - to_uint x <= 0 => ! (x \ult y).
+proof.
+  rewrite W64.ultE. (* x < y as integers *)
+  by smt().         (* contradicts y - x <= 0 *)
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: PRF_msg(SK.prf, opt_rand, M') with M' = toByte(0, 1)
    || toByte(|ctx|, 1) || ctx || M read from memory: the randomizer R of
@@ -235,28 +254,27 @@ proof.
     - auto. if. (* check whether the state needs to be permuted *)
       (* state buffer is full so a permutation is needed *)
       - wp. call keccakf1600_ll. auto. (* SHAKE: permuting the state always terminates *)
-        smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
+        move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
       (* absorb a message byte *)
       - auto. (* only simple assignments remain *)
-        smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
+        move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
       (* message string absorbed *)
 
-    - conseq (: true ==> true); 1: smt(W64.ultE). (* the message loop stops once its variant is <= 0 *)
-
-      (* context string loop *)
+    - (* context string loop *)
       wp. while (true) (to_uint ctx_len - to_uint ctx_offset).
       (* absorb the context string *)
       - auto. if. (* check whether the state needs to be permuted *)
         (* state buffer is full so a permutation is needed *)
         - wp. call keccakf1600_ll. auto. (* SHAKE: permuting the state always terminates *)
-          smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
+          move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
         (* absorb a context byte *)
         - auto. (* only simple assignments remain *)
-          smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
+          move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
         (* context string absorbed *)
 
-      - conseq (: true ==> true); 1: smt(W64.ultE). (* the context loop stops once its variant is <= 0 *)
-        wp. seq 2 : true => //.                       (* split off the fixed-size input absorption *)
+      - conseq (: true ==> true). (* forget the exit conditions of the context and message loops ... *)
+        - by move=> &hr _ /= c; split=> [|_ m]; apply ult_stop. (* ... which hold once their variants are <= 0 *)
+        wp. seq 2 : true => //. (* split off the fixed-size input absorption *)
 
         (* SHAKE state initialisation *)
         - call state_init_ll. by auto. (* SHAKE: state initialisation always terminates *)
