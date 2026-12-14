@@ -64,12 +64,12 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 
 
 (* The procedures of the layers below, in this same model M. *)
-clone AdrsT.AdrsShakeT as Adrs with theory B <- B.
-clone MiscT.MiscShakeT as Misc with theory B <- B.
-clone HashT.HashShakeT as Hash with theory B <- B.
-clone XmssT.XmssShakeT as Xmss with theory B <- B.
-clone ForsT.ForsShakeT as Fors with theory B <- B.
-clone HtT.HtShakeT   as Ht   with theory B <- B.
+clone AdrsT.AdrsShakeT as Adrs with theory B <- B. (* ADRS procedures *)
+clone MiscT.MiscShakeT as Misc with theory B <- B. (* Miscellaneous procedures *)
+clone HashT.HashShakeT as Hash with theory B <- B. (* tweakable hash procedures *)
+clone XmssT.XmssShakeT as Xmss with theory B <- B. (* XMSS procedures *)
+clone ForsT.ForsShakeT as Fors with theory B <- B. (* FORS procedures *)
+clone HtT.HtShakeT     as Ht   with theory B <- B. (* HT procedures *)
 (* ------------------------------------------------------------------ *)
 (* Algorithms 19 and 20: the tree and leaf indices of Algorithms 19 and 20
    (lines 7 to 10 resp. 10 to 13): toInt of their digest bytes, reduced mod
@@ -120,7 +120,19 @@ qed.
 
 (* (SHAKE) Termination: slh_keygen_internal_ always terminates. *)
 lemma slh_keygen_internal_terminates : islossless M.slh_keygen_internal_.
-proof. admit. qed.
+proof.
+  proc. (* replace M.slh_keygen_internal_ by its body *)
+  wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
+  wp. call Xmss.xmss_node_terminates.           (* XMSS: xmss_node always terminates *)
+  wp. call Adrs.adrs_set_layer_addr_terminates. (* ADRS: adrs_set_layer_addr always terminates *)
+  wp. call Adrs.adrs_init_terminates.           (* ADRS: adrs_init always terminates *)
+  wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
+  wp. skip. move=> &hr _ r0 r1 r2 /=.                  (* xmss_node's precondition for the top node: z = h' *)
+  rewrite W32.of_uintK. exact (le_modz _ _ ge0_spx_hp). (* h' mod 2^32 <= h', as h' >= 0 *)
+qed.
 
 (* (SHAKE) Correctness: if slh_keygen_internal_ terminates, its result is the
    one of the specification (partial correctness). *)
@@ -161,7 +173,20 @@ qed.
 
 (* (SHAKE) Termination: slh_sign_internal_ always terminates. *)
 lemma slh_sign_internal_terminates : islossless M.slh_sign_internal_.
-proof. admit. qed.
+proof.
+  proc. wp. (* replace M.slh_sign_internal_ by its body *)
+  call Ht.ht_sign_terminates. wp.               (* HT: ht_sign always terminates *)
+  call Fors.fors_pkFromSig_terminates. wp.      (* FORS: fors_pkfromsig always terminates *)
+  call Fors.fors_sign_terminates. wp.           (* FORS: fors_sign always terminates *)
+  call Adrs.adrs_set_key_pair_addr_terminates.  (* ADRS: adrs_set_key_pair_addr always terminates *)
+  call Adrs.adrs_set_type_and_clear_terminates. (* ADRS: adrs_set_type_and_clear always terminates *)
+  call Adrs.adrs_set_tree_addr_terminates.      (* ADRS: adrs_set_tree_addr always terminates *)
+  call split_digest_terminates. wp.             (* SLH-DSA: indices_to_regs always terminates *)
+  call Hash.H_msg_terminates. wp.               (* Hash: H_msg always terminates *)
+  call Hash.PRF_msg_terminates. wp.             (* Hash: PRF_msg always terminates *)
+  call Adrs.adrs_init_terminates. wp.           (* ADRS: adrs_init always terminates *)
+  by skip.                                      (* nothing remains *)
+qed.
 
 (* (SHAKE) Correctness: if slh_sign_internal_ terminates, its result is the
    one of the specification (partial correctness). *)
@@ -210,7 +235,18 @@ qed.
 
 (* (SHAKE) Termination: slh_verify_internal_ always terminates. *)
 lemma slh_verify_internal_terminates : islossless M.slh_verify_internal_.
-proof. admit. qed.
+proof.
+  proc. (* replace M.slh_verify_internal_ by its body *)
+  call Ht.ht_verify_terminates. wp.             (* HT: ht_verify always terminates *)
+  call Fors.fors_pkFromSig_terminates. wp.      (* FORS: fors_pkfromsig always terminates *)
+  call Adrs.adrs_set_key_pair_addr_terminates.  (* ADRS: adrs_set_key_pair_addr always terminates *)
+  call Adrs.adrs_set_type_and_clear_terminates. (* ADRS: adrs_set_type_and_clear always terminates *)
+  call Adrs.adrs_set_tree_addr_terminates.      (* ADRS: adrs_set_tree_addr always terminates *)
+  call split_digest_terminates. wp.             (* SLH-DSA: indices_to_regs always terminates *)
+  call Hash.H_msg_terminates. wp.               (* Hash: H_msg always terminates *)
+  call Adrs.adrs_init_terminates. wp.           (* ADRS: adrs_init always terminates *)
+  by skip.                                      (* nothing remains *)
+qed.
 
 (* (SHAKE) Correctness: if slh_verify_internal_ terminates, its result is the
    one of the specification (partial correctness). *)
@@ -263,7 +299,12 @@ import JWordList. (* memread: the context and the message in memory *)
 
 (* (SHAKE) Termination: __slh_dsa_keygen always terminates. *)
 lemma slh_keygen_terminates : islossless M.__slh_dsa_keygen.
-proof. admit. qed.
+proof.
+  proc.                                (* replace M.__slh_dsa_keygen by its body *)
+  inline M.__slh_keygen_internal. wp.  (* replace M.__slh_keygen_internal with M.slh_keygen_internal *)
+  call slh_keygen_internal_terminates. (* SLH-DSA: slh_keygen_internal always terminates *)
+  by wp.                               (* only simple assignments remain *)
+qed.
 
 (* (SHAKE) Correctness: if __slh_dsa_keygen terminates, it returns (PK, SK)
    of the specification (partial correctness). *)
@@ -299,7 +340,24 @@ qed.
 
 (* (SHAKE) Termination: __slh_dsa_sign always terminates. *)
 lemma slh_sign_terminates : islossless M.__slh_dsa_sign.
-proof. admit. qed.
+proof.
+  proc.                         (* replace M.__slh_dsa_sign by its body *)
+  inline M.__slh_sign_internal. (* replace M.__slh_sign_internal with M.slh_sign_internal *)
+  seq 6 : true => //.           (* split off the context length check *)
+
+  (* code before the branch *)
+  - by wp.
+
+  (* code of the branch *)
+  - if. (* check if the context length is valid *)
+
+    (* context length valid *)
+    - wp. call slh_sign_internal_terminates. (* SLH-DSA: slh_sign_internal always terminates *)
+      by wp. (* only simple assignments remain *)
+
+    (* context length invalid *)
+    - by wp. (* only simple assignments remain *)
+qed.
 
 (* (SHAKE) Correctness: if __slh_dsa_sign terminates, its result is the one
    of the specification (partial correctness). *)
@@ -346,7 +404,24 @@ qed.
 
 (* (SHAKE) Termination: __slh_dsa_verify always terminates. *)
 lemma slh_verify_terminates : islossless M.__slh_dsa_verify.
-proof. admit. qed.
+proof.
+  proc.               (* replace M.__slh_dsa_verify by its body *)
+  seq 6 : true => //. (* split off the context length check *)
+
+  (* code before the branch *)
+  - by wp.
+
+  (* code of the branch *)
+  - if. (* check whether the context length is valid *)
+
+    (* context length valid *)
+    - inline M.__slh_verify_internal. wp.  (* replace M.__slh_verify_internal with M.slh_verify_internal *)
+      call slh_verify_internal_terminates. (* SLH-DSA: slh_sign_internal always terminates *)
+      by wp. (* only simple assignments remain *)
+
+    (* context length invalid *)
+    - by wp. (* only simple assignments remain *)
+qed.
 
 (* (SHAKE) Correctness: if __slh_dsa_verify terminates, its result is the one
    of the specification (partial correctness). *)
