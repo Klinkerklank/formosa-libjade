@@ -30,7 +30,7 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
 require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_Internal.
 require import SlhdsaRepr.
-require BaseShakeT BaseSha2sT BaseSha2lT.
+require BaseShakeT BaseSha2sT BaseSha2lT AdrsT MiscT HashT EncodingT.
 
 (* ==================================================================== *)
 (* Fors, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
@@ -48,6 +48,12 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
  Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
 
+
+(* The procedures of the layers below, in this same model M. *)
+clone AdrsT.AdrsShakeT         as Adrs     with theory B <- B.
+clone MiscT.MiscShakeT         as Misc     with theory B <- B.
+clone HashT.HashShakeT         as Hash     with theory B <- B.
+clone EncodingT.EncodingShakeT as Encoding with theory B <- B.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 14: fors_skGen(SK.seed, PK.seed, ADRS, idx): the FORS secret
    value of leaf idx, a PRF output.
@@ -223,6 +229,12 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
  Array_xmss_sig WArray_xmss_sig Array_xmss_stack_bytes WArray_xmss_stack_bytes
  Array_xmss_tree_bytes WArray_xmss_tree_bytes.
 
+
+(* The procedures of the layers below, in this same model M. *)
+clone AdrsT.AdrsSha2sT         as Adrs     with theory B <- B.
+clone MiscT.MiscSha2sT         as Misc     with theory B <- B.
+clone HashT.HashSha2sT         as Hash     with theory B <- B.
+clone EncodingT.EncodingSha2sT as Encoding with theory B <- B.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 14: fors_skGen(SK.seed, PK.seed, ADRS, idx): the FORS secret
    value of leaf idx, a PRF output.
@@ -405,6 +417,12 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
  Array_xmss_stack_bytes WArray_xmss_stack_bytes Array_xmss_tree_bytes
  WArray_xmss_tree_bytes.
 
+
+(* The procedures of the layers below, in this same model M. *)
+clone AdrsT.AdrsSha2lT         as Adrs     with theory B <- B.
+clone MiscT.MiscSha2lT         as Misc     with theory B <- B.
+clone HashT.HashSha2lT         as Hash     with theory B <- B.
+clone EncodingT.EncodingSha2lT as Encoding with theory B <- B.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 14: fors_skGen(SK.seed, PK.seed, ADRS, idx): the FORS secret
    value of leaf idx, a PRF output.
