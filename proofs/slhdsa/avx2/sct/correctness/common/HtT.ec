@@ -134,11 +134,8 @@ proof.
     call Adrs.adrs_init_terminates.              (* ADRS: adrs_init always terminates *)
 
     (* copy idx_tree *)
-    while (true) (3 - i).
-    - auto. smt().
-    - auto. move=> _ _ i0. split.      (* the exit conditions of both loops *)
-      - by smt().                      (* the copy loop: 3 - i <= 0 means i >= 3 *)
-      - move=> _ j0. exact ult_stop32. (* the layer loop stops once its variant is <= 0 *)
+    unroll for 8. auto.              (* write out the three word copies *)
+    move=> _ _ j0. exact ult_stop32. (* the layer loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Termination: __ht_sign always terminates. *)
@@ -207,16 +204,13 @@ proof.
     skip. move=> &hr [h <-]. exact (ult_incr32 _ _ h). (* the layer index grows by one, so the variant shrinks *)
 
   (* code before the XMSS pk computation loop *)
-  - wp. call Xmss.xmss_pkFromSig_terminates. wp.
-    call Adrs.adrs_set_tree_addr_terminates.   (* ADRS: adrs_set_tree_addr always terminates *)
-    call Adrs.adrs_init_terminates.            (* ADRS: adrs_init always terminates *)
+  - wp. call Xmss.xmss_pkFromSig_terminates. wp. (* XMSS: xmss_pkFromSig always terminates *)
+    call Adrs.adrs_set_tree_addr_terminates.     (* ADRS: adrs_set_tree_addr always terminates *)
+    call Adrs.adrs_init_terminates.              (* ADRS: adrs_init always terminates *)
 
     (* copy idx_tree *)
-    while (true) (3 - i).
-    - auto. smt().
-    - auto. move=> _ _ i0. split.      (* the exit conditions of both loops *)
-      - by smt().                      (* the copy loop: 3 - i <= 0 means i >= 3 *)
-      - move=> _ j0. exact ult_stop32. (* the layer loop stops once its variant is <= 0 *)
+    unroll for 8. auto.              (* write out the three word copies *)
+    move=> _ _ j0. exact ult_stop32. (* the layer loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Termination: __ht_verify always terminates. *)
