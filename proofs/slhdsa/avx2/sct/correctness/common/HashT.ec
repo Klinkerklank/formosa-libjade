@@ -36,7 +36,7 @@ require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Has
 require import FIPS205_External.
 require import SlhdsaRepr.
 require BaseShakeT BaseSha2sT BaseSha2lT AdrsT.
-from Keccak require import Keccak1600_fixedsizes_avx2.
+from Keccak require import Keccakf1600 Keccak1600_ref Keccak1600_fixedsizes_avx2.
 
 (* The parallel variants (thash_x4 and t_len_x4 for SHAKE; __F_x8,
    __T_len_x8, __H_lanes and the other x8 procedures for SHA2) compute
@@ -69,6 +69,22 @@ clone KeccakArrayAvx2 as AN    with op _ASIZE <- spx_n,      theory A <- Array_s
 clone KeccakArrayAvx2 as ALENN with op _ASIZE <- wots_sig,   theory A <- Array_wots_sig,   theory WA <- WArray_wots_sig.
 clone KeccakArrayAvx2 as AKN   with op _ASIZE <- fors_roots, theory A <- Array_fors_roots, theory WA <- WArray_fors_roots.
 
+(* M's initialisation is fips202's __state_init. *)
+equiv state_init_eq :
+  M.__state_init ~ Keccak1600_Jazz.M.__state_init : ={arg} ==> ={res}.
+proof.
+  proc.   (* replace both procedures by their bodies *)
+  by sim. (* the two bodies are the same code *)
+qed.
+
+(* M's initialisation always terminates. *)
+lemma state_init_ll : islossless M.__state_init.
+proof.
+  conseq state_init_eq Keccak1600_ref.state_init_ll => //. (* lossless as fips202's __state_init, through the equivalence *)
+  move=> &1 _ /=.                                         (* introduce M's memory &1, drop the true precondition *)
+  by exists arg{1}.                                       (* run fips202's __state_init on M's argument arg{1} *)
+qed.
+
 (* M's initialisation is fips202's __state_init_avx2. *)
 equiv init_eq :
   M.__state_init_avx2 ~ Keccak1600_Jazz.M.__state_init_avx2 : ={arg} ==> ={res}.
@@ -77,7 +93,7 @@ proof.
   by sim. (* the two bodies are the same code *)
 qed.
 
-(*  M's initialisation always terminates. *)
+(*  M's AVX2 initialisation always terminates. *)
 lemma init_ll : islossless M.__state_init_avx2.
 proof.
   by conseq init_eq Keccak1600_avx2.state_init_avx2_ll => //. (* lossless as fips202's __state_init_avx2, through the equivalence *)
@@ -163,21 +179,113 @@ proof.
   by exists arg{1}.                             (* run fips202's __squeeze_avx2 on M's argument arg{1} *)
 qed.
 
+(* M's Keccak-f[1600] permutation is fips202's _keccakf1600. *)
+equiv keccakf1600_eq :
+  M._keccakf1600 ~ Keccak1600_Jazz.M._keccakf1600 : ={arg} ==> ={res}.
+proof.
+  proc.   (* replace both procedures by their bodies *)
+  by sim. (* the two bodies are the same code *)
+qed.
+
+(* M's Keccak-f[1600] permutation always terminates. *)
+lemma keccakf1600_ll : islossless M._keccakf1600.
+proof.
+  conseq keccakf1600_eq Top.Keccakf1600.keccakf1600_ll => //. (* lossless as fips202's _keccakf1600, through the equivalence *)
+  move=> &1 _ /=.                                         (* introduce M's memory &1, drop the true precondition *)
+  by exists arg{1}.                                       (* run fips202's _keccakf1600 on M's argument arg{1} *)
+qed.
+
+(* M's "permute if the block is full" step always terminates. *)
+lemma consider_permute_ll : islossless M.__shake256_consider_permute.
+proof.
+  proc.                 (* replace M.__shake256_consider_permute by its body *)
+  if.                   (* is the block full? *)
+
+  (* case 1: the block is full, permute *)
+  - wp.                 (* the offset reset is a simple assignment *)
+    call keccakf1600_ll. (* permuting the state always terminates *)
+    by auto.            (* nothing remains *)
+
+  (* case 2: the block is not full, nothing happens *)
+  - by auto.            (* the else branch is empty *)
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: PRF_msg(SK.prf, opt_rand, M') with M' = toByte(0, 1)
    || toByte(|ctx|, 1) || ctx || M read from memory: the randomizer R of
    Algorithm 19 line 3. SHAKE256 for SHAKE, HMAC-SHA-256 (n = 16) or HMAC-
-   SHA-512 (n = 24, 32) for SHA2.
-
-   formosa-xmss: none (XMSS derives r with its PRF,
-   Correctness_Hash.prf_correctness, and has no HMAC); the memory reading is
-   the one of hash_message_correct. *)
+   SHA-512 (n = 24, 32) for SHA2. *)
 
 (* (SHAKE) Termination: M.pRF_msg always terminates. *)
 lemma pRF_msg_terminates : islossless M.pRF_msg.
 proof.
   proc. (* replace M.pRF_msg by its body *)
-  admit.
+
+  seq 14 : true => //. (* split off the trailing output copy loops *)
+
+  (* code before the output copy loops *)
+  - call keccakf1600_ll. (* SHAKE: permuting the state always terminates *)
+    (* state finalisation *)
+    wp. call consider_permute_ll. (* SHAKE: permuting the state always terminates *)
+    (* separator byte absorption *)
+    wp. call consider_permute_ll. (* SHAKE: permuting the state always terminates *)
+
+    (* message string loop *)
+    while (true) (to_uint msg_len - to_uint msg_offset).
+    
+    (* absorb the message string *)
+    - move=> z. wp.
+      if. (* check whether the state needs to be permuted *)
+      (* state buffer is full so a permutation is needed *)
+      - wp. call keccakf1600_ll. skip. move=> &hr. (* SHAKE: permuting the state always terminates *)
+        smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
+      (* absorb a message byte *)
+      - skip. move=> &hr. (* only simple assignments remain *)
+        smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
+      (* message string absorbed *)
+    
+    - (* context string loop *)
+      wp. while (true) (to_uint ctx_len - to_uint ctx_offset).
+      (* absorb the context string *)
+      - move=> z. wp.
+        if. (* check whether the state needs to be permuted *)
+        (* state buffer is full so a permutation is needed *)
+        - wp. call keccakf1600_ll. skip. move=> &hr. (* SHAKE: permuting the state always terminates *)
+          smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
+        (* absorb a context byte *)
+        - skip. move=> &hr. (* only simple assignments remain *)
+          smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
+        (* context string absorbed *)
+        
+      - wp. seq 2 : true => //. (* split off the fixed-size input absorption *)
+
+        (* SHAKE state initialisation *)
+        - call state_init_ll. wp. by trivial. (* SHAKE: state initialisation always terminates*)
+
+        (* parameter-dependent code of the input copy loops *)
+        - if. (* spx_n=16 case *)
+          - wp. skip. move=> &hr. (* only simple statements remain *)
+            smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
+          - if. (* spx_n=24 case *)
+            (* copy SK.prf one byte at a time *)
+            - wp. while (true) (24 - i).
+              - move=> z. auto. move=> &hr. smt(). (* only simple statements remain *)
+              - (* copy optrand one byte at a time *)
+                wp. while (true) (24 - i).
+                - move=> z. auto. move=> &hr. smt(). (* only simple statements remain *)
+                - auto. smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
+            (* spx_n=32 case *)
+            - auto. move=> &hr. smt(W64.ultE). (* only simple statements remain *)
+              
+  (* parameter-dependent code of the output copy loops *)
+  - if. (* spx_n=16 case *)
+    - by auto. (* only simple statements remain *)
+    - if. (* spx_n=24 case *)
+      - while (true) (24 - i).
+        - move=> z. auto. smt(). (* only simple statements remain *)
+        - auto. smt(). (* only simple statements remain *)
+      (* spx_n=32 case *)
+      - by auto. (* only simple statements remain *)
 qed.
 
 (* (SHAKE) Termination: __PRF_msg always terminates. *)
