@@ -32,7 +32,7 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
 require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_Internal.
 require import SlhdsaRepr.
-require BaseShakeT BaseSha2sT BaseSha2lT AdrsT XmssT.
+require BaseShakeT BaseSha2sT BaseSha2lT AdrsT XmssT MiscT.
 
 (* ==================================================================== *)
 (* Ht, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
@@ -50,9 +50,44 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
  Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
 
-(* The ADRS and XMSS procedures of this same model M (AdrsT, XmssT). *)
+(* The ADRS, XMSS and helper procedures of this same model M (AdrsT, XmssT,
+   MiscT). *)
 clone AdrsT.AdrsShakeT as Adrs with theory B <- B.
 clone XmssT.XmssShakeT as Xmss with theory B <- B.
+clone MiscT.MiscShakeT as Misc with theory B <- B.
+
+(* ------------------------------------------------------------------ *)
+(* One layer up in the hypertree (Algorithms 12 and 13, in the loop over
+   the layers): idx_leaf <- idx_tree mod 2^h' and idx_tree <- idx_tree >> h'.
+   No specification function of its own. *)
+
+(* (SHAKE) Termination: __ht_update_idx always terminates. *)
+lemma ht_update_idx_terminates : islossless M.__ht_update_idx.
+proof. admit. qed.
+
+(* (SHAKE) Correctness: if __ht_update_idx terminates, its results are the
+   low h' bits of the tree index and the tree index shifted right by h'
+   (partial correctness). *)
+lemma ht_update_idx_correct (_idx_tree : int) :
+  hoare [ M.__ht_update_idx :
+       tree_of idx_tree = _idx_tree
+    ==>
+       to_uint res.`1 = _idx_tree %% 2 ^ R.p.`hp
+    /\ tree_of res.`2 = _idx_tree %/ 2 ^ R.p.`hp ].
+proof. admit. qed.
+
+(* (SHAKE) Completeness: __ht_update_idx always terminates, with those
+   results (total correctness: ht_update_idx_terminates and
+   ht_update_idx_correct together). *)
+lemma ht_update_idx_complete (_idx_tree : int) :
+  phoare [ M.__ht_update_idx :
+       tree_of idx_tree = _idx_tree
+    ==>
+       to_uint res.`1 = _idx_tree %% 2 ^ R.p.`hp
+    /\ tree_of res.`2 = _idx_tree %/ 2 ^ R.p.`hp ] = 1%r.
+proof.
+  by conseq ht_update_idx_terminates (ht_update_idx_correct _idx_tree).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
@@ -162,9 +197,44 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
  Array_xmss_sig WArray_xmss_sig Array_xmss_stack_bytes WArray_xmss_stack_bytes
  Array_xmss_tree_bytes WArray_xmss_tree_bytes.
 
-(* The ADRS and XMSS procedures of this same model M (AdrsT, XmssT). *)
+(* The ADRS, XMSS and helper procedures of this same model M (AdrsT, XmssT,
+   MiscT). *)
 clone AdrsT.AdrsSha2sT as Adrs with theory B <- B.
 clone XmssT.XmssSha2sT as Xmss with theory B <- B.
+clone MiscT.MiscSha2sT as Misc with theory B <- B.
+
+(* ------------------------------------------------------------------ *)
+(* One layer up in the hypertree (Algorithms 12 and 13, in the loop over
+   the layers): idx_leaf <- idx_tree mod 2^h' and idx_tree <- idx_tree >> h'.
+   No specification function of its own. *)
+
+(* (SHA2-128) Termination: __ht_update_idx always terminates. *)
+lemma ht_update_idx_terminates : islossless M.__ht_update_idx.
+proof. admit. qed.
+
+(* (SHA2-128) Correctness: if __ht_update_idx terminates, its results are the
+   low h' bits of the tree index and the tree index shifted right by h'
+   (partial correctness). *)
+lemma ht_update_idx_correct (_idx_tree : int) :
+  hoare [ M.__ht_update_idx :
+       tree_of idx_tree = _idx_tree
+    ==>
+       to_uint res.`1 = _idx_tree %% 2 ^ R.p.`hp
+    /\ tree_of res.`2 = _idx_tree %/ 2 ^ R.p.`hp ].
+proof. admit. qed.
+
+(* (SHA2-128) Completeness: __ht_update_idx always terminates, with those
+   results (total correctness: ht_update_idx_terminates and
+   ht_update_idx_correct together). *)
+lemma ht_update_idx_complete (_idx_tree : int) :
+  phoare [ M.__ht_update_idx :
+       tree_of idx_tree = _idx_tree
+    ==>
+       to_uint res.`1 = _idx_tree %% 2 ^ R.p.`hp
+    /\ tree_of res.`2 = _idx_tree %/ 2 ^ R.p.`hp ] = 1%r.
+proof.
+  by conseq ht_update_idx_terminates (ht_update_idx_correct _idx_tree).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
@@ -282,9 +352,44 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
  Array_xmss_stack_bytes WArray_xmss_stack_bytes Array_xmss_tree_bytes
  WArray_xmss_tree_bytes.
 
-(* The ADRS and XMSS procedures of this same model M (AdrsT, XmssT). *)
+(* The ADRS, XMSS and helper procedures of this same model M (AdrsT, XmssT,
+   MiscT). *)
 clone AdrsT.AdrsSha2lT as Adrs with theory B <- B.
 clone XmssT.XmssSha2lT as Xmss with theory B <- B.
+clone MiscT.MiscSha2lT as Misc with theory B <- B.
+
+(* ------------------------------------------------------------------ *)
+(* One layer up in the hypertree (Algorithms 12 and 13, in the loop over
+   the layers): idx_leaf <- idx_tree mod 2^h' and idx_tree <- idx_tree >> h'.
+   No specification function of its own. *)
+
+(* (SHA2-192/256) Termination: __ht_update_idx always terminates. *)
+lemma ht_update_idx_terminates : islossless M.__ht_update_idx.
+proof. admit. qed.
+
+(* (SHA2-192/256) Correctness: if __ht_update_idx terminates, its results are the
+   low h' bits of the tree index and the tree index shifted right by h'
+   (partial correctness). *)
+lemma ht_update_idx_correct (_idx_tree : int) :
+  hoare [ M.__ht_update_idx :
+       tree_of idx_tree = _idx_tree
+    ==>
+       to_uint res.`1 = _idx_tree %% 2 ^ R.p.`hp
+    /\ tree_of res.`2 = _idx_tree %/ 2 ^ R.p.`hp ].
+proof. admit. qed.
+
+(* (SHA2-192/256) Completeness: __ht_update_idx always terminates, with those
+   results (total correctness: ht_update_idx_terminates and
+   ht_update_idx_correct together). *)
+lemma ht_update_idx_complete (_idx_tree : int) :
+  phoare [ M.__ht_update_idx :
+       tree_of idx_tree = _idx_tree
+    ==>
+       to_uint res.`1 = _idx_tree %% 2 ^ R.p.`hp
+    /\ tree_of res.`2 = _idx_tree %/ 2 ^ R.p.`hp ] = 1%r.
+proof.
+  by conseq ht_update_idx_terminates (ht_update_idx_correct _idx_tree).
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
