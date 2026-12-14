@@ -81,8 +81,8 @@ qed.
 lemma state_init_ll : islossless M.__state_init.
 proof.
   conseq state_init_eq Keccak1600_ref.state_init_ll => //. (* lossless as fips202's __state_init, through the equivalence *)
-  move=> &1 _ /=.                                         (* introduce M's memory &1, drop the true precondition *)
-  by exists arg{1}.                                       (* run fips202's __state_init on M's argument arg{1} *)
+  move=> &1 _ /=.                                          (* introduce M's memory &1, drop the true precondition *)
+  by exists arg{1}.                                        (* run fips202's __state_init on M's argument arg{1} *)
 qed.
 
 (* M's initialisation is fips202's __state_init_avx2. *)
@@ -191,23 +191,21 @@ qed.
 lemma keccakf1600_ll : islossless M._keccakf1600.
 proof.
   conseq keccakf1600_eq Top.Keccakf1600.keccakf1600_ll => //. (* lossless as fips202's _keccakf1600, through the equivalence *)
-  move=> &1 _ /=.                                         (* introduce M's memory &1, drop the true precondition *)
-  by exists arg{1}.                                       (* run fips202's _keccakf1600 on M's argument arg{1} *)
+  move=> &1 _ /=.                                             (* introduce M's memory &1, drop the true precondition *)
+  by exists arg{1}.                                           (* run fips202's _keccakf1600 on M's argument arg{1} *)
 qed.
 
 (* M's "permute if the block is full" step always terminates. *)
 lemma consider_permute_ll : islossless M.__shake256_consider_permute.
 proof.
-  proc.                 (* replace M.__shake256_consider_permute by its body *)
-  if.                   (* is the block full? *)
+  proc. (* replace M.__shake256_consider_permute by its body *)
+  if. (* check whether the block is full *)
 
-  (* case 1: the block is full, permute *)
-  - wp.                 (* the offset reset is a simple assignment *)
-    call keccakf1600_ll. (* permuting the state always terminates *)
-    by auto.            (* nothing remains *)
+  (* the block is full, permute *)
+  - wp. call keccakf1600_ll. by auto. (* permuting the state always terminates *)
 
-  (* case 2: the block is not full, nothing happens *)
-  - by auto.            (* the else branch is empty *)
+  (* the block is not full, nothing happens *)
+  - by auto. (* the else branch is empty *)
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -232,57 +230,57 @@ proof.
 
     (* message string loop *)
     while (true) (to_uint msg_len - to_uint msg_offset).
-    
+
     (* absorb the message string *)
-    - move=> z. wp.
-      if. (* check whether the state needs to be permuted *)
+    - auto. if. (* check whether the state needs to be permuted *)
       (* state buffer is full so a permutation is needed *)
-      - wp. call keccakf1600_ll. skip. move=> &hr. (* SHAKE: permuting the state always terminates *)
+      - wp. call keccakf1600_ll. auto. (* SHAKE: permuting the state always terminates *)
         smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
       (* absorb a message byte *)
-      - skip. move=> &hr. (* only simple assignments remain *)
+      - auto. (* only simple assignments remain *)
         smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
       (* message string absorbed *)
-    
-    - (* context string loop *)
+
+    - conseq (: true ==> true); 1: smt(W64.ultE). (* the message loop stops once its variant is <= 0 *)
+
+      (* context string loop *)
       wp. while (true) (to_uint ctx_len - to_uint ctx_offset).
       (* absorb the context string *)
-      - move=> z. wp.
-        if. (* check whether the state needs to be permuted *)
+      - auto. if. (* check whether the state needs to be permuted *)
         (* state buffer is full so a permutation is needed *)
-        - wp. call keccakf1600_ll. skip. move=> &hr. (* SHAKE: permuting the state always terminates *)
+        - wp. call keccakf1600_ll. auto. (* SHAKE: permuting the state always terminates *)
           smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
         (* absorb a context byte *)
-        - skip. move=> &hr. (* only simple assignments remain *)
+        - auto. (* only simple assignments remain *)
           smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
         (* context string absorbed *)
-        
-      - wp. seq 2 : true => //. (* split off the fixed-size input absorption *)
+
+      - conseq (: true ==> true); 1: smt(W64.ultE). (* the context loop stops once its variant is <= 0 *)
+        wp. seq 2 : true => //.                       (* split off the fixed-size input absorption *)
 
         (* SHAKE state initialisation *)
-        - call state_init_ll. wp. by trivial. (* SHAKE: state initialisation always terminates*)
+        - call state_init_ll. by auto. (* SHAKE: state initialisation always terminates *)
 
         (* parameter-dependent code of the input copy loops *)
         - if. (* spx_n=16 case *)
-          - wp. skip. move=> &hr. (* only simple statements remain *)
-            smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
+          - by auto. (* only simple statements remain *)
           - if. (* spx_n=24 case *)
             (* copy SK.prf one byte at a time *)
             - wp. while (true) (24 - i).
-              - move=> z. auto. move=> &hr. smt(). (* only simple statements remain *)
+              - auto. smt(). (* only simple statements remain *)
               - (* copy optrand one byte at a time *)
                 wp. while (true) (24 - i).
-                - move=> z. auto. move=> &hr. smt(). (* only simple statements remain *)
-                - auto. smt(W64.ultE W64.to_uintD_small W64.to_uint1 W64.to_uint_cmp).
+                - auto. smt(). (* only simple statements remain *)
+                - auto. smt(). (* only simple statements remain *)
             (* spx_n=32 case *)
-            - auto. move=> &hr. smt(W64.ultE). (* only simple statements remain *)
-              
+            - by auto. (* only simple statements remain *)
+
   (* parameter-dependent code of the output copy loops *)
   - if. (* spx_n=16 case *)
     - by auto. (* only simple statements remain *)
     - if. (* spx_n=24 case *)
       - while (true) (24 - i).
-        - move=> z. auto. smt(). (* only simple statements remain *)
+        - auto. smt(). (* only simple statements remain *)
         - auto. smt(). (* only simple statements remain *)
       (* spx_n=32 case *)
       - by auto. (* only simple statements remain *)
