@@ -61,13 +61,29 @@ clone EncodingT.EncodingShakeT as Encoding with theory B <- B.
    formosa-xmss: Correctness_WOTS.expand_seed_correct derives the WOTS+
    secret values the same way (PRF of SK.seed under an address). *)
 
+(* (SHAKE) Termination: fors_skgen always terminates. *)
+lemma fors_skgen_inner_terminates : islossless M.fors_skgen.
+proof.
+  proc. (* replace M.fors_skgen by its body *)
+  call Hash.PRF_terminates.                     (* Hash: PRF always terminates *)
+  call Adrs.adrs_set_tree_index_terminates.     (* Adrs: adrs_set_tree_index always terminates *)
+  call Adrs.adrs_set_key_pair_addr_terminates.  (* Adrs: adrs_set_key_pair_addr always terminates *)
+  call Adrs.adrs_get_key_pair_addr_terminates.  (* Adrs: adrs_get_key_pair_addr always terminates *)
+  call Adrs.adrs_set_type_and_clear_terminates. (* Adrs: adrs_set_type_and_clear always terminates *)
+  call Adrs.adrs_clone_terminates.              (* Adrs: adrs_clone always terminates *)
+  by wp.
+qed.
+
 (* (SHAKE) Termination: __fors_skgen always terminates. *)
-lemma fors_skGen_terminates : islossless M.__fors_skgen.
-proof. admit. qed.
+lemma fors_skgen_terminates : islossless M.__fors_skgen.
+proof.
+  proc. (* replace M.__fors_skgen by its body *)
+  wp. call fors_skgen_inner_terminates. by wp. (* FORS: fors_skgen always terminates *)
+qed.
 
 (* (SHAKE) Correctness: if __fors_skgen terminates, its result is the one of
    the specification (partial correctness). *)
-lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
+lemma fors_skgen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   hoare [ M.__fors_skgen :
        to_list skseed = _sk_seed
     /\ to_list pkseed = _pk_seed
@@ -78,9 +94,9 @@ lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
 proof. admit. qed.
 
 (* (SHAKE) Completeness: __fors_skgen always terminates, with the result of
-   the specification (total correctness: fors_skGen_terminates and
-   fors_skGen_correct together). *)
-lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
+   the specification (total correctness: fors_skgen_terminates and
+   fors_skgen_correct together). *)
+lemma fors_skgen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   phoare [ M.__fors_skgen :
        to_list skseed = _sk_seed
     /\ to_list pkseed = _pk_seed
@@ -89,7 +105,7 @@ lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
     ==>
        to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ] = 1%r.
 proof.
-  by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a _idx).
+  by conseq fors_skgen_terminates (fors_skgen_correct _sk_seed _pk_seed _a _idx).
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -243,12 +259,12 @@ clone EncodingT.EncodingSha2sT as Encoding with theory B <- B.
    secret values the same way (PRF of SK.seed under an address). *)
 
 (* (SHA2-128) Termination: __fors_skgen always terminates. *)
-lemma fors_skGen_terminates : islossless M.__fors_skgen.
+lemma fors_skgen_terminates : islossless M.__fors_skgen.
 proof. admit. qed.
 
 (* (SHA2-128) Correctness: if __fors_skgen terminates, its result is the one
    of the specification (partial correctness). *)
-lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
+lemma fors_skgen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   hoare [ M.__fors_skgen :
        to_list skseed = _sk_seed
     /\ cache_ok _pk_seed sha2_state_caches
@@ -259,9 +275,9 @@ lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
 proof. admit. qed.
 
 (* (SHA2-128) Completeness: __fors_skgen always terminates, with the result
-   of the specification (total correctness: fors_skGen_terminates and
-   fors_skGen_correct together). *)
-lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
+   of the specification (total correctness: fors_skgen_terminates and
+   fors_skgen_correct together). *)
+lemma fors_skgen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   phoare [ M.__fors_skgen :
        to_list skseed = _sk_seed
     /\ cache_ok _pk_seed sha2_state_caches
@@ -270,7 +286,7 @@ lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
     ==>
        to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ] = 1%r.
 proof.
-  by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a _idx).
+  by conseq fors_skgen_terminates (fors_skgen_correct _sk_seed _pk_seed _a _idx).
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -431,12 +447,12 @@ clone EncodingT.EncodingSha2lT as Encoding with theory B <- B.
    secret values the same way (PRF of SK.seed under an address). *)
 
 (* (SHA2-192/256) Termination: __fors_skgen always terminates. *)
-lemma fors_skGen_terminates : islossless M.__fors_skgen.
+lemma fors_skgen_terminates : islossless M.__fors_skgen.
 proof. admit. qed.
 
 (* (SHA2-192/256) Correctness: if __fors_skgen terminates, its result is the
    one of the specification (partial correctness). *)
-lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
+lemma fors_skgen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   hoare [ M.__fors_skgen :
        to_list skseed = _sk_seed
     /\ cache_ok _pk_seed sha2_state_caches
@@ -447,9 +463,9 @@ lemma fors_skGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
 proof. admit. qed.
 
 (* (SHA2-192/256) Completeness: __fors_skgen always terminates, with the
-   result of the specification (total correctness: fors_skGen_terminates and
-   fors_skGen_correct together). *)
-lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
+   result of the specification (total correctness: fors_skgen_terminates and
+   fors_skgen_correct together). *)
+lemma fors_skgen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   phoare [ M.__fors_skgen :
        to_list skseed = _sk_seed
     /\ cache_ok _pk_seed sha2_state_caches
@@ -458,7 +474,7 @@ lemma fors_skGen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
     ==>
        to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ] = 1%r.
 proof.
-  by conseq fors_skGen_terminates (fors_skGen_correct _sk_seed _pk_seed _a _idx).
+  by conseq fors_skgen_terminates (fors_skgen_correct _sk_seed _pk_seed _a _idx).
 qed.
 
 (* ------------------------------------------------------------------ *)
