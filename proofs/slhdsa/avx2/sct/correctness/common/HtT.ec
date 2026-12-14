@@ -63,7 +63,10 @@ clone MiscT.MiscShakeT as Misc with theory B <- B.
 
 (* (SHAKE) Termination: __ht_update_idx always terminates. *)
 lemma ht_update_idx_terminates : islossless M.__ht_update_idx.
-proof. admit. qed.
+proof.
+  proc.    (* replace M.__ht_update_idx by its body *)
+  by auto. (* only simple statements remain *)
+qed.
 
 (* (SHAKE) Correctness: if __ht_update_idx terminates, its results are the
    low h' bits of the tree index and the tree index shifted right by h'
