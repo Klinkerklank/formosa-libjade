@@ -34,7 +34,7 @@ require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Has
 require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_Internal.
 require import FIPS205_External.
 require import SlhdsaRepr.
-require BaseShakeT BaseSha2sT BaseSha2lT.
+require BaseShakeT BaseSha2sT BaseSha2lT AdrsT MiscT HashT XmssT ForsT HtT.
 
 (* The external functions (Algorithms 21 to 25) are not in the model: the
    extraction stops at the internal entry points, as for ML-DSA, because the
@@ -62,6 +62,14 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
  Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
 
+
+(* The procedures of the layers below, in this same model M. *)
+clone AdrsT.AdrsShakeT as Adrs with theory B <- B.
+clone MiscT.MiscShakeT as Misc with theory B <- B.
+clone HashT.HashShakeT as Hash with theory B <- B.
+clone XmssT.XmssShakeT as Xmss with theory B <- B.
+clone ForsT.ForsShakeT as Fors with theory B <- B.
+clone HtT.HtShakeT   as Ht   with theory B <- B.
 (* ------------------------------------------------------------------ *)
 (* Algorithms 19 and 20: the tree and leaf indices of Algorithms 19 and 20
    (lines 7 to 10 resp. 10 to 13): toInt of their digest bytes, reduced mod
@@ -392,6 +400,14 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
  Array_xmss_sig WArray_xmss_sig Array_xmss_stack_bytes WArray_xmss_stack_bytes
  Array_xmss_tree_bytes WArray_xmss_tree_bytes.
 
+
+(* The procedures of the layers below, in this same model M. *)
+clone AdrsT.AdrsSha2sT as Adrs with theory B <- B.
+clone MiscT.MiscSha2sT as Misc with theory B <- B.
+clone HashT.HashSha2sT as Hash with theory B <- B.
+clone XmssT.XmssSha2sT as Xmss with theory B <- B.
+clone ForsT.ForsSha2sT as Fors with theory B <- B.
+clone HtT.HtSha2sT   as Ht   with theory B <- B.
 (* ------------------------------------------------------------------ *)
 (* Algorithms 19 and 20: the tree and leaf indices of Algorithms 19 and 20
    (lines 7 to 10 resp. 10 to 13): toInt of their digest bytes, reduced mod
@@ -592,6 +608,14 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
  Array_xmss_stack_bytes WArray_xmss_stack_bytes Array_xmss_tree_bytes
  WArray_xmss_tree_bytes.
 
+
+(* The procedures of the layers below, in this same model M. *)
+clone AdrsT.AdrsSha2lT as Adrs with theory B <- B.
+clone MiscT.MiscSha2lT as Misc with theory B <- B.
+clone HashT.HashSha2lT as Hash with theory B <- B.
+clone XmssT.XmssSha2lT as Xmss with theory B <- B.
+clone ForsT.ForsSha2lT as Fors with theory B <- B.
+clone HtT.HtSha2lT   as Ht   with theory B <- B.
 (* ------------------------------------------------------------------ *)
 (* Algorithms 19 and 20: the tree and leaf indices of Algorithms 19 and 20
    (lines 7 to 10 resp. 10 to 13): toInt of their digest bytes, reduced mod
