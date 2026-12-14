@@ -136,18 +136,16 @@ proof.
     (* copy idx_tree *)
     while (true) (3 - i).
     - auto. smt().
-    - auto. move=> _ _ i0. split.    (* the exit conditions of both loops *)
-      - by smt().                    (* the copy loop: 3 - i <= 0 means i >= 3 *)
-      move=> _ j0. exact ult_stop32. (* the layer loop stops once its variant is <= 0 *)
+    - auto. move=> _ _ i0. split.      (* the exit conditions of both loops *)
+      - by smt().                      (* the copy loop: 3 - i <= 0 means i >= 3 *)
+      - move=> _ j0. exact ult_stop32. (* the layer loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Termination: __ht_sign always terminates. *)
 lemma ht_sign_terminates : islossless M.__ht_sign.
 proof.
   proc. (* replace M.__ht_sign by its body *)
-  wp.
-  call ht_sign_inner_terminates.
-  by auto.
+  wp. call ht_sign_inner_terminates. by auto. (* HT: ht_sign always terminates *)
 qed.
 
 (* (SHAKE) Correctness: if __ht_sign terminates, its result is the one of the
@@ -191,9 +189,42 @@ qed.
    formosa-xmss: VerifyProof.verify_correctness for the final comparison of
    roots (one layer only there). *)
 
+(* (SHAKE) Termination: ht_verify always terminates. *)
+lemma ht_verify_inner_terminates : islossless M.ht_verify.
+proof.
+  proc. (* replace M.ht_verify by its body *)
+  wp. call Misc.memcmp_terminates. wp.
+
+  (* loop over all layers of the hypertree *)
+  while (true) (to_uint (W32.of_int spx_d) - to_uint j).
+
+  (* code in the XMSS pk computation loop *)
+  - auto. call Xmss.xmss_pkFromSig_terminates. (* XMSS: xmss_pkFromSig always terminates *)
+    wp. call Misc.copy_nbytes_terminates.      (* MISC: copy_nbytes always terminates *)
+    call Adrs.adrs_set_tree_addr_terminates.   (* ADRS: adrs_set_tree_addr always terminates *)
+    call Adrs.adrs_set_layer_addr_terminates.  (* ADRS: adrs_set_layer_addr always terminates *)
+    call ht_update_idx_terminates.             (* HT: update_idx always terminates *)
+    skip. move=> &hr [h <-]. exact (ult_incr32 _ _ h). (* the layer index grows by one, so the variant shrinks *)
+
+  (* code before the XMSS pk computation loop *)
+  - wp. call Xmss.xmss_pkFromSig_terminates. wp.
+    call Adrs.adrs_set_tree_addr_terminates.   (* ADRS: adrs_set_tree_addr always terminates *)
+    call Adrs.adrs_init_terminates.            (* ADRS: adrs_init always terminates *)
+
+    (* copy idx_tree *)
+    while (true) (3 - i).
+    - auto. smt().
+    - auto. move=> _ _ i0. split.      (* the exit conditions of both loops *)
+      - by smt().                      (* the copy loop: 3 - i <= 0 means i >= 3 *)
+      - move=> _ j0. exact ult_stop32. (* the layer loop stops once its variant is <= 0 *)
+qed.
+
 (* (SHAKE) Termination: __ht_verify always terminates. *)
 lemma ht_verify_terminates : islossless M.__ht_verify.
-proof. admit. qed.
+proof.
+  proc. (* replace M.__ht_verify by its body *)
+  wp. call ht_verify_inner_terminates. by auto. (* HT: ht_verify always terminates *)
+qed.
 
 (* (SHAKE) Correctness: if __ht_verify terminates, its result is the one of
    the specification (partial correctness). *)
