@@ -31,7 +31,7 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
  WArray2560 WArray4480.
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
 require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_Internal.
-require import SlhdsaRepr.
+require import SlhdsaRepr SlhdsaSupport.
 require BaseShakeT BaseSha2sT BaseSha2lT AdrsT XmssT MiscT.
 
 (* ==================================================================== *)
@@ -98,9 +98,57 @@ qed.
    specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
    shows how a tree signature is placed in the output. *)
 
+(* (SHAKE) Termination: ht_sign always terminates. *)
+lemma ht_sign_inner_terminates : islossless M.ht_sign.
+proof.
+  proc. (* replace M.ht_sign by its body *)
+
+  (* loop over all layers of the hypertree *)
+  while (true) (to_uint (W32.of_int spx_d) - to_uint j).
+
+  (* code in the XMSS signature computation loop *)
+  - (* split off the check of whether the current XMSS pk must be computed *)
+    move=> z. seq 8: (j \ult W32.of_int spx_d /\ to_uint (W32.of_int spx_d) - to_uint j = z) => //.
+
+    (* compute an XMSS sig *)
+    - wp. call Xmss.xmss_sign_terminates. auto. (* XMSS: xmss_sign always terminates *)
+      call Misc.copy_nbytes_terminates.         (* copy_nbytes always terminates *)
+      call Adrs.adrs_set_tree_addr_terminates.  (* ADRS: adrs_set_tree_addr always terminates *)
+      call Adrs.adrs_set_layer_addr_terminates. (* ADRS: adrs_set_layer_addr always terminates *)
+      by call ht_update_idx_terminates.         (* HT: ht_update_idx always terminates *)
+
+    (* compute the XMSS pk, if necessary *)
+    - if. (* check whether the current XMSS pk must be computed *)
+      - wp. call Xmss.xmss_pkFromSig_terminates. auto.   (* XMSS: xmss_pkFromSig always terminates *)
+        move=> &hr [[h <-] _]. exact (ult_incr32 _ _ h). (* the layer index grows by one, so the variant shrinks *)
+      - auto.                                            (* only the counter updates remain *)
+        move=> &hr [[h <-] _]. exact (ult_incr32 _ _ h). (* the layer index grows by one, so the variant shrinks *)
+
+    (* the XMSS sig computation keeps j, so the loop facts still hold *)
+    - hoare. wp. by do ! (call (: true) => //; wp). (* step over the calls, which do not write j *)
+
+  (* code before the XMSS signature computation loop *)
+  - wp. call Xmss.xmss_pkFromSig_terminates.     (* XMSS: xmss_pkFromSig always terminates *)
+    wp. call Xmss.xmss_sign_terminates.          (* XMSS: xmss_sign always terminates *)
+    wp. call Adrs.adrs_set_tree_addr_terminates. (* ADRS: adrs_set_tree_addr always terminates *)
+    call Adrs.adrs_init_terminates.              (* ADRS: adrs_init always terminates *)
+
+    (* copy idx_tree *)
+    while (true) (3 - i).
+    - auto. smt().
+    - auto. move=> _ _ i0. split.    (* the exit conditions of both loops *)
+      - by smt().                    (* the copy loop: 3 - i <= 0 means i >= 3 *)
+      move=> _ j0. exact ult_stop32. (* the layer loop stops once its variant is <= 0 *)
+qed.
+
 (* (SHAKE) Termination: __ht_sign always terminates. *)
 lemma ht_sign_terminates : islossless M.__ht_sign.
-proof. admit. qed.
+proof.
+  proc. (* replace M.__ht_sign by its body *)
+  wp.
+  call ht_sign_inner_terminates.
+  by auto.
+qed.
 
 (* (SHAKE) Correctness: if __ht_sign terminates, its result is the one of the
    specification (partial correctness). *)
