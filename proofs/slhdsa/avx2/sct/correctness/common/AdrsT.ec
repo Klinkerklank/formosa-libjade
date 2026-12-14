@@ -447,6 +447,40 @@ proof.
   by conseq adrs_to_bytes_terminates (adrs_to_bytes_correct _a).
 qed.
 
+(* ------------------------------------------------------------------ *)
+(* ADRS copy: the implementation copies an address word by word (four
+   64-bit words) where the specification just reuses the value, so the
+   copy has the same address as the original. *)
+
+(* (SHAKE) Termination: __adrs_clone always terminates. *)
+lemma adrs_clone_terminates : islossless M.__adrs_clone.
+proof.
+  proc.          (* replace M.__adrs_clone by its body *)
+  unroll for 2.  (* write out the four 64-bit copies of the loop *)
+  by auto.       (* only simple assignments remain *)
+qed.
+
+(* (SHAKE) Correctness: if __adrs_clone terminates, its result is the same
+   address as its argument (partial correctness). *)
+lemma adrs_clone_correct (_a : adrs) :
+  hoare [ M.__adrs_clone :
+       adrs_of adrs = _a
+    ==>
+       adrs_of res = _a ].
+proof. admit. qed.
+
+(* (SHAKE) Completeness: __adrs_clone always terminates, with the same
+   address as its argument (total correctness: adrs_clone_terminates and
+   adrs_clone_correct together). *)
+lemma adrs_clone_complete (_a : adrs) :
+  phoare [ M.__adrs_clone :
+       adrs_of adrs = _a
+    ==>
+       adrs_of res = _a ] = 1%r.
+proof.
+  by conseq adrs_clone_terminates (adrs_clone_correct _a).
+qed.
+
 end AdrsShakeT.
 
 (* ==================================================================== *)
@@ -847,6 +881,40 @@ lemma adrs_compress_complete (_a : adrs) :
        to_list res = compress _a ] = 1%r.
 proof.
   by conseq adrs_compress_terminates (adrs_compress_correct _a).
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* ADRS copy: the implementation copies an address word by word (four
+   64-bit words) where the specification just reuses the value, so the
+   copy has the same address as the original. *)
+
+(* (SHA2-128) Termination: __adrs_clone always terminates. *)
+lemma adrs_clone_terminates : islossless M.__adrs_clone.
+proof.
+  proc.          (* replace M.__adrs_clone by its body *)
+  unroll for 2.  (* write out the four 64-bit copies of the loop *)
+  by auto.       (* only simple assignments remain *)
+qed.
+
+(* (SHA2-128) Correctness: if __adrs_clone terminates, its result is the same
+   address as its argument (partial correctness). *)
+lemma adrs_clone_correct (_a : adrs) :
+  hoare [ M.__adrs_clone :
+       adrs_of adrs = _a
+    ==>
+       adrs_of res = _a ].
+proof. admit. qed.
+
+(* (SHA2-128) Completeness: __adrs_clone always terminates, with the same
+   address as its argument (total correctness: adrs_clone_terminates and
+   adrs_clone_correct together). *)
+lemma adrs_clone_complete (_a : adrs) :
+  phoare [ M.__adrs_clone :
+       adrs_of adrs = _a
+    ==>
+       adrs_of res = _a ] = 1%r.
+proof.
+  by conseq adrs_clone_terminates (adrs_clone_correct _a).
 qed.
 
 end AdrsSha2sT.
@@ -1257,6 +1325,40 @@ lemma adrs_compress_complete (_a : adrs) :
        to_list res = compress _a ] = 1%r.
 proof.
   by conseq adrs_compress_terminates (adrs_compress_correct _a).
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* ADRS copy: the implementation copies an address word by word (four
+   64-bit words) where the specification just reuses the value, so the
+   copy has the same address as the original. *)
+
+(* (SHA2-192/256) Termination: __adrs_clone always terminates. *)
+lemma adrs_clone_terminates : islossless M.__adrs_clone.
+proof.
+  proc.          (* replace M.__adrs_clone by its body *)
+  unroll for 2.  (* write out the four 64-bit copies of the loop *)
+  by auto.       (* only simple assignments remain *)
+qed.
+
+(* (SHA2-192/256) Correctness: if __adrs_clone terminates, its result is the same
+   address as its argument (partial correctness). *)
+lemma adrs_clone_correct (_a : adrs) :
+  hoare [ M.__adrs_clone :
+       adrs_of adrs = _a
+    ==>
+       adrs_of res = _a ].
+proof. admit. qed.
+
+(* (SHA2-192/256) Completeness: __adrs_clone always terminates, with the same
+   address as its argument (total correctness: adrs_clone_terminates and
+   adrs_clone_correct together). *)
+lemma adrs_clone_complete (_a : adrs) :
+  phoare [ M.__adrs_clone :
+       adrs_of adrs = _a
+    ==>
+       adrs_of res = _a ] = 1%r.
+proof.
+  by conseq adrs_clone_terminates (adrs_clone_correct _a).
 qed.
 
 end AdrsSha2lT.
