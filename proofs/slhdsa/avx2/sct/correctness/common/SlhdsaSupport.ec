@@ -51,3 +51,16 @@ proof.
   rewrite W32.ultE. (* x < y as integers *)
   by smt().         (* contradicts y - x <= 0 *)
 qed.
+
+(* ------------------------------------------------------------------ *)
+(* Integer loops `while (i < n)` with the variant n - i: one step shrinks
+   the variant (lt_incr), and the loop stops once the variant is <= 0
+   (lt_stop). For the byte loops of InternalT (__indices_to_regs). *)
+
+(* Adding one to an integer counter shrinks the loop variant n - i. *)
+lemma lt_incr (i n : int) : n - (i + 1) < n - i.
+proof. by smt(). qed.
+
+(* An integer loop with variant n - i stops once the variant is <= 0. *)
+lemma lt_stop (i n : int) : n - i <= 0 => ! (i < n).
+proof. by smt(). qed.
