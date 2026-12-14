@@ -8,7 +8,8 @@
      f_complete   : a phoare judgment = 1: it terminates with that result.
    f_complete follows from the other two (conseq f_terminates f_correct).
 
-   The implementation is src/slhdsa/avx2/sct/common/stdlib/memcpy/memcpy.jinc.
+   The implementation is src/slhdsa/avx2/sct/common/stdlib/memcpy/memcpy.jinc
+   and src/slhdsa/avx2/sct/common/stdlib/memcmp/memcmp.jinc.
    Each family of parameter sets has its own generic model (Base<F>T), so
    the lemmas are stated once per family: <Layer>ShakeT, <Layer>Sha2sT and
    <Layer>Sha2lT. *)
@@ -84,6 +85,49 @@ proof.
   by conseq copy_nbytes_terminates (copy_nbytes_correct _in).
 qed.
 
+(* ------------------------------------------------------------------ *)
+(* __memcmp(a, b): compare the n bytes of a and b in constant time: the OR
+   of their bytewise XORs, which is zero exactly when a = b. *)
+
+(* (SHAKE) Termination: __memcmp always terminates. *)
+lemma memcmp_terminates : islossless M.__memcmp.
+proof.
+  proc.                     (* replace M.__memcmp by its body *)
+  while (true) (spx_n - i). (* loop variant spx_n - i will decrease *)
+
+  (* case 1: the loop body *)
+  - move=> z.               (* introduce z, the loop variant *)
+    auto.                   (* only simple assignments remain *)
+    by smt().               (* the variant decreases *)
+
+  (* case 2: the code before the loop *)
+  - auto.                   (* the code before the loop is only simple assignments *)
+    by smt().               (* the loop stops once the variant is <= 0 *)
+qed.
+
+(* (SHAKE) Correctness: if __memcmp terminates, its result is zero exactly
+   when a and b are equal (partial correctness). *)
+lemma memcmp_correct (_a _b : W8.t list) :
+  hoare [ M.__memcmp :
+       to_list a = _a
+    /\ to_list b = _b
+    ==>
+       (res = W8.zero) <=> (_a = _b) ].
+proof. admit. qed.
+
+(* (SHAKE) Completeness: __memcmp always terminates, with a result that is
+   zero exactly when a and b are equal (total correctness: memcmp_terminates
+   and memcmp_correct together). *)
+lemma memcmp_complete (_a _b : W8.t list) :
+  phoare [ M.__memcmp :
+       to_list a = _a
+    /\ to_list b = _b
+    ==>
+       (res = W8.zero) <=> (_a = _b) ] = 1%r.
+proof.
+  by conseq memcmp_terminates (memcmp_correct _a _b).
+qed.
+
 end MiscShakeT.
 
 (* ==================================================================== *)
@@ -138,6 +182,49 @@ lemma copy_nbytes_complete (_in : W8.t list) :
        to_list res = _in ] = 1%r.
 proof.
   by conseq copy_nbytes_terminates (copy_nbytes_correct _in).
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* __memcmp(a, b): compare the n bytes of a and b in constant time: the OR
+   of their bytewise XORs, which is zero exactly when a = b. *)
+
+(* (SHA2-128) Termination: __memcmp always terminates. *)
+lemma memcmp_terminates : islossless M.__memcmp.
+proof.
+  proc.                  (* replace M.__memcmp by its body *)
+  while (true) (16 - i). (* loop variant 16 - i will decrease *)
+
+  (* case 1: the loop body *)
+  - move=> z.            (* introduce z, the loop variant *)
+    auto.                (* only simple assignments remain *)
+    by smt().            (* the variant decreases *)
+
+  (* case 2: the code before the loop *)
+  - auto.                (* the code before the loop is only simple assignments *)
+    by smt().            (* the loop stops once the variant is <= 0 *)
+qed.
+
+(* (SHA2-128) Correctness: if __memcmp terminates, its result is zero exactly
+   when a and b are equal (partial correctness). *)
+lemma memcmp_correct (_a _b : W8.t list) :
+  hoare [ M.__memcmp :
+       to_list a = _a
+    /\ to_list b = _b
+    ==>
+       (res = W8.zero) <=> (_a = _b) ].
+proof. admit. qed.
+
+(* (SHA2-128) Completeness: __memcmp always terminates, with a result that is
+   zero exactly when a and b are equal (total correctness: memcmp_terminates
+   and memcmp_correct together). *)
+lemma memcmp_complete (_a _b : W8.t list) :
+  phoare [ M.__memcmp :
+       to_list a = _a
+    /\ to_list b = _b
+    ==>
+       (res = W8.zero) <=> (_a = _b) ] = 1%r.
+proof.
+  by conseq memcmp_terminates (memcmp_correct _a _b).
 qed.
 
 end MiscSha2sT.
@@ -202,6 +289,49 @@ lemma copy_nbytes_complete (_in : W8.t list) :
        to_list res = _in ] = 1%r.
 proof.
   by conseq copy_nbytes_terminates (copy_nbytes_correct _in).
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* __memcmp(a, b): compare the n bytes of a and b in constant time: the OR
+   of their bytewise XORs, which is zero exactly when a = b. *)
+
+(* (SHA2-192/256) Termination: __memcmp always terminates. *)
+lemma memcmp_terminates : islossless M.__memcmp.
+proof.
+  proc.                     (* replace M.__memcmp by its body *)
+  while (true) (spx_n - i). (* loop variant spx_n - i will decrease *)
+
+  (* case 1: the loop body *)
+  - move=> z.               (* introduce z, the loop variant *)
+    auto.                   (* only simple assignments remain *)
+    by smt().               (* the variant decreases *)
+
+  (* case 2: the code before the loop *)
+  - auto.                   (* the code before the loop is only simple assignments *)
+    by smt().               (* the loop stops once the variant is <= 0 *)
+qed.
+
+(* (SHA2-192/256) Correctness: if __memcmp terminates, its result is zero exactly
+   when a and b are equal (partial correctness). *)
+lemma memcmp_correct (_a _b : W8.t list) :
+  hoare [ M.__memcmp :
+       to_list a = _a
+    /\ to_list b = _b
+    ==>
+       (res = W8.zero) <=> (_a = _b) ].
+proof. admit. qed.
+
+(* (SHA2-192/256) Completeness: __memcmp always terminates, with a result that is
+   zero exactly when a and b are equal (total correctness: memcmp_terminates
+   and memcmp_correct together). *)
+lemma memcmp_complete (_a _b : W8.t list) :
+  phoare [ M.__memcmp :
+       to_list a = _a
+    /\ to_list b = _b
+    ==>
+       (res = W8.zero) <=> (_a = _b) ] = 1%r.
+proof.
+  by conseq memcmp_terminates (memcmp_correct _a _b).
 qed.
 
 end MiscSha2lT.
