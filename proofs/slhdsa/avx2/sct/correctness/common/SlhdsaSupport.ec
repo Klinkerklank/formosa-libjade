@@ -1,0 +1,53 @@
+(* SlhdsaSupport.ec: supporting lemmas that several SLH-DSA layers reuse.
+   They are about words and integers only, not about the Jasmin model M,
+   so this is a plain file (no <Layer>ShakeT/Sha2sT/Sha2lT theories), like
+   SlhdsaRepr.ec. *)
+
+require import AllCore.
+from Jasmin require import JModel_x86.
+
+(* ------------------------------------------------------------------ *)
+(* Word loops `while (offset \ult len)` with the variant
+   to_uint len - to_uint offset: one step shrinks the variant (ult_incr), and
+   the loop stops once the variant is <= 0 (ult_stop). For 64-bit words
+   (offsets into memory, HashT) and 32-bit words (the layer index, HtT). *)
+
+(* Adding one to a 64-bit offset below its length shrinks the loop variant
+   len - offset: the offset cannot wrap around, as it is below len < 2^64. *)
+lemma ult_incr (x y : W64.t) :
+  x \ult y => to_uint y - to_uint (x + W64.one) < to_uint y - to_uint x.
+proof.
+  rewrite W64.ultE. move=> hlt.                (* x < y as integers, call it hlt *)
+  rewrite W64.to_uintD_small /=.               (* x + 1 does not wrap around ... *)
+  - move: (W64.to_uint_cmp y) => /=. by smt(). (* ... as x < y < 2^64 *)
+  by smt().                                    (* and then y - (x + 1) < y - x *)
+qed.
+
+(* A 64-bit word loop with variant len - offset stops once the variant is
+   <= 0. *)
+lemma ult_stop (x y : W64.t) :
+  to_uint y - to_uint x <= 0 => ! (x \ult y).
+proof.
+  rewrite W64.ultE. (* x < y as integers *)
+  by smt().         (* contradicts y - x <= 0 *)
+qed.
+
+(* Adding one to a 32-bit index below its bound shrinks the loop variant
+   bound - index: the index cannot wrap around, as it is below bound < 2^32. *)
+lemma ult_incr32 (x y : W32.t) :
+  x \ult y => to_uint y - to_uint (x + W32.one) < to_uint y - to_uint x.
+proof.
+  rewrite W32.ultE. move=> hlt.                (* x < y as integers, call it hlt *)
+  rewrite W32.to_uintD_small /=.               (* x + 1 does not wrap around ... *)
+  - move: (W32.to_uint_cmp y) => /=. by smt(). (* ... as x < y < 2^32 *)
+  by smt().                                    (* and then y - (x + 1) < y - x *)
+qed.
+
+(* A 32-bit word loop with variant bound - index stops once the variant is
+   <= 0. *)
+lemma ult_stop32 (x y : W32.t) :
+  to_uint y - to_uint x <= 0 => ! (x \ult y).
+proof.
+  rewrite W32.ultE. (* x < y as integers *)
+  by smt().         (* contradicts y - x <= 0 *)
+qed.

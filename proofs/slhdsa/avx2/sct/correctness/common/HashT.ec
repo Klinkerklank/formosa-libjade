@@ -34,7 +34,7 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
  WArray2560 WArray4480.
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
 require import FIPS205_External.
-require import SlhdsaRepr.
+require import SlhdsaRepr SlhdsaSupport.
 require BaseShakeT BaseSha2sT BaseSha2lT AdrsT.
 from Keccak require import Keccakf1600 Keccak1600_ref Keccak1600_fixedsizes_avx2.
 
@@ -206,25 +206,6 @@ proof.
 
   (* the block is not full, nothing happens *)
   - by auto. (* the else branch is empty *)
-qed.
-
-(* Adding one to a word offset below its length shrinks the loop variant
-   len - offset: the offset cannot wrap around, as it is below len < 2^64. *)
-lemma ult_incr (x y : W64.t) :
-  x \ult y => to_uint y - to_uint (x + W64.one) < to_uint y - to_uint x.
-proof.
-  rewrite W64.ultE. move=> hlt.                (* x < y as integers, call it hlt *)
-  rewrite W64.to_uintD_small /=.               (* x + 1 does not wrap around ... *)
-  - move: (W64.to_uint_cmp y) => /=. by smt(). (* ... as x < y < 2^64 *)
-  by smt().                                    (* and then y - (x + 1) < y - x *)
-qed.
-
-(* A word loop with variant len - offset stops once the variant is <= 0. *)
-lemma ult_stop (x y : W64.t) :
-  to_uint y - to_uint x <= 0 => ! (x \ult y).
-proof.
-  rewrite W64.ultE. (* x < y as integers *)
-  by smt().         (* contradicts y - x <= 0 *)
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -475,14 +456,14 @@ qed.
 (* (SHAKE) Termination: M.pRF always terminates. *)
 lemma pRF_terminates : islossless M.pRF.
 proof.
-  proc.                              (* replace M.pRF by its body *)
-  call squeeze_N_ll.                 (* SHAKE: squeezing always terminates *)
-  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
-  call absorb_32_ll.                 (* SHAKE: absorbing 32 bytes always terminates *)
+  proc.                               (* replace M.pRF by its body *)
+  call squeeze_N_ll.                  (* SHAKE: squeezing always terminates *)
+  call absorb_N_ll.                   (* SHAKE: absorbing N bytes always terminates *)
+  call absorb_32_ll.                  (* SHAKE: absorbing 32 bytes always terminates *)
   call Adrs.adrs_to_bytes_terminates. (* ADRS: converting to bytes always terminates *)
-  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
-  call init_ll.                      (* SHAKE: initialisation always terminates *)
-  by auto.                           (* only simple assignments remain *)
+  call absorb_N_ll.                   (* SHAKE: absorbing N bytes always terminates *)
+  call init_ll.                       (* SHAKE: initialisation always terminates *)
+  by auto.                            (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Termination: __PRF always terminates. *)
@@ -531,14 +512,14 @@ qed.
 (* (SHAKE) Termination: M.f always terminates. *)
 lemma f_terminates : islossless M.f.
 proof.
-  proc.                              (* replace M.f by its body *)
-  call squeeze_N_ll.                 (* SHAKE: squeezing always terminates *)
-  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
-  call absorb_32_ll.                 (* SHAKE: absorbing 32 bytes always terminates *)
+  proc.                               (* replace M.f by its body *)
+  call squeeze_N_ll.                  (* SHAKE: squeezing always terminates *)
+  call absorb_N_ll.                   (* SHAKE: absorbing N bytes always terminates *)
+  call absorb_32_ll.                  (* SHAKE: absorbing 32 bytes always terminates *)
   call Adrs.adrs_to_bytes_terminates. (* ADRS: converting to bytes always terminates *)
-  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
-  call init_ll.                      (* SHAKE: initialisation always terminates *)
-  by auto.                           (* only simple assignments remain *)
+  call absorb_N_ll.                   (* SHAKE: absorbing N bytes always terminates *)
+  call init_ll.                       (* SHAKE: initialisation always terminates *)
+  by auto.                            (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Termination: __F always terminates. *)
@@ -585,15 +566,15 @@ qed.
 (* (SHAKE) Termination: M.h always terminates. *)
 lemma h_terminates : islossless M.h.
 proof.
-  proc.                              (* replace M.h by its body *)
-  call squeeze_N_ll.                 (* SHAKE: squeezing always terminates *)
-  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
-  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
-  call absorb_32_ll.                 (* SHAKE: absorbing 32 bytes always terminates *)
+  proc.                               (* replace M.h by its body *)
+  call squeeze_N_ll.                  (* SHAKE: squeezing always terminates *)
+  call absorb_N_ll.                   (* SHAKE: absorbing N bytes always terminates *)
+  call absorb_N_ll.                   (* SHAKE: absorbing N bytes always terminates *)
+  call absorb_32_ll.                  (* SHAKE: absorbing 32 bytes always terminates *)
   call Adrs.adrs_to_bytes_terminates. (* ADRS: converting to bytes always terminates *)
-  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
-  call init_ll.                      (* SHAKE: initialisation always terminates *)
-  by auto.                           (* only simple assignments remain *)
+  call absorb_N_ll.                   (* SHAKE: absorbing N bytes always terminates *)
+  call init_ll.                       (* SHAKE: initialisation always terminates *)
+  by auto.                            (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Termination: __H always terminates. *)
@@ -642,14 +623,14 @@ qed.
 (* (SHAKE) Termination: M.t_len always terminates. *)
 lemma t_len_terminates : islossless M.t_len.
 proof.
-  proc.                              (* replace M.t_len by its body *)
-  call squeeze_N_ll.                 (* SHAKE: squeezing always terminates *)
-  call absorb_LENN_ll.               (* SHAKE: absorbing LEN*N bytes always terminates *)
-  call absorb_32_ll.                 (* SHAKE: absorbing 32 bytes always terminates *)
+  proc.                               (* replace M.t_len by its body *)
+  call squeeze_N_ll.                  (* SHAKE: squeezing always terminates *)
+  call absorb_LENN_ll.                (* SHAKE: absorbing LEN*N bytes always terminates *)
+  call absorb_32_ll.                  (* SHAKE: absorbing 32 bytes always terminates *)
   call Adrs.adrs_to_bytes_terminates. (* ADRS: converting to bytes always terminates *)
-  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
-  call init_ll.                      (* SHAKE: initialisation always terminates *)
-  by auto.                           (* only simple assignments remain *)
+  call absorb_N_ll.                   (* SHAKE: absorbing N bytes always terminates *)
+  call init_ll.                       (* SHAKE: initialisation always terminates *)
+  by auto.                            (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Termination: __T_len always terminates. *)
@@ -695,14 +676,14 @@ qed.
 (* (SHAKE) Termination: M.t_k always terminates. *)
 lemma t_k_terminates : islossless M.t_k.
 proof.
-  proc.                              (* replace M.t_k by its body *)
-  call squeeze_N_ll.                 (* SHAKE: squeezing always terminates *)
-  call absorb_KN_ll.                 (* SHAKE: absorbing K*N bytes always terminates *)
-  call absorb_32_ll.                 (* SHAKE: absorbing 32 bytes always terminates *)
+  proc.                               (* replace M.t_k by its body *)
+  call squeeze_N_ll.                  (* SHAKE: squeezing always terminates *)
+  call absorb_KN_ll.                  (* SHAKE: absorbing K*N bytes always terminates *)
+  call absorb_32_ll.                  (* SHAKE: absorbing 32 bytes always terminates *)
   call Adrs.adrs_to_bytes_terminates. (* ADRS: converting to bytes always terminates *)
-  call absorb_N_ll.                  (* SHAKE: absorbing N bytes always terminates *)
-  call init_ll.                      (* SHAKE: initialisation always terminates *)
-  by auto.                           (* only simple assignments remain *)
+  call absorb_N_ll.                   (* SHAKE: absorbing N bytes always terminates *)
+  call init_ll.                       (* SHAKE: initialisation always terminates *)
+  by auto.                            (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Termination: __T_k always terminates. *)
