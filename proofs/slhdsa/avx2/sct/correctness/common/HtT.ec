@@ -32,7 +32,7 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
 require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_Internal.
 require import SlhdsaRepr.
-require BaseShakeT BaseSha2sT BaseSha2lT.
+require BaseShakeT BaseSha2sT BaseSha2lT AdrsT XmssT.
 
 (* ==================================================================== *)
 (* Ht, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
@@ -49,6 +49,10 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  Array_spx_n WArray_spx_n Array_spx_sig Array_wots_lanes
  Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
  Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
+
+(* The ADRS and XMSS procedures of this same model M (AdrsT, XmssT). *)
+clone AdrsT.AdrsShakeT as Adrs with theory B <- B.
+clone XmssT.XmssShakeT as Xmss with theory B <- B.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
@@ -157,6 +161,10 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
  Array_md_len Array_mgf1_out256 Array_spx_k Array_spx_m Array_spx_sig
  Array_xmss_sig WArray_xmss_sig Array_xmss_stack_bytes WArray_xmss_stack_bytes
  Array_xmss_tree_bytes WArray_xmss_tree_bytes.
+
+(* The ADRS and XMSS procedures of this same model M (AdrsT, XmssT). *)
+clone AdrsT.AdrsSha2sT as Adrs with theory B <- B.
+clone XmssT.XmssSha2sT as Xmss with theory B <- B.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
@@ -273,6 +281,10 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
  Array_wots_sig8 WArray_wots_sig8 Array_xmss_sig WArray_xmss_sig
  Array_xmss_stack_bytes WArray_xmss_stack_bytes Array_xmss_tree_bytes
  WArray_xmss_tree_bytes.
+
+(* The ADRS and XMSS procedures of this same model M (AdrsT, XmssT). *)
+clone AdrsT.AdrsSha2lT as Adrs with theory B <- B.
+clone XmssT.XmssSha2lT as Xmss with theory B <- B.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
