@@ -109,6 +109,41 @@ proof.
 qed.
 
 (* ------------------------------------------------------------------ *)
+(* The position of node (i, z) of a FORS tree in the flat array that holds
+   the tree (fors_node): the 2^(a+1) - 2^(a+1-z) nodes of the lower layers
+   come first, then the node's index within its layer, i mod 2^(a-z).
+   Implementation only: the specification computes fors_node recursively. *)
+
+(* (SHAKE) Termination: __forest_label always terminates. *)
+lemma forest_label_terminates : islossless M.__forest_label.
+proof. admit. qed.
+
+(* (SHAKE) Correctness: if __forest_label terminates, its result is the
+   position of node (i, z) (partial correctness). *)
+lemma forest_label_correct (_i _z : int) :
+  hoare [ M.__forest_label :
+       to_uint i = _i
+    /\ to_uint z = _z
+    /\ _z <= spx_a
+    ==>
+       to_uint res = 2 ^ (spx_a + 1) - 2 ^ (spx_a + 1 - _z) + _i %% 2 ^ (spx_a - _z) ].
+proof. admit. qed.
+
+(* (SHAKE) Completeness: __forest_label always terminates, with the position
+   of node (i, z) (total correctness: forest_label_terminates and
+   forest_label_correct together). *)
+lemma forest_label_complete (_i _z : int) :
+  phoare [ M.__forest_label :
+       to_uint i = _i
+    /\ to_uint z = _z
+    /\ _z <= spx_a
+    ==>
+       to_uint res = 2 ^ (spx_a + 1) - 2 ^ (spx_a + 1 - _z) + _i %% 2 ^ (spx_a - _z) ] = 1%r.
+proof.
+  by conseq forest_label_terminates (forest_label_correct _i _z).
+qed.
+
+(* ------------------------------------------------------------------ *)
 (* Algorithm 15: fors_node(SK.seed, i, z, PK.seed, ADRS): the node at height
    z and index i of the FORS forest, from its 2^z leaves F(skGen(..)).
 
@@ -287,6 +322,41 @@ lemma fors_skgen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
        to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ] = 1%r.
 proof.
   by conseq fors_skgen_terminates (fors_skgen_correct _sk_seed _pk_seed _a _idx).
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* The position of node (i, z) of a FORS tree in the flat array that holds
+   the tree (fors_node): the 2^(a+1) - 2^(a+1-z) nodes of the lower layers
+   come first, then the node's index within its layer, i mod 2^(a-z).
+   Implementation only: the specification computes fors_node recursively. *)
+
+(* (SHA2-128) Termination: __forest_label always terminates. *)
+lemma forest_label_terminates : islossless M.__forest_label.
+proof. admit. qed.
+
+(* (SHA2-128) Correctness: if __forest_label terminates, its result is the
+   position of node (i, z) (partial correctness). *)
+lemma forest_label_correct (_i _z : int) :
+  hoare [ M.__forest_label :
+       to_uint i = _i
+    /\ to_uint z = _z
+    /\ _z <= spx_a
+    ==>
+       to_uint res = 2 ^ (spx_a + 1) - 2 ^ (spx_a + 1 - _z) + _i %% 2 ^ (spx_a - _z) ].
+proof. admit. qed.
+
+(* (SHA2-128) Completeness: __forest_label always terminates, with the position
+   of node (i, z) (total correctness: forest_label_terminates and
+   forest_label_correct together). *)
+lemma forest_label_complete (_i _z : int) :
+  phoare [ M.__forest_label :
+       to_uint i = _i
+    /\ to_uint z = _z
+    /\ _z <= spx_a
+    ==>
+       to_uint res = 2 ^ (spx_a + 1) - 2 ^ (spx_a + 1 - _z) + _i %% 2 ^ (spx_a - _z) ] = 1%r.
+proof.
+  by conseq forest_label_terminates (forest_label_correct _i _z).
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -475,6 +545,41 @@ lemma fors_skgen_complete (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
        to_list res = fors_skGen R.p _sk_seed _pk_seed _a _idx ] = 1%r.
 proof.
   by conseq fors_skgen_terminates (fors_skgen_correct _sk_seed _pk_seed _a _idx).
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* The position of node (i, z) of a FORS tree in the flat array that holds
+   the tree (fors_node): the 2^(a+1) - 2^(a+1-z) nodes of the lower layers
+   come first, then the node's index within its layer, i mod 2^(a-z).
+   Implementation only: the specification computes fors_node recursively. *)
+
+(* (SHA2-192/256) Termination: __forest_label always terminates. *)
+lemma forest_label_terminates : islossless M.__forest_label.
+proof. admit. qed.
+
+(* (SHA2-192/256) Correctness: if __forest_label terminates, its result is the
+   position of node (i, z) (partial correctness). *)
+lemma forest_label_correct (_i _z : int) :
+  hoare [ M.__forest_label :
+       to_uint i = _i
+    /\ to_uint z = _z
+    /\ _z <= spx_a
+    ==>
+       to_uint res = 2 ^ (spx_a + 1) - 2 ^ (spx_a + 1 - _z) + _i %% 2 ^ (spx_a - _z) ].
+proof. admit. qed.
+
+(* (SHA2-192/256) Completeness: __forest_label always terminates, with the position
+   of node (i, z) (total correctness: forest_label_terminates and
+   forest_label_correct together). *)
+lemma forest_label_complete (_i _z : int) :
+  phoare [ M.__forest_label :
+       to_uint i = _i
+    /\ to_uint z = _z
+    /\ _z <= spx_a
+    ==>
+       to_uint res = 2 ^ (spx_a + 1) - 2 ^ (spx_a + 1 - _z) + _i %% 2 ^ (spx_a - _z) ] = 1%r.
+proof.
+  by conseq forest_label_terminates (forest_label_correct _i _z).
 qed.
 
 (* ------------------------------------------------------------------ *)
