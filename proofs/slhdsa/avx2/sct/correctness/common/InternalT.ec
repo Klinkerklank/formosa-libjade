@@ -82,20 +82,25 @@ clone HtT.HtShakeT     as Ht   with theory B <- B. (* HT procedures *)
 lemma split_digest_terminates : islossless M.__indices_to_regs.
 proof.
   proc. (* replace M.__indices_to_regs by its body *)
+  wp.
 
-  wp. while (true) (idx_leaf_len - i). (* idx_leaf loop *)
+  while (true) (idx_leaf_len - i). (* loop over the idx_leaf bytes *)
 
   (* code in the idx_leaf loop *)
   - auto. move=> &hr [_ <-]. exact lt_incr. (* the variant idx_leaf_len - i shrinks *)
 
   (* code before the idx_leaf loop *)
-  - auto. while (true) (idx_tree_len - i). (* idx_tree loop *)
+  - auto.
+
+    while (true) (idx_tree_len - i). (* loop over the idx_tree bytes *)
 
     (* code in the idx_tree loop *)
     - auto. move=> &hr [_ <-] /=. exact lt_incr. (* the variant idx_tree_len - i shrinks *)
 
     (* code before the idx_tree loop *)
-    - auto. move=> _ _ i0. split=> [|_ i1]; exact lt_stop. (* both loops stop once their variants are <= 0 *)
+    - auto. move=> _ _ i0. split=> [|_ i1].
+      - exact lt_stop. (* the idx_tree loop stops once its variant is <= 0 *)
+      - exact lt_stop. (* the idx_leaf loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Correctness: if __indices_to_regs terminates, its result is the
@@ -365,13 +370,13 @@ proof.
   - by wp.
 
   (* code of the branch *)
-  - if. (* check if the context length is valid *)
+  - if. (* check whether the context length is valid *)
 
-    (* context length valid *)
+    (* if: the context length is valid *)
     - wp. call slh_sign_internal_terminates. (* SLH-DSA: slh_sign_internal always terminates *)
       by wp. (* only simple assignments remain *)
 
-    (* context length invalid *)
+    (* if: the context length is invalid *)
     - by wp. (* only simple assignments remain *)
 qed.
 
@@ -430,12 +435,12 @@ proof.
   (* code of the branch *)
   - if. (* check whether the context length is valid *)
 
-    (* context length valid *)
+    (* if: the context length is valid *)
     - inline M.__slh_verify_internal. wp.  (* replace M.__slh_verify_internal with M.slh_verify_internal *)
-      call slh_verify_internal_terminates. (* SLH-DSA: slh_sign_internal always terminates *)
+      call slh_verify_internal_terminates. (* SLH-DSA: slh_verify_internal always terminates *)
       by wp. (* only simple assignments remain *)
 
-    (* context length invalid *)
+    (* if: the context length is invalid *)
     - by wp. (* only simple assignments remain *)
 qed.
 
