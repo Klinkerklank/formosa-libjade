@@ -895,6 +895,84 @@ proof.
   by call thash_x4_n_inner_terminates. (* SHAKE: thash_x4 on n bytes always terminates *)
 qed.
 
+(* (SHAKE) Termination: __thash_x4 on n bytes per lane, in place, always
+   terminates. *)
+lemma thash_x4_n_io_terminates : islossless M.thash_x4_n__thash_x4_io.
+proof.
+  proc.                                (* replace M.thash_x4_n__thash_x4_io by its body *)
+  wp.                                  (* remove the trailing copy of the result *)
+  by call thash_x4_n_inner_terminates. (* SHAKE: thash_x4 on n bytes always terminates *)
+qed.
+
+(* (SHAKE) Termination: thash_x4 on n bytes per lane, with the key pair
+   address in the tweak (the WOTS+ leaves of XMSS), always terminates. *)
+lemma thash_x4_n_kp_inner_terminates : islossless M.thash_x4_n_kp____thash_x4.
+proof.
+  proc. (* replace M.thash_x4_n_kp____thash_x4 by its body *)
+
+  while (true) (4 - l). (* loop over the four output lanes *)
+
+  (* while: code in the lane loop *)
+  - move=> z.
+    wp.
+
+    while (true) (inc - k). (* loop over the 64-bit words of one lane *)
+
+    (* while: code in the word loop *)
+    - move=> z0. auto.
+      move=> &hr [_ <-]. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+    (* while: code before the word loop *)
+    - auto. move=> &hr [_ <-] /= k0. split.
+      - exact lt_stop.         (* the word loop stops once its variant is <= 0 *)
+      move=> _. exact lt_incr. (* l grows by one, so the lane variant shrinks *)
+
+  (* while: code before the lane loop *)
+  - wp. call keccakf1600_avx2x4_ll. (* SHAKE: the 4-way permutation always terminates *)
+
+    while (true) (25 - k). (* loop over the remaining words of the state, up to word 25 *)
+
+    (* while: code in the padding loop *)
+    - move=> z. auto.
+      move=> &hr [_ <-]. rewrite if_same. (* both branches of the padding check ... *)
+      exact lt_incr.                      (* ... add one to k, so the variant shrinks *)
+
+    (* while: code before the padding loop *)
+    - wp.
+
+      while (true) (inc - k). (* loop over the 64-bit words of the four n-byte inputs *)
+
+      (* while: code in the input loop *)
+      - move=> z. auto.
+        move=> &hr [_ <-]. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+      (* while: code before the input loop *)
+      - wp.
+
+        while (true) (inc - k). (* loop over the 64-bit words of PK.seed *)
+
+        (* while: code in the PK.seed loop *)
+        - move=> z. auto.
+          move=> &hr [_ <-]. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+        (* while: code before the PK.seed loop *)
+        - auto. move=> _ _ /= k0. split.
+          - exact lt_stop.            (* the PK.seed loop stops once its variant is <= 0 *)
+          move=> _ k1. split.
+          - exact lt_stop.            (* the input loop stops once its variant is <= 0 *)
+          move=> _ k2. split.
+          - exact lt_stop.            (* the padding loop stops once its variant is <= 0 *)
+          move=> _ l0. exact lt_stop. (* the lane loop stops once its variant is <= 0 *)
+qed.
+
+(* (SHAKE) Termination: __thash_x4 on n bytes per lane, with the key pair
+   address, always terminates. *)
+lemma thash_x4_n_kp_terminates : islossless M.thash_x4_n_kp__thash_x4.
+proof.
+  proc.                                   (* replace M.thash_x4_n_kp__thash_x4 by its body *)
+  by call thash_x4_n_kp_inner_terminates. (* SHAKE: thash_x4 on n bytes with the key pair address always terminates *)
+qed.
+
 (* (SHAKE) Termination: thash_x4 on 2n bytes per lane always terminates. *)
 lemma thash_x4_2n_inner_terminates : islossless M.thash_x4_2n____thash_x4.
 proof.
@@ -4037,6 +4115,13 @@ qed.
 lemma f_x8_terminates : islossless M.f_x8.
 proof.
   proc.                    (* replace M.f_x8 by its body *)
+  by call F_x8_terminates. (* HASH: F_x8 always terminates *)
+qed.
+
+(* (SHA2-128) Termination: f_x8 in place always terminates. *)
+lemma f_x8_io_terminates : islossless M.f_x8_io.
+proof.
+  proc.                    (* replace M.f_x8_io by its body *)
   by call F_x8_terminates. (* HASH: F_x8 always terminates *)
 qed.
 
@@ -8386,6 +8471,13 @@ qed.
 lemma f_x8_terminates : islossless M.f_x8.
 proof.
   proc.                    (* replace M.f_x8 by its body *)
+  by call F_x8_terminates. (* HASH: F_x8 always terminates *)
+qed.
+
+(* (SHA2-192/256) Termination: f_x8 in place always terminates. *)
+lemma f_x8_io_terminates : islossless M.f_x8_io.
+proof.
+  proc.                    (* replace M.f_x8_io by its body *)
   by call F_x8_terminates. (* HASH: F_x8 always terminates *)
 qed.
 

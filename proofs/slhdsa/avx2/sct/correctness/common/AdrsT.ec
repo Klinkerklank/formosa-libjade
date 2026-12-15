@@ -862,8 +862,10 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Eight compressed addresses at once (SHA2 only: eight SHA-256 states in
    parallel): adrsc_x8 writes the compressed address ADRS^c of adrs into
-   all eight lanes, and adrsc_x8_set_tree_index gives lane j the tree index
-   first + j. *)
+   all eight lanes, adrsc_x8_set_tree_index gives lane j the tree index
+   first + j, adrsc_x8_set_chain_addr gives lane j the chain address
+   8 batch + j, and adrsc_x8_set_hash_addr writes one hash address into all
+   eight lanes. *)
 
 (* (SHA2-128) Termination: __adrsc_x8 always terminates. *)
 lemma adrsc_x8_terminates : islossless M.__adrsc_x8.
@@ -879,6 +881,22 @@ lemma adrsc_x8_set_tree_index_terminates : islossless M.__adrsc_x8_set_tree_inde
 proof.
   proc.         (* replace M.__adrsc_x8_set_tree_index by its body *)
   unroll for 2. (* write out the tree indices of the eight lanes *)
+  by auto.      (* only simple assignments remain *)
+qed.
+
+(* (SHA2-128) Termination: __adrsc_x8_set_chain_addr always terminates. *)
+lemma adrsc_x8_set_chain_addr_terminates : islossless M.__adrsc_x8_set_chain_addr.
+proof.
+  proc.         (* replace M.__adrsc_x8_set_chain_addr by its body *)
+  unroll for 4. (* write out the chain addresses of the eight lanes *)
+  by auto.      (* only simple assignments remain *)
+qed.
+
+(* (SHA2-128) Termination: __adrsc_x8_set_hash_addr always terminates. *)
+lemma adrsc_x8_set_hash_addr_terminates : islossless M.__adrsc_x8_set_hash_addr.
+proof.
+  proc.         (* replace M.__adrsc_x8_set_hash_addr by its body *)
+  unroll for 4. (* write out the hash address into the eight lanes *)
   by auto.      (* only simple assignments remain *)
 qed.
 
@@ -1304,8 +1322,10 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Eight compressed addresses at once (SHA2 only: eight SHA-256 states in
    parallel): adrsc_x8 writes the compressed address ADRS^c of adrs into
-   all eight lanes, and adrsc_x8_set_tree_index gives lane j the tree index
-   first + j. *)
+   all eight lanes, adrsc_x8_set_tree_index gives lane j the tree index
+   first + j, adrsc_x8_set_chain_addr gives lane j the chain address
+   8 batch + j, and adrsc_x8_set_hash_addr writes one hash address into all
+   eight lanes. *)
 
 (* (SHA2-192/256) Termination: __adrsc_x8 always terminates. *)
 lemma adrsc_x8_terminates : islossless M.__adrsc_x8.
@@ -1321,6 +1341,22 @@ lemma adrsc_x8_set_tree_index_terminates : islossless M.__adrsc_x8_set_tree_inde
 proof.
   proc.         (* replace M.__adrsc_x8_set_tree_index by its body *)
   unroll for 2. (* write out the tree indices of the eight lanes *)
+  by auto.      (* only simple assignments remain *)
+qed.
+
+(* (SHA2-192/256) Termination: __adrsc_x8_set_chain_addr always terminates. *)
+lemma adrsc_x8_set_chain_addr_terminates : islossless M.__adrsc_x8_set_chain_addr.
+proof.
+  proc.         (* replace M.__adrsc_x8_set_chain_addr by its body *)
+  unroll for 4. (* write out the chain addresses of the eight lanes *)
+  by auto.      (* only simple assignments remain *)
+qed.
+
+(* (SHA2-192/256) Termination: __adrsc_x8_set_hash_addr always terminates. *)
+lemma adrsc_x8_set_hash_addr_terminates : islossless M.__adrsc_x8_set_hash_addr.
+proof.
+  proc.         (* replace M.__adrsc_x8_set_hash_addr by its body *)
+  unroll for 4. (* write out the hash address into the eight lanes *)
   by auto.      (* only simple assignments remain *)
 qed.
 
