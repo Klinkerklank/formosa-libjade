@@ -109,6 +109,49 @@ proof.
 qed.
 
 (* ------------------------------------------------------------------ *)
+(* Four FORS leaves at once (SHAKE only: four Keccak states in parallel):
+   the leaves with indices idx .. idx + 3, each F(PK.seed, ADRS,
+   fors_skGen(..)) under tree height 0 (Algorithm 15, lines 2 to 5). In the
+   specification each leaf is fors_node with z = 0. *)
+
+(* (SHAKE) Termination: __fors_leaves_x4 always terminates. *)
+lemma fors_leaves_x4_terminates : islossless M.__fors_leaves_x4.
+proof. admit. qed.
+
+(* (SHAKE) Correctness: if __fors_leaves_x4 terminates, its result is the
+   four leaves idx .. idx + 3 of the specification (partial correctness). *)
+lemma fors_leaves_x4_correct (_sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
+  hoare [ M.__fors_leaves_x4 :
+       to_list skseed = _sk_seed
+    /\ to_list pkseed = _pk_seed
+    /\ to_uint idx = _idx
+    /\ adrs_of adrs = _a
+    /\ 0 <= _idx /\ _idx + 4 <= R.p.`k * 2 ^ R.p.`a
+    ==>
+       to_list res
+       = flatten (map (fun j => fors_node R.p _sk_seed (_idx + j) 0 _pk_seed _a)
+                      (range 0 4)) ].
+proof. admit. qed.
+
+(* (SHAKE) Completeness: __fors_leaves_x4 always terminates, with the four
+   leaves of the specification (total correctness: fors_leaves_x4_terminates
+   and fors_leaves_x4_correct together). *)
+lemma fors_leaves_x4_complete (_sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
+  phoare [ M.__fors_leaves_x4 :
+       to_list skseed = _sk_seed
+    /\ to_list pkseed = _pk_seed
+    /\ to_uint idx = _idx
+    /\ adrs_of adrs = _a
+    /\ 0 <= _idx /\ _idx + 4 <= R.p.`k * 2 ^ R.p.`a
+    ==>
+       to_list res
+       = flatten (map (fun j => fors_node R.p _sk_seed (_idx + j) 0 _pk_seed _a)
+                      (range 0 4)) ] = 1%r.
+proof.
+  by conseq fors_leaves_x4_terminates (fors_leaves_x4_correct _sk_seed _pk_seed _idx _a).
+qed.
+
+(* ------------------------------------------------------------------ *)
 (* The position of node (i, z) of a FORS tree in the flat array that holds
    the tree (fors_node): the 2^(a+1) - 2^(a+1-z) nodes of the lower layers
    come first, then the node's index within its layer, i mod 2^(a-z).
