@@ -4301,6 +4301,233 @@ proof.
   by call F_x8_terminates. (* HASH: F_x8 always terminates *)
 qed.
 
+(* (SHA2-128) Termination: sha256_parallel_tlen__pack_byte always terminates. *)
+lemma sha256_parallel_tlen__pack_byte_terminates : islossless M.sha256_parallel_tlen__pack_byte.
+proof.
+  proc.    (* replace M.sha256_parallel_tlen__pack_byte by its body *)
+  by auto. (* only simple assignments remain *)
+qed.
+
+(* (SHA2-128) Termination: sha256_parallel_tlen__pack_word always terminates. *)
+lemma sha256_parallel_tlen__pack_word_terminates : islossless M.sha256_parallel_tlen__pack_word.
+proof.
+  proc.    (* replace M.sha256_parallel_tlen__pack_word by its body *)
+  by auto. (* only simple assignments remain *)
+qed.
+
+(* (SHA2-128) Termination: sha256_parallel_tlen__absorb_fixed always terminates. *)
+lemma sha256_parallel_tlen__absorb_fixed_terminates : islossless M.sha256_parallel_tlen__absorb_fixed.
+proof.
+  proc. (* replace M.sha256_parallel_tlen__absorb_fixed by its body *)
+
+  while (true) (inc - i). (* the state loop: i counts up to inc *)
+
+  (* while: code in the state loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+  (* while: code before the state loop *)
+  - wp.
+    conseq (: _ ==> true). (* the stop condition does not depend on the code *)
+    - move=> &hr _ /= i0.
+      exact lt_stop.       (* the state loop stops once its variant is <= 0 *)
+    seq 13 : true => //.   (* split after the whole blocks *)
+
+    (* seq: code up to the whole blocks *)
+    - seq 4 : true => //. (* split after the copy of the state *)
+
+      (* seq: the copy of the state *)
+      - while (true) (inc - i). (* the copy loop: i counts up to inc *)
+
+        (* while: code in the copy loop *)
+        - move=> z. auto.
+          move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+        (* while: code before the copy loop *)
+        - auto. move=> &hr _ /= i0.
+          exact lt_stop. (* the copy loop stops once its variant is <= 0 *)
+
+      (* seq: the whole blocks *)
+      - sp.
+
+        if. (* the input fills the current block *)
+
+        (* if: avail_byte_nr <= in_byte_nr *)
+        - wp.
+
+          while (true) (to_uint in_byte_nr). (* the block loop: in_byte_nr counts down by 64 *)
+
+          (* while: code in the block loop *)
+          - move=> z.
+            wp. call sha256_parallel__compress_terminates. (* SHA-256: compress always terminates *)
+
+            while (true) (inc - i). (* the word loop: i counts up to inc *)
+
+            (* while: code in the word loop *)
+            - move=> z0.
+              wp. call sha256_parallel_tlen__pack_word_terminates. (* SHA-256: pack_word always terminates *)
+              auto. move=> &hr [_ <-]. exact lt_incr.              (* i grows by one, so the variant shrinks *)
+
+            (* while: code before the word loop *)
+            - auto. move=> &hr [h <-] /= i0. split.
+              - exact lt_stop.                   (* the word loop stops once its variant is <= 0 *)
+              move=> _.
+              apply (ule_decr _ _ 64 _ h) => //. (* in_byte_nr shrinks by 64, so the variant shrinks *)
+
+          (* while: code before the block loop *)
+          - conseq (: _ ==> true).                         (* the stop condition does not depend on the code *)
+            - move=> &hr _ n0. split.
+              - by apply ule_stop.                         (* the block loop stops once its variant is <= 0 *)
+              done.
+            wp. call sha256_parallel__compress_terminates. (* SHA-256: compress always terminates *)
+
+            while (true) (16 - to_uint idx_word). (* the word loop: idx_word counts up to 16 *)
+
+            (* while: code in the word loop *)
+            - move=> z.
+              wp. call sha256_parallel_tlen__pack_word_terminates. (* SHA-256: pack_word always terminates *)
+              auto. move=> &hr [h <-].
+              apply (ult_incrc _ 16 1 _ _ _ h) => //.              (* idx_word grows by one, so the variant shrinks *)
+
+            (* while: code before the word loop *)
+            - conseq (: _ ==> true). (* the stop condition does not depend on the code *)
+              - move=> &hr _ w0. move: w0.
+                move=> /= w0.
+                by apply ult_stopc.  (* the word loop stops once its variant is <= 0 *)
+
+              if. (* a partly filled word *)
+
+              (* if: idx_byte <> 0 *)
+              - wp.
+
+                while (true) (4 - to_uint idx_byte). (* the byte loop: idx_byte counts up to 4 *)
+
+                (* while: code in the byte loop *)
+                - move=> z.
+                  wp. call sha256_parallel_tlen__pack_byte_terminates. (* SHA-256: pack_byte always terminates *)
+                  auto. move=> &hr [h <-].
+                  apply (ult_incrc _ 4 1 _ _ _ h) => //.               (* idx_byte grows by one, so the variant shrinks *)
+
+                (* while: code before the byte loop *)
+                - auto. move=> &hr _ b0.
+                  by apply ult_stopc. (* the byte loop stops once its variant is <= 0 *)
+
+              (* if: idx_byte = 0 *)
+              - by auto. (* only simple assignments remain *)
+
+        (* if: in_byte_nr < avail_byte_nr *)
+        - by auto. (* only simple assignments remain *)
+
+    (* seq: code after the whole blocks *)
+    - if. (* input bytes remain *)
+
+      (* if: 0 < in_byte_nr *)
+      - seq 3 : true => //. (* split after the whole words *)
+
+        (* seq: code up to the whole words *)
+        - sp.
+
+          if. (* the bytes fill the current word *)
+
+          (* if: target <= in_byte_nr *)
+          - while (true) (to_uint in_byte_nr). (* the word loop: in_byte_nr counts down by 4 *)
+
+            (* while: code in the word loop *)
+            - move=> z.
+              wp. call sha256_parallel_tlen__pack_word_terminates. (* SHA-256: pack_word always terminates *)
+              auto. move=> &hr [h <-].
+              apply (ule_decr _ _ 4 _ h) => //.                    (* in_byte_nr shrinks by 4, so the variant shrinks *)
+
+            (* while: code before the word loop *)
+            - conseq (: _ ==> true). (* the stop condition does not depend on the code *)
+              - move=> &hr _ /= n0.
+                by apply ule_stop.   (* the word loop stops once its variant is <= 0 *)
+
+              if. (* a partly filled word *)
+
+              (* if: idx_byte <> 0 *)
+              - wp.
+
+                while (true) (4 - to_uint idx_byte). (* the byte loop: idx_byte counts up to 4 *)
+
+                (* while: code in the byte loop *)
+                - move=> z.
+                  wp. call sha256_parallel_tlen__pack_byte_terminates. (* SHA-256: pack_byte always terminates *)
+                  auto. move=> &hr [h <-].
+                  apply (ult_incrc _ 4 1 _ _ _ h) => //.               (* idx_byte grows by one, so the variant shrinks *)
+
+                (* while: code before the byte loop *)
+                - auto. move=> &hr _ b0.
+                  by apply ult_stopc. (* the byte loop stops once its variant is <= 0 *)
+
+              (* if: idx_byte = 0 *)
+              - by auto. (* only simple assignments remain *)
+
+          (* if: in_byte_nr < target *)
+          - by auto. (* only simple assignments remain *)
+
+        (* seq: the last bytes *)
+        - if. (* a last partial word *)
+
+          (* if: 0 < in_byte_nr *)
+          - wp.
+
+            while (true) (to_uint target - to_uint idx_byte). (* the byte loop: idx_byte counts up to target *)
+
+            (* while: code in the byte loop *)
+            - move=> z.
+              wp. call sha256_parallel_tlen__pack_byte_terminates. (* SHA-256: pack_byte always terminates *)
+              auto. move=> &hr [h <-].
+              exact (ult_incr _ _ h).                              (* idx_byte grows by one, so the variant shrinks *)
+
+            (* while: code before the byte loop *)
+            - auto. move=> &hr _ b0 idx0.
+              exact ult_stop. (* the byte loop stops once its variant is <= 0 *)
+
+          (* if: in_byte_nr = 0 *)
+          - by auto. (* only simple assignments remain *)
+
+      (* if: in_byte_nr = 0 *)
+      - by auto. (* only simple assignments remain *)
+qed.
+
+(* (SHA2-128) Termination: t_len_x8 always terminates. *)
+lemma t_len_x8_terminates : islossless M.t_len_x8.
+proof.
+  proc.                                                    (* replace M.t_len_x8 by its body *)
+  wp. call Misc.copy_nbytes_terminates.                    (* MISC: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                    (* MISC: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                    (* MISC: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                    (* MISC: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                    (* MISC: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                    (* MISC: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                    (* MISC: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                    (* MISC: copy_nbytes always terminates *)
+  wp. call sha256_parallel__finalise_terminates.           (* SHA-256: sha256_parallel__finalise always terminates *)
+  wp. call sha256_parallel_tlen__absorb_fixed_terminates.  (* SHA-256: sha256_parallel_tlen__absorb_fixed always terminates *)
+  wp. call sha256_parallel_adrsc__absorb_fixed_terminates. (* SHA-256: sha256_parallel_adrsc__absorb_fixed always terminates *)
+  wp. call sha256_parallel__init_cache_terminates.         (* SHA-256: sha256_parallel__init_cache always terminates *)
+  wp.
+
+  while (true) (inc - i). (* the state loop: i counts up to inc *)
+
+  (* while: code in the state loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-] /=. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+  (* while: code before the state loop *)
+  - auto. move=> &hr _ /= i1.
+    exact lt_stop. (* the state loop stops once its variant is <= 0 *)
+qed.
+
+(* (SHA2-128) Termination: __T_len_x8 always terminates. *)
+lemma T_len_x8_terminates : islossless M.__T_len_x8.
+proof.
+  proc.                         (* replace M.__T_len_x8 by its body *)
+  wp. call t_len_x8_terminates. (* HASH: t_len_x8 always terminates *)
+  by auto.                      (* only simple assignments remain *)
+qed.
+
 (* (SHA2-128) Termination: h_adrs always terminates. *)
 lemma h_adrs_terminates : islossless M.h_adrs.
 proof.
@@ -8655,6 +8882,240 @@ lemma f_x8_io_terminates : islossless M.f_x8_io.
 proof.
   proc.                    (* replace M.f_x8_io by its body *)
   by call F_x8_terminates. (* HASH: F_x8 always terminates *)
+qed.
+
+(* (SHA2-192/256) Termination: sha512_parallel_tlen__pack_byte always terminates. *)
+lemma sha512_parallel_tlen__pack_byte_terminates : islossless M.sha512_parallel_tlen__pack_byte.
+proof.
+  proc.    (* replace M.sha512_parallel_tlen__pack_byte by its body *)
+  by auto. (* only simple assignments remain *)
+qed.
+
+(* (SHA2-192/256) Termination: sha512_parallel_tlen__pack_word always terminates. *)
+lemma sha512_parallel_tlen__pack_word_terminates : islossless M.sha512_parallel_tlen__pack_word.
+proof.
+  proc.    (* replace M.sha512_parallel_tlen__pack_word by its body *)
+  by auto. (* only simple assignments remain *)
+qed.
+
+(* (SHA2-192/256) Termination: sha512_parallel_tlen__absorb_fixed always terminates. *)
+lemma sha512_parallel_tlen__absorb_fixed_terminates : islossless M.sha512_parallel_tlen__absorb_fixed.
+proof.
+  proc. (* replace M.sha512_parallel_tlen__absorb_fixed by its body *)
+
+  while (true) (inc - i). (* the state loop: i counts up to inc *)
+
+  (* while: code in the state loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+  (* while: code before the state loop *)
+  - wp.
+    conseq (: _ ==> true). (* the stop condition does not depend on the code *)
+    - move=> &hr _ /= i0.
+      exact lt_stop.       (* the state loop stops once its variant is <= 0 *)
+    seq 13 : true => //.   (* split after the whole blocks *)
+
+    (* seq: code up to the whole blocks *)
+    - seq 4 : true => //. (* split after the copy of the state *)
+
+      (* seq: the copy of the state *)
+      - while (true) (inc - i). (* the copy loop: i counts up to inc *)
+
+        (* while: code in the copy loop *)
+        - move=> z. auto.
+          move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+        (* while: code before the copy loop *)
+        - auto. move=> &hr _ /= i0.
+          exact lt_stop. (* the copy loop stops once its variant is <= 0 *)
+
+      (* seq: the whole blocks *)
+      - sp.
+
+        if. (* the input fills the current block *)
+
+        (* if: avail_byte_nr <= in_byte_nr *)
+        - wp.
+
+          while (true) (to_uint in_byte_nr). (* the block loop: in_byte_nr counts down by 128 *)
+
+          (* while: code in the block loop *)
+          - move=> z.
+            wp. call sha512_parallel__compress_terminates. (* SHA-512: compress always terminates *)
+
+            while (true) (inc - i). (* the word loop: i counts up to inc *)
+
+            (* while: code in the word loop *)
+            - move=> z0.
+              wp. call sha512_parallel_tlen__pack_word_terminates. (* SHA-512: pack_word always terminates *)
+              auto. move=> &hr [_ <-]. exact lt_incr.              (* i grows by one, so the variant shrinks *)
+
+            (* while: code before the word loop *)
+            - auto. move=> &hr [h <-] /= i0. split.
+              - exact lt_stop.                    (* the word loop stops once its variant is <= 0 *)
+              move=> _.
+              apply (ule_decr _ _ 128 _ h) => //. (* in_byte_nr shrinks by 128, so the variant shrinks *)
+
+          (* while: code before the block loop *)
+          - conseq (: _ ==> true).                         (* the stop condition does not depend on the code *)
+            - move=> &hr _ n0. split.
+              - by apply ule_stop.                         (* the block loop stops once its variant is <= 0 *)
+              done.
+            wp. call sha512_parallel__compress_terminates. (* SHA-512: compress always terminates *)
+
+            while (true) (16 - to_uint idx_word). (* the word loop: idx_word counts up to 16 *)
+
+            (* while: code in the word loop *)
+            - move=> z.
+              wp. call sha512_parallel_tlen__pack_word_terminates. (* SHA-512: pack_word always terminates *)
+              auto. move=> &hr [h <-].
+              apply (ult_incrc _ 16 1 _ _ _ h) => //.              (* idx_word grows by one, so the variant shrinks *)
+
+            (* while: code before the word loop *)
+            - conseq (: _ ==> true). (* the stop condition does not depend on the code *)
+              - move=> &hr _ w0. move: w0.
+                move=> /= w0.
+                by apply ult_stopc.  (* the word loop stops once its variant is <= 0 *)
+
+              if. (* a partly filled word *)
+
+              (* if: idx_byte <> 0 *)
+              - wp.
+
+                while (true) (8 - to_uint idx_byte). (* the byte loop: idx_byte counts up to 8 *)
+
+                (* while: code in the byte loop *)
+                - move=> z.
+                  wp. call sha512_parallel_tlen__pack_byte_terminates. (* SHA-512: pack_byte always terminates *)
+                  auto. move=> &hr [h <-].
+                  apply (ult_incrc _ 8 1 _ _ _ h) => //.               (* idx_byte grows by one, so the variant shrinks *)
+
+                (* while: code before the byte loop *)
+                - auto. move=> &hr _ b0.
+                  by apply ult_stopc. (* the byte loop stops once its variant is <= 0 *)
+
+              (* if: idx_byte = 0 *)
+              - by auto. (* only simple assignments remain *)
+
+        (* if: in_byte_nr < avail_byte_nr *)
+        - by auto. (* only simple assignments remain *)
+
+    (* seq: code after the whole blocks *)
+    - if. (* input bytes remain *)
+
+      (* if: 0 < in_byte_nr *)
+      - seq 3 : true => //. (* split after the whole words *)
+
+        (* seq: code up to the whole words *)
+        - sp.
+
+          if. (* the bytes fill the current word *)
+
+          (* if: target <= in_byte_nr *)
+          - while (true) (to_uint in_byte_nr). (* the word loop: in_byte_nr counts down by 8 *)
+
+            (* while: code in the word loop *)
+            - move=> z.
+              wp. call sha512_parallel_tlen__pack_word_terminates. (* SHA-512: pack_word always terminates *)
+              auto. move=> &hr [h <-].
+              apply (ule_decr _ _ 8 _ h) => //.                    (* in_byte_nr shrinks by 8, so the variant shrinks *)
+
+            (* while: code before the word loop *)
+            - conseq (: _ ==> true). (* the stop condition does not depend on the code *)
+              - move=> &hr _ /= n0.
+                by apply ule_stop.   (* the word loop stops once its variant is <= 0 *)
+
+              if. (* a partly filled word *)
+
+              (* if: idx_byte <> 0 *)
+              - wp.
+
+                while (true) (8 - to_uint idx_byte). (* the byte loop: idx_byte counts up to 8 *)
+
+                (* while: code in the byte loop *)
+                - move=> z.
+                  wp. call sha512_parallel_tlen__pack_byte_terminates. (* SHA-512: pack_byte always terminates *)
+                  auto. move=> &hr [h <-].
+                  apply (ult_incrc _ 8 1 _ _ _ h) => //.               (* idx_byte grows by one, so the variant shrinks *)
+
+                (* while: code before the byte loop *)
+                - auto. move=> &hr _ b0.
+                  by apply ult_stopc. (* the byte loop stops once its variant is <= 0 *)
+
+              (* if: idx_byte = 0 *)
+              - by auto. (* only simple assignments remain *)
+
+          (* if: in_byte_nr < target *)
+          - by auto. (* only simple assignments remain *)
+
+        (* seq: the last bytes *)
+        - if. (* a last partial word *)
+
+          (* if: 0 < in_byte_nr *)
+          - wp.
+
+            while (true) (to_uint target - to_uint idx_byte). (* the byte loop: idx_byte counts up to target *)
+
+            (* while: code in the byte loop *)
+            - move=> z.
+              wp. call sha512_parallel_tlen__pack_byte_terminates. (* SHA-512: pack_byte always terminates *)
+              auto. move=> &hr [h <-].
+              exact (ult_incr _ _ h).                              (* idx_byte grows by one, so the variant shrinks *)
+
+            (* while: code before the byte loop *)
+            - auto. move=> &hr _ b0 idx0.
+              exact ult_stop. (* the byte loop stops once its variant is <= 0 *)
+
+          (* if: in_byte_nr = 0 *)
+          - by auto. (* only simple assignments remain *)
+
+      (* if: in_byte_nr = 0 *)
+      - by auto. (* only simple assignments remain *)
+qed.
+
+(* (SHA2-192/256) Termination: t_len_x8 always terminates. *)
+lemma t_len_x8_terminates : islossless M.t_len_x8.
+proof.
+  proc. (* replace M.t_len_x8 by its body *)
+  wp.
+
+  while (true) (2 - h_0). (* the half loop: h_0 counts up to 2, four keys per half *)
+
+  (* while: code in the half loop *)
+  - move=> z.
+    wp. call Misc.copy_nbytes_terminates.                    (* MISC: copy_nbytes always terminates *)
+    wp. call Misc.copy_nbytes_terminates.                    (* MISC: copy_nbytes always terminates *)
+    wp. call Misc.copy_nbytes_terminates.                    (* MISC: copy_nbytes always terminates *)
+    wp. call Misc.copy_nbytes_terminates.                    (* MISC: copy_nbytes always terminates *)
+    wp. call sha512_parallel__finalise_terminates.           (* SHA-512: sha512_parallel__finalise always terminates *)
+    wp. call sha512_parallel_tlen__absorb_fixed_terminates.  (* SHA-512: sha512_parallel_tlen__absorb_fixed always terminates *)
+    wp. call sha512_parallel_adrsc__absorb_fixed_terminates. (* SHA-512: sha512_parallel_adrsc__absorb_fixed always terminates *)
+    wp. call sha512_parallel__init_cache_terminates.         (* SHA-512: sha512_parallel__init_cache always terminates *)
+    auto. move=> &hr [_ <-] /=. exact lt_incr.               (* h_0 grows by one, so the variant shrinks *)
+
+  (* while: code before the half loop *)
+  - wp.
+
+    while (true) (inc - i). (* the state loop: i counts up to inc *)
+
+    (* while: code in the state loop *)
+    - move=> z. auto.
+      move=> &hr [_ <-] /=. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+    (* while: code before the state loop *)
+    - auto. move=> &hr _ /= i1. split.
+      - exact lt_stop. (* the state loop stops once its variant is <= 0 *)
+      move=> _ /= h_02.
+      exact lt_stop.   (* the half loop stops once its variant is <= 0 *)
+qed.
+
+(* (SHA2-192/256) Termination: __T_len_x8 always terminates. *)
+lemma T_len_x8_terminates : islossless M.__T_len_x8.
+proof.
+  proc.                         (* replace M.__T_len_x8 by its body *)
+  wp. call t_len_x8_terminates. (* HASH: t_len_x8 always terminates *)
+  by auto.                      (* only simple assignments remain *)
 qed.
 
 (* (SHA2-192/256) Termination: h_adrs always terminates. *)

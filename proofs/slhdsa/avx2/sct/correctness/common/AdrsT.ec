@@ -900,6 +900,22 @@ proof.
   by auto.      (* only simple assignments remain *)
 qed.
 
+(* (SHA2-128) Termination: __adrsc_x8_set_keypair_addr always terminates. *)
+lemma adrsc_x8_set_keypair_addr_terminates : islossless M.__adrsc_x8_set_keypair_addr.
+proof.
+  proc.         (* replace M.__adrsc_x8_set_keypair_addr by its body *)
+  unroll for 2. (* write out the key pair addresses of the eight lanes *)
+  by auto.      (* only simple assignments remain *)
+qed.
+
+(* (SHA2-128) Termination: __adrsc_x8_set_same_chain_addr always terminates. *)
+lemma adrsc_x8_set_same_chain_addr_terminates : islossless M.__adrsc_x8_set_same_chain_addr.
+proof.
+  proc.         (* replace M.__adrsc_x8_set_same_chain_addr by its body *)
+  unroll for 4. (* write out the chain address into the eight lanes *)
+  by auto.      (* only simple assignments remain *)
+qed.
+
 end AdrsSha2sT.
 
 (* ==================================================================== *)
@@ -1357,6 +1373,22 @@ lemma adrsc_x8_set_hash_addr_terminates : islossless M.__adrsc_x8_set_hash_addr.
 proof.
   proc.         (* replace M.__adrsc_x8_set_hash_addr by its body *)
   unroll for 4. (* write out the hash address into the eight lanes *)
+  by auto.      (* only simple assignments remain *)
+qed.
+
+(* (SHA2-192/256) Termination: __adrsc_x8_set_keypair_addr always terminates. *)
+lemma adrsc_x8_set_keypair_addr_terminates : islossless M.__adrsc_x8_set_keypair_addr.
+proof.
+  proc.         (* replace M.__adrsc_x8_set_keypair_addr by its body *)
+  unroll for 2. (* write out the key pair addresses of the eight lanes *)
+  by auto.      (* only simple assignments remain *)
+qed.
+
+(* (SHA2-192/256) Termination: __adrsc_x8_set_same_chain_addr always terminates. *)
+lemma adrsc_x8_set_same_chain_addr_terminates : islossless M.__adrsc_x8_set_same_chain_addr.
+proof.
+  proc.         (* replace M.__adrsc_x8_set_same_chain_addr by its body *)
+  unroll for 4. (* write out the chain address into the eight lanes *)
   by auto.      (* only simple assignments remain *)
 qed.
 
