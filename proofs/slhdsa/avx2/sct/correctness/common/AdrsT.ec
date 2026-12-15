@@ -30,7 +30,7 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
  WArray560 WArray576 WArray582 WArray640 WArray800 WArray1280 WArray2048
  WArray2560 WArray4480.
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
-require import SlhdsaRepr.
+require import FIPS205_Address_Props SlhdsaRepr AdrsProps.
 require BaseShakeT BaseSha2sT BaseSha2lT.
 
 (* ==================================================================== *)
@@ -71,7 +71,20 @@ lemma adrs_init_correct :
        true
     ==>
        adrs_of res = toByte 0 32 ].
-proof. admit. qed.
+proof.
+  proc.                                               (* replace M.__adrs_init by its body *)
+  unroll for 2.                                       (* write out the four iterations of the loop *)
+  auto.                                               (* compute the final adrs backwards *)
+  move=> &hr _.                                       (* the precondition true is of no use *)
+  rewrite (clear64 _ 0) //.                           (* the 64-bit zero write at byte 0 clears words 0 and 1 *)
+  rewrite (clear64 _ 8) //.                           (* at byte 8: words 2 and 3 *)
+  rewrite (clear64 _ 16) //.                          (* at byte 16: words 4 and 5 *)
+  rewrite (clear64 _ 24) //=.                         (* at byte 24: words 6 and 7 *)
+  rewrite /adrs_of /to_list /mkseq -iotaredE /=.      (* adrs_of as the list of the eight words' encodings *)
+  rewrite !get_setE //=.                              (* every word is now zero, so each encoding is toByte 0 4 *)
+  rewrite !toByteE // /be_bytes /mkseq -!iotaredE /=. (* toByte 0 n is n zero bytes, on both sides *)
+  by rewrite /flatten /=.                             (* eight times four zero bytes are 32 zero bytes *)
+qed.
 
 (* (SHAKE) Completeness: __adrs_init always terminates, with the result of
    the specification (total correctness: adrs_init_terminates and
@@ -108,7 +121,16 @@ lemma adrs_set_layer_addr_correct (_a : adrs) (_l : int) :
     /\ to_uint layer = _l
     ==>
        adrs_of res = setLayerAddress _a _l ].
-proof. admit. qed.
+proof.
+  proc.                                                            (* replace M.__adrs_set_layer_addr by its body *)
+  auto.                                                            (* compute the final adrs backwards: adrs.[0 <- layer] *)
+  move=> &hr [<- <-].                                              (* replace _a and _l by what the pre says they are *)
+  rewrite /adrs_of /setLayerAddress /to_list /mkseq -iotaredE /=.  (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                           (* word 0 is now layer, the other words are unchanged *)
+  rewrite /slice /flatten /=.                                      (* slice as take and drop, flatten as ++ *)
+  rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* slice a 0 0 is empty; slice a 4 32 skips word 0 *)
+  by rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4. (* drop the empty slice and keep the whole rest *)
+qed.
 
 (* (SHAKE) Completeness: __adrs_set_layer_addr always terminates, with the
    result of the specification (total correctness: adrs_set_layer_addr_terminates
@@ -146,7 +168,20 @@ lemma adrs_set_tree_addr_correct (_a : adrs) (_t : int) :
     /\ tree_of tree = _t
     ==>
        adrs_of res = setTreeAddress _a _t ].
-proof. admit. qed.
+proof.
+  proc.                                                   (* replace M.__adrs_set_tree_addr by its body *)
+  unroll for ^while.                                      (* write out the three iterations of the loop *)
+  auto.                                                   (* compute the final adrs backwards *)
+  move=> &hr [<- <-].                                     (* replace _a and _t by what the pre says they are *)
+  rewrite /setTreeAddress toByte_tree_of.                 (* toByte(t, 12) is the three tree words' encodings *)
+  rewrite /adrs_of /to_list /mkseq -iotaredE /=.          (* adrs_of as the list of the eight words' encodings *)
+  rewrite !get_setE //=.                                  (* words 1 to 3 are now the tree words, the others unchanged *)
+  rewrite /slice /flatten /=.                             (* slice as take and drop, flatten as ++ *)
+  rewrite drop0 take_size_cat ?size_toByte4 //.           (* slice a 0 4 is the encoding of word 0 *)
+  rewrite !drop_cat !size_toByte4 /=.                     (* slice a 16 32 skips the 16 bytes of words 0 to 3 ... *)
+  rewrite drop0 take_oversize ?size_cat ?size_toByte4 //. (* ... and keeps all 16 bytes of words 4 to 7 *)
+  by rewrite -!catA.                                      (* the same list, up to the bracketing of ++ *)
+qed.
 
 (* (SHAKE) Completeness: __adrs_set_tree_addr always terminates, with the
    result of the specification (total correctness: adrs_set_tree_addr_terminates
@@ -185,7 +220,22 @@ lemma adrs_set_type_and_clear_correct (_a : adrs) (_y : int) :
     /\ 0 <= _y < W32.modulus
     ==>
        adrs_of res = setTypeAndClear _a _y ].
-proof. admit. qed.
+proof.
+  proc.                                                           (* replace M.__adrs_set_type_and_clear by its body *)
+  unroll for ^while.                                              (* write out the two iterations of the loop (i = 2, 3) *)
+  auto.                                                           (* compute the final adrs backwards *)
+  move=> &hr [<- [<- hy]].                                        (* replace _a and _y; hy: 0 <= t < 2^32 *)
+  rewrite (clear64 _ 16) //.                                      (* the 64-bit zero write at byte 16 clears words 4 and 5 *)
+  rewrite (clear64 _ 24) //=.                                     (* at byte 24: words 6 and 7 *)
+  rewrite /adrs_of /setTypeAndClear /to_list /mkseq -iotaredE /=. (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                          (* word 4 is the type, words 5 to 7 are zero *)
+  rewrite /slice /flatten /=.                                     (* slice as take and drop, flatten as ++ *)
+  rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.           (* slice a 0 16 keeps words 0 to 3 *)
+  rewrite W32.of_uintK (modz_small t{hr}).                        (* the type fits in a word: to_uint (of_int t) = t ... *)
+  - by smt().                                                     (* ... as 0 <= t < 2^32 *)
+  rewrite !toByte0 //.                                            (* toByte 0 n is n zero bytes, on both sides *)
+  by rewrite !cat_nseq // cats0 -!catA.                           (* three times four zero bytes are twelve *)
+qed.
 
 (* (SHAKE) Completeness: __adrs_set_type_and_clear always terminates, with
    the result of the specification (total correctness:
@@ -223,7 +273,17 @@ lemma adrs_set_key_pair_addr_correct (_a : adrs) (_i : int) :
     /\ to_uint keypair = _i
     ==>
        adrs_of res = setKeyPairAddress _a _i ].
-proof. admit. qed.
+proof.
+  proc.                                                             (* replace M.__adrs_set_key_pair_addr by its body *)
+  auto.                                                             (* compute the final adrs backwards: adrs.[5 <- keypair] *)
+  move=> &hr [<- <-].                                               (* replace _a and the index by what the pre says they are *)
+  rewrite /adrs_of /setKeyPairAddress /to_list /mkseq -iotaredE /=. (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                            (* word 5 is now keypair, the other words are unchanged *)
+  rewrite /slice /flatten /=.                                       (* slice as take and drop, flatten as ++ *)
+  rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.              (* the slices before and after word 5 *)
+  rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //.  (* drop the empty take/drop and keep the whole rest *)
+  by rewrite ?cats0 -?catA.                                         (* the same list, up to [] and the bracketing of ++ *)
+qed.
 
 (* (SHAKE) Completeness: __adrs_set_key_pair_addr always terminates, with the
    result of the specification (total correctness:
@@ -261,7 +321,17 @@ lemma adrs_set_tree_height_correct (_a : adrs) (_z : int) :
     /\ to_uint height = _z
     ==>
        adrs_of res = setTreeHeight _a _z ].
-proof. admit. qed.
+proof.
+  proc.                                                            (* replace M.__adrs_set_tree_height by its body *)
+  auto.                                                            (* compute the final adrs backwards: adrs.[6 <- height] *)
+  move=> &hr [<- <-].                                              (* replace _a and the index by what the pre says they are *)
+  rewrite /adrs_of /setChainAddress /to_list /mkseq -iotaredE /=.  (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                           (* word 6 is now height, the other words are unchanged *)
+  rewrite /slice /flatten /=.                                      (* slice as take and drop, flatten as ++ *)
+  rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* the slices before and after word 6 *)
+  rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //. (* drop the empty take/drop and keep the whole rest *)
+  by rewrite ?cats0 -?catA.                                        (* the same list, up to [] and the bracketing of ++ *)
+qed.
 
 (* (SHAKE) Completeness: __adrs_set_tree_height always terminates, with the
    result of the specification (total correctness: adrs_set_tree_height_terminates
@@ -297,7 +367,17 @@ lemma adrs_set_tree_index_correct (_a : adrs) (_i : int) :
     /\ to_uint treeindex = _i
     ==>
        adrs_of res = setTreeIndex _a _i ].
-proof. admit. qed.
+proof.
+  proc.                                                            (* replace M.__adrs_set_tree_index by its body *)
+  auto.                                                            (* compute the final adrs backwards: adrs.[7 <- treeindex] *)
+  move=> &hr [<- <-].                                              (* replace _a and the index by what the pre says they are *)
+  rewrite /adrs_of /setHashAddress /to_list /mkseq -iotaredE /=.   (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                           (* word 7 is now treeindex, the other words are unchanged *)
+  rewrite /slice /flatten /=.                                      (* slice as take and drop, flatten as ++ *)
+  rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* the slices before and after word 7 *)
+  rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //. (* drop the empty take/drop and keep the whole rest *)
+  by rewrite ?cats0 -?catA.                                        (* the same list, up to [] and the bracketing of ++ *)
+qed.
 
 (* (SHAKE) Completeness: __adrs_set_tree_index always terminates, with the
    result of the specification (total correctness: adrs_set_tree_index_terminates
@@ -329,7 +409,17 @@ lemma adrs_get_key_pair_addr_correct (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_uint res = getKeyPairAddress _a ].
-proof. admit. qed.
+proof.
+  proc.                                                             (* replace M.__adrs_get_key_pair_addr by its body *)
+  auto.                                                             (* the result is adrs.[5] *)
+  move=> &hr <-.                                                    (* replace _a by adrs_of adrs *)
+  rewrite /adrs_of /getKeyPairAddress /to_list /mkseq -iotaredE /=. (* both sides as lists of the eight words' encodings *)
+  rewrite /slice /flatten /=.                                       (* slice as take and drop, flatten as ++ *)
+  rewrite !drop_cat !size_toByte4 /= drop0.                         (* bytes 20 .. 23 start with word 5 ... *)
+  rewrite take_cat size_toByte4 /= take0 cats0.                     (* ... and are the encoding of word 5 *)
+  rewrite toInt_toByte // modz_small //.                            (* toInt undoes toByte, modulo 256^4 ... *)
+  by move: (W32.to_uint_cmp adrs{hr}.[5]) => /= /#.                 (* ... and a word is already below 2^32 *)
+qed.
 
 (* (SHAKE) Completeness: __adrs_get_key_pair_addr always terminates, with the
    result of the specification (total correctness:
@@ -362,7 +452,17 @@ lemma adrs_get_tree_index_correct (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_uint res = getTreeIndex _a ].
-proof. admit. qed.
+proof.
+  proc.                                                        (* replace M.__adrs_get_tree_index by its body *)
+  auto.                                                        (* the result is adrs.[7] *)
+  move=> &hr <-.                                               (* replace _a by adrs_of adrs *)
+  rewrite /adrs_of /getTreeIndex /to_list /mkseq -iotaredE /=. (* both sides as lists of the eight words' encodings *)
+  rewrite /slice /flatten /=.                                  (* slice as take and drop, flatten as ++ *)
+  rewrite !drop_cat !size_toByte4 /= drop0 cats0.              (* bytes 28 .. 31 start with word 7 ... *)
+  rewrite take_oversize ?size_toByte4 //.                      (* ... and are the encoding of word 7 *)
+  rewrite toInt_toByte // modz_small //.                       (* toInt undoes toByte, modulo 256^4 ... *)
+  by move: (W32.to_uint_cmp adrs{hr}.[7]) => /= /#.            (* ... and a word is already below 2^32 *)
+qed.
 
 (* (SHAKE) Completeness: __adrs_get_tree_index always terminates, with the
    result of the specification (total correctness: adrs_get_tree_index_terminates
@@ -400,7 +500,17 @@ lemma adrs_to_bytes_correct (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_list res = _a ].
-proof. admit. qed.
+proof.
+  proc.                                          (* replace M.__adrs_to_bytes by its body *)
+  unroll for ^while.                             (* write out the eight iterations of the loop *)
+  auto.                                          (* compute the final bytes backwards *)
+  move=> &hr <-.                                 (* replace _a by adrs_of adrs *)
+  do 8! rewrite store32 //=.                     (* each 32-bit store writes the four bytes of its word *)
+  rewrite !bswap32_bits8 //=.                    (* the stored words are byte-swapped: their bytes in reverse order *)
+  rewrite /adrs_of /to_list /mkseq -iotaredE /=. (* both sides as explicit lists *)
+  rewrite !toByte_w32.                           (* each word's toByte encoding is its big-endian bytes *)
+  by rewrite !get_setE //= /w32_be /flatten /=.  (* the 32 bytes match one by one *)
+qed.
 
 (* (SHAKE) Completeness: __adrs_to_bytes always terminates, with the result
    of the specification (total correctness: adrs_to_bytes_terminates and
@@ -434,7 +544,29 @@ lemma adrs_clone_correct (_a : adrs) :
        adrs_of adrs = _a
     ==>
        adrs_of res = _a ].
-proof. admit. qed.
+proof.
+  proc. (* replace M.__adrs_clone by its body *)
+
+  while (0 <= i <= 4 /\ forall j, 0 <= j < 2 * i => adrs_new.[j] = adrs.[j]). (* the copy loop: words below 2i are copied *)
+
+  (* while: code in the copy loop *)
+  - auto. move=> &hr [[[hi0 hi4] hprev] hlt] /=.
+    rewrite (copy64 adrs{hr} adrs_new{hr} i{hr}). (* one 64-bit copy sets words 2i and 2i + 1 ... *)
+    - by smt().                                   (* ... as 0 <= i < 4 *)
+    split.
+    - by smt().                                   (* the counter stays in range *)
+    move=> j hj.                                  (* word j below 2(i + 1) ... *)
+    rewrite !get_setE 1,2:/#.                     (* ... as ifs *)
+    by smt().                                     (* a new word, or an old one by the invariant *)
+
+  (* while: code before the copy loop *)
+  auto. move=> &hr <- /=. split.
+  - by smt().                       (* the invariant holds at entry, with i = 0 *)
+  move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
+  congr.                            (* ... so compare the words ... *)
+  apply Array8.tP => j hj.
+  by smt().                         (* ... all 8 of them are copied *)
+qed.
 
 (* (SHAKE) Completeness: __adrs_clone always terminates, with the same
    address as its argument (total correctness: adrs_clone_terminates and
@@ -485,7 +617,20 @@ lemma adrs_init_correct :
        true
     ==>
        adrs_of res = toByte 0 32 ].
-proof. admit. qed.
+proof.
+  proc.                                               (* replace M.__adrs_init by its body *)
+  unroll for 2.                                       (* write out the four iterations of the loop *)
+  auto.                                               (* compute the final adrs backwards *)
+  move=> &hr _.                                       (* the precondition true is of no use *)
+  rewrite (clear64 _ 0) //.                           (* the 64-bit zero write at byte 0 clears words 0 and 1 *)
+  rewrite (clear64 _ 8) //.                           (* at byte 8: words 2 and 3 *)
+  rewrite (clear64 _ 16) //.                          (* at byte 16: words 4 and 5 *)
+  rewrite (clear64 _ 24) //=.                         (* at byte 24: words 6 and 7 *)
+  rewrite /adrs_of /to_list /mkseq -iotaredE /=.      (* adrs_of as the list of the eight words' encodings *)
+  rewrite !get_setE //=.                              (* every word is now zero, so each encoding is toByte 0 4 *)
+  rewrite !toByteE // /be_bytes /mkseq -!iotaredE /=. (* toByte 0 n is n zero bytes, on both sides *)
+  by rewrite /flatten /=.                             (* eight times four zero bytes are 32 zero bytes *)
+qed.
 
 (* (SHA2-128) Completeness: __adrs_init always terminates, with the result of
    the specification (total correctness: adrs_init_terminates and
@@ -522,7 +667,16 @@ lemma adrs_set_layer_addr_correct (_a : adrs) (_l : int) :
     /\ to_uint layer = _l
     ==>
        adrs_of res = setLayerAddress _a _l ].
-proof. admit. qed.
+proof.
+  proc.                                                            (* replace M.__adrs_set_layer_addr by its body *)
+  auto.                                                            (* compute the final adrs backwards: adrs.[0 <- layer] *)
+  move=> &hr [<- <-].                                              (* replace _a and _l by what the pre says they are *)
+  rewrite /adrs_of /setLayerAddress /to_list /mkseq -iotaredE /=.  (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                           (* word 0 is now layer, the other words are unchanged *)
+  rewrite /slice /flatten /=.                                      (* slice as take and drop, flatten as ++ *)
+  rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* slice a 0 0 is empty; slice a 4 32 skips word 0 *)
+  by rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4. (* drop the empty slice and keep the whole rest *)
+qed.
 
 (* (SHA2-128) Completeness: __adrs_set_layer_addr always terminates, with the
    result of the specification (total correctness: adrs_set_layer_addr_terminates
@@ -560,7 +714,20 @@ lemma adrs_set_tree_addr_correct (_a : adrs) (_t : int) :
     /\ tree_of tree = _t
     ==>
        adrs_of res = setTreeAddress _a _t ].
-proof. admit. qed.
+proof.
+  proc.                                                   (* replace M.__adrs_set_tree_addr by its body *)
+  unroll for ^while.                                      (* write out the three iterations of the loop *)
+  auto.                                                   (* compute the final adrs backwards *)
+  move=> &hr [<- <-].                                     (* replace _a and _t by what the pre says they are *)
+  rewrite /setTreeAddress toByte_tree_of.                 (* toByte(t, 12) is the three tree words' encodings *)
+  rewrite /adrs_of /to_list /mkseq -iotaredE /=.          (* adrs_of as the list of the eight words' encodings *)
+  rewrite !get_setE //=.                                  (* words 1 to 3 are now the tree words, the others unchanged *)
+  rewrite /slice /flatten /=.                             (* slice as take and drop, flatten as ++ *)
+  rewrite drop0 take_size_cat ?size_toByte4 //.           (* slice a 0 4 is the encoding of word 0 *)
+  rewrite !drop_cat !size_toByte4 /=.                     (* slice a 16 32 skips the 16 bytes of words 0 to 3 ... *)
+  rewrite drop0 take_oversize ?size_cat ?size_toByte4 //. (* ... and keeps all 16 bytes of words 4 to 7 *)
+  by rewrite -!catA.                                      (* the same list, up to the bracketing of ++ *)
+qed.
 
 (* (SHA2-128) Completeness: __adrs_set_tree_addr always terminates, with the
    result of the specification (total correctness: adrs_set_tree_addr_terminates
@@ -599,7 +766,22 @@ lemma adrs_set_type_and_clear_correct (_a : adrs) (_y : int) :
     /\ 0 <= _y < W32.modulus
     ==>
        adrs_of res = setTypeAndClear _a _y ].
-proof. admit. qed.
+proof.
+  proc.                                                           (* replace M.__adrs_set_type_and_clear by its body *)
+  unroll for ^while.                                              (* write out the two iterations of the loop (i = 2, 3) *)
+  auto.                                                           (* compute the final adrs backwards *)
+  move=> &hr [<- [<- hy]].                                        (* replace _a and _y; hy: 0 <= t < 2^32 *)
+  rewrite (clear64 _ 16) //.                                      (* the 64-bit zero write at byte 16 clears words 4 and 5 *)
+  rewrite (clear64 _ 24) //=.                                     (* at byte 24: words 6 and 7 *)
+  rewrite /adrs_of /setTypeAndClear /to_list /mkseq -iotaredE /=. (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                          (* word 4 is the type, words 5 to 7 are zero *)
+  rewrite /slice /flatten /=.                                     (* slice as take and drop, flatten as ++ *)
+  rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.           (* slice a 0 16 keeps words 0 to 3 *)
+  rewrite W32.of_uintK (modz_small t{hr}).                        (* the type fits in a word: to_uint (of_int t) = t ... *)
+  - by smt().                                                     (* ... as 0 <= t < 2^32 *)
+  rewrite !toByte0 //.                                            (* toByte 0 n is n zero bytes, on both sides *)
+  by rewrite !cat_nseq // cats0 -!catA.                           (* three times four zero bytes are twelve *)
+qed.
 
 (* (SHA2-128) Completeness: __adrs_set_type_and_clear always terminates, with
    the result of the specification (total correctness:
@@ -637,7 +819,17 @@ lemma adrs_set_key_pair_addr_correct (_a : adrs) (_i : int) :
     /\ to_uint keypair = _i
     ==>
        adrs_of res = setKeyPairAddress _a _i ].
-proof. admit. qed.
+proof.
+  proc.                                                             (* replace M.__adrs_set_key_pair_addr by its body *)
+  auto.                                                             (* compute the final adrs backwards: adrs.[5 <- keypair] *)
+  move=> &hr [<- <-].                                               (* replace _a and the index by what the pre says they are *)
+  rewrite /adrs_of /setKeyPairAddress /to_list /mkseq -iotaredE /=. (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                            (* word 5 is now keypair, the other words are unchanged *)
+  rewrite /slice /flatten /=.                                       (* slice as take and drop, flatten as ++ *)
+  rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.              (* the slices before and after word 5 *)
+  rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //.  (* drop the empty take/drop and keep the whole rest *)
+  by rewrite ?cats0 -?catA.                                         (* the same list, up to [] and the bracketing of ++ *)
+qed.
 
 (* (SHA2-128) Completeness: __adrs_set_key_pair_addr always terminates, with
    the result of the specification (total correctness:
@@ -675,7 +867,17 @@ lemma adrs_set_tree_height_correct (_a : adrs) (_z : int) :
     /\ to_uint height = _z
     ==>
        adrs_of res = setTreeHeight _a _z ].
-proof. admit. qed.
+proof.
+  proc.                                                            (* replace M.__adrs_set_tree_height by its body *)
+  auto.                                                            (* compute the final adrs backwards: adrs.[6 <- height] *)
+  move=> &hr [<- <-].                                              (* replace _a and the index by what the pre says they are *)
+  rewrite /adrs_of /setChainAddress /to_list /mkseq -iotaredE /=.  (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                           (* word 6 is now height, the other words are unchanged *)
+  rewrite /slice /flatten /=.                                      (* slice as take and drop, flatten as ++ *)
+  rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* the slices before and after word 6 *)
+  rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //. (* drop the empty take/drop and keep the whole rest *)
+  by rewrite ?cats0 -?catA.                                        (* the same list, up to [] and the bracketing of ++ *)
+qed.
 
 (* (SHA2-128) Completeness: __adrs_set_tree_height always terminates, with
    the result of the specification (total correctness:
@@ -711,7 +913,17 @@ lemma adrs_set_tree_index_correct (_a : adrs) (_i : int) :
     /\ to_uint treeindex = _i
     ==>
        adrs_of res = setTreeIndex _a _i ].
-proof. admit. qed.
+proof.
+  proc.                                                            (* replace M.__adrs_set_tree_index by its body *)
+  auto.                                                            (* compute the final adrs backwards: adrs.[7 <- treeindex] *)
+  move=> &hr [<- <-].                                              (* replace _a and the index by what the pre says they are *)
+  rewrite /adrs_of /setHashAddress /to_list /mkseq -iotaredE /=.   (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                           (* word 7 is now treeindex, the other words are unchanged *)
+  rewrite /slice /flatten /=.                                      (* slice as take and drop, flatten as ++ *)
+  rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* the slices before and after word 7 *)
+  rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //. (* drop the empty take/drop and keep the whole rest *)
+  by rewrite ?cats0 -?catA.                                        (* the same list, up to [] and the bracketing of ++ *)
+qed.
 
 (* (SHA2-128) Completeness: __adrs_set_tree_index always terminates, with the
    result of the specification (total correctness: adrs_set_tree_index_terminates
@@ -743,7 +955,17 @@ lemma adrs_get_key_pair_addr_correct (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_uint res = getKeyPairAddress _a ].
-proof. admit. qed.
+proof.
+  proc.                                                             (* replace M.__adrs_get_key_pair_addr by its body *)
+  auto.                                                             (* the result is adrs.[5] *)
+  move=> &hr <-.                                                    (* replace _a by adrs_of adrs *)
+  rewrite /adrs_of /getKeyPairAddress /to_list /mkseq -iotaredE /=. (* both sides as lists of the eight words' encodings *)
+  rewrite /slice /flatten /=.                                       (* slice as take and drop, flatten as ++ *)
+  rewrite !drop_cat !size_toByte4 /= drop0.                         (* bytes 20 .. 23 start with word 5 ... *)
+  rewrite take_cat size_toByte4 /= take0 cats0.                     (* ... and are the encoding of word 5 *)
+  rewrite toInt_toByte // modz_small //.                            (* toInt undoes toByte, modulo 256^4 ... *)
+  by move: (W32.to_uint_cmp adrs{hr}.[5]) => /= /#.                 (* ... and a word is already below 2^32 *)
+qed.
 
 (* (SHA2-128) Completeness: __adrs_get_key_pair_addr always terminates, with
    the result of the specification (total correctness:
@@ -776,7 +998,17 @@ lemma adrs_get_tree_index_correct (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_uint res = getTreeIndex _a ].
-proof. admit. qed.
+proof.
+  proc.                                                        (* replace M.__adrs_get_tree_index by its body *)
+  auto.                                                        (* the result is adrs.[7] *)
+  move=> &hr <-.                                               (* replace _a by adrs_of adrs *)
+  rewrite /adrs_of /getTreeIndex /to_list /mkseq -iotaredE /=. (* both sides as lists of the eight words' encodings *)
+  rewrite /slice /flatten /=.                                  (* slice as take and drop, flatten as ++ *)
+  rewrite !drop_cat !size_toByte4 /= drop0 cats0.              (* bytes 28 .. 31 start with word 7 ... *)
+  rewrite take_oversize ?size_toByte4 //.                      (* ... and are the encoding of word 7 *)
+  rewrite toInt_toByte // modz_small //.                       (* toInt undoes toByte, modulo 256^4 ... *)
+  by move: (W32.to_uint_cmp adrs{hr}.[7]) => /= /#.            (* ... and a word is already below 2^32 *)
+qed.
 
 (* (SHA2-128) Completeness: __adrs_get_tree_index always terminates, with the
    result of the specification (total correctness: adrs_get_tree_index_terminates
@@ -811,7 +1043,16 @@ lemma adrs_compress_correct (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_list res = compress _a ].
-proof. admit. qed.
+proof.
+  proc.                                                     (* replace M.__adrs_compress by its body *)
+  auto.                                                     (* compute the final ADRS^c backwards *)
+  move=> &hr <-.                                            (* replace _a by adrs_of adrs *)
+  rewrite !store32_22 //=.                                  (* each 32-bit store writes the four bytes of its word *)
+  rewrite !truncateu8_bits8 !bswap32_bits8 //=.             (* byte stores keep the low byte; stored words are byte-swapped *)
+  rewrite /compress /adrs_of /to_list /mkseq -!iotaredE /=. (* both sides as explicit lists ... *)
+  rewrite !toByte_w32 /w32_be /flatten /slice /=.           (* ... compress as bytes 3, 8 .. 15, 19, 20 .. 31 *)
+  by rewrite /rev /catrev /=.                               (* the big-endian byte order of each word: the bytes match one by one *)
+qed.
 
 (* (SHA2-128) Completeness: __adrs_compress always terminates, with the
    result of the specification (total correctness: adrs_compress_terminates and
@@ -845,7 +1086,29 @@ lemma adrs_clone_correct (_a : adrs) :
        adrs_of adrs = _a
     ==>
        adrs_of res = _a ].
-proof. admit. qed.
+proof.
+  proc. (* replace M.__adrs_clone by its body *)
+
+  while (0 <= i <= 4 /\ forall j, 0 <= j < 2 * i => adrs_new.[j] = adrs.[j]). (* the copy loop: words below 2i are copied *)
+
+  (* while: code in the copy loop *)
+  - auto. move=> &hr [[[hi0 hi4] hprev] hlt] /=.
+    rewrite (copy64 adrs{hr} adrs_new{hr} i{hr}). (* one 64-bit copy sets words 2i and 2i + 1 ... *)
+    - by smt().                                   (* ... as 0 <= i < 4 *)
+    split.
+    - by smt().                                   (* the counter stays in range *)
+    move=> j hj.                                  (* word j below 2(i + 1) ... *)
+    rewrite !get_setE 1,2:/#.                     (* ... as ifs *)
+    by smt().                                     (* a new word, or an old one by the invariant *)
+
+  (* while: code before the copy loop *)
+  auto. move=> &hr <- /=. split.
+  - by smt().                       (* the invariant holds at entry, with i = 0 *)
+  move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
+  congr.                            (* ... so compare the words ... *)
+  apply Array8.tP => j hj.
+  by smt().                         (* ... all 8 of them are copied *)
+qed.
 
 (* (SHA2-128) Completeness: __adrs_clone always terminates, with the same
    address as its argument (total correctness: adrs_clone_terminates and
@@ -961,7 +1224,20 @@ lemma adrs_init_correct :
        true
     ==>
        adrs_of res = toByte 0 32 ].
-proof. admit. qed.
+proof.
+  proc.                                               (* replace M.__adrs_init by its body *)
+  unroll for 2.                                       (* write out the four iterations of the loop *)
+  auto.                                               (* compute the final adrs backwards *)
+  move=> &hr _.                                       (* the precondition true is of no use *)
+  rewrite (clear64 _ 0) //.                           (* the 64-bit zero write at byte 0 clears words 0 and 1 *)
+  rewrite (clear64 _ 8) //.                           (* at byte 8: words 2 and 3 *)
+  rewrite (clear64 _ 16) //.                          (* at byte 16: words 4 and 5 *)
+  rewrite (clear64 _ 24) //=.                         (* at byte 24: words 6 and 7 *)
+  rewrite /adrs_of /to_list /mkseq -iotaredE /=.      (* adrs_of as the list of the eight words' encodings *)
+  rewrite !get_setE //=.                              (* every word is now zero, so each encoding is toByte 0 4 *)
+  rewrite !toByteE // /be_bytes /mkseq -!iotaredE /=. (* toByte 0 n is n zero bytes, on both sides *)
+  by rewrite /flatten /=.                             (* eight times four zero bytes are 32 zero bytes *)
+qed.
 
 (* (SHA2-192/256) Completeness: __adrs_init always terminates, with the
    result of the specification (total correctness: adrs_init_terminates and
@@ -998,7 +1274,16 @@ lemma adrs_set_layer_addr_correct (_a : adrs) (_l : int) :
     /\ to_uint layer = _l
     ==>
        adrs_of res = setLayerAddress _a _l ].
-proof. admit. qed.
+proof.
+  proc.                                                            (* replace M.__adrs_set_layer_addr by its body *)
+  auto.                                                            (* compute the final adrs backwards: adrs.[0 <- layer] *)
+  move=> &hr [<- <-].                                              (* replace _a and _l by what the pre says they are *)
+  rewrite /adrs_of /setLayerAddress /to_list /mkseq -iotaredE /=.  (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                           (* word 0 is now layer, the other words are unchanged *)
+  rewrite /slice /flatten /=.                                      (* slice as take and drop, flatten as ++ *)
+  rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* slice a 0 0 is empty; slice a 4 32 skips word 0 *)
+  by rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4. (* drop the empty slice and keep the whole rest *)
+qed.
 
 (* (SHA2-192/256) Completeness: __adrs_set_layer_addr always terminates, with
    the result of the specification (total correctness:
@@ -1036,7 +1321,20 @@ lemma adrs_set_tree_addr_correct (_a : adrs) (_t : int) :
     /\ tree_of tree = _t
     ==>
        adrs_of res = setTreeAddress _a _t ].
-proof. admit. qed.
+proof.
+  proc.                                                   (* replace M.__adrs_set_tree_addr by its body *)
+  unroll for ^while.                                      (* write out the three iterations of the loop *)
+  auto.                                                   (* compute the final adrs backwards *)
+  move=> &hr [<- <-].                                     (* replace _a and _t by what the pre says they are *)
+  rewrite /setTreeAddress toByte_tree_of.                 (* toByte(t, 12) is the three tree words' encodings *)
+  rewrite /adrs_of /to_list /mkseq -iotaredE /=.          (* adrs_of as the list of the eight words' encodings *)
+  rewrite !get_setE //=.                                  (* words 1 to 3 are now the tree words, the others unchanged *)
+  rewrite /slice /flatten /=.                             (* slice as take and drop, flatten as ++ *)
+  rewrite drop0 take_size_cat ?size_toByte4 //.           (* slice a 0 4 is the encoding of word 0 *)
+  rewrite !drop_cat !size_toByte4 /=.                     (* slice a 16 32 skips the 16 bytes of words 0 to 3 ... *)
+  rewrite drop0 take_oversize ?size_cat ?size_toByte4 //. (* ... and keeps all 16 bytes of words 4 to 7 *)
+  by rewrite -!catA.                                      (* the same list, up to the bracketing of ++ *)
+qed.
 
 (* (SHA2-192/256) Completeness: __adrs_set_tree_addr always terminates, with
    the result of the specification (total correctness:
@@ -1075,7 +1373,22 @@ lemma adrs_set_type_and_clear_correct (_a : adrs) (_y : int) :
     /\ 0 <= _y < W32.modulus
     ==>
        adrs_of res = setTypeAndClear _a _y ].
-proof. admit. qed.
+proof.
+  proc.                                                           (* replace M.__adrs_set_type_and_clear by its body *)
+  unroll for ^while.                                              (* write out the two iterations of the loop (i = 2, 3) *)
+  auto.                                                           (* compute the final adrs backwards *)
+  move=> &hr [<- [<- hy]].                                        (* replace _a and _y; hy: 0 <= t < 2^32 *)
+  rewrite (clear64 _ 16) //.                                      (* the 64-bit zero write at byte 16 clears words 4 and 5 *)
+  rewrite (clear64 _ 24) //=.                                     (* at byte 24: words 6 and 7 *)
+  rewrite /adrs_of /setTypeAndClear /to_list /mkseq -iotaredE /=. (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                          (* word 4 is the type, words 5 to 7 are zero *)
+  rewrite /slice /flatten /=.                                     (* slice as take and drop, flatten as ++ *)
+  rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.           (* slice a 0 16 keeps words 0 to 3 *)
+  rewrite W32.of_uintK (modz_small t{hr}).                        (* the type fits in a word: to_uint (of_int t) = t ... *)
+  - by smt().                                                     (* ... as 0 <= t < 2^32 *)
+  rewrite !toByte0 //.                                            (* toByte 0 n is n zero bytes, on both sides *)
+  by rewrite !cat_nseq // cats0 -!catA.                           (* three times four zero bytes are twelve *)
+qed.
 
 (* (SHA2-192/256) Completeness: __adrs_set_type_and_clear always terminates,
    with the result of the specification (total correctness:
@@ -1113,7 +1426,17 @@ lemma adrs_set_key_pair_addr_correct (_a : adrs) (_i : int) :
     /\ to_uint keypair = _i
     ==>
        adrs_of res = setKeyPairAddress _a _i ].
-proof. admit. qed.
+proof.
+  proc.                                                             (* replace M.__adrs_set_key_pair_addr by its body *)
+  auto.                                                             (* compute the final adrs backwards: adrs.[5 <- keypair] *)
+  move=> &hr [<- <-].                                               (* replace _a and the index by what the pre says they are *)
+  rewrite /adrs_of /setKeyPairAddress /to_list /mkseq -iotaredE /=. (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                            (* word 5 is now keypair, the other words are unchanged *)
+  rewrite /slice /flatten /=.                                       (* slice as take and drop, flatten as ++ *)
+  rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.              (* the slices before and after word 5 *)
+  rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //.  (* drop the empty take/drop and keep the whole rest *)
+  by rewrite ?cats0 -?catA.                                         (* the same list, up to [] and the bracketing of ++ *)
+qed.
 
 (* (SHA2-192/256) Completeness: __adrs_set_key_pair_addr always terminates,
    with the result of the specification (total correctness:
@@ -1151,7 +1474,17 @@ lemma adrs_set_tree_height_correct (_a : adrs) (_z : int) :
     /\ to_uint height = _z
     ==>
        adrs_of res = setTreeHeight _a _z ].
-proof. admit. qed.
+proof.
+  proc.                                                            (* replace M.__adrs_set_tree_height by its body *)
+  auto.                                                            (* compute the final adrs backwards: adrs.[6 <- height] *)
+  move=> &hr [<- <-].                                              (* replace _a and the index by what the pre says they are *)
+  rewrite /adrs_of /setChainAddress /to_list /mkseq -iotaredE /=.  (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                           (* word 6 is now height, the other words are unchanged *)
+  rewrite /slice /flatten /=.                                      (* slice as take and drop, flatten as ++ *)
+  rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* the slices before and after word 6 *)
+  rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //. (* drop the empty take/drop and keep the whole rest *)
+  by rewrite ?cats0 -?catA.                                        (* the same list, up to [] and the bracketing of ++ *)
+qed.
 
 (* (SHA2-192/256) Completeness: __adrs_set_tree_height always terminates,
    with the result of the specification (total correctness:
@@ -1187,7 +1520,17 @@ lemma adrs_set_tree_index_correct (_a : adrs) (_i : int) :
     /\ to_uint treeindex = _i
     ==>
        adrs_of res = setTreeIndex _a _i ].
-proof. admit. qed.
+proof.
+  proc.                                                            (* replace M.__adrs_set_tree_index by its body *)
+  auto.                                                            (* compute the final adrs backwards: adrs.[7 <- treeindex] *)
+  move=> &hr [<- <-].                                              (* replace _a and the index by what the pre says they are *)
+  rewrite /adrs_of /setHashAddress /to_list /mkseq -iotaredE /=.   (* both sides as lists of the eight words' encodings *)
+  rewrite !get_setE //=.                                           (* word 7 is now treeindex, the other words are unchanged *)
+  rewrite /slice /flatten /=.                                      (* slice as take and drop, flatten as ++ *)
+  rewrite ?drop0 ?take_cat ?drop_cat ?size_toByte4 /=.             (* the slices before and after word 7 *)
+  rewrite ?take0 ?drop0 ?take_oversize ?size_cat ?size_toByte4 //. (* drop the empty take/drop and keep the whole rest *)
+  by rewrite ?cats0 -?catA.                                        (* the same list, up to [] and the bracketing of ++ *)
+qed.
 
 (* (SHA2-192/256) Completeness: __adrs_set_tree_index always terminates, with
    the result of the specification (total correctness:
@@ -1219,7 +1562,17 @@ lemma adrs_get_key_pair_addr_correct (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_uint res = getKeyPairAddress _a ].
-proof. admit. qed.
+proof.
+  proc.                                                             (* replace M.__adrs_get_key_pair_addr by its body *)
+  auto.                                                             (* the result is adrs.[5] *)
+  move=> &hr <-.                                                    (* replace _a by adrs_of adrs *)
+  rewrite /adrs_of /getKeyPairAddress /to_list /mkseq -iotaredE /=. (* both sides as lists of the eight words' encodings *)
+  rewrite /slice /flatten /=.                                       (* slice as take and drop, flatten as ++ *)
+  rewrite !drop_cat !size_toByte4 /= drop0.                         (* bytes 20 .. 23 start with word 5 ... *)
+  rewrite take_cat size_toByte4 /= take0 cats0.                     (* ... and are the encoding of word 5 *)
+  rewrite toInt_toByte // modz_small //.                            (* toInt undoes toByte, modulo 256^4 ... *)
+  by move: (W32.to_uint_cmp adrs{hr}.[5]) => /= /#.                 (* ... and a word is already below 2^32 *)
+qed.
 
 (* (SHA2-192/256) Completeness: __adrs_get_key_pair_addr always terminates,
    with the result of the specification (total correctness:
@@ -1252,7 +1605,17 @@ lemma adrs_get_tree_index_correct (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_uint res = getTreeIndex _a ].
-proof. admit. qed.
+proof.
+  proc.                                                        (* replace M.__adrs_get_tree_index by its body *)
+  auto.                                                        (* the result is adrs.[7] *)
+  move=> &hr <-.                                               (* replace _a by adrs_of adrs *)
+  rewrite /adrs_of /getTreeIndex /to_list /mkseq -iotaredE /=. (* both sides as lists of the eight words' encodings *)
+  rewrite /slice /flatten /=.                                  (* slice as take and drop, flatten as ++ *)
+  rewrite !drop_cat !size_toByte4 /= drop0 cats0.              (* bytes 28 .. 31 start with word 7 ... *)
+  rewrite take_oversize ?size_toByte4 //.                      (* ... and are the encoding of word 7 *)
+  rewrite toInt_toByte // modz_small //.                       (* toInt undoes toByte, modulo 256^4 ... *)
+  by move: (W32.to_uint_cmp adrs{hr}.[7]) => /= /#.            (* ... and a word is already below 2^32 *)
+qed.
 
 (* (SHA2-192/256) Completeness: __adrs_get_tree_index always terminates, with
    the result of the specification (total correctness:
@@ -1287,7 +1650,16 @@ lemma adrs_compress_correct (_a : adrs) :
        adrs_of adrs = _a
     ==>
        to_list res = compress _a ].
-proof. admit. qed.
+proof.
+  proc.                                                     (* replace M.__adrs_compress by its body *)
+  auto.                                                     (* compute the final ADRS^c backwards *)
+  move=> &hr <-.                                            (* replace _a by adrs_of adrs *)
+  rewrite !store32_22 //=.                                  (* each 32-bit store writes the four bytes of its word *)
+  rewrite !truncateu8_bits8 !bswap32_bits8 //=.             (* byte stores keep the low byte; stored words are byte-swapped *)
+  rewrite /compress /adrs_of /to_list /mkseq -!iotaredE /=. (* both sides as explicit lists ... *)
+  rewrite !toByte_w32 /w32_be /flatten /slice /=.           (* ... compress as bytes 3, 8 .. 15, 19, 20 .. 31 *)
+  by rewrite /rev /catrev /=.                               (* the big-endian byte order of each word: the bytes match one by one *)
+qed.
 
 (* (SHA2-192/256) Completeness: __adrs_compress always terminates, with the
    result of the specification (total correctness: adrs_compress_terminates and
@@ -1321,7 +1693,29 @@ lemma adrs_clone_correct (_a : adrs) :
        adrs_of adrs = _a
     ==>
        adrs_of res = _a ].
-proof. admit. qed.
+proof.
+  proc. (* replace M.__adrs_clone by its body *)
+
+  while (0 <= i <= 4 /\ forall j, 0 <= j < 2 * i => adrs_new.[j] = adrs.[j]). (* the copy loop: words below 2i are copied *)
+
+  (* while: code in the copy loop *)
+  - auto. move=> &hr [[[hi0 hi4] hprev] hlt] /=.
+    rewrite (copy64 adrs{hr} adrs_new{hr} i{hr}). (* one 64-bit copy sets words 2i and 2i + 1 ... *)
+    - by smt().                                   (* ... as 0 <= i < 4 *)
+    split.
+    - by smt().                                   (* the counter stays in range *)
+    move=> j hj.                                  (* word j below 2(i + 1) ... *)
+    rewrite !get_setE 1,2:/#.                     (* ... as ifs *)
+    by smt().                                     (* a new word, or an old one by the invariant *)
+
+  (* while: code before the copy loop *)
+  auto. move=> &hr <- /=. split.
+  - by smt().                       (* the invariant holds at entry, with i = 0 *)
+  move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
+  congr.                            (* ... so compare the words ... *)
+  apply Array8.tP => j hj.
+  by smt().                         (* ... all 8 of them are copied *)
+qed.
 
 (* (SHA2-192/256) Completeness: __adrs_clone always terminates, with the same
    address as its argument (total correctness: adrs_clone_terminates and
