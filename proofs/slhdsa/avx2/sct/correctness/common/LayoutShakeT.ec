@@ -180,6 +180,19 @@ case: p_family => [|[|[|[|[|]]]]] ->.       (* one goal per parameter set *)
 - by rewrite /slh_dsa_shake_256s /=; smt(). (* shake256s: compute *)
 - by rewrite /slh_dsa_shake_256f /=; smt(). (* shake256f: compute *)
 qed.
+(* spx_a is at most 14 (the largest a of FIPS 205, Table 2), for every
+   parameter set of the family. *)
+lemma le14_spx_a : spx_a <= 14.
+proof.
+rewrite /spx_a.                       (* unfold spx_a to a field of p *)
+case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
+- by rewrite /slh_dsa_shake_128s.     (* shake128s: compute *)
+- by rewrite /slh_dsa_shake_128f.     (* shake128f: compute *)
+- by rewrite /slh_dsa_shake_192s.     (* shake192s: compute *)
+- by rewrite /slh_dsa_shake_192f.     (* shake192f: compute *)
+- by rewrite /slh_dsa_shake_256s.     (* shake256s: compute *)
+- by rewrite /slh_dsa_shake_256f.     (* shake256f: compute *)
+qed.
 (* spx_k is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_k : 0 <= spx_k.
 proof.

@@ -150,6 +150,15 @@ case: p_family => [|] ->.                  (* one goal per parameter set *)
 - by rewrite /slh_dsa_sha2_128s /=; smt(). (* sha2128s: compute *)
 - by rewrite /slh_dsa_sha2_128f /=; smt(). (* sha2128f: compute *)
 qed.
+(* spx_a is at most 14 (the largest a of FIPS 205, Table 2), for every
+   parameter set of the family. *)
+lemma le14_spx_a : spx_a <= 14.
+proof.
+rewrite /spx_a.                  (* unfold spx_a to a field of p *)
+case: p_family => [|] ->.        (* one goal per parameter set *)
+- by rewrite /slh_dsa_sha2_128s. (* sha2128s: compute *)
+- by rewrite /slh_dsa_sha2_128f. (* sha2128f: compute *)
+qed.
 (* spx_k is nonnegative, for every parameter set of the family. *)
 lemma ge0_spx_k : 0 <= spx_k.
 proof.
