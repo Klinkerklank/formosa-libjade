@@ -43,6 +43,23 @@ proof.
   by smt().                                    (* and then y - (x + 1) < y - x *)
 qed.
 
+(* Adding four to a 32-bit index at least four below its bound shrinks the
+   loop variant bound - index: the index cannot wrap around, as index + 4 <=
+   bound < 2^32. For loops that handle four items at once (fors_node). *)
+lemma ult_incr4_32 (x y : W32.t) :
+  x \ult y => W32.of_int 4 \ule y - x =>
+  to_uint y - to_uint (x + W32.of_int 4) < to_uint y - to_uint x.
+proof.
+  move=> hlt.                                         (* x < y, call it hlt *)
+  have hd : to_uint (y - x) = to_uint y - to_uint x.  (* y - x does not wrap around ... *)
+  - rewrite W32.to_uintB //. move: hlt.
+    rewrite W32.ultE W32.uleE. by smt().              (* ... as x <= y *)
+  rewrite W32.uleE hd /= => h4.                       (* 4 <= y - x as integers, call it h4 *)
+  rewrite W32.to_uintD_small /=.                      (* x + 4 does not wrap around ... *)
+  - move: (W32.to_uint_cmp y) => /=. by smt().        (* ... as x + 4 <= y < 2^32 *)
+  by smt().                                           (* and then y - (x + 4) < y - x *)
+qed.
+
 (* A 32-bit word loop with variant bound - index stops once the variant is
    <= 0. *)
 lemma ult_stop32 (x y : W32.t) :
