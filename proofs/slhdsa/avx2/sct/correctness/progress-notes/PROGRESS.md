@@ -130,3 +130,16 @@ Last updated: 2026-12-15.
   HashShakeT) leave the clone axioms `_ASIZE_ge0`/`_ASIZE_u64` unproved;
   the automated branch proves them with `ge0_*` and `spx_n_u64`,
   `wots_sig_u64`, `fors_roots_u64`. Worth fixing at some point.
+- 2026-12-15: HashT SHAKE PRF_msg_correct and H_msg_correct proved
+  (commits 94adb43e, c1970dc9), with `to_uint_succ` in the preamble.
+  SHA2 hash `_correct` lemmas (14) stay admitted ON PURPOSE: they need
+  SHA-256/512 internals, which come with the nirapod merge.
+- 2026-12-15: MiscT: `copy_nbytes_correct`, `memcmp_correct` for all
+  families (a7753798); MiscT has no admits.
+- 2026-12-15: EncodingT: all base_2b (wots msg/csum, fors) and
+  wots_digits `_correct` proved for all families (a24b86db). New file
+  `common/EncodingProps.ec` (closed form `base_2bE`, word lemmas). Per
+  family: `p_lgw`, `len1E`, `len2E`, `small_inputs`, `gt0_spx_a`,
+  `csum_spec`/`csum_specS`/`csum_correct` (a __csum contract).
+  EncodingT now requires FIPS205_Address_Props (for `toByteE`).
+  NEXT: WotsT (9 admits), then XmssT, HtT, ForsT, InternalT.
