@@ -1,0 +1,105 @@
+# SLH-DSA correctness proofs: progress notes (temporary)
+
+Working notes for the manual proofs on branch `proofs-manual`. Delete this
+folder (`progress-notes/`) once the proofs are done. It is not part of the
+proof build (runtest only checks `.ec` files).
+
+Last updated: 2026-12-15.
+
+## Done
+
+- **All termination lemmas** (`*_terminates`) in `common/`: Adrs, Misc,
+  Hash, Encoding, Wots, Xmss, Ht, Fors, Internal, for SHAKE, SHA2-128 and
+  SHA2-192/256. No `admit` left outside `_correct`/`_complete`.
+  The full build (`make -C proofs slhdsa JOBS=2`) passed 90/90 after them
+  (commit b76332df).
+- **AdrsT `_correct`**: all 33 (11 per family), commits 5e9862ad
+  (new `common/AdrsProps.ec` helper file, ported and restyled from
+  `proofs-automated`) and 24ba3092. Pinned single-file check passed. The
+  full build was NOT rerun after this (AdrsT now also requires
+  `FIPS205_Address_Props` and `AdrsProps`).
+
+## Still admitted (`_correct` lemmas; `_complete` follow by conseq)
+
+| file         | admits | notes |
+|--------------|--------|-------|
+| HashT.ec     | 21     | 7 per family: PRF_msg, H_msg, PRF, F, H, T_len, T_k. **In progress, see below.** |
+| MiscT.ec     | 6      |       |
+| EncodingT.ec | 12     | base_2b (msg, csum, fors), wots_digits |
+| WotsT.ec     | 9      |       |
+| XmssT.ec     | 9      |       |
+| HtT.ec       | 9      |       |
+| ForsT.ec     | 16     |       |
+| InternalT.ec | 15     |       |
+
+## Hash layer (current task)
+
+- `origin/proofs-automated` proves the **7 SHAKE** `_correct` lemmas
+  (`HashShakeT`). The statements are identical to ours. Its SHA2 ones are
+  all `admit` there too, so SHA2-128 and SHA2-192/256 need NEW proofs
+  (SHA-256/SHA-512 implementation correctness, much larger work).
+- The automated SHAKE proofs need infrastructure we do not have yet:
+  - `common/HashProps.ec` (automated branch): sponge lemmas `labsorb*`,
+    `qprefix*`, `absorb_short_bytes`, `shake256_sponge`, AVX2 lemmas
+    (`VPERMQ_bcast*`, `u256_insert4`, `pad1F_bits8`, `pad80_bits8`, ...).
+  - inside `HashShakeT` of the automated `HashT.ec`: `spx_n_u64`,
+    `wots_sig_u64`, `fors_roots_u64` (also used for the KeccakArrayAvx2
+    clone proofs), `p_shake`, `spx_n_bounds`, `spx_n_cases`, `spx_m_bounds`,
+    `nth_spx_n`, `get128_spx_n`, `get256_spx_n`, `shake_n` (the bridge from
+    the absorb/squeeze code to `SHAKE256`), and for the x4 hashes the ops
+    `lane`, `lane_adrs`, `x4_in`, `x4_ok` with lemmas `x4_*`,
+    `thash_x4_correct`.
+  - Get them with
+    `git show origin/proofs-automated:proofs/slhdsa/avx2/sct/correctness/common/HashProps.ec`
+    and the same for `HashT.ec` (SHAKE part: `abstract theory HashShakeT`).
+- Plan: port HashProps.ec (restyled) first, then the SHAKE preamble
+  lemmas, then the short proofs (PRF, F, H, T_len, T_k, about 45 lines each),
+  then the long ones (PRF_msg about 340 lines, H_msg about 365 lines).
+- Status: see the "Log" section at the end of this file.
+
+## Style rules (from the user; follow exactly)
+
+- No `;` tactic combinator: every command must be steppable. Several
+  related commands may share one line, separated by `.`; keep lines short.
+- Every proof and every proof branch ends in `by ...`, `done`, `exact`,
+  `smt` or `reflexivity` (`admit` exempt).
+- Tactics indented 2 spaces inside `proof. ... qed.`; branches with `- `.
+- `if.` and `while ... .` alone on their line, blank lines around them,
+  and a comment per branch: `(* if: <cond> *)`,
+  `(* while: code in the X loop *)`, `(* while: code before the X loop *)`.
+- Trailing comments on (nearly) every line, aligned per block: run
+  `python3 progress-notes/align.py <files>` before committing.
+- Strip trailing whitespace: `sed -i 's/[ \t]*$//' <files>`.
+- Lemma headers: `(* (SHAKE|SHA2-128|SHA2-192/256) Termination: X always
+  terminates. *)`, likewise Correctness/Completeness as already in the files.
+- Call comments use prefixes `ADRS:`, `HASH:`, `MISC:`, `WOTS:`, `XMSS:`,
+  `ENCODING:`, `SHA-256:`.
+- Termination: explicit `call X_terminates.` only; never `call (: true)`
+  or the `islossless` tactic; to keep facts in phoare use `seq` with the
+  `>= 1` bound (`conseq (: _ ==> _ : >= 1%r). seq n : (...) 1%r 1%r 0%r 0%r => //.`).
+- Prefer helper lemmas/`exact` over `smt` (W64 smt calls are slow);
+  integer `smt` is fine.
+- Port proofs from `origin/proofs-automated` where possible, restyled.
+- Commit after every small logical step, never on the default branch,
+  only the user as author (no Co-Authored-By, no "Generated with" lines).
+
+## Workflow
+
+- Develop with the `easycrypt` MCP tools (llm-interactive build), one
+  session at a time (~14 GB RAM), close it before pinned/full builds.
+- Before each commit, check each edited file with the pinned EasyCrypt,
+  from the repo root:
+
+  ```
+  nix develop --impure -c bash -c 'cd proofs && FL=$(make -s -n slhdsa 2>/dev/null | grep -o "\-I [^ ]*\|-R [^ ]*" | sort -u | tr "\n" " "); C=slhdsa/avx2/sct/correctness/common; for F in HashT; do easycrypt compile -R $C $FL $C/$F.ec >/dev/null 2>/tmp/err_$F.txt; echo "$F EXIT=$?"; done'
+  ```
+
+- Full build only when the user asks:
+  `nix develop --impure -c make -C proofs slhdsa JOBS=2`.
+- `progress-notes/missing.py <SlhdsaXT.ec> <procs>` lists the procedures
+  reachable from `<procs>` that still lack termination lemmas.
+
+## Log
+
+- 2026-12-15: note written; Hash layer SHAKE port starting (nothing ported
+  yet).
