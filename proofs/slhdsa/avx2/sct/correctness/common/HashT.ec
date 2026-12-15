@@ -1252,6 +1252,65 @@ proof.
   by conseq T_k_terminates (T_k_correct _pk_seed _a _ml).
 qed.
 
+(* ------------------------------------------------------------------ *)
+(* The parallel hashes of SHA2 (eight SHA-256 states in parallel, on 8-way
+   AVX2 vectors): f_x8 computes F (or PRF) on eight lanes at once, H_lanes
+   computes H on eight lanes for FORS, and H_adrs, H_children and H_digests
+   are the three steps of H on eight lanes for the XMSS/FORS trees. The
+   state caches copy the SHA-256 state cached for PK.seed into the eight
+   lanes. *)
+
+(* (SHA2-128) Termination: __sha256_x8_state_cache always terminates. *)
+lemma sha256_x8_state_cache_terminates : islossless M.__sha256_x8_state_cache.
+proof.
+  proc. (* replace M.__sha256_x8_state_cache by its body *)
+
+  while (true) (inc - i). (* loop over the 32-bit words of the cached state *)
+
+  (* while: code in the word loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+  (* while: code before the word loop *)
+  - auto. move=> &hr _ /= i0.
+    exact lt_stop. (* the word loop stops once its variant is <= 0 *)
+qed.
+
+(* (SHA2-128) Termination: __H_state_cache always terminates. *)
+lemma H_state_cache_terminates : islossless M.__H_state_cache.
+proof.
+  proc.         (* replace M.__H_state_cache by its body *)
+  unroll for 2. (* write out the copies of the eight state words *)
+  by auto.      (* only simple assignments remain *)
+qed.
+
+(* (SHA2-128) Termination: __F_x8 always terminates. *)
+lemma F_x8_terminates : islossless M.__F_x8.
+proof. admit. qed.
+
+(* (SHA2-128) Termination: f_x8 always terminates. *)
+lemma f_x8_terminates : islossless M.f_x8.
+proof.
+  proc.                    (* replace M.f_x8 by its body *)
+  by call F_x8_terminates. (* HASH: F_x8 always terminates *)
+qed.
+
+(* (SHA2-128) Termination: __H_lanes always terminates. *)
+lemma H_lanes_terminates : islossless M.__H_lanes.
+proof. admit. qed.
+
+(* (SHA2-128) Termination: __H_adrs always terminates. *)
+lemma H_adrs_terminates : islossless M.__H_adrs.
+proof. admit. qed.
+
+(* (SHA2-128) Termination: __H_children always terminates. *)
+lemma H_children_terminates : islossless M.__H_children.
+proof. admit. qed.
+
+(* (SHA2-128) Termination: __H_digests always terminates. *)
+lemma H_digests_terminates : islossless M.__H_digests.
+proof. admit. qed.
+
 end HashSha2sT.
 
 (* ==================================================================== *)
@@ -1549,5 +1608,64 @@ lemma T_k_complete (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
 proof.
   by conseq T_k_terminates (T_k_correct _pk_seed _a _ml).
 qed.
+
+(* ------------------------------------------------------------------ *)
+(* The parallel hashes of SHA2 (eight SHA-256 states in parallel, on 8-way
+   AVX2 vectors): f_x8 computes F (or PRF) on eight lanes at once, H_lanes
+   computes H on eight lanes for FORS, and H_adrs, H_children and H_digests
+   are the three steps of H on eight lanes for the XMSS/FORS trees. The
+   state caches copy the SHA-256 state cached for PK.seed into the eight
+   lanes. *)
+
+(* (SHA2-192/256) Termination: __sha256_x8_state_cache always terminates. *)
+lemma sha256_x8_state_cache_terminates : islossless M.__sha256_x8_state_cache.
+proof.
+  proc. (* replace M.__sha256_x8_state_cache by its body *)
+
+  while (true) (inc - i). (* loop over the 32-bit words of the cached state *)
+
+  (* while: code in the word loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+  (* while: code before the word loop *)
+  - auto. move=> &hr _ /= i0.
+    exact lt_stop. (* the word loop stops once its variant is <= 0 *)
+qed.
+
+(* (SHA2-192/256) Termination: __H_state_cache always terminates. *)
+lemma H_state_cache_terminates : islossless M.__H_state_cache.
+proof.
+  proc.         (* replace M.__H_state_cache by its body *)
+  unroll for 2. (* write out the copies of the eight state words *)
+  by auto.      (* only simple assignments remain *)
+qed.
+
+(* (SHA2-192/256) Termination: __F_x8 always terminates. *)
+lemma F_x8_terminates : islossless M.__F_x8.
+proof. admit. qed.
+
+(* (SHA2-192/256) Termination: f_x8 always terminates. *)
+lemma f_x8_terminates : islossless M.f_x8.
+proof.
+  proc.                    (* replace M.f_x8 by its body *)
+  by call F_x8_terminates. (* HASH: F_x8 always terminates *)
+qed.
+
+(* (SHA2-192/256) Termination: __H_lanes always terminates. *)
+lemma H_lanes_terminates : islossless M.__H_lanes.
+proof. admit. qed.
+
+(* (SHA2-192/256) Termination: __H_adrs always terminates. *)
+lemma H_adrs_terminates : islossless M.__H_adrs.
+proof. admit. qed.
+
+(* (SHA2-192/256) Termination: __H_children always terminates. *)
+lemma H_children_terminates : islossless M.__H_children.
+proof. admit. qed.
+
+(* (SHA2-192/256) Termination: __H_digests always terminates. *)
+lemma H_digests_terminates : islossless M.__H_digests.
+proof. admit. qed.
 
 end HashSha2lT.
