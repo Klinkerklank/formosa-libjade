@@ -199,7 +199,7 @@ qed.
 lemma consider_permute_ll : islossless M.__shake256_consider_permute.
 proof.
   proc. (* replace M.__shake256_consider_permute by its body *)
-  if. (* check whether the block is full *)
+  if.   (* check whether the block is full *)
 
   (* the block is full, permute *)
   - wp. call keccakf1600_ll. by auto. (* permuting the state always terminates *)
@@ -228,7 +228,7 @@ proof.
 
     while (true) (to_uint msg_len - to_uint msg_offset). (* loop over the message string *)
 
-    (* code in the message string loop *)
+    (* while: code in the message string loop *)
     - auto.
 
       if. (* check whether the state needs to be permuted *)
@@ -241,12 +241,12 @@ proof.
       - auto.                                          (* only simple assignments remain *)
         move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
 
-    (* code before the message string loop *)
+    (* while: code before the message string loop *)
     - wp.
 
       while (true) (to_uint ctx_len - to_uint ctx_offset). (* loop over the context string *)
 
-      (* code in the context string loop *)
+      (* while: code in the context string loop *)
       - auto.
 
         if. (* check whether the state needs to be permuted *)
@@ -259,7 +259,7 @@ proof.
         - auto.                                          (* only simple assignments remain *)
           move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
 
-      (* code before the context string loop *)
+      (* while: code before the context string loop *)
       - conseq (: true ==> true). (* forget the exit conditions of the context and message loops ... *)
 
         (* ... which hold once their variants are <= 0 *)
@@ -282,18 +282,22 @@ proof.
           - if. (* check whether spx_n = 24 *)
 
             (* if: spx_n = 24 *)
-            - wp. while (true) (24 - i). (* copy optrand one byte at a time *)
+            - wp.
 
-              (* code in the optrand copy loop *)
+              while (true) (24 - i). (* copy optrand one byte at a time *)
+
+              (* while: code in the optrand copy loop *)
               - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
 
-              (* code before the optrand copy loop *)
-              - wp. while (true) (24 - i). (* copy SK.prf one byte at a time *)
+              (* while: code before the optrand copy loop *)
+              - wp.
 
-                (* code in the SK.prf copy loop *)
+                while (true) (24 - i). (* copy SK.prf one byte at a time *)
+
+                (* while: code in the SK.prf copy loop *)
                 - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
 
-                (* code before the SK.prf copy loop *)
+                (* while: code before the SK.prf copy loop *)
                 - auto. move=> _ _ i0.
                   split=> [|_ i1].
                   - exact lt_stop. (* the SK.prf copy loop stops *)
@@ -314,11 +318,11 @@ proof.
       (* if: spx_n = 24 *)
       - while (true) (24 - i). (* copy the output one byte at a time *)
 
-        (* code in the output copy loop *)
+        (* while: code in the output copy loop *)
         - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
 
-        (* code before the output copy loop *)
-        - auto. move=> _ _ i0. exact lt_stop.     (* the loop stops once its variant is <= 0 *)
+        (* while: code before the output copy loop *)
+        - auto. move=> _ _ i0. exact lt_stop. (* the loop stops once its variant is <= 0 *)
 
       (* if: spx_n = 32 *)
       - by auto. (* only simple statements remain *)
@@ -387,7 +391,7 @@ proof.
 
     while (true) (to_uint msg_len - to_uint msg_offset). (* loop over the message string *)
 
-    (* code in the message string loop *)
+    (* while: code in the message string loop *)
     - auto.
 
       if. (* check whether the state needs to be permuted *)
@@ -400,12 +404,12 @@ proof.
       - auto.                                          (* only simple assignments remain *)
         move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
 
-    (* code before the message string loop *)
+    (* while: code before the message string loop *)
     - wp.
 
       while (true) (to_uint ctx_len - to_uint ctx_offset). (* loop over the context string *)
 
-      (* code in the context string loop *)
+      (* while: code in the context string loop *)
       - auto.
 
         if. (* check whether the state needs to be permuted *)
@@ -418,7 +422,7 @@ proof.
         - auto.                                          (* only simple assignments remain *)
           move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
 
-      (* code before the context string loop *)
+      (* while: code before the context string loop *)
       - conseq (: true ==> true). (* forget the exit conditions of the context and message loops ... *)
 
         (* ... which hold once their variants are <= 0 *)
@@ -441,24 +445,30 @@ proof.
           - if. (* check whether spx_n = 24 *)
 
             (* if: spx_n = 24 *)
-            - wp. while (true) (24 - i). (* copy PK.root one byte at a time *)
+            - wp.
 
-              (* code in the PK.root copy loop *)
+              while (true) (24 - i). (* copy PK.root one byte at a time *)
+
+              (* while: code in the PK.root copy loop *)
               - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
 
-              (* code before the PK.root copy loop *)
-              - wp. while (true) (24 - i). (* copy PK.seed one byte at a time *)
+              (* while: code before the PK.root copy loop *)
+              - wp.
 
-                (* code in the PK.seed copy loop *)
+                while (true) (24 - i). (* copy PK.seed one byte at a time *)
+
+                (* while: code in the PK.seed copy loop *)
                 - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
 
-                (* code before the PK.seed copy loop *)
-                - wp. while (true) (24 - i). (* copy R one byte at a time *)
+                (* while: code before the PK.seed copy loop *)
+                - wp.
 
-                  (* code in the R copy loop *)
+                  while (true) (24 - i). (* copy R one byte at a time *)
+
+                  (* while: code in the R copy loop *)
                   - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
 
-                  (* code before the R copy loop *)
+                  (* while: code before the R copy loop *)
                   - auto. move=> _ _ i0.
                     split=> [|_ i1].
                     - exact lt_stop. (* the R copy loop stops *)
@@ -472,11 +482,11 @@ proof.
   (* copy the m-byte digest out of the state *)
   - while (true) (spx_m - i). (* copy the digest one byte at a time *)
 
-    (* code in the digest copy loop *)
+    (* while: code in the digest copy loop *)
     - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
 
-    (* code before the digest copy loop *)
-    - auto. move=> _ _ i0. exact lt_stop.     (* the loop stops once its variant is <= 0 *)
+    (* while: code before the digest copy loop *)
+    - auto. move=> _ _ i0. exact lt_stop. (* the loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Termination: __H_msg always terminates. *)

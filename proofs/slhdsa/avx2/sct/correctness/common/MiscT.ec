@@ -55,13 +55,13 @@ proof.
 
   while (true) (inc - i). (* loop over the 64-bit words *)
 
-  (* code in the copy loop *)
+  (* while: code in the copy loop *)
   - move=> z. auto.                   (* only simple assignments remain *)
     move=> &hr [_ <-]. exact lt_incr. (* the variant inc - i shrinks *)
 
-  (* code before the copy loop *)
-  - auto. move=> _ _ /= i0.           (* only simple assignments remain *)
-    exact lt_stop.                    (* the loop stops once its variant is <= 0 *)
+  (* while: code before the copy loop *)
+  - auto. move=> _ _ /= i0. (* only simple assignments remain *)
+    exact lt_stop.          (* the loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Correctness: if __copy_nbytes terminates, its result is a copy of
@@ -96,13 +96,13 @@ proof.
 
   while (true) (spx_n - i). (* loop over the bytes *)
 
-  (* code in the compare loop *)
+  (* while: code in the compare loop *)
   - move=> z. auto.                   (* only simple assignments remain *)
     move=> &hr [_ <-]. exact lt_incr. (* the variant spx_n - i shrinks *)
 
-  (* code before the compare loop *)
-  - auto. move=> _ _ /= i0.           (* only simple assignments remain *)
-    exact lt_stop.                    (* the loop stops once its variant is <= 0 *)
+  (* while: code before the compare loop *)
+  - auto. move=> _ _ /= i0. (* only simple assignments remain *)
+    exact lt_stop.          (* the loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Correctness: if __memcmp terminates, its result is zero exactly
@@ -154,13 +154,13 @@ proof.
 
   while (true) (inc - i). (* loop over the 64-bit words *)
 
-  (* code in the copy loop *)
+  (* while: code in the copy loop *)
   - move=> z. auto.                   (* only simple assignments remain *)
     move=> &hr [_ <-]. exact lt_incr. (* the variant inc - i shrinks *)
 
-  (* code before the copy loop *)
-  - auto. move=> _ _ /= i0.           (* only simple assignments remain *)
-    exact lt_stop.                    (* the loop stops once its variant is <= 0 *)
+  (* while: code before the copy loop *)
+  - auto. move=> _ _ /= i0. (* only simple assignments remain *)
+    exact lt_stop.          (* the loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-128) Correctness: if __copy_nbytes terminates, its result is a copy of
@@ -253,13 +253,13 @@ proof.
 
   while (true) (inc - i). (* loop over the 64-bit words *)
 
-  (* code in the copy loop *)
+  (* while: code in the copy loop *)
   - move=> z. auto.                   (* only simple assignments remain *)
     move=> &hr [_ <-]. exact lt_incr. (* the variant inc - i shrinks *)
 
-  (* code before the copy loop *)
-  - auto. move=> _ _ /= i0.           (* only simple assignments remain *)
-    exact lt_stop.                    (* the loop stops once its variant is <= 0 *)
+  (* while: code before the copy loop *)
+  - auto. move=> _ _ /= i0. (* only simple assignments remain *)
+    exact lt_stop.          (* the loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __copy_nbytes terminates, its result is a copy of
@@ -294,13 +294,13 @@ proof.
 
   while (true) (spx_n - i). (* loop over the bytes *)
 
-  (* code in the compare loop *)
+  (* while: code in the compare loop *)
   - move=> z. auto.                   (* only simple assignments remain *)
     move=> &hr [_ <-]. exact lt_incr. (* the variant spx_n - i shrinks *)
 
-  (* code before the compare loop *)
-  - auto. move=> _ _ /= i0.           (* only simple assignments remain *)
-    exact lt_stop.                    (* the loop stops once its variant is <= 0 *)
+  (* while: code before the compare loop *)
+  - auto. move=> _ _ /= i0. (* only simple assignments remain *)
+    exact lt_stop.          (* the loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __memcmp terminates, its result is zero exactly

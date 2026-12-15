@@ -86,18 +86,18 @@ proof.
 
   while (true) (idx_leaf_len - i). (* loop over the idx_leaf bytes *)
 
-  (* code in the idx_leaf loop *)
+  (* while: code in the idx_leaf loop *)
   - auto. move=> &hr [_ <-]. exact lt_incr. (* the variant idx_leaf_len - i shrinks *)
 
-  (* code before the idx_leaf loop *)
+  (* while: code before the idx_leaf loop *)
   - auto.
 
     while (true) (idx_tree_len - i). (* loop over the idx_tree bytes *)
 
-    (* code in the idx_tree loop *)
+    (* while: code in the idx_tree loop *)
     - auto. move=> &hr [_ <-] /=. exact lt_incr. (* the variant idx_tree_len - i shrinks *)
 
-    (* code before the idx_tree loop *)
+    (* while: code before the idx_tree loop *)
     - auto. move=> _ _ i0. split=> [|_ i1].
       - exact lt_stop. (* the idx_tree loop stops once its variant is <= 0 *)
       - exact lt_stop. (* the idx_leaf loop stops once its variant is <= 0 *)
@@ -142,16 +142,16 @@ qed.
 (* (SHAKE) Termination: slh_keygen_internal_ always terminates. *)
 lemma slh_keygen_internal_terminates : islossless M.slh_keygen_internal_.
 proof.
-  proc. (* replace M.slh_keygen_internal_ by its body *)
-  wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
-  wp. call Xmss.xmss_node_terminates.           (* XMSS: xmss_node always terminates *)
-  wp. call Adrs.adrs_set_layer_addr_terminates. (* ADRS: adrs_set_layer_addr always terminates *)
-  wp. call Adrs.adrs_init_terminates.           (* ADRS: adrs_init always terminates *)
-  wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
-  wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
-  wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
-  wp. call Misc.copy_nbytes_terminates.         (* Misc: copy_nbytes always terminates *)
-  wp. skip. move=> &hr _ r0 r1 r2 /=.           (* xmss_node's precondition for the top node: z = h' *)
+  proc.                                                 (* replace M.slh_keygen_internal_ by its body *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Xmss.xmss_node_terminates.                   (* XMSS: xmss_node always terminates *)
+  wp. call Adrs.adrs_set_layer_addr_terminates.         (* ADRS: adrs_set_layer_addr always terminates *)
+  wp. call Adrs.adrs_init_terminates.                   (* ADRS: adrs_init always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. skip. move=> &hr _ r0 r1 r2 /=.                   (* xmss_node's precondition for the top node: z = h' *)
   rewrite W32.of_uintK. exact (le_modz _ _ ge0_spx_hp). (* h' mod 2^32 <= h', as h' >= 0 *)
 qed.
 
@@ -195,7 +195,7 @@ qed.
 (* (SHAKE) Termination: slh_sign_internal_ always terminates. *)
 lemma slh_sign_internal_terminates : islossless M.slh_sign_internal_.
 proof.
-  proc. wp. (* replace M.slh_sign_internal_ by its body *)
+  proc. wp.                                     (* replace M.slh_sign_internal_ by its body *)
   call Ht.ht_sign_terminates. wp.               (* HT: ht_sign always terminates *)
   call Fors.fors_pkFromSig_terminates. wp.      (* FORS: fors_pkfromsig always terminates *)
   call Fors.fors_sign_terminates. wp.           (* FORS: fors_sign always terminates *)
@@ -257,7 +257,7 @@ qed.
 (* (SHAKE) Termination: slh_verify_internal_ always terminates. *)
 lemma slh_verify_internal_terminates : islossless M.slh_verify_internal_.
 proof.
-  proc. (* replace M.slh_verify_internal_ by its body *)
+  proc.                                         (* replace M.slh_verify_internal_ by its body *)
   call Ht.ht_verify_terminates. wp.             (* HT: ht_verify always terminates *)
   call Fors.fors_pkFromSig_terminates. wp.      (* FORS: fors_pkfromsig always terminates *)
   call Adrs.adrs_set_key_pair_addr_terminates.  (* ADRS: adrs_set_key_pair_addr always terminates *)
@@ -374,7 +374,7 @@ proof.
 
     (* if: the context length is valid *)
     - wp. call slh_sign_internal_terminates. (* SLH-DSA: slh_sign_internal always terminates *)
-      by wp. (* only simple assignments remain *)
+      by wp.                                 (* only simple assignments remain *)
 
     (* if: the context length is invalid *)
     - by wp. (* only simple assignments remain *)
@@ -438,7 +438,7 @@ proof.
     (* if: the context length is valid *)
     - inline M.__slh_verify_internal. wp.  (* replace M.__slh_verify_internal with M.slh_verify_internal *)
       call slh_verify_internal_terminates. (* SLH-DSA: slh_verify_internal always terminates *)
-      by wp. (* only simple assignments remain *)
+      by wp.                               (* only simple assignments remain *)
 
     (* if: the context length is invalid *)
     - by wp. (* only simple assignments remain *)
