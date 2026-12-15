@@ -32,6 +32,82 @@ proof.
   by smt().         (* contradicts y - x <= 0 *)
 qed.
 
+(* Adding n > 0 to a 64-bit offset below its length shrinks the loop variant
+   len - offset, when len + n still fits in 64 bits: then offset + n does not
+   wrap around either. For loops that step by n (j <- j + 16 in SHA-256). *)
+lemma ult_incrn (x y : W64.t) (n : int) :
+  0 < n => to_uint y + n <= W64.modulus => x \ult y =>
+  to_uint y - to_uint (x + W64.of_int n) < to_uint y - to_uint x.
+proof.
+  move=> hn hy. rewrite W64.ultE. move=> hlt. (* x < y as integers, call it hlt *)
+  have hn' : to_uint (W64.of_int n) = n.      (* n fits in 64 bits ... *)
+  - rewrite W64.to_uint_small.
+    - move: hy hlt (W64.to_uint_cmp x) => /=.
+      by smt().                               (* ... as 0 <= x < y and y + n <= 2^64 *)
+    done.
+  rewrite W64.to_uintD_small hn'.             (* x + n does not wrap around ... *)
+  - move: hy => /=. by smt().                 (* ... as x + n < y + n <= 2^64 *)
+  by smt().                                   (* and then y - (x + n) < y - x *)
+qed.
+
+(* The same for a constant length m, with the variant m - to_uint offset
+   (the form auto leaves once to_uint (W64.of_int m) is simplified to m):
+   adding n > 0 shrinks it (ult_incrc), and the loop stops once it is <= 0
+   (ult_stopc). For the SHA-2 loops over the words of a block. *)
+lemma ult_incrc (x : W64.t) (m n : int) :
+  0 < n => 0 <= m => m + n <= W64.modulus => x \ult W64.of_int m =>
+  m - to_uint (x + W64.of_int n) < m - to_uint x.
+proof.
+  move=> hn hm hmn hlt.                  (* the bounds, call them hn hm hmn hlt *)
+  have hm' : to_uint (W64.of_int m) = m. (* m fits in 64 bits ... *)
+  - rewrite W64.to_uint_small.
+    - move: hmn => /=. by smt().         (* ... as 0 <= m < m + n <= 2^64 *)
+    done.
+  rewrite -hm'.                          (* back to to_uint (W64.of_int m) *)
+  apply (ult_incrn _ _ n hn _ hlt).      (* ult_incrn for y = W64.of_int m *)
+  by rewrite hm'.                        (* m + n <= 2^64 *)
+qed.
+
+lemma ult_stopc (x : W64.t) (m : int) :
+  0 <= m < W64.modulus => m - to_uint x <= 0 => ! (x \ult W64.of_int m).
+proof.
+  move=> hm. rewrite W64.ultE W64.to_uint_small. (* x < m as integers ... *)
+  - exact hm.                                    (* ... as m fits in 64 bits *)
+  by smt().                                      (* contradicts m - x <= 0 *)
+qed.
+
+(* ------------------------------------------------------------------ *)
+(* Word loops `while (y \ule x)` that count x down, with the variant
+   to_uint x: one step x - n with 0 < n <= y shrinks the variant (ule_decr),
+   and the loop stops once the variant is <= 0, as y > 0 (ule_stop). For the
+   remaining message length (in_len - 64) and the length bytes written from
+   the end of a block (idx_W - 1) in SHA-2. *)
+
+(* Subtracting n from x with 0 < n <= y <= x shrinks the variant x: x - n
+   does not wrap around. *)
+lemma ule_decr (x y : W64.t) (n : int) :
+  0 < n <= to_uint y => y \ule x => to_uint (x - W64.of_int n) < to_uint x.
+proof.
+  move=> hn. rewrite W64.uleE. move=> hle. (* y <= x as integers, call it hle *)
+  have hn' : to_uint (W64.of_int n) = n.   (* n fits in 64 bits ... *)
+  - rewrite W64.to_uint_small.
+    - move: hn (W64.to_uint_cmp y) => /=.
+      by smt().                            (* ... as 0 < n <= y < 2^64 *)
+    done.
+  rewrite W64.to_uintB.                    (* x - n does not wrap around ... *)
+  - rewrite W64.uleE hn'. by smt().        (* ... as n <= y <= x *)
+  rewrite hn'. by smt().                   (* and then x - n < x *)
+qed.
+
+(* A 64-bit word loop `while (y \ule x)` with variant x stops once the
+   variant is <= 0, when y > 0. *)
+lemma ule_stop (x y : W64.t) :
+  0 < to_uint y => to_uint x <= 0 => ! (y \ule x).
+proof.
+  rewrite W64.uleE. (* y <= x as integers *)
+  by smt().         (* contradicts x <= 0 < y *)
+qed.
+
 (* Adding one to a 32-bit index below its bound shrinks the loop variant
    bound - index: the index cannot wrap around, as it is below bound < 2^32. *)
 lemma ult_incr32 (x y : W32.t) :
@@ -133,4 +209,18 @@ proof. by smt(). qed.
 
 (* An integer loop with variant n - i stops once the variant is <= 0. *)
 lemma lt_stop (i n : int) : n - i <= 0 => ! (i < n).
+proof. by smt(). qed.
+
+(* The same for a loop whose bound evaluates to 0 (a loop that never runs):
+   simplification turns the variant 0 - i into -i. *)
+lemma lt_stop0 (i : int) : - i <= 0 => ! (i < 0).
+proof. by smt(). qed.
+
+(* Integer loops `while (0 < i)` that count i down, with the variant i: one
+   step shrinks the variant (lt_decr), and the loop stops once the variant is
+   <= 0 (gt0_stop). For the state rotation of SHA-2. *)
+lemma lt_decr (i : int) : i - 1 < i.
+proof. by smt(). qed.
+
+lemma gt0_stop (i : int) : i <= 0 => ! (0 < i).
 proof. by smt(). qed.
