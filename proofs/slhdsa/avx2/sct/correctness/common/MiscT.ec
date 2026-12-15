@@ -29,6 +29,46 @@ require import SlhdsaRepr SlhdsaSupport.
 require BaseShakeT BaseSha2sT BaseSha2lT.
 
 (* ==================================================================== *)
+(* Two facts about bytes for __memcmp: an OR is zero exactly when both
+   bytes are, and an XOR is zero exactly when the bytes are equal. *)
+lemma or0 (x y : W8.t) : (x `|` y = W8.zero) <=> (x = W8.zero /\ y = W8.zero).
+proof.
+  split.
+
+  (* =>: every bit of x and of y is zero *)
+  - move=> hz.
+    split.
+    - apply W8.wordP => i hi.          (* bit i of x ... *)
+      have : (x `|` y).[i] = W8.zero.[i].
+      - by rewrite hz.                 (* ... the OR has no bit i ... *)
+      by rewrite W8.orwE W8.zerowE /#. (* ... so x has none *)
+    apply W8.wordP => i hi.            (* bit i of y ... *)
+    have : (x `|` y).[i] = W8.zero.[i].
+    - by rewrite hz.                   (* ... the OR has no bit i ... *)
+    by rewrite W8.orwE W8.zerowE /#.   (* ... so y has none *)
+
+  (* <=: 0 | 0 = 0 *)
+  move=> [-> ->].
+  by rewrite W8.orw0.
+qed.
+
+lemma xor0 (x y : W8.t) : (x `^` y = W8.zero) <=> (x = y).
+proof.
+  split.
+
+  (* =>: no bit differs *)
+  - move=> hz.
+    apply W8.wordP => i hi.           (* bit i ... *)
+    have : (x `^` y).[i] = W8.zero.[i].
+    - by rewrite hz.                  (* ... the XOR has no bit i ... *)
+    by rewrite W8.xorwE W8.zerowE /#. (* ... so x and y agree there *)
+
+  (* <=: x ^ x = 0 *)
+  move=> ->.
+  by rewrite W8.xorwK.
+qed.
+
+(* ==================================================================== *)
 (* Misc, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
    -256s/f). *)
 abstract theory MiscShakeT.
@@ -43,6 +83,19 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  Array_spx_n WArray_spx_n Array_spx_sig Array_wots_lanes
  Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
  Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
+
+(* n is a multiple of 8, so __copy_nbytes copies whole 64-bit words. *)
+lemma spx_n_words : spx_n %% 8 = 0.
+proof.
+  rewrite /spx_n.                       (* unfold spx_n to a field of p *)
+  case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
+  - by rewrite /slh_dsa_shake_128s.     (* shake128s: compute *)
+  - by rewrite /slh_dsa_shake_128f.     (* shake128f: compute *)
+  - by rewrite /slh_dsa_shake_192s.     (* shake192s: compute *)
+  - by rewrite /slh_dsa_shake_192f.     (* shake192f: compute *)
+  - by rewrite /slh_dsa_shake_256s.     (* shake256s: compute *)
+  by rewrite /slh_dsa_shake_256f.       (* shake256f: compute *)
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* __copy_nbytes(out, in): copy the n bytes of in to out, one 64-bit word
@@ -71,7 +124,44 @@ lemma copy_nbytes_correct (_in : W8.t list) :
        to_list in_0 = _in
     ==>
        to_list res = _in ].
-proof. admit. qed.
+proof.
+  proc. (* replace M.__copy_nbytes by its body *)
+
+  while (to_list in_0 = _in /\ inc = spx_n %/ 8 /\ 0 <= i <= inc
+      /\ forall j, 0 <= j < 8 * i => out.[j] = in_0.[j]). (* the first i words are copied *)
+
+  (* while: code in the copy loop *)
+  - auto.                                       (* one 64-bit word *)
+    move=> &hr [#] hin hinc hi0 _ hprev hlt /=. (* the invariant, i < inc *)
+    rewrite hin hinc /=.                        (* the kept facts *)
+    split.
+    - by smt().                                 (* i + 1 <= inc *)
+    move=> j hj.                                (* byte j below 8 (i + 1) ... *)
+    rewrite Array_spx_n.initiE 1:/# /=.
+    rewrite WArray_spx_n.get8_set64E 1,2:/#.    (* ... is in the written word or not *)
+    case: (8 * i{hr} <= j < 8 * (i{hr} + 1)) => hj8 /=.
+
+    (* inside the written word: byte j - 8 i of the word read from in *)
+    - rewrite WArray_spx_n.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.
+      by rewrite /init8 WArray_spx_n.initiE 1:/# /= /#. (* which is in.[j] *)
+
+    (* outside the written word: as before *)
+    by rewrite /init8 /get8 WArray_spx_n.initiE 1:/# /= hprev 1:/#.
+
+  (* while: code before the copy loop *)
+  auto.
+  move=> &hr hin /=.               (* the input *)
+  have hn := spx_n_words.          (* n is a multiple of 8 ... *)
+  have hn0 := ge0_spx_n.           (* ... and nonnegative *)
+  rewrite hin /=.
+  split.
+  - by smt().                      (* the invariant at i = 0 *)
+  move=> i out hi [#] hi0 hi1 hcp. (* at the exit, i = n / 8 ... *)
+  rewrite -hin.
+  congr.
+  apply Array_spx_n.tP => j hj.    (* ... so every byte ... *)
+  by rewrite hcp 1:/#.             (* ... is copied *)
+qed.
 
 (* (SHAKE) Completeness: __copy_nbytes always terminates, with a copy of in
    as its result (total correctness: copy_nbytes_terminates and
@@ -113,7 +203,55 @@ lemma memcmp_correct (_a _b : W8.t list) :
     /\ to_list b = _b
     ==>
        (res = W8.zero) <=> (_a = _b) ].
-proof. admit. qed.
+proof.
+  proc. (* replace M.__memcmp by its body *)
+
+  while (to_list a = _a /\ to_list b = _b /\ 0 <= i <= spx_n
+      /\ ((acc = W8.zero) <=> (forall k, 0 <= k < i => a.[k] = b.[k]))). (* acc = 0 iff the first i bytes agree *)
+
+  (* while: code in the compare loop *)
+  - auto.                                     (* byte i *)
+    move=> &hr [#] ha hb hi0 hi1 hacc hlt /=. (* the invariant, i < n *)
+    rewrite ha hb /=.                         (* the kept facts *)
+    split.
+    - by smt().                               (* i + 1 <= n *)
+    rewrite or0 xor0 hacc.                    (* acc | (a.[i] ^ b.[i]) = 0: bytes 0 .. i - 1 and i agree *)
+    split.
+
+    (* =>: the first i + 1 bytes agree *)
+    - move=> [hk heq] k hk'.
+      case: (k = i{hr}) => hki.
+      - by rewrite hki.   (* byte i *)
+      by rewrite hk 1:/#. (* a byte before it *)
+
+    (* <=: so do the first i, and byte i *)
+    move=> hk.
+    split.
+    - move=> k hk'.
+      by rewrite hk 1:/#. (* the first i *)
+    by rewrite hk 1:/#.   (* byte i *)
+
+  (* while: code before the compare loop *)
+  auto.
+  move=> &hr [ha hb] /=.            (* the inputs *)
+  have hn := ge0_spx_n.             (* n is nonnegative *)
+  rewrite ha hb /=.
+  split.
+  - by smt().                       (* acc = 0 and no byte compared yet *)
+  move=> acc i hi [#] hi0 hi1 hacc. (* at the exit, i = n *)
+  rewrite hacc -ha -hb.
+  split.
+
+  (* =>: all n bytes agree, so the arrays and their lists do *)
+  - move=> hk.
+    congr.
+    apply Array_spx_n.tP => k hk'.
+    by rewrite hk 1:/#.
+
+  (* <=: equal lists come from equal arrays *)
+  move=> /Array_spx_n.to_list_inj -> k hk.
+  done.
+qed.
 
 (* (SHAKE) Completeness: __memcmp always terminates, with a result that is
    zero exactly when a and b are equal (total correctness: memcmp_terminates
@@ -170,7 +308,42 @@ lemma copy_nbytes_correct (_in : W8.t list) :
        to_list in_0 = _in
     ==>
        to_list res = _in ].
-proof. admit. qed.
+proof.
+  proc. (* replace M.__copy_nbytes by its body *)
+
+  while (to_list in_0 = _in /\ inc = 16 %/ 8 /\ 0 <= i <= inc
+      /\ forall j, 0 <= j < 8 * i => out.[j] = in_0.[j]). (* the first i words are copied *)
+
+  (* while: code in the copy loop *)
+  - auto.                                       (* one 64-bit word *)
+    move=> &hr [#] hin hinc hi0 _ hprev hlt /=. (* the invariant, i < inc *)
+    rewrite hin hinc /=.                        (* the kept facts *)
+    split.
+    - by smt().                                 (* i + 1 <= inc *)
+    move=> j hj.                                (* byte j below 8 (i + 1) ... *)
+    rewrite Array16.initiE 1:/# /=.
+    rewrite WArray16.get8_set64E 1,2:/#.        (* ... is in the written word or not *)
+    case: (8 * i{hr} <= j < 8 * (i{hr} + 1)) => hj8 /=.
+
+    (* inside the written word: byte j - 8 i of the word read from in *)
+    - rewrite WArray16.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.
+      by rewrite /init8 WArray16.initiE 1:/# /= /#. (* which is in.[j] *)
+
+    (* outside the written word: as before *)
+    by rewrite /init8 /get8 WArray16.initiE 1:/# /= hprev 1:/#.
+
+  (* while: code before the copy loop *)
+  auto.
+  move=> &hr hin /=.               (* the input *)
+  rewrite hin /=.
+  split.
+  - by smt().                      (* the invariant at i = 0 *)
+  move=> i out hi [#] hi0 hi1 hcp. (* at the exit, i = n / 8 ... *)
+  rewrite -hin.
+  congr.
+  apply Array16.tP => j hj.        (* ... so every byte ... *)
+  by rewrite hcp 1:/#.             (* ... is copied *)
+qed.
 
 (* (SHA2-128) Completeness: __copy_nbytes always terminates, with a copy of in
    as its result (total correctness: copy_nbytes_terminates and
@@ -204,7 +377,54 @@ lemma memcmp_correct (_a _b : W8.t list) :
     /\ to_list b = _b
     ==>
        (res = W8.zero) <=> (_a = _b) ].
-proof. admit. qed.
+proof.
+  proc. (* replace M.__memcmp by its body *)
+
+  while (to_list a = _a /\ to_list b = _b /\ 0 <= i <= 16
+      /\ ((acc = W8.zero) <=> (forall k, 0 <= k < i => a.[k] = b.[k]))). (* acc = 0 iff the first i bytes agree *)
+
+  (* while: code in the compare loop *)
+  - auto.                                     (* byte i *)
+    move=> &hr [#] ha hb hi0 hi1 hacc hlt /=. (* the invariant, i < n *)
+    rewrite ha hb /=.                         (* the kept facts *)
+    split.
+    - by smt().                               (* i + 1 <= n *)
+    rewrite or0 xor0 hacc.                    (* acc | (a.[i] ^ b.[i]) = 0: bytes 0 .. i - 1 and i agree *)
+    split.
+
+    (* =>: the first i + 1 bytes agree *)
+    - move=> [hk heq] k hk'.
+      case: (k = i{hr}) => hki.
+      - by rewrite hki.   (* byte i *)
+      by rewrite hk 1:/#. (* a byte before it *)
+
+    (* <=: so do the first i, and byte i *)
+    move=> hk.
+    split.
+    - move=> k hk'.
+      by rewrite hk 1:/#. (* the first i *)
+    by rewrite hk 1:/#.   (* byte i *)
+
+  (* while: code before the compare loop *)
+  auto.
+  move=> &hr [ha hb] /=.            (* the inputs *)
+  rewrite ha hb /=.
+  split.
+  - by smt().                       (* acc = 0 and no byte compared yet *)
+  move=> acc i hi [#] hi0 hi1 hacc. (* at the exit, i = n *)
+  rewrite hacc -ha -hb.
+  split.
+
+  (* =>: all n bytes agree, so the arrays and their lists do *)
+  - move=> hk.
+    congr.
+    apply Array16.tP => k hk'.
+    by rewrite hk 1:/#.
+
+  (* <=: equal lists come from equal arrays *)
+  move=> /Array16.to_list_inj -> k hk.
+  done.
+qed.
 
 (* (SHA2-128) Completeness: __memcmp always terminates, with a result that is
    zero exactly when a and b are equal (total correctness: memcmp_terminates
@@ -242,6 +462,17 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
  Array_xmss_stack_bytes WArray_xmss_stack_bytes Array_xmss_tree_bytes
  WArray_xmss_tree_bytes.
 
+(* n is a multiple of 8, so __copy_nbytes copies whole 64-bit words. *)
+lemma spx_n_words : spx_n %% 8 = 0.
+proof.
+  rewrite /spx_n.                  (* unfold spx_n to a field of p *)
+  case: p_family => [|[|[|]]] ->.  (* one goal per parameter set *)
+  - by rewrite /slh_dsa_sha2_192s. (* sha2192s: compute *)
+  - by rewrite /slh_dsa_sha2_192f. (* sha2192f: compute *)
+  - by rewrite /slh_dsa_sha2_256s. (* sha2256s: compute *)
+  by rewrite /slh_dsa_sha2_256f.   (* sha2256f: compute *)
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* __copy_nbytes(out, in): copy the n bytes of in to out, one 64-bit word
    at a time. *)
@@ -269,7 +500,44 @@ lemma copy_nbytes_correct (_in : W8.t list) :
        to_list in_0 = _in
     ==>
        to_list res = _in ].
-proof. admit. qed.
+proof.
+  proc. (* replace M.__copy_nbytes by its body *)
+
+  while (to_list in_0 = _in /\ inc = spx_n %/ 8 /\ 0 <= i <= inc
+      /\ forall j, 0 <= j < 8 * i => out.[j] = in_0.[j]). (* the first i words are copied *)
+
+  (* while: code in the copy loop *)
+  - auto.                                       (* one 64-bit word *)
+    move=> &hr [#] hin hinc hi0 _ hprev hlt /=. (* the invariant, i < inc *)
+    rewrite hin hinc /=.                        (* the kept facts *)
+    split.
+    - by smt().                                 (* i + 1 <= inc *)
+    move=> j hj.                                (* byte j below 8 (i + 1) ... *)
+    rewrite Array_spx_n.initiE 1:/# /=.
+    rewrite WArray_spx_n.get8_set64E 1,2:/#.    (* ... is in the written word or not *)
+    case: (8 * i{hr} <= j < 8 * (i{hr} + 1)) => hj8 /=.
+
+    (* inside the written word: byte j - 8 i of the word read from in *)
+    - rewrite WArray_spx_n.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.
+      by rewrite /init8 WArray_spx_n.initiE 1:/# /= /#. (* which is in.[j] *)
+
+    (* outside the written word: as before *)
+    by rewrite /init8 /get8 WArray_spx_n.initiE 1:/# /= hprev 1:/#.
+
+  (* while: code before the copy loop *)
+  auto.
+  move=> &hr hin /=.               (* the input *)
+  have hn := spx_n_words.          (* n is a multiple of 8 ... *)
+  have hn0 := ge0_spx_n.           (* ... and nonnegative *)
+  rewrite hin /=.
+  split.
+  - by smt().                      (* the invariant at i = 0 *)
+  move=> i out hi [#] hi0 hi1 hcp. (* at the exit, i = n / 8 ... *)
+  rewrite -hin.
+  congr.
+  apply Array_spx_n.tP => j hj.    (* ... so every byte ... *)
+  by rewrite hcp 1:/#.             (* ... is copied *)
+qed.
 
 (* (SHA2-192/256) Completeness: __copy_nbytes always terminates, with a copy of in
    as its result (total correctness: copy_nbytes_terminates and
@@ -311,7 +579,55 @@ lemma memcmp_correct (_a _b : W8.t list) :
     /\ to_list b = _b
     ==>
        (res = W8.zero) <=> (_a = _b) ].
-proof. admit. qed.
+proof.
+  proc. (* replace M.__memcmp by its body *)
+
+  while (to_list a = _a /\ to_list b = _b /\ 0 <= i <= spx_n
+      /\ ((acc = W8.zero) <=> (forall k, 0 <= k < i => a.[k] = b.[k]))). (* acc = 0 iff the first i bytes agree *)
+
+  (* while: code in the compare loop *)
+  - auto.                                     (* byte i *)
+    move=> &hr [#] ha hb hi0 hi1 hacc hlt /=. (* the invariant, i < n *)
+    rewrite ha hb /=.                         (* the kept facts *)
+    split.
+    - by smt().                               (* i + 1 <= n *)
+    rewrite or0 xor0 hacc.                    (* acc | (a.[i] ^ b.[i]) = 0: bytes 0 .. i - 1 and i agree *)
+    split.
+
+    (* =>: the first i + 1 bytes agree *)
+    - move=> [hk heq] k hk'.
+      case: (k = i{hr}) => hki.
+      - by rewrite hki.   (* byte i *)
+      by rewrite hk 1:/#. (* a byte before it *)
+
+    (* <=: so do the first i, and byte i *)
+    move=> hk.
+    split.
+    - move=> k hk'.
+      by rewrite hk 1:/#. (* the first i *)
+    by rewrite hk 1:/#.   (* byte i *)
+
+  (* while: code before the compare loop *)
+  auto.
+  move=> &hr [ha hb] /=.            (* the inputs *)
+  have hn := ge0_spx_n.             (* n is nonnegative *)
+  rewrite ha hb /=.
+  split.
+  - by smt().                       (* acc = 0 and no byte compared yet *)
+  move=> acc i hi [#] hi0 hi1 hacc. (* at the exit, i = n *)
+  rewrite hacc -ha -hb.
+  split.
+
+  (* =>: all n bytes agree, so the arrays and their lists do *)
+  - move=> hk.
+    congr.
+    apply Array_spx_n.tP => k hk'.
+    by rewrite hk 1:/#.
+
+  (* <=: equal lists come from equal arrays *)
+  move=> /Array_spx_n.to_list_inj -> k hk.
+  done.
+qed.
 
 (* (SHA2-192/256) Completeness: __memcmp always terminates, with a result that is
    zero exactly when a and b are equal (total correctness: memcmp_terminates
