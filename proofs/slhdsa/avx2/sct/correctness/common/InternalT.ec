@@ -514,7 +514,28 @@ clone HtT.HtSha2sT   as Ht   with theory B <- B.
 
 (* (SHA2-128) Termination: __indices_to_regs always terminates. *)
 lemma split_digest_terminates : islossless M.__indices_to_regs.
-proof. admit. qed.
+proof.
+  proc. (* replace M.__indices_to_regs by its body *)
+  wp.
+
+  while (true) (idx_leaf_len - i). (* loop over the idx_leaf bytes *)
+
+  (* while: code in the idx_leaf loop *)
+  - auto. move=> &hr [_ <-]. exact lt_incr. (* the variant idx_leaf_len - i shrinks *)
+
+  (* while: code before the idx_leaf loop *)
+  - auto.
+
+    while (true) (idx_tree_len - i). (* loop over the idx_tree bytes *)
+
+    (* while: code in the idx_tree loop *)
+    - auto. move=> &hr [_ <-] /=. exact lt_incr. (* the variant idx_tree_len - i shrinks *)
+
+    (* while: code before the idx_tree loop *)
+    - auto. move=> _ _ i0. split=> [|_ i1].
+      - exact lt_stop. (* the idx_tree loop stops once its variant is <= 0 *)
+      - exact lt_stop. (* the idx_leaf loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHA2-128) Correctness: if __indices_to_regs terminates, its result is the
    one of the specification (partial correctness). *)
@@ -554,7 +575,21 @@ qed.
 
 (* (SHA2-128) Termination: slh_keygen_internal_ always terminates. *)
 lemma slh_keygen_internal_terminates : islossless M.slh_keygen_internal_.
-proof. admit. qed.
+proof.
+  proc.                                                 (* replace M.slh_keygen_internal_ by its body *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Xmss.xmss_node_terminates.                   (* XMSS: xmss_node always terminates *)
+  wp. call Adrs.adrs_set_layer_addr_terminates.         (* ADRS: adrs_set_layer_addr always terminates *)
+  wp. call Adrs.adrs_init_terminates.                   (* ADRS: adrs_init always terminates *)
+  wp. call Hash.init_cache_terminates.                  (* Hash: init_cache always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. skip. move=> &hr _ r0 r1 r2 r3 /=.                (* xmss_node's precondition for the top node: z = h' *)
+  rewrite W32.of_uintK. exact (le_modz _ _ ge0_spx_hp). (* h' mod 2^32 <= h', as h' >= 0 *)
+qed.
 
 (* (SHA2-128) Correctness: if slh_keygen_internal_ terminates, its result is
    the one of the specification (partial correctness). *)
@@ -595,7 +630,21 @@ qed.
 
 (* (SHA2-128) Termination: slh_sign_internal_ always terminates. *)
 lemma slh_sign_internal_terminates : islossless M.slh_sign_internal_.
-proof. admit. qed.
+proof.
+  proc. wp.                                     (* replace M.slh_sign_internal_ by its body *)
+  call Ht.ht_sign_terminates. wp.               (* HT: ht_sign always terminates *)
+  call Fors.fors_pkFromSig_terminates. wp.      (* FORS: fors_pkfromsig always terminates *)
+  call Fors.fors_sign_terminates. wp.           (* FORS: fors_sign always terminates *)
+  call Hash.init_cache_terminates. wp.          (* Hash: init_cache always terminates *)
+  call Adrs.adrs_set_key_pair_addr_terminates.  (* ADRS: adrs_set_key_pair_addr always terminates *)
+  call Adrs.adrs_set_type_and_clear_terminates. (* ADRS: adrs_set_type_and_clear always terminates *)
+  call Adrs.adrs_set_tree_addr_terminates.      (* ADRS: adrs_set_tree_addr always terminates *)
+  call split_digest_terminates. wp.             (* SLH-DSA: indices_to_regs always terminates *)
+  call Hash.H_msg_terminates. wp.               (* Hash: H_msg always terminates *)
+  call Hash.PRF_msg_terminates. wp.             (* Hash: PRF_msg always terminates *)
+  call Adrs.adrs_init_terminates. wp.           (* ADRS: adrs_init always terminates *)
+  by skip.                                      (* nothing remains *)
+qed.
 
 (* (SHA2-128) Correctness: if slh_sign_internal_ terminates, its result is
    the one of the specification (partial correctness). *)
@@ -644,7 +693,19 @@ qed.
 
 (* (SHA2-128) Termination: slh_verify_internal_ always terminates. *)
 lemma slh_verify_internal_terminates : islossless M.slh_verify_internal_.
-proof. admit. qed.
+proof.
+  proc.                                         (* replace M.slh_verify_internal_ by its body *)
+  call Ht.ht_verify_terminates. wp.             (* HT: ht_verify always terminates *)
+  call Fors.fors_pkFromSig_terminates. wp.      (* FORS: fors_pkfromsig always terminates *)
+  call Hash.init_cache_terminates. wp.          (* Hash: init_cache always terminates *)
+  call Adrs.adrs_set_key_pair_addr_terminates.  (* ADRS: adrs_set_key_pair_addr always terminates *)
+  call Adrs.adrs_set_type_and_clear_terminates. (* ADRS: adrs_set_type_and_clear always terminates *)
+  call Adrs.adrs_set_tree_addr_terminates.      (* ADRS: adrs_set_tree_addr always terminates *)
+  call split_digest_terminates. wp.             (* SLH-DSA: indices_to_regs always terminates *)
+  call Hash.H_msg_terminates. wp.               (* Hash: H_msg always terminates *)
+  call Adrs.adrs_init_terminates. wp.           (* ADRS: adrs_init always terminates *)
+  by skip.                                      (* nothing remains *)
+qed.
 
 (* (SHA2-128) Correctness: if slh_verify_internal_ terminates, its result is
    the one of the specification (partial correctness). *)
@@ -722,7 +783,28 @@ clone HtT.HtSha2lT   as Ht   with theory B <- B.
 
 (* (SHA2-192/256) Termination: __indices_to_regs always terminates. *)
 lemma split_digest_terminates : islossless M.__indices_to_regs.
-proof. admit. qed.
+proof.
+  proc. (* replace M.__indices_to_regs by its body *)
+  wp.
+
+  while (true) (idx_leaf_len - i). (* loop over the idx_leaf bytes *)
+
+  (* while: code in the idx_leaf loop *)
+  - auto. move=> &hr [_ <-]. exact lt_incr. (* the variant idx_leaf_len - i shrinks *)
+
+  (* while: code before the idx_leaf loop *)
+  - auto.
+
+    while (true) (idx_tree_len - i). (* loop over the idx_tree bytes *)
+
+    (* while: code in the idx_tree loop *)
+    - auto. move=> &hr [_ <-] /=. exact lt_incr. (* the variant idx_tree_len - i shrinks *)
+
+    (* while: code before the idx_tree loop *)
+    - auto. move=> _ _ i0. split=> [|_ i1].
+      - exact lt_stop. (* the idx_tree loop stops once its variant is <= 0 *)
+      - exact lt_stop. (* the idx_leaf loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHA2-192/256) Correctness: if __indices_to_regs terminates, its result is
    the one of the specification (partial correctness). *)
@@ -762,7 +844,21 @@ qed.
 
 (* (SHA2-192/256) Termination: slh_keygen_internal_ always terminates. *)
 lemma slh_keygen_internal_terminates : islossless M.slh_keygen_internal_.
-proof. admit. qed.
+proof.
+  proc.                                                 (* replace M.slh_keygen_internal_ by its body *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Xmss.xmss_node_terminates.                   (* XMSS: xmss_node always terminates *)
+  wp. call Adrs.adrs_set_layer_addr_terminates.         (* ADRS: adrs_set_layer_addr always terminates *)
+  wp. call Adrs.adrs_init_terminates.                   (* ADRS: adrs_init always terminates *)
+  wp. call Hash.init_cache_terminates.                  (* Hash: init_cache always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. call Misc.copy_nbytes_terminates.                 (* Misc: copy_nbytes always terminates *)
+  wp. skip. move=> &hr _ r0 r1 r2 r3 /=.                (* xmss_node's precondition for the top node: z = h' *)
+  rewrite W32.of_uintK. exact (le_modz _ _ ge0_spx_hp). (* h' mod 2^32 <= h', as h' >= 0 *)
+qed.
 
 (* (SHA2-192/256) Correctness: if slh_keygen_internal_ terminates, its result
    is the one of the specification (partial correctness). *)
@@ -803,7 +899,21 @@ qed.
 
 (* (SHA2-192/256) Termination: slh_sign_internal_ always terminates. *)
 lemma slh_sign_internal_terminates : islossless M.slh_sign_internal_.
-proof. admit. qed.
+proof.
+  proc. wp.                                     (* replace M.slh_sign_internal_ by its body *)
+  call Ht.ht_sign_terminates. wp.               (* HT: ht_sign always terminates *)
+  call Fors.fors_pkFromSig_terminates. wp.      (* FORS: fors_pkfromsig always terminates *)
+  call Fors.fors_sign_terminates. wp.           (* FORS: fors_sign always terminates *)
+  call Hash.init_cache_terminates. wp.          (* Hash: init_cache always terminates *)
+  call Adrs.adrs_set_key_pair_addr_terminates.  (* ADRS: adrs_set_key_pair_addr always terminates *)
+  call Adrs.adrs_set_type_and_clear_terminates. (* ADRS: adrs_set_type_and_clear always terminates *)
+  call Adrs.adrs_set_tree_addr_terminates.      (* ADRS: adrs_set_tree_addr always terminates *)
+  call split_digest_terminates. wp.             (* SLH-DSA: indices_to_regs always terminates *)
+  call Hash.H_msg_terminates. wp.               (* Hash: H_msg always terminates *)
+  call Hash.PRF_msg_terminates. wp.             (* Hash: PRF_msg always terminates *)
+  call Adrs.adrs_init_terminates. wp.           (* ADRS: adrs_init always terminates *)
+  by skip.                                      (* nothing remains *)
+qed.
 
 (* (SHA2-192/256) Correctness: if slh_sign_internal_ terminates, its result
    is the one of the specification (partial correctness). *)
@@ -852,7 +962,19 @@ qed.
 
 (* (SHA2-192/256) Termination: slh_verify_internal_ always terminates. *)
 lemma slh_verify_internal_terminates : islossless M.slh_verify_internal_.
-proof. admit. qed.
+proof.
+  proc.                                         (* replace M.slh_verify_internal_ by its body *)
+  call Ht.ht_verify_terminates. wp.             (* HT: ht_verify always terminates *)
+  call Fors.fors_pkFromSig_terminates. wp.      (* FORS: fors_pkfromsig always terminates *)
+  call Hash.init_cache_terminates. wp.          (* Hash: init_cache always terminates *)
+  call Adrs.adrs_set_key_pair_addr_terminates.  (* ADRS: adrs_set_key_pair_addr always terminates *)
+  call Adrs.adrs_set_type_and_clear_terminates. (* ADRS: adrs_set_type_and_clear always terminates *)
+  call Adrs.adrs_set_tree_addr_terminates.      (* ADRS: adrs_set_tree_addr always terminates *)
+  call split_digest_terminates. wp.             (* SLH-DSA: indices_to_regs always terminates *)
+  call Hash.H_msg_terminates. wp.               (* Hash: H_msg always terminates *)
+  call Adrs.adrs_init_terminates. wp.           (* ADRS: adrs_init always terminates *)
+  by skip.                                      (* nothing remains *)
+qed.
 
 (* (SHA2-192/256) Correctness: if slh_verify_internal_ terminates, its result
    is the one of the specification (partial correctness). *)
