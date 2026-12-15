@@ -194,6 +194,27 @@ proof.
   by smt().                                      (* contradicts m - x <= 0 *)
 qed.
 
+(* Adding n > 0 to x below the constant bound m shrinks the variant
+   m - to_uint x, as long as m + n fits in 32 bits: x + n does not wrap
+   around. For the bit buffers of base_2b, which grow by 8 bits a byte. *)
+lemma ult_incrc32n (x : W32.t) (m n : int) :
+  0 < n => 0 <= m => m + n < W32.modulus => x \ult W32.of_int m =>
+  m - to_uint (x + W32.of_int n) < m - to_uint x.
+proof.
+  move=> hn hm hmn.                      (* the bounds, call them hn hm hmn *)
+  move: hmn => /= hmn.                   (* 2^32 as a number *)
+  rewrite W32.ultE W32.to_uint_small /=. (* x < m as integers ... *)
+  - by smt().                            (* ... as m fits in 32 bits *)
+  move=> hlt.
+  have hn' : to_uint (W32.of_int n) = n. (* n fits in 32 bits ... *)
+  - rewrite W32.to_uint_small /=.
+    - by smt().                          (* ... as 0 < n < m + n < 2^32 *)
+    done.
+  rewrite W32.to_uintD_small hn' /=.     (* x + n does not wrap around ... *)
+  - by smt().                            (* ... as x + n < m + n < 2^32 *)
+  by smt().                              (* so the variant drops by n *)
+qed.
+
 (* 32-bit word loops `while (x \ule y)` that also run for x = y use the
    variant y + 1 - x: one step shrinks it as long as y is below the largest
    word, so x + 1 cannot wrap around (ule_incr32), and the loop stops once

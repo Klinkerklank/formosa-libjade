@@ -30,7 +30,7 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
  WArray2560 WArray4480.
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
 require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_Internal.
-require import SlhdsaRepr.
+require import SlhdsaRepr SlhdsaSupport.
 require BaseShakeT BaseSha2sT BaseSha2lT.
 
 (* toInt and toByte (Algorithms 2 and 3) have no procedure of their own:
@@ -63,7 +63,29 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 
 (* (SHAKE) Termination: baseb_wots_m____base_b always terminates. *)
 lemma base_2b_wots_msg_terminates : islossless M.baseb_wots_m____base_b.
-proof. admit. qed.
+proof.
+  proc. (* replace M.baseb_wots_m____base_b by its body *)
+
+  while (true) (spx_len1 - out). (* the digit loop: one message digit per round *)
+
+  (* while: code in the digit loop *)
+  - move=> z. wp.
+
+    while (true) (4 - to_uint bits). (* the byte loop: read bytes until 4 bits are buffered *)
+
+    (* while: code in the byte loop *)
+    - move=> z0. auto.
+      move=> &hr [h <-]. exact (ult_incrc32n _ 4 8 _ _ _ h). (* bits grows by 8 and stays below 2^32, so the variant shrinks *)
+
+    (* while: code before the byte loop *)
+    auto. move=> &hr [_ <-] b0. split.
+    - by apply ult_stopc32.  (* the byte loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
+
+  (* while: code before the digit loop *)
+  auto. move=> _ _ o0.
+  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHAKE) Correctness: if baseb_wots_m____base_b terminates, its result is
    the one of the specification (partial correctness). *)
@@ -95,7 +117,29 @@ qed.
 
 (* (SHAKE) Termination: baseb_wots_c____base_b always terminates. *)
 lemma base_2b_wots_csum_terminates : islossless M.baseb_wots_c____base_b.
-proof. admit. qed.
+proof.
+  proc. (* replace M.baseb_wots_c____base_b by its body *)
+
+  while (true) (3 - out). (* the digit loop: one checksum digit per round *)
+
+  (* while: code in the digit loop *)
+  - move=> z. wp.
+
+    while (true) (4 - to_uint bits). (* the byte loop: read bytes until 4 bits are buffered *)
+
+    (* while: code in the byte loop *)
+    - move=> z0. auto.
+      move=> &hr [h <-]. exact (ult_incrc32n _ 4 8 _ _ _ h). (* bits grows by 8 and stays below 2^32, so the variant shrinks *)
+
+    (* while: code before the byte loop *)
+    auto. move=> &hr [_ <-] b0. split.
+    - by apply ult_stopc32.  (* the byte loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
+
+  (* while: code before the digit loop *)
+  auto. move=> _ _ o0.
+  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHAKE) Correctness: if baseb_wots_c____base_b terminates, its result is
    the one of the specification (partial correctness). *)
@@ -127,7 +171,36 @@ qed.
 
 (* (SHAKE) Termination: baseb_fors____base_b always terminates. *)
 lemma base_2b_fors_terminates : islossless M.baseb_fors____base_b.
-proof. admit. qed.
+proof.
+  have ha : 0 <= spx_a < 15. (* a, the FORS tree height, is at most 14 in every parameter set *)
+  - split.
+    - exact ge0_spx_a.
+    move: le14_spx_a. by smt().
+  proc.                      (* replace M.baseb_fors____base_b by its body *)
+
+  while (true) (spx_k - out). (* the digit loop: one FORS index per round *)
+
+  (* while: code in the digit loop *)
+  - move=> z. wp.
+
+    while (true) (spx_a - to_uint bits). (* the byte loop: read bytes until a bits are buffered *)
+
+    (* while: code in the byte loop *)
+    - move=> z0. auto.
+      move=> &hr [h <-]. apply (ult_incrc32n _ spx_a 8 _ _ _ h). (* bits grows by 8 ... *)
+      - done.                                                    (* ... a positive step ... *)
+      - by case: ha.                                             (* ... below the bound 0 <= a ... *)
+      move: ha => /=. by smt().                                  (* ... with a + 8 < 2^32, so the variant shrinks *)
+
+    (* while: code before the byte loop *)
+    auto. move=> &hr [_ <-] b0. split.
+    - apply ult_stopc32. move: ha => /=. by smt(). (* the byte loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr.                       (* out grows by one, so the variant shrinks *)
+
+  (* while: code before the digit loop *)
+  auto. move=> _ _ o0.
+  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHAKE) Correctness: if baseb_fors____base_b terminates, its result is the
    one of the specification (partial correctness). *)
@@ -160,9 +233,42 @@ qed.
    WOTS.checksum) and the two base_w lemmas; XMSS composes them inside
    pk_from_sig_correct. *)
 
+(* (SHAKE) Termination: __csum always terminates. A supporting lemma
+   only: no specification function. *)
+lemma csum_terminates : islossless M.__csum.
+proof.
+  proc. (* replace M.__csum by its body *)
+  wp.
+
+  while (true) (spx_len1 - i). (* the checksum loop over the len_1 message digits *)
+
+  (* while: code in the checksum loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-] /=. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+  (* while: code before the checksum loop *)
+  auto. move=> _ _ i0.
+  exact lt_stop. (* the checksum loop stops once its variant is <= 0 *)
+qed.
+
 (* (SHAKE) Termination: __chain_lengths always terminates. *)
 lemma wots_digits_terminates : islossless M.__chain_lengths.
-proof. admit. qed.
+proof.
+  proc.                                  (* replace M.__chain_lengths by its body *)
+  wp. call base_2b_wots_csum_terminates. (* ENCODING: base_2b of the checksum always terminates *)
+
+  while (true) (inc - k). (* the byte loop over the checksum bytes *)
+
+  (* while: code in the byte loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-] /=. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+  (* while: code before the byte loop *)
+  wp. call csum_terminates.             (* ENCODING: __csum always terminates *)
+  wp. call base_2b_wots_msg_terminates. (* ENCODING: base_2b of the message always terminates *)
+  auto. move=> _ _ k0.
+  exact lt_stop.                        (* the byte loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHAKE) Correctness: if __chain_lengths terminates, its result is the one
    of the specification (partial correctness). *)
@@ -209,7 +315,29 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
 
 (* (SHA2-128) Termination: baseb_wots_m____base_b always terminates. *)
 lemma base_2b_wots_msg_terminates : islossless M.baseb_wots_m____base_b.
-proof. admit. qed.
+proof.
+  proc. (* replace M.baseb_wots_m____base_b by its body *)
+
+  while (true) (32 - out). (* the digit loop: one message digit per round *)
+
+  (* while: code in the digit loop *)
+  - move=> z. wp.
+
+    while (true) (4 - to_uint bits). (* the byte loop: read bytes until 4 bits are buffered *)
+
+    (* while: code in the byte loop *)
+    - move=> z0. auto.
+      move=> &hr [h <-]. exact (ult_incrc32n _ 4 8 _ _ _ h). (* bits grows by 8 and stays below 2^32, so the variant shrinks *)
+
+    (* while: code before the byte loop *)
+    auto. move=> &hr [_ <-] b0. split.
+    - by apply ult_stopc32.  (* the byte loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
+
+  (* while: code before the digit loop *)
+  auto. move=> _ _ o0.
+  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHA2-128) Correctness: if baseb_wots_m____base_b terminates, its result
    is the one of the specification (partial correctness). *)
@@ -241,7 +369,29 @@ qed.
 
 (* (SHA2-128) Termination: baseb_wots_c____base_b always terminates. *)
 lemma base_2b_wots_csum_terminates : islossless M.baseb_wots_c____base_b.
-proof. admit. qed.
+proof.
+  proc. (* replace M.baseb_wots_c____base_b by its body *)
+
+  while (true) (3 - out). (* the digit loop: one checksum digit per round *)
+
+  (* while: code in the digit loop *)
+  - move=> z. wp.
+
+    while (true) (4 - to_uint bits). (* the byte loop: read bytes until 4 bits are buffered *)
+
+    (* while: code in the byte loop *)
+    - move=> z0. auto.
+      move=> &hr [h <-]. exact (ult_incrc32n _ 4 8 _ _ _ h). (* bits grows by 8 and stays below 2^32, so the variant shrinks *)
+
+    (* while: code before the byte loop *)
+    auto. move=> &hr [_ <-] b0. split.
+    - by apply ult_stopc32.  (* the byte loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
+
+  (* while: code before the digit loop *)
+  auto. move=> _ _ o0.
+  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHA2-128) Correctness: if baseb_wots_c____base_b terminates, its result
    is the one of the specification (partial correctness). *)
@@ -273,7 +423,36 @@ qed.
 
 (* (SHA2-128) Termination: baseb_fors____base_b always terminates. *)
 lemma base_2b_fors_terminates : islossless M.baseb_fors____base_b.
-proof. admit. qed.
+proof.
+  have ha : 0 <= spx_a < 15. (* a, the FORS tree height, is at most 14 in every parameter set *)
+  - split.
+    - exact ge0_spx_a.
+    move: le14_spx_a. by smt().
+  proc.                      (* replace M.baseb_fors____base_b by its body *)
+
+  while (true) (spx_k - out). (* the digit loop: one FORS index per round *)
+
+  (* while: code in the digit loop *)
+  - move=> z. wp.
+
+    while (true) (spx_a - to_uint bits). (* the byte loop: read bytes until a bits are buffered *)
+
+    (* while: code in the byte loop *)
+    - move=> z0. auto.
+      move=> &hr [h <-]. apply (ult_incrc32n _ spx_a 8 _ _ _ h). (* bits grows by 8 ... *)
+      - done.                                                    (* ... a positive step ... *)
+      - by case: ha.                                             (* ... below the bound 0 <= a ... *)
+      move: ha => /=. by smt().                                  (* ... with a + 8 < 2^32, so the variant shrinks *)
+
+    (* while: code before the byte loop *)
+    auto. move=> &hr [_ <-] b0. split.
+    - apply ult_stopc32. move: ha => /=. by smt(). (* the byte loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr.                       (* out grows by one, so the variant shrinks *)
+
+  (* while: code before the digit loop *)
+  auto. move=> _ _ o0.
+  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHA2-128) Correctness: if baseb_fors____base_b terminates, its result is
    the one of the specification (partial correctness). *)
@@ -306,9 +485,42 @@ qed.
    WOTS.checksum) and the two base_w lemmas; XMSS composes them inside
    pk_from_sig_correct. *)
 
+(* (SHA2-128) Termination: __csum always terminates. A supporting lemma
+   only: no specification function. *)
+lemma csum_terminates : islossless M.__csum.
+proof.
+  proc. (* replace M.__csum by its body *)
+  wp.
+
+  while (true) (32 - i). (* the checksum loop over the len_1 message digits *)
+
+  (* while: code in the checksum loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-] /=. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+  (* while: code before the checksum loop *)
+  auto. move=> _ _ i0.
+  exact lt_stop. (* the checksum loop stops once its variant is <= 0 *)
+qed.
+
 (* (SHA2-128) Termination: __chain_lengths always terminates. *)
 lemma wots_digits_terminates : islossless M.__chain_lengths.
-proof. admit. qed.
+proof.
+  proc.                                  (* replace M.__chain_lengths by its body *)
+  wp. call base_2b_wots_csum_terminates. (* ENCODING: base_2b of the checksum always terminates *)
+
+  while (true) (inc - k). (* the byte loop over the checksum bytes *)
+
+  (* while: code in the byte loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-] /=. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+  (* while: code before the byte loop *)
+  wp. call csum_terminates.             (* ENCODING: __csum always terminates *)
+  wp. call base_2b_wots_msg_terminates. (* ENCODING: base_2b of the message always terminates *)
+  auto. move=> _ _ k0.
+  exact lt_stop.                        (* the byte loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHA2-128) Correctness: if __chain_lengths terminates, its result is the
    one of the specification (partial correctness). *)
@@ -363,7 +575,29 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
 
 (* (SHA2-192/256) Termination: baseb_wots_m____base_b always terminates. *)
 lemma base_2b_wots_msg_terminates : islossless M.baseb_wots_m____base_b.
-proof. admit. qed.
+proof.
+  proc. (* replace M.baseb_wots_m____base_b by its body *)
+
+  while (true) (spx_len1 - out). (* the digit loop: one message digit per round *)
+
+  (* while: code in the digit loop *)
+  - move=> z. wp.
+
+    while (true) (4 - to_uint bits). (* the byte loop: read bytes until 4 bits are buffered *)
+
+    (* while: code in the byte loop *)
+    - move=> z0. auto.
+      move=> &hr [h <-]. exact (ult_incrc32n _ 4 8 _ _ _ h). (* bits grows by 8 and stays below 2^32, so the variant shrinks *)
+
+    (* while: code before the byte loop *)
+    auto. move=> &hr [_ <-] b0. split.
+    - by apply ult_stopc32.  (* the byte loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
+
+  (* while: code before the digit loop *)
+  auto. move=> _ _ o0.
+  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHA2-192/256) Correctness: if baseb_wots_m____base_b terminates, its
    result is the one of the specification (partial correctness). *)
@@ -395,7 +629,29 @@ qed.
 
 (* (SHA2-192/256) Termination: baseb_wots_c____base_b always terminates. *)
 lemma base_2b_wots_csum_terminates : islossless M.baseb_wots_c____base_b.
-proof. admit. qed.
+proof.
+  proc. (* replace M.baseb_wots_c____base_b by its body *)
+
+  while (true) (3 - out). (* the digit loop: one checksum digit per round *)
+
+  (* while: code in the digit loop *)
+  - move=> z. wp.
+
+    while (true) (4 - to_uint bits). (* the byte loop: read bytes until 4 bits are buffered *)
+
+    (* while: code in the byte loop *)
+    - move=> z0. auto.
+      move=> &hr [h <-]. exact (ult_incrc32n _ 4 8 _ _ _ h). (* bits grows by 8 and stays below 2^32, so the variant shrinks *)
+
+    (* while: code before the byte loop *)
+    auto. move=> &hr [_ <-] b0. split.
+    - by apply ult_stopc32.  (* the byte loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
+
+  (* while: code before the digit loop *)
+  auto. move=> _ _ o0.
+  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHA2-192/256) Correctness: if baseb_wots_c____base_b terminates, its
    result is the one of the specification (partial correctness). *)
@@ -427,7 +683,36 @@ qed.
 
 (* (SHA2-192/256) Termination: baseb_fors____base_b always terminates. *)
 lemma base_2b_fors_terminates : islossless M.baseb_fors____base_b.
-proof. admit. qed.
+proof.
+  have ha : 0 <= spx_a < 15. (* a, the FORS tree height, is at most 14 in every parameter set *)
+  - split.
+    - exact ge0_spx_a.
+    move: le14_spx_a. by smt().
+  proc.                      (* replace M.baseb_fors____base_b by its body *)
+
+  while (true) (spx_k - out). (* the digit loop: one FORS index per round *)
+
+  (* while: code in the digit loop *)
+  - move=> z. wp.
+
+    while (true) (spx_a - to_uint bits). (* the byte loop: read bytes until a bits are buffered *)
+
+    (* while: code in the byte loop *)
+    - move=> z0. auto.
+      move=> &hr [h <-]. apply (ult_incrc32n _ spx_a 8 _ _ _ h). (* bits grows by 8 ... *)
+      - done.                                                    (* ... a positive step ... *)
+      - by case: ha.                                             (* ... below the bound 0 <= a ... *)
+      move: ha => /=. by smt().                                  (* ... with a + 8 < 2^32, so the variant shrinks *)
+
+    (* while: code before the byte loop *)
+    auto. move=> &hr [_ <-] b0. split.
+    - apply ult_stopc32. move: ha => /=. by smt(). (* the byte loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr.                       (* out grows by one, so the variant shrinks *)
+
+  (* while: code before the digit loop *)
+  auto. move=> _ _ o0.
+  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHA2-192/256) Correctness: if baseb_fors____base_b terminates, its result
    is the one of the specification (partial correctness). *)
@@ -460,9 +745,42 @@ qed.
    WOTS.checksum) and the two base_w lemmas; XMSS composes them inside
    pk_from_sig_correct. *)
 
+(* (SHA2-192/256) Termination: __csum always terminates. A supporting lemma
+   only: no specification function. *)
+lemma csum_terminates : islossless M.__csum.
+proof.
+  proc. (* replace M.__csum by its body *)
+  wp.
+
+  while (true) (spx_len1 - i). (* the checksum loop over the len_1 message digits *)
+
+  (* while: code in the checksum loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-] /=. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+  (* while: code before the checksum loop *)
+  auto. move=> _ _ i0.
+  exact lt_stop. (* the checksum loop stops once its variant is <= 0 *)
+qed.
+
 (* (SHA2-192/256) Termination: __chain_lengths always terminates. *)
 lemma wots_digits_terminates : islossless M.__chain_lengths.
-proof. admit. qed.
+proof.
+  proc.                                  (* replace M.__chain_lengths by its body *)
+  wp. call base_2b_wots_csum_terminates. (* ENCODING: base_2b of the checksum always terminates *)
+
+  while (true) (inc - k). (* the byte loop over the checksum bytes *)
+
+  (* while: code in the byte loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-] /=. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+  (* while: code before the byte loop *)
+  wp. call csum_terminates.             (* ENCODING: __csum always terminates *)
+  wp. call base_2b_wots_msg_terminates. (* ENCODING: base_2b of the message always terminates *)
+  auto. move=> _ _ k0.
+  exact lt_stop.                        (* the byte loop stops once its variant is <= 0 *)
+qed.
 
 (* (SHA2-192/256) Correctness: if __chain_lengths terminates, its result is
    the one of the specification (partial correctness). *)
