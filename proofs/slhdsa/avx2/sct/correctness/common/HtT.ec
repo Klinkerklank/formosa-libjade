@@ -285,7 +285,10 @@ clone MiscT.MiscSha2sT as Misc with theory B <- B.
 
 (* (SHA2-128) Termination: __ht_update_idx always terminates. *)
 lemma ht_update_idx_terminates : islossless M.__ht_update_idx.
-proof. admit. qed.
+proof.
+  proc.    (* replace M.__ht_update_idx by its body *)
+  by auto. (* only simple statements remain *)
+qed.
 
 (* (SHA2-128) Correctness: if __ht_update_idx terminates, its results are the
    low h' bits of the tree index and the tree index shifted right by h'
@@ -320,9 +323,36 @@ qed.
    specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
    shows how a tree signature is placed in the output. *)
 
+(* (SHA2-128) Termination: ht_sign always terminates. *)
+lemma ht_sign_inner_terminates : islossless M.ht_sign.
+proof.
+  proc. (* replace M.ht_sign by its body *)
+
+  while (true) (to_uint (W32.of_int spx_d) - to_uint j). (* loop over all layers of the hypertree *)
+
+  (* while: code in the layer loop *)
+  - move=> z.
+    wp. call Xmss.xmss_sign_terminates.                (* XMSS: xmss_sign (signature and root) always terminates *)
+    wp. call Misc.copy_nbytes_terminates.              (* MISC: copy_nbytes always terminates *)
+    call Adrs.adrs_set_tree_addr_terminates.           (* ADRS: adrs_set_tree_addr always terminates *)
+    call Adrs.adrs_set_layer_addr_terminates.          (* ADRS: adrs_set_layer_addr always terminates *)
+    call ht_update_idx_terminates.                     (* HT: ht_update_idx always terminates *)
+    skip. move=> &hr [h <-]. exact (ult_incr32 _ _ h). (* the layer index grows by one, so the variant shrinks *)
+
+  (* while: code before the layer loop *)
+  - wp. call Xmss.xmss_sign_terminates. wp.  (* XMSS: xmss_sign (signature and root) always terminates *)
+    call Adrs.adrs_set_tree_addr_terminates. (* ADRS: adrs_set_tree_addr always terminates *)
+    call Adrs.adrs_init_terminates.          (* ADRS: adrs_init always terminates *)
+    unroll for 8. auto.                      (* write out the three word copies of idx_tree *)
+    move=> _ _ j0. exact ult_stop32.         (* the layer loop stops once its variant is <= 0 *)
+qed.
+
 (* (SHA2-128) Termination: __ht_sign always terminates. *)
 lemma ht_sign_terminates : islossless M.__ht_sign.
-proof. admit. qed.
+proof.
+  proc.                                       (* replace M.__ht_sign by its body *)
+  wp. call ht_sign_inner_terminates. by auto. (* HT: ht_sign always terminates *)
+qed.
 
 (* (SHA2-128) Correctness: if __ht_sign terminates, its result is the one of
    the specification (partial correctness). *)
@@ -365,9 +395,36 @@ qed.
    formosa-xmss: VerifyProof.verify_correctness for the final comparison of
    roots (one layer only there). *)
 
+(* (SHA2-128) Termination: ht_verify always terminates. *)
+lemma ht_verify_inner_terminates : islossless M.ht_verify.
+proof.
+  proc.                                (* replace M.ht_verify by its body *)
+  wp. call Misc.memcmp_terminates. wp. (* MISC: memcmp always terminates *)
+
+  while (true) (to_uint (W32.of_int spx_d) - to_uint j). (* loop over all layers of the hypertree *)
+
+  (* while: code in the layer loop *)
+  - auto. call Xmss.xmss_pkFromSig_terminates.         (* XMSS: xmss_pkFromSig always terminates *)
+    wp. call Misc.copy_nbytes_terminates.              (* MISC: copy_nbytes always terminates *)
+    call Adrs.adrs_set_tree_addr_terminates.           (* ADRS: adrs_set_tree_addr always terminates *)
+    call Adrs.adrs_set_layer_addr_terminates.          (* ADRS: adrs_set_layer_addr always terminates *)
+    call ht_update_idx_terminates.                     (* HT: ht_update_idx always terminates *)
+    skip. move=> &hr [h <-]. exact (ult_incr32 _ _ h). (* the layer index grows by one, so the variant shrinks *)
+
+  (* while: code before the layer loop *)
+  - wp. call Xmss.xmss_pkFromSig_terminates. wp. (* XMSS: xmss_pkFromSig always terminates *)
+    call Adrs.adrs_set_tree_addr_terminates.     (* ADRS: adrs_set_tree_addr always terminates *)
+    call Adrs.adrs_init_terminates.              (* ADRS: adrs_init always terminates *)
+    unroll for 8. auto.                          (* write out the three word copies of idx_tree *)
+    move=> _ _ j0. exact ult_stop32.             (* the layer loop stops once its variant is <= 0 *)
+qed.
+
 (* (SHA2-128) Termination: __ht_verify always terminates. *)
 lemma ht_verify_terminates : islossless M.__ht_verify.
-proof. admit. qed.
+proof.
+  proc.                                         (* replace M.__ht_verify by its body *)
+  wp. call ht_verify_inner_terminates. by auto. (* HT: ht_verify always terminates *)
+qed.
 
 (* (SHA2-128) Correctness: if __ht_verify terminates, its result is the one
    of the specification (partial correctness). *)
@@ -440,7 +497,10 @@ clone MiscT.MiscSha2lT as Misc with theory B <- B.
 
 (* (SHA2-192/256) Termination: __ht_update_idx always terminates. *)
 lemma ht_update_idx_terminates : islossless M.__ht_update_idx.
-proof. admit. qed.
+proof.
+  proc.    (* replace M.__ht_update_idx by its body *)
+  by auto. (* only simple statements remain *)
+qed.
 
 (* (SHA2-192/256) Correctness: if __ht_update_idx terminates, its results are the
    low h' bits of the tree index and the tree index shifted right by h'
@@ -475,9 +535,36 @@ qed.
    specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
    shows how a tree signature is placed in the output. *)
 
+(* (SHA2-192/256) Termination: ht_sign always terminates. *)
+lemma ht_sign_inner_terminates : islossless M.ht_sign.
+proof.
+  proc. (* replace M.ht_sign by its body *)
+
+  while (true) (to_uint (W32.of_int spx_d) - to_uint j). (* loop over all layers of the hypertree *)
+
+  (* while: code in the layer loop *)
+  - move=> z.
+    wp. call Xmss.xmss_sign_terminates.                (* XMSS: xmss_sign (signature and root) always terminates *)
+    wp. call Misc.copy_nbytes_terminates.              (* MISC: copy_nbytes always terminates *)
+    call Adrs.adrs_set_tree_addr_terminates.           (* ADRS: adrs_set_tree_addr always terminates *)
+    call Adrs.adrs_set_layer_addr_terminates.          (* ADRS: adrs_set_layer_addr always terminates *)
+    call ht_update_idx_terminates.                     (* HT: ht_update_idx always terminates *)
+    skip. move=> &hr [h <-]. exact (ult_incr32 _ _ h). (* the layer index grows by one, so the variant shrinks *)
+
+  (* while: code before the layer loop *)
+  - wp. call Xmss.xmss_sign_terminates. wp.  (* XMSS: xmss_sign (signature and root) always terminates *)
+    call Adrs.adrs_set_tree_addr_terminates. (* ADRS: adrs_set_tree_addr always terminates *)
+    call Adrs.adrs_init_terminates.          (* ADRS: adrs_init always terminates *)
+    unroll for 8. auto.                      (* write out the three word copies of idx_tree *)
+    move=> _ _ j0. exact ult_stop32.         (* the layer loop stops once its variant is <= 0 *)
+qed.
+
 (* (SHA2-192/256) Termination: __ht_sign always terminates. *)
 lemma ht_sign_terminates : islossless M.__ht_sign.
-proof. admit. qed.
+proof.
+  proc.                                       (* replace M.__ht_sign by its body *)
+  wp. call ht_sign_inner_terminates. by auto. (* HT: ht_sign always terminates *)
+qed.
 
 (* (SHA2-192/256) Correctness: if __ht_sign terminates, its result is the one
    of the specification (partial correctness). *)
@@ -520,9 +607,36 @@ qed.
    formosa-xmss: VerifyProof.verify_correctness for the final comparison of
    roots (one layer only there). *)
 
+(* (SHA2-192/256) Termination: ht_verify always terminates. *)
+lemma ht_verify_inner_terminates : islossless M.ht_verify.
+proof.
+  proc.                                (* replace M.ht_verify by its body *)
+  wp. call Misc.memcmp_terminates. wp. (* MISC: memcmp always terminates *)
+
+  while (true) (to_uint (W32.of_int spx_d) - to_uint j). (* loop over all layers of the hypertree *)
+
+  (* while: code in the layer loop *)
+  - auto. call Xmss.xmss_pkFromSig_terminates.         (* XMSS: xmss_pkFromSig always terminates *)
+    wp. call Misc.copy_nbytes_terminates.              (* MISC: copy_nbytes always terminates *)
+    call Adrs.adrs_set_tree_addr_terminates.           (* ADRS: adrs_set_tree_addr always terminates *)
+    call Adrs.adrs_set_layer_addr_terminates.          (* ADRS: adrs_set_layer_addr always terminates *)
+    call ht_update_idx_terminates.                     (* HT: ht_update_idx always terminates *)
+    skip. move=> &hr [h <-]. exact (ult_incr32 _ _ h). (* the layer index grows by one, so the variant shrinks *)
+
+  (* while: code before the layer loop *)
+  - wp. call Xmss.xmss_pkFromSig_terminates. wp. (* XMSS: xmss_pkFromSig always terminates *)
+    call Adrs.adrs_set_tree_addr_terminates.     (* ADRS: adrs_set_tree_addr always terminates *)
+    call Adrs.adrs_init_terminates.              (* ADRS: adrs_init always terminates *)
+    unroll for 8. auto.                          (* write out the three word copies of idx_tree *)
+    move=> _ _ j0. exact ult_stop32.             (* the layer loop stops once its variant is <= 0 *)
+qed.
+
 (* (SHA2-192/256) Termination: __ht_verify always terminates. *)
 lemma ht_verify_terminates : islossless M.__ht_verify.
-proof. admit. qed.
+proof.
+  proc.                                         (* replace M.__ht_verify by its body *)
+  wp. call ht_verify_inner_terminates. by auto. (* HT: ht_verify always terminates *)
+qed.
 
 (* (SHA2-192/256) Correctness: if __ht_verify terminates, its result is the
    one of the specification (partial correctness). *)
