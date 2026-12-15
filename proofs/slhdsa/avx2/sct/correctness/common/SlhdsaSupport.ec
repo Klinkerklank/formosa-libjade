@@ -69,6 +69,16 @@ proof.
   by smt().         (* contradicts y - x <= 0 *)
 qed.
 
+(* A 32-bit word below the word of a nonnegative bound n is at most n, as
+   an integer: for preconditions such as z <= a on a loop index (fors_sign). *)
+lemma ult_of_int32 (x : W32.t) (n : int) :
+  0 <= n => x \ult W32.of_int n => to_uint x <= n.
+proof.
+  move=> hn. rewrite W32.ultE W32.of_uintK.      (* x < n mod 2^32 as integers *)
+  move=> h. have hm := le_modz n W32.modulus hn. (* n mod 2^32 <= n *)
+  move: h hm => /=. by smt().                    (* so x < n *)
+qed.
+
 (* 32-bit word loops `while (x \ule y)` that also run for x = y use the
    variant y + 1 - x: one step shrinks it as long as y is below the largest
    word, so x + 1 cannot wrap around (ule_incr32), and the loop stops once
