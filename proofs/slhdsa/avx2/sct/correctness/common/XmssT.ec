@@ -29,8 +29,8 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
  WArray2560 WArray4480.
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
 require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_Internal.
-require import SlhdsaRepr.
-require BaseShakeT BaseSha2sT BaseSha2lT.
+require import SlhdsaRepr SlhdsaSupport.
+require BaseShakeT BaseSha2sT BaseSha2lT AdrsT MiscT HashT WotsT.
 
 (* ==================================================================== *)
 (* Xmss, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
@@ -48,6 +48,173 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
  Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
 
+(* The procedures of the layers below, in this same model M. *)
+clone AdrsT.AdrsShakeT as Adrs with theory B <- B.
+clone MiscT.MiscShakeT as Misc with theory B <- B.
+clone HashT.HashShakeT as Hash with theory B <- B.
+clone WotsT.WotsShakeT as Wots with theory B <- B.
+
+(* ------------------------------------------------------------------ *)
+(* The procedures below the three XMSS algorithms: the label of a tree
+   node in the flat tree (tree_label) and four WOTS+ public keys at once,
+   the leaves of the tree (wots_leaves_x4). They are supporting lemmas
+   only: no specification function. *)
+
+(* hp is at most 9 (the largest h' of FIPS 205, Table 2), for every
+   parameter set of the family. *)
+lemma le9_spx_hp : spx_hp <= 9.
+proof.
+  rewrite /spx_hp.                      (* unfold spx_hp to a field of p *)
+  case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
+  - by rewrite /slh_dsa_shake_128s.     (* shake128s: compute *)
+  - by rewrite /slh_dsa_shake_128f.     (* shake128f: compute *)
+  - by rewrite /slh_dsa_shake_192s.     (* shake192s: compute *)
+  - by rewrite /slh_dsa_shake_192f.     (* shake192f: compute *)
+  - by rewrite /slh_dsa_shake_256s.     (* shake256s: compute *)
+  by rewrite /slh_dsa_shake_256f.       (* shake256f: compute *)
+qed.
+
+(* (SHAKE) Termination: __tree_label always terminates. *)
+lemma tree_label_terminates : islossless M.__tree_label.
+proof.
+  proc.    (* replace M.__tree_label by its body *)
+  by auto. (* only simple assignments remain *)
+qed.
+
+(* (SHAKE) Termination: wots_leaves_x4 always terminates. *)
+lemma wots_leaves_x4_inner_terminates : islossless M.wots_leaves_x4.
+proof.
+  proc.                          (* replace M.wots_leaves_x4 by its body *)
+  call Hash.t_len_x4_terminates. (* HASH: t_len_x4 (the four public keys) always terminates *)
+  wp.
+
+  while (true) (to_uint (W32.of_int spx_len) - to_uint chain). (* the chain loop: the len chains of the four keys *)
+
+  (* while: code in the chain loop *)
+  - move=> z. wp.
+
+    while (true) (4 - l). (* the store loop over the four lanes *)
+
+    (* while: code in the store loop *)
+    - move=> z0. wp.
+
+      while (true) (inc - w). (* the word loop over the words of one chain end *)
+
+      (* while: code in the word loop *)
+      - move=> z1. auto.
+        move=> &hr [_ <-] /=. exact lt_incr. (* w grows by one, so the variant shrinks *)
+
+      (* while: code before the word loop *)
+      auto. move=> &hr [_ <-] /= w0. split.
+      - exact lt_stop.         (* the word loop stops once its variant is <= 0 *)
+      move=> _. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+    (* while: code before the store loop *)
+    wp. call Hash.thash_x4_n_kp_terminates. (* HASH: thash_x4 (the last chain step) always terminates *)
+
+    while (true) (4 - l). (* the tweak loop over the four lanes *)
+
+    (* while: code in the tweak loop *)
+    - move=> z0. auto.
+      move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+    (* while: code before the tweak loop *)
+    wp.
+
+    while (true) (to_uint (W32.of_int (16 - 2)) - to_uint pos). (* the step loop: two chain steps per round, up to w - 2 *)
+
+    (* while: code in the step loop *)
+    - move=> z0.
+      wp. call Hash.thash_x4_n_kp_terminates. (* HASH: thash_x4 (the second chain step) always terminates *)
+
+      while (true) (4 - l). (* the tweak loop over the four lanes *)
+
+      (* while: code in the tweak loop *)
+      - move=> z1. auto.
+        move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+      (* while: code before the tweak loop *)
+      wp. call Hash.thash_x4_n_kp_terminates. (* HASH: thash_x4 (the first chain step) always terminates *)
+
+      while (true) (4 - l). (* the tweak loop over the four lanes *)
+
+      (* while: code in the tweak loop *)
+      - move=> z1. auto.
+        move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+      (* while: code before the tweak loop *)
+      auto. move=> &hr [h <-] l0. split.
+      - exact lt_stop.                        (* the tweak loop stops once its variant is <= 0 *)
+      move=> _ l1. split.
+      - exact lt_stop.                        (* the tweak loop stops once its variant is <= 0 *)
+      move=> _.
+      move: h. rewrite W32.ultE /=. move=> h. (* pos < 14 as integers *)
+      rewrite W32.to_uintD_small /=.          (* pos + 2 does not wrap around ... *)
+      - by smt(W32.to_uint_cmp).              (* ... as pos < 14 *)
+      by smt().                               (* pos grows by two, so the variant shrinks *)
+
+    (* while: code before the step loop *)
+    wp. call Hash.thash_x4_n_kp_terminates. (* HASH: thash_x4 (the PRF of the four chains) always terminates *)
+
+    while (true) (4 - l). (* the tweak loop over the four lanes *)
+
+    (* while: code in the tweak loop *)
+    - move=> z0. auto.
+      move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+    (* while: code before the tweak loop *)
+    auto. move=> &hr [h <-] l0. split.
+    - exact lt_stop.                    (* the tweak loop stops once its variant is <= 0 *)
+    move=> _ p0. split.
+    - by apply ult_stopc32.             (* the step loop stops once its variant is <= 0 *)
+    move=> _ l1. split.
+    - exact lt_stop.                    (* the tweak loop stops once its variant is <= 0 *)
+    move=> _ l2. split.
+    - exact lt_stop.                    (* the store loop stops once its variant is <= 0 *)
+    move=> _. exact (ult_incr32 _ _ h). (* chain grows by one, so the variant shrinks *)
+
+  (* while: code before the chain loop *)
+  wp.
+
+  while (true) (4 - l). (* the key pair loop over the four lanes *)
+
+  (* while: code in the key pair loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+  (* while: code before the key pair loop *)
+  wp. call Adrs.adrs_set_type_and_clear_terminates. (* ADRS: set_type_and_clear always terminates *)
+  call Adrs.adrs_clone_terminates.                  (* ADRS: adrs_clone always terminates *)
+  call Adrs.adrs_set_type_and_clear_terminates.     (* ADRS: set_type_and_clear always terminates *)
+  call Adrs.adrs_clone_terminates.                  (* ADRS: adrs_clone always terminates *)
+  call Adrs.adrs_set_type_and_clear_terminates.     (* ADRS: set_type_and_clear always terminates *)
+  call Adrs.adrs_clone_terminates.                  (* ADRS: adrs_clone always terminates *)
+
+  while (true) (4 - l). (* the seed loop over the four lanes *)
+
+  (* while: code in the seed loop *)
+  - move=> z.
+    wp. call Misc.copy_nbytes_terminates.      (* MISC: copy_nbytes always terminates *)
+    auto. move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+  (* while: code before the seed loop *)
+  wp. call Misc.copy_nbytes_terminates. (* MISC: copy_nbytes always terminates *)
+  auto. move=> _ _ l0. split.
+  - exact lt_stop.                      (* the seed loop stops once its variant is <= 0 *)
+  move=> _ l1. split.
+  - exact lt_stop.                      (* the key pair loop stops once its variant is <= 0 *)
+  move=> _ c0.
+  exact ult_stop32.                     (* the chain loop stops once its variant is <= 0 *)
+qed.
+
+(* (SHAKE) Termination: __wots_leaves_x4 always terminates. *)
+lemma wots_leaves_x4_terminates : islossless M.__wots_leaves_x4.
+proof.
+  proc.                                     (* replace M.__wots_leaves_x4 by its body *)
+  wp. call wots_leaves_x4_inner_terminates. (* XMSS: wots_leaves_x4 always terminates *)
+  by auto.                                  (* only simple assignments remain *)
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* Algorithm 9: xmss_node(SK.seed, i, z, PK.seed, ADRS): the node at height
    z and index i of the XMSS tree, from its 2^z WOTS+ public keys (the
@@ -61,9 +228,102 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
    treehash), except that the leaves are WOTS+ keys compressed with T_len
    instead of an L-tree. *)
 
-(* (SHAKE) Termination: __xmss_node always terminates. *)
+(* (SHAKE) Termination: xmss_node always terminates, for z <= h'. *)
+lemma xmss_node_inner_terminates : phoare [M.xmss_node : to_uint z <= spx_hp ==> true] = 1%r.
+proof.
+  proc.                                 (* replace M.xmss_node by its body *)
+  call Misc.copy_nbytes_terminates. wp. (* MISC: copy_nbytes always terminates *)
+
+  while (to_uint z <= spx_hp) (to_uint z + 1 - to_uint layer). (* loop over the layers; z <= h', so layer + 1 never wraps *)
+
+  (* while: code in the layer loop *)
+  - auto.
+
+    while (true) (to_uint rightmost - to_uint node). (* loop over the nodes of the layer *)
+
+    (* while: code in the node loop *)
+    - move=> z0.
+      wp.
+
+      if. (* check the layer index *)
+
+      (* if: layer = 0 *)
+      - conseq (: _ ==> _ : >= 1%r). (* bound >= 1, so seq needs no "the facts fail with probability 0" goal *)
+        seq 6 : (#pre /\ avail_nodes = rightmost - node) 1%r 1%r 0%r 0%r => //. (* split off the parallelisation branch *)
+
+        (* code before the parallelisation branch: terminates and keeps the facts about node *)
+        - conseq (: _ ==> _ : = 1%r).                      (* back to = 1, so the _terminates lemmas apply *)
+          wp. call Adrs.adrs_set_key_pair_addr_terminates. (* ADRS: set_key_pair_addr always terminates *)
+          call Adrs.adrs_set_type_and_clear_terminates.    (* ADRS: set_type_and_clear always terminates *)
+          by auto.
+
+        (* parallelisation branch: terminates and shrinks the variant *)
+        - conseq (: _ ==> _ : = 1%r). (* back to = 1, so the _terminates lemmas apply *)
+
+          if. (* check whether enough nodes are available for parallelisation *)
+
+          (* if: >= 4 nodes available, so four leaves at once: node grows by 4 *)
+          - wp. call wots_leaves_x4_terminates. auto. (* XMSS: wots_leaves_x4 always terminates *)
+            move=> &hr [[[[h <-] _] ->] h4]. exact (ult_incr4_32 _ _ h h4).
+
+          (* if: < 4 nodes available, so one leaf: node grows by 1 *)
+          - wp. call Wots.wots_pkGen_terminates. auto. (* WOTS: wots_pkGen always terminates *)
+            move=> &hr [[[[h <-] _] _] _]. exact (ult_incr32 _ _ h).
+
+      (* if: layer > 0 *)
+      - conseq (: _ ==> _ : >= 1%r). (* bound >= 1, so seq needs no "the facts fail with probability 0" goal *)
+        seq 15 : (#pre /\ avail_nodes = rightmost - node) 1%r 1%r 0%r 0%r => //. (* split off the parallelisation branch *)
+
+        (* code before the parallelisation branch: terminates and keeps the facts about node *)
+        - conseq (: _ ==> _ : = 1%r).                   (* back to = 1, so the _terminates lemmas apply *)
+          wp. call tree_label_terminates.               (* XMSS: tree_label always terminates *)
+          call Adrs.adrs_set_tree_index_terminates.     (* ADRS: adrs_set_tree_index always terminates *)
+          call Adrs.adrs_set_tree_height_terminates.    (* ADRS: adrs_set_tree_height always terminates *)
+          call Adrs.adrs_set_type_and_clear_terminates. (* ADRS: set_type_and_clear always terminates *)
+          wp. call tree_label_terminates.               (* XMSS: tree_label always terminates *)
+          by auto.
+
+        (* parallelisation branch: terminates and shrinks the variant *)
+        - conseq (: _ ==> _ : = 1%r). (* back to = 1, so the _terminates lemmas apply *)
+
+          if. (* check whether enough nodes are available for parallelisation *)
+
+          (* if: >= 4 nodes available, so four parents at once: node grows by 4 *)
+          - unroll for 8. unroll for 2. wp.       (* write out both loops over the 4 lanes *)
+            call Misc.copy_nbytes_terminates. wp. (* MISC: copy_nbytes always terminates *)
+            call Misc.copy_nbytes_terminates. wp. (* MISC: copy_nbytes always terminates *)
+            call Misc.copy_nbytes_terminates. wp. (* MISC: copy_nbytes always terminates *)
+            call Misc.copy_nbytes_terminates. wp. (* MISC: copy_nbytes always terminates *)
+            call Hash.thash_x4_2n_terminates.     (* HASH: thash_x4 (the four parents) always terminates *)
+            auto. move=> &hr [[[[h <-] _] ->] h4]. exact (ult_incr4_32 _ _ h h4).
+
+          (* if: < 4 nodes available, so one parent: node grows by 1 *)
+          - wp. call Hash.H_terminates.             (* HASH: H always terminates *)
+            call Misc.copy_nbytes_terminates.       (* MISC: copy_nbytes always terminates *)
+            call Misc.copy_nbytes_terminates. auto. (* MISC: copy_nbytes always terminates *)
+            move=> &hr [[[[h <-] _] _] _]. exact (ult_incr32 _ _ h).
+
+    (* while: code before the node loop: the node loop stops, and the layer variant shrinks *)
+    - auto. move=> &hr [[hz hle] <-] /= node0. split.
+      - exact ult_stop32.                  (* the node loop stops once its variant is <= 0 *)
+      move=> _. split.
+      - exact hz.                          (* z is not written, so z <= h' still holds *)
+      apply (ule_incr32 _ _ hle).          (* layer grows by one, so the variant shrinks ... *)
+      move: hz le9_spx_hp => /=. by smt(). (* ... as z <= h' <= 9 < 2^32 - 1, so layer + 1 does not wrap *)
+
+  (* while: code before the layer loop *)
+  - auto. move=> &hr /= hz. split.
+    - exact hz.                        (* z <= h' holds initially *)
+    move=> layer0 _. exact ule_stop32. (* the layer loop stops once its variant is <= 0 *)
+qed.
+
+(* (SHAKE) Termination: __xmss_node always terminates, for z <= h'. *)
 lemma xmss_node_terminates : phoare [M.__xmss_node : to_uint z <= spx_hp ==> true] = 1%r.
-proof. admit. qed.
+proof.
+  proc.                                (* replace M.__xmss_node by its body *)
+  wp. call xmss_node_inner_terminates. (* XMSS: xmss_node always terminates, for z <= h' *)
+  by auto.                             (* z is passed unchanged, so z <= h' still holds *)
+qed.
 
 (* (SHAKE) Correctness: if __xmss_node terminates, its result is the one of
    the specification (partial correctness). *)
@@ -108,9 +368,36 @@ qed.
    formosa-xmss: TreeSigAuthPathProof.treesig_correct (~ TreeSig.treesig)
    and build_auth_path_correct (~ TreeSig.buildAuthPath). *)
 
+(* (SHAKE) Termination: xmss_sign always terminates. *)
+lemma xmss_sign_inner_terminates : islossless M.xmss_sign.
+proof.
+  proc.                                            (* replace M.xmss_sign by its body *)
+  wp. call Wots.wots_sign_terminates.              (* WOTS: wots_sign always terminates *)
+  wp. call Adrs.adrs_set_key_pair_addr_terminates. (* ADRS: set_key_pair_addr always terminates *)
+  call Adrs.adrs_set_type_and_clear_terminates.    (* ADRS: set_type_and_clear always terminates *)
+  wp.
+
+  while (true) (to_uint (W32.of_int spx_hp) - to_uint j). (* the authentication path loop: one node per height j < h' *)
+
+  (* while: code in the authentication path loop *)
+  - move=> z.
+    wp. call xmss_node_terminates.           (* XMSS: xmss_node always terminates, for z <= h' *)
+    auto. move=> &hr [h <-]. split.
+    - exact (ult_of_int32 _ _ ge0_spx_hp h). (* the height j < h' is at most h' *)
+    move=> _. exact (ult_incr32 _ _ h).      (* j grows by one, so the variant shrinks *)
+
+  (* while: code before the authentication path loop *)
+  auto. move=> _ _ j0.
+  exact ult_stop32. (* the authentication path loop stops once its variant is <= 0 *)
+qed.
+
 (* (SHAKE) Termination: __xmss_sign always terminates. *)
 lemma xmss_sign_terminates : islossless M.__xmss_sign.
-proof. admit. qed.
+proof.
+  proc.                                (* replace M.__xmss_sign by its body *)
+  wp. call xmss_sign_inner_terminates. (* XMSS: xmss_sign always terminates *)
+  by auto.                             (* only simple assignments remain *)
+qed.
 
 (* (SHAKE) Correctness: if __xmss_sign terminates, its result is the one of
    the specification (partial correctness). *)
@@ -152,9 +439,62 @@ qed.
    ComputeRoot.compute_root) for the authentication path loop, and
    Correctness_WOTS.pk_from_sig_correct for the leaf. *)
 
+(* (SHAKE) Termination: xmss_pkfromsig always terminates. *)
+lemma xmss_pkFromSig_inner_terminates : islossless M.xmss_pkfromsig.
+proof.
+  proc.                                 (* replace M.xmss_pkfromsig by its body *)
+  call Misc.copy_nbytes_terminates. wp. (* MISC: copy_nbytes always terminates *)
+
+  while (true) (to_uint (W32.of_int spx_hp) - to_uint k). (* the height loop: one hash per height k < h' *)
+
+  (* while: code in the height loop *)
+  - move=> z.
+    wp. call Misc.copy_nbytes_terminates. (* MISC: copy_nbytes always terminates *)
+    wp. call Hash.H_terminates.           (* HASH: H always terminates *)
+    conseq (: _ ==> _ : >= 1%r).          (* bound >= 1, so seq needs no "the facts fail with probability 0" goal *)
+    seq 5 : (#pre) 1%r 1%r 0%r 0%r => //. (* split off the order check *)
+
+    (* code before the order check: terminates and keeps the facts about k *)
+    - conseq (: _ ==> _ : = 1%r).                    (* back to = 1, so the _terminates lemmas apply *)
+      wp. call Adrs.adrs_set_tree_height_terminates. (* ADRS: adrs_set_tree_height always terminates *)
+      by auto.
+
+    (* order check: terminates and shrinks the variant *)
+    - conseq (: _ ==> _ : = 1%r). (* back to = 1, so the _terminates lemmas apply *)
+
+      if. (* check whether the node is a left or a right child *)
+
+      (* if: left child: the node goes first *)
+      - call Misc.copy_nbytes_terminates.                      (* MISC: copy_nbytes always terminates *)
+        call Misc.copy_nbytes_terminates.                      (* MISC: copy_nbytes always terminates *)
+        call Adrs.adrs_set_tree_index_terminates.              (* ADRS: adrs_set_tree_index always terminates *)
+        wp. call Adrs.adrs_get_tree_index_terminates.          (* ADRS: adrs_get_tree_index always terminates *)
+        auto. move=> &hr [[h <-] _]. exact (ult_incr32 _ _ h). (* k grows by one, so the variant shrinks *)
+
+      (* if: right child: the authentication node goes first *)
+      - call Misc.copy_nbytes_terminates.                      (* MISC: copy_nbytes always terminates *)
+        call Misc.copy_nbytes_terminates.                      (* MISC: copy_nbytes always terminates *)
+        call Adrs.adrs_set_tree_index_terminates.              (* ADRS: adrs_set_tree_index always terminates *)
+        wp. call Adrs.adrs_get_tree_index_terminates.          (* ADRS: adrs_get_tree_index always terminates *)
+        auto. move=> &hr [[h <-] _]. exact (ult_incr32 _ _ h). (* k grows by one, so the variant shrinks *)
+
+  (* while: code before the height loop *)
+  wp. call Adrs.adrs_set_tree_index_terminates.    (* ADRS: adrs_set_tree_index always terminates *)
+  call Adrs.adrs_set_type_and_clear_terminates.    (* ADRS: set_type_and_clear always terminates *)
+  wp. call Wots.wots_pkFromSig_terminates.         (* WOTS: wots_pkFromSig always terminates *)
+  wp. call Adrs.adrs_set_key_pair_addr_terminates. (* ADRS: set_key_pair_addr always terminates *)
+  call Adrs.adrs_set_type_and_clear_terminates.    (* ADRS: set_type_and_clear always terminates *)
+  auto. move=> _ _ k0.
+  exact ult_stop32.                                (* the height loop stops once its variant is <= 0 *)
+qed.
+
 (* (SHAKE) Termination: __xmss_pkfromsig always terminates. *)
 lemma xmss_pkFromSig_terminates : islossless M.__xmss_pkfromsig.
-proof. admit. qed.
+proof.
+  proc.                                     (* replace M.__xmss_pkfromsig by its body *)
+  wp. call xmss_pkFromSig_inner_terminates. (* XMSS: xmss_pkfromsig always terminates *)
+  by auto.                                  (* only simple assignments remain *)
+qed.
 
 (* (SHAKE) Correctness: if __xmss_pkfromsig terminates, its result is the one
    of the specification (partial correctness). *)
@@ -201,6 +541,12 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
  Array_md_len Array_mgf1_out256 Array_spx_k Array_spx_m Array_spx_sig
  Array_xmss_sig WArray_xmss_sig Array_xmss_stack_bytes WArray_xmss_stack_bytes
  Array_xmss_tree_bytes WArray_xmss_tree_bytes.
+
+(* The procedures of the layers below, in this same model M. *)
+clone AdrsT.AdrsSha2sT as Adrs with theory B <- B.
+clone MiscT.MiscSha2sT as Misc with theory B <- B.
+clone HashT.HashSha2sT as Hash with theory B <- B.
+clone WotsT.WotsSha2sT as Wots with theory B <- B.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 9: xmss_node(SK.seed, i, z, PK.seed, ADRS): the node at height
@@ -367,6 +713,12 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
  Array_wots_sig8 WArray_wots_sig8 Array_xmss_sig WArray_xmss_sig
  Array_xmss_stack_bytes WArray_xmss_stack_bytes Array_xmss_tree_bytes
  WArray_xmss_tree_bytes.
+
+(* The procedures of the layers below, in this same model M. *)
+clone AdrsT.AdrsSha2lT as Adrs with theory B <- B.
+clone MiscT.MiscSha2lT as Misc with theory B <- B.
+clone HashT.HashSha2lT as Hash with theory B <- B.
+clone WotsT.WotsSha2lT as Wots with theory B <- B.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 9: xmss_node(SK.seed, i, z, PK.seed, ADRS): the node at height

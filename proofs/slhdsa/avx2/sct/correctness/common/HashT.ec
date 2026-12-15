@@ -973,6 +973,182 @@ proof.
   by call thash_x4_n_kp_inner_terminates. (* SHAKE: thash_x4 on n bytes with the key pair address always terminates *)
 qed.
 
+(* (SHAKE) Termination: t_len_x4 (T_len of four WOTS+ public keys at once)
+   always terminates. *)
+lemma t_len_x4_terminates : islossless M.t_len_x4.
+proof.
+  proc. (* replace M.t_len_x4 by its body *)
+
+  while (true) (4 - l). (* the output loop over the four lanes *)
+
+  (* while: code in the output loop *)
+  - move=> z. wp.
+
+    while (true) (inc - k). (* the squeeze loop over the words of one lane *)
+
+    (* while: code in the squeeze loop *)
+    - move=> z0. auto.
+      move=> &hr [_ <-]. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+    (* while: code before the squeeze loop *)
+    auto. move=> &hr [_ <-] /= k0. split.
+    - exact lt_stop.         (* the squeeze loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+  (* while: code before the output loop *)
+  wp. call keccakf1600_avx2x4_ll. (* SHAKE: the 4-way permutation always terminates *)
+
+  while (true) (4 - l). (* the padding loop over the four lanes *)
+
+  (* while: code in the padding loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+  (* while: code before the padding loop *)
+  wp.
+
+  while (true) (inc - k). (* the tail loop over the last words of the keys *)
+
+  (* while: code in the tail loop *)
+  - move=> z. wp.
+
+    while (true) (4 - l). (* the lane loop *)
+
+    (* while: code in the lane loop *)
+    - move=> z0. auto.
+      move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+    (* while: code before the lane loop *)
+    auto. move=> &hr [_ <-] /= l0. split.
+    - exact lt_stop.         (* the lane loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+  (* while: code before the tail loop *)
+  wp.
+
+  while (true) (to_uint (W64.of_int ((spx_len * spx_n - (136 - spx_n - 32)) %/ 136)) - to_uint blk). (* the block loop over the full blocks of the keys *)
+
+  (* while: code in the block loop *)
+  - move=> z.
+    wp. call keccakf1600_avx2x4_ll. (* SHAKE: the 4-way permutation always terminates *)
+
+    while (true) (inc - k). (* the absorb loop over the words of one block *)
+
+    (* while: code in the absorb loop *)
+    - move=> z0. wp.
+
+      while (true) (4 - l). (* the lane loop *)
+
+      (* while: code in the lane loop *)
+      - move=> z1. auto.
+        move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+      (* while: code before the lane loop *)
+      auto. move=> &hr [_ <-] /= l0. split.
+      - exact lt_stop.         (* the lane loop stops once its variant is <= 0 *)
+      move=> _. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+    (* while: code before the absorb loop *)
+    auto. move=> &hr [h <-] /= k0. split.
+    - exact lt_stop.                  (* the absorb loop stops once its variant is <= 0 *)
+    move=> _. exact (ult_incr _ _ h). (* blk grows by one, so the variant shrinks *)
+
+  (* while: code before the block loop *)
+  wp. call keccakf1600_avx2x4_ll. (* SHAKE: the 4-way permutation always terminates *)
+
+  while (true) (inc - k). (* the head loop over the first words of the keys *)
+
+  (* while: code in the head loop *)
+  - move=> z. wp.
+
+    while (true) (4 - l). (* the lane loop *)
+
+    (* while: code in the lane loop *)
+    - move=> z0. auto.
+      move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+    (* while: code before the lane loop *)
+    auto. move=> &hr [_ <-] /= l0. split.
+    - exact lt_stop.         (* the lane loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+  (* while: code before the head loop *)
+  wp.
+
+  while (true) (4 - l). (* the key pair loop over the four lanes *)
+
+  (* while: code in the key pair loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+  (* while: code before the key pair loop *)
+  wp.
+
+  while (true) (4 - k). (* the address loop over the address words *)
+
+  (* while: code in the address loop *)
+  - move=> z. wp.
+
+    while (true) (4 - l). (* the lane loop *)
+
+    (* while: code in the lane loop *)
+    - move=> z0. auto.
+      move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+    (* while: code before the lane loop *)
+    auto. move=> &hr [_ <-] /= l0. split.
+    - exact lt_stop.         (* the lane loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+  (* while: code before the address loop *)
+  wp.
+
+  while (true) (inc - k). (* the PK.seed loop over the words of PK.seed *)
+
+  (* while: code in the PK.seed loop *)
+  - move=> z. wp.
+
+    while (true) (4 - l). (* the lane loop *)
+
+    (* while: code in the lane loop *)
+    - move=> z0. auto.
+      move=> &hr [_ <-] /=. exact lt_incr. (* l grows by one, so the variant shrinks *)
+
+    (* while: code before the lane loop *)
+    auto. move=> &hr [_ <-] /= l0. split.
+    - exact lt_stop.         (* the lane loop stops once its variant is <= 0 *)
+    move=> _. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+  (* while: code before the PK.seed loop *)
+  wp.
+
+  while (true) (25 - k). (* the clear loop over the 25 state words *)
+
+  (* while: code in the clear loop *)
+  - move=> z. auto.
+    move=> &hr [_ <-] /=. exact lt_incr. (* k grows by one, so the variant shrinks *)
+
+  (* while: code before the clear loop *)
+  auto. move=> _ _ k0. split.
+  - exact lt_stop.  (* the clear loop stops once its variant is <= 0 *)
+  move=> _ k1. split.
+  - exact lt_stop.  (* the PK.seed loop stops once its variant is <= 0 *)
+  move=> _ k2. split.
+  - exact lt_stop.  (* the address loop stops once its variant is <= 0 *)
+  move=> _ l0. split.
+  - exact lt_stop.  (* the key pair loop stops once its variant is <= 0 *)
+  move=> _ k3. split.
+  - exact lt_stop.  (* the head loop stops once its variant is <= 0 *)
+  move=> _ blk0. split.
+  - exact ult_stop. (* the block loop stops once its variant is <= 0 *)
+  move=> _ k4. split.
+  - exact lt_stop.  (* the tail loop stops once its variant is <= 0 *)
+  move=> _ l1. split.
+  - exact lt_stop.  (* the padding loop stops once its variant is <= 0 *)
+  move=> _ l2.
+  exact lt_stop.    (* the output loop stops once its variant is <= 0 *)
+qed.
+
 (* (SHAKE) Termination: thash_x4 on 2n bytes per lane always terminates. *)
 lemma thash_x4_2n_inner_terminates : islossless M.thash_x4_2n____thash_x4.
 proof.
