@@ -172,6 +172,28 @@ proof.
   move: h hm => /=. by smt().                    (* so x < n *)
 qed.
 
+(* The same as ult_incr32 and ult_stop32 for a constant bound m, with the
+   variant m - to_uint index (the form auto leaves once to_uint (W32.of_int
+   m) is simplified to m). For the chain-step loops of WOTS+ (pos < w - 1). *)
+lemma ult_incrc32 (x : W32.t) (m : int) :
+  0 <= m < W32.modulus => x \ult W32.of_int m =>
+  m - to_uint (x + W32.one) < m - to_uint x.
+proof.
+  move=> hm hlt.                         (* the bounds, call them hm hlt *)
+  have hm' : to_uint (W32.of_int m) = m. (* m fits in 32 bits *)
+  - by rewrite W32.to_uint_small.
+  rewrite -hm'.                          (* back to to_uint (W32.of_int m) *)
+  exact (ult_incr32 _ _ hlt).            (* ult_incr32 for y = W32.of_int m *)
+qed.
+
+lemma ult_stopc32 (x : W32.t) (m : int) :
+  0 <= m < W32.modulus => m - to_uint x <= 0 => ! (x \ult W32.of_int m).
+proof.
+  move=> hm. rewrite W32.ultE W32.to_uint_small. (* x < m as integers ... *)
+  - exact hm.                                    (* ... as m fits in 32 bits *)
+  by smt().                                      (* contradicts m - x <= 0 *)
+qed.
+
 (* 32-bit word loops `while (x \ule y)` that also run for x = y use the
    variant y + 1 - x: one step shrinks it as long as y is below the largest
    word, so x + 1 cannot wrap around (ule_incr32), and the loop stops once
