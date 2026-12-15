@@ -222,66 +222,105 @@ proof.
   seq 14 : true => //. (* split off the trailing output copy loops *)
 
   (* code before the output copy loops *)
-  - call keccakf1600_ll. (* SHAKE: permuting the state always terminates *)
-    (* state finalisation *)
+  - call keccakf1600_ll.          (* SHAKE: permuting the state always terminates *)
     wp. call consider_permute_ll. (* SHAKE: permuting the state always terminates *)
-    (* separator byte absorption *)
     wp. call consider_permute_ll. (* SHAKE: permuting the state always terminates *)
 
-    (* message string loop *)
-    while (true) (to_uint msg_len - to_uint msg_offset).
+    while (true) (to_uint msg_len - to_uint msg_offset). (* loop over the message string *)
 
-    (* absorb the message string *)
-    - auto. if. (* check whether the state needs to be permuted *)
-      (* state buffer is full so a permutation is needed *)
-      - wp. call keccakf1600_ll. auto. (* SHAKE: permuting the state always terminates *)
+    (* code in the message string loop *)
+    - auto.
+
+      if. (* check whether the state needs to be permuted *)
+
+      (* if: the state buffer is full, so a permutation is needed *)
+      - wp. call keccakf1600_ll. auto.                 (* SHAKE: permuting the state always terminates *)
         move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
-      (* absorb a message byte *)
-      - auto. (* only simple assignments remain *)
+
+      (* if: the state buffer is not full *)
+      - auto.                                          (* only simple assignments remain *)
         move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
-      (* message string absorbed *)
 
-    - (* context string loop *)
-      wp. while (true) (to_uint ctx_len - to_uint ctx_offset).
-      (* absorb the context string *)
-      - auto. if. (* check whether the state needs to be permuted *)
-        (* state buffer is full so a permutation is needed *)
-        - wp. call keccakf1600_ll. auto. (* SHAKE: permuting the state always terminates *)
-          move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
-        (* absorb a context byte *)
-        - auto. (* only simple assignments remain *)
-          move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
-        (* context string absorbed *)
+    (* code before the message string loop *)
+    - wp.
 
+      while (true) (to_uint ctx_len - to_uint ctx_offset). (* loop over the context string *)
+
+      (* code in the context string loop *)
+      - auto.
+
+        if. (* check whether the state needs to be permuted *)
+
+        (* if: the state buffer is full, so a permutation is needed *)
+        - wp. call keccakf1600_ll. auto.                 (* SHAKE: permuting the state always terminates *)
+          move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
+
+        (* if: the state buffer is not full *)
+        - auto.                                          (* only simple assignments remain *)
+          move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
+
+      (* code before the context string loop *)
       - conseq (: true ==> true). (* forget the exit conditions of the context and message loops ... *)
-        - by move=> &hr _ /= c; split=> [|_ m]; apply ult_stop. (* ... which hold once their variants are <= 0 *)
+
+        (* ... which hold once their variants are <= 0 *)
+        - move=> &hr _ /= c. split=> [|_ m].
+          - exact ult_stop. (* the context string loop stops *)
+          - exact ult_stop. (* the message string loop stops *)
+
         wp. seq 2 : true => //. (* split off the fixed-size input absorption *)
 
         (* SHAKE state initialisation *)
         - call state_init_ll. by auto. (* SHAKE: state initialisation always terminates *)
 
         (* parameter-dependent code of the input copy loops *)
-        - if. (* spx_n=16 case *)
+        - if. (* check whether spx_n = 16 *)
+
+          (* if: spx_n = 16 *)
           - by auto. (* only simple statements remain *)
-          - if. (* spx_n=24 case *)
-            (* copy SK.prf one byte at a time *)
-            - wp. while (true) (24 - i).
-              - auto. smt(). (* only simple statements remain *)
-              - (* copy optrand one byte at a time *)
-                wp. while (true) (24 - i).
-                - auto. smt(). (* only simple statements remain *)
-                - auto. smt(). (* only simple statements remain *)
-            (* spx_n=32 case *)
+
+          (* if: spx_n <> 16 *)
+          - if. (* check whether spx_n = 24 *)
+
+            (* if: spx_n = 24 *)
+            - wp. while (true) (24 - i). (* copy optrand one byte at a time *)
+
+              (* code in the optrand copy loop *)
+              - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+              (* code before the optrand copy loop *)
+              - wp. while (true) (24 - i). (* copy SK.prf one byte at a time *)
+
+                (* code in the SK.prf copy loop *)
+                - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+                (* code before the SK.prf copy loop *)
+                - auto. move=> _ _ i0.
+                  split=> [|_ i1].
+                  - exact lt_stop. (* the SK.prf copy loop stops *)
+                  exact lt_stop.   (* the optrand copy loop stops *)
+
+            (* if: spx_n = 32 *)
             - by auto. (* only simple statements remain *)
 
   (* parameter-dependent code of the output copy loops *)
-  - if. (* spx_n=16 case *)
+  - if. (* check whether spx_n = 16 *)
+
+    (* if: spx_n = 16 *)
     - by auto. (* only simple statements remain *)
-    - if. (* spx_n=24 case *)
-      - while (true) (24 - i).
-        - auto. smt(). (* only simple statements remain *)
-        - auto. smt(). (* only simple statements remain *)
-      (* spx_n=32 case *)
+
+    (* if: spx_n <> 16 *)
+    - if. (* check whether spx_n = 24 *)
+
+      (* if: spx_n = 24 *)
+      - while (true) (24 - i). (* copy the output one byte at a time *)
+
+        (* code in the output copy loop *)
+        - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+        (* code before the output copy loop *)
+        - auto. move=> _ _ i0. exact lt_stop.     (* the loop stops once its variant is <= 0 *)
+
+      (* if: spx_n = 32 *)
       - by auto. (* only simple statements remain *)
 qed.
 
@@ -342,65 +381,102 @@ proof.
   seq 14 : true => //. (* split off the trailing output copy loop *)
 
   (* code before the output copy loop *)
-  - call keccakf1600_ll. (* SHAKE: permuting the state always terminates *)
-    (* state finalisation *)
+  - call keccakf1600_ll.          (* SHAKE: permuting the state always terminates *)
     wp. call consider_permute_ll. (* SHAKE: permuting the state always terminates *)
-    (* separator byte absorption *)
     wp. call consider_permute_ll. (* SHAKE: permuting the state always terminates *)
 
-    (* message string loop *)
-    while (true) (to_uint msg_len - to_uint msg_offset).
+    while (true) (to_uint msg_len - to_uint msg_offset). (* loop over the message string *)
 
-    (* absorb the message string *)
-    - auto. if. (* check whether the state needs to be permuted *)
-      (* state buffer is full so a permutation is needed *)
-      - wp. call keccakf1600_ll. auto. (* SHAKE: permuting the state always terminates *)
+    (* code in the message string loop *)
+    - auto.
+
+      if. (* check whether the state needs to be permuted *)
+
+      (* if: the state buffer is full, so a permutation is needed *)
+      - wp. call keccakf1600_ll. auto.                 (* SHAKE: permuting the state always terminates *)
         move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
-      (* absorb a message byte *)
-      - auto. (* only simple assignments remain *)
+
+      (* if: the state buffer is not full *)
+      - auto.                                          (* only simple assignments remain *)
         move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
-      (* message string absorbed *)
 
-    - (* context string loop *)
-      wp. while (true) (to_uint ctx_len - to_uint ctx_offset).
-      (* absorb the context string *)
-      - auto. if. (* check whether the state needs to be permuted *)
-        (* state buffer is full so a permutation is needed *)
-        - wp. call keccakf1600_ll. auto. (* SHAKE: permuting the state always terminates *)
-          move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
-        (* absorb a context byte *)
-        - auto. (* only simple assignments remain *)
-          move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
-        (* context string absorbed *)
+    (* code before the message string loop *)
+    - wp.
 
+      while (true) (to_uint ctx_len - to_uint ctx_offset). (* loop over the context string *)
+
+      (* code in the context string loop *)
+      - auto.
+
+        if. (* check whether the state needs to be permuted *)
+
+        (* if: the state buffer is full, so a permutation is needed *)
+        - wp. call keccakf1600_ll. auto.                 (* SHAKE: permuting the state always terminates *)
+          move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
+
+        (* if: the state buffer is not full *)
+        - auto.                                          (* only simple assignments remain *)
+          move=> &hr [[h <-] _]. exact (ult_incr _ _ h). (* the offset grows by one, so the variant shrinks *)
+
+      (* code before the context string loop *)
       - conseq (: true ==> true). (* forget the exit conditions of the context and message loops ... *)
-        - by move=> &hr _ /= c; split=> [|_ m]; apply ult_stop. (* ... which hold once their variants are <= 0 *)
+
+        (* ... which hold once their variants are <= 0 *)
+        - move=> &hr _ /= c. split=> [|_ m].
+          - exact ult_stop. (* the context string loop stops *)
+          - exact ult_stop. (* the message string loop stops *)
+
         wp. seq 2 : true => //. (* split off the fixed-size input absorption *)
 
         (* SHAKE state initialisation *)
         - call state_init_ll. by auto. (* SHAKE: state initialisation always terminates *)
 
         (* parameter-dependent code of the input copy loops *)
-        - if. (* spx_n=16 case *)
+        - if. (* check whether spx_n = 16 *)
+
+          (* if: spx_n = 16 *)
           - by auto. (* only simple statements remain *)
-          - if. (* spx_n=24 case *)
-            (* copy R one byte at a time *)
-            - wp. while (true) (24 - i).
-              - auto. smt(). (* only simple statements remain *)
-              - (* copy PK.seed one byte at a time *)
-                wp. while (true) (24 - i).
-                - auto. smt(). (* only simple statements remain *)
-                - (* copy PK.root one byte at a time *)
-                  wp. while (true) (24 - i).
-                  - auto. smt(). (* only simple statements remain *)
-                  - auto. smt(). (* only simple statements remain *)
-            (* spx_n=32 case *)
+
+          (* if: spx_n <> 16 *)
+          - if. (* check whether spx_n = 24 *)
+
+            (* if: spx_n = 24 *)
+            - wp. while (true) (24 - i). (* copy PK.root one byte at a time *)
+
+              (* code in the PK.root copy loop *)
+              - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+              (* code before the PK.root copy loop *)
+              - wp. while (true) (24 - i). (* copy PK.seed one byte at a time *)
+
+                (* code in the PK.seed copy loop *)
+                - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+                (* code before the PK.seed copy loop *)
+                - wp. while (true) (24 - i). (* copy R one byte at a time *)
+
+                  (* code in the R copy loop *)
+                  - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+                  (* code before the R copy loop *)
+                  - auto. move=> _ _ i0.
+                    split=> [|_ i1].
+                    - exact lt_stop. (* the R copy loop stops *)
+                    split=> [|_ i2].
+                    - exact lt_stop. (* the PK.seed copy loop stops *)
+                    exact lt_stop.   (* the PK.root copy loop stops *)
+
+            (* if: spx_n = 32 *)
             - by auto. (* only simple statements remain *)
 
-  (* copy the m-byte digest out of the state one byte at a time *)
-  - while (true) (spx_m - i).
-    - auto. smt(). (* only simple statements remain *)
-    - auto. smt(). (* only simple statements remain *)
+  (* copy the m-byte digest out of the state *)
+  - while (true) (spx_m - i). (* copy the digest one byte at a time *)
+
+    (* code in the digest copy loop *)
+    - auto. move=> &hr [_ <-]. exact lt_incr. (* i grows by one, so the variant shrinks *)
+
+    (* code before the digest copy loop *)
+    - auto. move=> _ _ i0. exact lt_stop.     (* the loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Termination: __H_msg always terminates. *)
