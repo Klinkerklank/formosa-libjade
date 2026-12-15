@@ -25,7 +25,7 @@ require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array12
  WArray560 WArray576 WArray582 WArray640 WArray800 WArray1280 WArray2048
  WArray2560 WArray4480.
 require import Bytes FIPS205_Params FIPS205_Encoding FIPS205_Address FIPS205_Hash.
-require import SlhdsaRepr.
+require import SlhdsaRepr SlhdsaSupport.
 require BaseShakeT BaseSha2sT BaseSha2lT.
 
 (* ==================================================================== *)
@@ -51,17 +51,17 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 (* (SHAKE) Termination: __copy_nbytes always terminates. *)
 lemma copy_nbytes_terminates : islossless M.__copy_nbytes.
 proof.
-  proc.                   (* replace M.__copy_nbytes by its body *)
-  while (true) (inc - i). (* loop variant inc - i will decrease *)
+  proc. (* replace M.__copy_nbytes by its body *)
 
-  (* case 1: the loop body *)
-  - move=> z.             (* introduce z, the loop variant *)
-    auto.                 (* only simple assignments remain *)
-    by smt().             (* the variant decreases *)
+  while (true) (inc - i). (* loop over the 64-bit words *)
 
-  (* case 2: the code before the loop *)
-  - auto.                 (* the code before the loop is only simple assignments *)
-    by smt().             (* the loop stops once the variant is <= 0 *)
+  (* code in the copy loop *)
+  - move=> z. auto.                   (* only simple assignments remain *)
+    move=> &hr [_ <-]. exact lt_incr. (* the variant inc - i shrinks *)
+
+  (* code before the copy loop *)
+  - auto. move=> _ _ /= i0.           (* only simple assignments remain *)
+    exact lt_stop.                    (* the loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Correctness: if __copy_nbytes terminates, its result is a copy of
@@ -92,17 +92,17 @@ qed.
 (* (SHAKE) Termination: __memcmp always terminates. *)
 lemma memcmp_terminates : islossless M.__memcmp.
 proof.
-  proc.                     (* replace M.__memcmp by its body *)
-  while (true) (spx_n - i). (* loop variant spx_n - i will decrease *)
+  proc. (* replace M.__memcmp by its body *)
 
-  (* case 1: the loop body *)
-  - move=> z.               (* introduce z, the loop variant *)
-    auto.                   (* only simple assignments remain *)
-    by smt().               (* the variant decreases *)
+  while (true) (spx_n - i). (* loop over the bytes *)
 
-  (* case 2: the code before the loop *)
-  - auto.                   (* the code before the loop is only simple assignments *)
-    by smt().               (* the loop stops once the variant is <= 0 *)
+  (* code in the compare loop *)
+  - move=> z. auto.                   (* only simple assignments remain *)
+    move=> &hr [_ <-]. exact lt_incr. (* the variant spx_n - i shrinks *)
+
+  (* code before the compare loop *)
+  - auto. move=> _ _ /= i0.           (* only simple assignments remain *)
+    exact lt_stop.                    (* the loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Correctness: if __memcmp terminates, its result is zero exactly
@@ -150,17 +150,17 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
 (* (SHA2-128) Termination: __copy_nbytes always terminates. *)
 lemma copy_nbytes_terminates : islossless M.__copy_nbytes.
 proof.
-  proc.                   (* replace M.__copy_nbytes by its body *)
-  while (true) (inc - i). (* loop variant inc - i will decrease *)
+  proc. (* replace M.__copy_nbytes by its body *)
 
-  (* case 1: the loop body *)
-  - move=> z.             (* introduce z, the loop variant *)
-    auto.                 (* only simple assignments remain *)
-    by smt().             (* the variant decreases *)
+  while (true) (inc - i). (* loop over the 64-bit words *)
 
-  (* case 2: the code before the loop *)
-  - auto.                 (* the code before the loop is only simple assignments *)
-    by smt().             (* the loop stops once the variant is <= 0 *)
+  (* code in the copy loop *)
+  - move=> z. auto.                   (* only simple assignments remain *)
+    move=> &hr [_ <-]. exact lt_incr. (* the variant inc - i shrinks *)
+
+  (* code before the copy loop *)
+  - auto. move=> _ _ /= i0.           (* only simple assignments remain *)
+    exact lt_stop.                    (* the loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-128) Correctness: if __copy_nbytes terminates, its result is a copy of
@@ -191,17 +191,9 @@ qed.
 (* (SHA2-128) Termination: __memcmp always terminates. *)
 lemma memcmp_terminates : islossless M.__memcmp.
 proof.
-  proc.                  (* replace M.__memcmp by its body *)
-  while (true) (16 - i). (* loop variant 16 - i will decrease *)
-
-  (* case 1: the loop body *)
-  - move=> z.            (* introduce z, the loop variant *)
-    auto.                (* only simple assignments remain *)
-    by smt().            (* the variant decreases *)
-
-  (* case 2: the code before the loop *)
-  - auto.                (* the code before the loop is only simple assignments *)
-    by smt().            (* the loop stops once the variant is <= 0 *)
+  proc.         (* replace M.__memcmp by its body *)
+  unroll for 3. (* write out the sixteen iterations of the compare loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHA2-128) Correctness: if __memcmp terminates, its result is zero exactly
@@ -257,17 +249,17 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
 (* (SHA2-192/256) Termination: __copy_nbytes always terminates. *)
 lemma copy_nbytes_terminates : islossless M.__copy_nbytes.
 proof.
-  proc.                   (* replace M.__copy_nbytes by its body *)
-  while (true) (inc - i). (* loop variant inc - i will decrease *)
+  proc. (* replace M.__copy_nbytes by its body *)
 
-  (* case 1: the loop body *)
-  - move=> z.             (* introduce z, the loop variant *)
-    auto.                 (* only simple assignments remain *)
-    by smt().             (* the variant decreases *)
+  while (true) (inc - i). (* loop over the 64-bit words *)
 
-  (* case 2: the code before the loop *)
-  - auto.                 (* the code before the loop is only simple assignments *)
-    by smt().             (* the loop stops once the variant is <= 0 *)
+  (* code in the copy loop *)
+  - move=> z. auto.                   (* only simple assignments remain *)
+    move=> &hr [_ <-]. exact lt_incr. (* the variant inc - i shrinks *)
+
+  (* code before the copy loop *)
+  - auto. move=> _ _ /= i0.           (* only simple assignments remain *)
+    exact lt_stop.                    (* the loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __copy_nbytes terminates, its result is a copy of
@@ -298,17 +290,17 @@ qed.
 (* (SHA2-192/256) Termination: __memcmp always terminates. *)
 lemma memcmp_terminates : islossless M.__memcmp.
 proof.
-  proc.                     (* replace M.__memcmp by its body *)
-  while (true) (spx_n - i). (* loop variant spx_n - i will decrease *)
+  proc. (* replace M.__memcmp by its body *)
 
-  (* case 1: the loop body *)
-  - move=> z.               (* introduce z, the loop variant *)
-    auto.                   (* only simple assignments remain *)
-    by smt().               (* the variant decreases *)
+  while (true) (spx_n - i). (* loop over the bytes *)
 
-  (* case 2: the code before the loop *)
-  - auto.                   (* the code before the loop is only simple assignments *)
-    by smt().               (* the loop stops once the variant is <= 0 *)
+  (* code in the compare loop *)
+  - move=> z. auto.                   (* only simple assignments remain *)
+    move=> &hr [_ <-]. exact lt_incr. (* the variant spx_n - i shrinks *)
+
+  (* code before the compare loop *)
+  - auto. move=> _ _ /= i0.           (* only simple assignments remain *)
+    exact lt_stop.                    (* the loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __memcmp terminates, its result is zero exactly
