@@ -110,3 +110,23 @@ Last updated: 2026-12-15.
   F_correct, H_correct, T_len_correct, T_k_correct, then PRF_msg/H_msg.
   Note: our HashShakeT already has the KeccakArrayAvx2 clones and the
   `*_eq` equivs; compare before copying.
+- 2026-12-15: HashT SHAKE: added `require import HashProps` and
+  `from Keccak require import Keccak1600_avx2` at the top, the preamble
+  (`p_shake`, `spx_n_bounds`, hoare contracts `state_init_avx2_h`,
+  `absorb_N_h`, `absorb_32_h`, `absorb_LENN_h`, `absorb_KN_h`,
+  `squeeze_N_h`, after `consider_permute_ll`) and proved PRF_correct,
+  F_correct, H_correct, T_len_correct, T_k_correct (SHAKE only).
+  `shake256_sponge x spx_n` of HashProps replaces the automated `shake_n`
+  (same statement). Names differ from the automated branch:
+  `init_eq` (= their `state_init_avx2_eq`), `Adrs.adrs_to_bytes_correct`
+  (= their `adrs_toBytes_correct`).
+  NEXT (SHAKE): PRF_msg_correct and H_msg_correct (automated HashT SHAKE
+  part, ~340 and ~365 lines; they use `labsorb*`/`qprefix*` of HashProps
+  and need `spx_n_cases`, `spx_m_bounds`, `nth_spx_n`, `get128_spx_n`,
+  `get256_spx_n` from the automated preamble, not ported yet).
+  Then SHA2-128 and SHA2-192/256: no automated proofs exist; to be
+  designed from scratch.
+- Gap noticed: our KeccakArrayAvx2 clones (`AN`, `A32`, `ALENN`, `AKN` in
+  HashShakeT) leave the clone axioms `_ASIZE_ge0`/`_ASIZE_u64` unproved;
+  the automated branch proves them with `ge0_*` and `spx_n_u64`,
+  `wots_sig_u64`, `fors_roots_u64`. Worth fixing at some point.
