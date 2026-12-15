@@ -1179,7 +1179,429 @@ lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
     /\ to_uint msg_ptr + to_uint msg_len < W64.modulus
     ==>
        to_list res = H_msg R.p _r _pk_seed _pk_root _msg ].
-proof. admit. qed.
+proof.
+  proc.           (* replace M.__H_msg by its body *)
+  inline M.h_msg. (* inline the hash function it wraps *)
+  sp.             (* the argument copies *)
+
+  (* first the zero state *)
+  seq 1 : (to_list r0 = _r /\ to_list pkseed0 = _pk_seed /\ to_list pkroot0 = _pk_root
+        /\ ctx_msg Glob.mem ctx_ptr0 ctx_len0 msg_ptr0 msg_len0 = _msg
+        /\ to_uint ctx_len0 <= 255
+        /\ to_uint ctx_ptr0 + to_uint ctx_len0 < W64.modulus
+        /\ to_uint msg_ptr0 + to_uint msg_len0 < W64.modulus
+        /\ state = st0).
+  - call state_init_h. (* HASH: __state_init gives st0 *)
+    by auto.           (* the rest is kept *)
+
+  (* then the prefix R || PK.seed || PK.root || 0 || |ctx| is written *)
+  seq 1 : (to_list r0 = _r /\ to_list pkseed0 = _pk_seed /\ to_list pkroot0 = _pk_root
+        /\ ctx_msg Glob.mem ctx_ptr0 ctx_len0 msg_ptr0 msg_len0 = _msg
+        /\ to_uint ctx_len0 <= 255
+        /\ to_uint ctx_ptr0 + to_uint ctx_len0 < W64.modulus
+        /\ to_uint msg_ptr0 + to_uint msg_len0 < W64.modulus
+        /\ qprefix (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0]) (3 * spx_n + 2) state
+        /\ to_uint state_offset = 3 * spx_n + 2).
+
+  - if. (* check whether n = 16 *)
+
+    (* if: n = 16, three 16-byte stores *)
+    - auto.                                                            (* the stores, as a state term *)
+      move=> &hr [#] hr hs hk hm hc hcp hmp -> hn /=.                  (* the zero state; n = 16 *)
+      have hsr : size _r = 16.                                         (* R has 16 bytes *)
+      - by rewrite -hr Array_spx_n.size_to_list.
+      have hss : size _pk_seed = 16.                                   (* PK.seed has 16 bytes *)
+      - by rewrite -hs Array_spx_n.size_to_list.
+      have hsk : size _pk_root = 16.                                   (* PK.root has 16 bytes *)
+      - by rewrite -hk Array_spx_n.size_to_list.
+      rewrite hr hs hk hm hc hcp hmp hn /=.                            (* the kept facts *)
+      apply (qprefix_set8 _ 49) => //.                                 (* byte 49 is |ctx| ... *)
+      - by rewrite !nth_cat !size_cat hsr hss hsk.                     (* byte 49 of the prefix *)
+      apply (qprefix_set8 _ 48) => //.                                 (* ... byte 48 is 0 ... *)
+      - by rewrite !nth_cat !size_cat hsr hss hsk.                     (* byte 48 of the prefix *)
+      apply (qprefix_set128 _ 32) => //.                               (* ... then PK.root ... *)
+      - move=> t ht.                                                   (* byte t of the word *)
+        rewrite get128_spx_n 1,2:/# !nth_cat !size_cat hsr hss hsk /=. (* is PK.root.[t] ... *)
+        rewrite (_ : 32 + t < 48) 1:/# (_ : !(32 + t < 32)) 1:/# /=.   (* ... and byte 32 + t of the prefix *)
+        by rewrite -hk nth_spx_n 1:/#.                                 (* the same *)
+      apply (qprefix_set128 _ 16) => //.                               (* ... PK.seed ... *)
+      - move=> t ht.                                                   (* byte t of the word *)
+        rewrite get128_spx_n 1,2:/# !nth_cat !size_cat hsr hss hsk /=. (* is PK.seed.[t] ... *)
+        rewrite (_ : 16 + t < 48) 1:/# (_ : 16 + t < 32) 1:/# (_ : !(16 + t < 16)) 1:/# /=. (* ... and byte 16 + t of the prefix *)
+        by rewrite -hs nth_spx_n 1:/#.                                 (* the same *)
+      apply (qprefix_set128 _ 0) => //.                                (* ... and R *)
+      - move=> t ht.                                                   (* byte t of the word *)
+        rewrite get128_spx_n 1,2:/# !nth_cat !size_cat hsr hss hsk /=. (* is R.[t] ... *)
+        rewrite (_ : t < 48) 1:/# (_ : t < 32) 1:/# (_ : t < 16) 1:/# /=. (* ... and byte t of the prefix *)
+        by rewrite -hr nth_spx_n 1:/#.                                 (* the same *)
+      exact qprefix0.                                                  (* into the zero state *)
+
+    if. (* check whether n = 24 *)
+
+    (* if: n = 24, three byte loops *)
+    - seq 2 : (to_list r0 = _r /\ to_list pkseed0 = _pk_seed /\ to_list pkroot0 = _pk_root
+            /\ ctx_msg Glob.mem ctx_ptr0 ctx_len0 msg_ptr0 msg_len0 = _msg
+            /\ to_uint ctx_len0 <= 255
+            /\ to_uint ctx_ptr0 + to_uint ctx_len0 < W64.modulus
+            /\ to_uint msg_ptr0 + to_uint msg_len0 < W64.modulus
+            /\ spx_n = 24
+            /\ qprefix (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0]) 24 state).
+
+      (* first R: bytes 0 .. i - 1 are written *)
+      - while (to_list r0 = _r /\ to_list pkseed0 = _pk_seed /\ to_list pkroot0 = _pk_root
+              /\ ctx_msg Glob.mem ctx_ptr0 ctx_len0 msg_ptr0 msg_len0 = _msg
+              /\ to_uint ctx_len0 <= 255
+              /\ to_uint ctx_ptr0 + to_uint ctx_len0 < W64.modulus
+              /\ to_uint msg_ptr0 + to_uint msg_len0 < W64.modulus
+              /\ spx_n = 24 /\ 0 <= i <= 24
+              /\ qprefix (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0]) i state).
+
+        (* while: code in the R loop *)
+        - auto.                                                       (* one byte *)
+          move=> &hr [#] hr hs hk hm hc hcp hmp hn hi0 hi1 hq hlt /=. (* the invariant, i < 24 *)
+          rewrite hr hs hk hm hc hcp hmp hn /=.                       (* the kept facts *)
+          split.
+          - by smt().                                                 (* i + 1 <= 24 *)
+          apply (qprefix_set8 _ i{hr}) => //.                         (* byte i is R.[i] ... *)
+          - by smt().                                                 (* inside the state *)
+          rewrite !nth_cat !size_cat -hr -hs -hk !Array_spx_n.size_to_list hn /=. (* ... byte i of the prefix ... *)
+          rewrite (_ : i{hr} < 72) 1:/# (_ : i{hr} < 48) 1:/# hlt /=. (* ... which is in R *)
+          by rewrite nth_spx_n 1:/#.                                  (* the same *)
+
+        (* while: code before the R loop *)
+        - auto.                                             (* i <- 0, and the exit *)
+          move=> &hr [#] hr hs hk hm hc hcp hmp -> _ hn /=. (* the zero state *)
+          rewrite hr hs hk hm hc hcp hmp hn /= qprefix0 /=. (* holds no byte yet *)
+          move=> i st hi [#] hi0 hi1 hq.                    (* at the exit ... *)
+          by rewrite (_ : 24 = i) 1:/#.                     (* ... i = 24 *)
+
+      (* then PK.seed: bytes 24 .. 24 + i - 1 are written *)
+      seq 2 : (to_list r0 = _r /\ to_list pkseed0 = _pk_seed /\ to_list pkroot0 = _pk_root
+            /\ ctx_msg Glob.mem ctx_ptr0 ctx_len0 msg_ptr0 msg_len0 = _msg
+            /\ to_uint ctx_len0 <= 255
+            /\ to_uint ctx_ptr0 + to_uint ctx_len0 < W64.modulus
+            /\ to_uint msg_ptr0 + to_uint msg_len0 < W64.modulus
+            /\ spx_n = 24
+            /\ qprefix (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0]) 48 state).
+      - while (to_list r0 = _r /\ to_list pkseed0 = _pk_seed /\ to_list pkroot0 = _pk_root
+              /\ ctx_msg Glob.mem ctx_ptr0 ctx_len0 msg_ptr0 msg_len0 = _msg
+              /\ to_uint ctx_len0 <= 255
+              /\ to_uint ctx_ptr0 + to_uint ctx_len0 < W64.modulus
+              /\ to_uint msg_ptr0 + to_uint msg_len0 < W64.modulus
+              /\ spx_n = 24 /\ 0 <= i <= 24
+              /\ qprefix (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0]) (24 + i) state).
+
+        (* while: code in the PK.seed loop *)
+        - auto.                                                       (* one byte *)
+          move=> &hr [#] hr hs hk hm hc hcp hmp hn hi0 hi1 hq hlt /=. (* the invariant, i < 24 *)
+          rewrite hr hs hk hm hc hcp hmp hn /=.                       (* the kept facts *)
+          split.
+          - by smt().                                                 (* i + 1 <= 24 *)
+          apply (qprefix_set8 _ (i{hr} + 24)) => //.                  (* byte 24 + i is PK.seed.[i] ... *)
+          - by smt().                                                 (* inside the state *)
+          - rewrite !nth_cat !size_cat -hr -hs -hk !Array_spx_n.size_to_list hn /=. (* ... byte 24 + i of the prefix ... *)
+            rewrite (_ : i{hr} + 24 < 72) 1:/# (_ : i{hr} + 24 < 48) 1:/# (_ : !(i{hr} + 24 < 24)) 1:/# /=. (* ... in PK.seed *)
+            by rewrite nth_spx_n 1:/#.                                (* the same *)
+          by rewrite addzC.                                           (* 24 + i = i + 24 *)
+
+        (* while: code before the PK.seed loop *)
+        - auto.                                           (* i <- 0, and the exit *)
+          move=> &hr [#] hr hs hk hm hc hcp hmp hn hq /=. (* R is written *)
+          rewrite hr hs hk hm hc hcp hmp hn /= hq /=.     (* the invariant at i = 0 *)
+          move=> i st hi [#] hi0 hi1 hq'.                 (* at the exit ... *)
+          by rewrite (_ : 48 = 24 + i) 1:/#.              (* ... i = 24 *)
+
+      (* then PK.root: bytes 48 .. 48 + i - 1 are written *)
+      wp.
+      while (to_list r0 = _r /\ to_list pkseed0 = _pk_seed /\ to_list pkroot0 = _pk_root
+            /\ ctx_msg Glob.mem ctx_ptr0 ctx_len0 msg_ptr0 msg_len0 = _msg
+            /\ to_uint ctx_len0 <= 255
+            /\ to_uint ctx_ptr0 + to_uint ctx_len0 < W64.modulus
+            /\ to_uint msg_ptr0 + to_uint msg_len0 < W64.modulus
+            /\ spx_n = 24 /\ 0 <= i <= 24
+            /\ qprefix (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0]) (48 + i) state).
+
+      (* while: code in the PK.root loop *)
+      - auto.                                                       (* one byte *)
+        move=> &hr [#] hr hs hk hm hc hcp hmp hn hi0 hi1 hq hlt /=. (* the invariant, i < 24 *)
+        rewrite hr hs hk hm hc hcp hmp hn /=.                       (* the kept facts *)
+        split.
+        - by smt().                                                 (* i + 1 <= 24 *)
+        apply (qprefix_set8 _ (i{hr} + 48)) => //.                  (* byte 48 + i is PK.root.[i] ... *)
+        - by smt().                                                 (* inside the state *)
+        - rewrite !nth_cat !size_cat -hr -hs -hk !Array_spx_n.size_to_list hn /=. (* ... byte 48 + i of the prefix ... *)
+          rewrite (_ : i{hr} + 48 < 72) 1:/# (_ : !(i{hr} + 48 < 48)) 1:/# /=. (* ... which is in PK.root *)
+          by rewrite nth_spx_n 1:/#.                                (* the same *)
+        by rewrite addzC.                                           (* 48 + i = i + 48 *)
+
+      (* while: code before the PK.root loop, and the last two bytes *)
+      auto.
+      move=> &hr [#] hr hs hk hm hc hcp hmp hn hq /=.    (* R and PK.seed are written *)
+      rewrite hr hs hk hm hc hcp hmp hn /= hq /=.        (* the invariant at i = 0 *)
+      move=> i st hi [#] hi0 hi1 hq'.                    (* at the exit, i = 24 *)
+      have hsz : size (_r ++ _pk_seed ++ _pk_root) = 72. (* R || PK.seed || PK.root has 72 bytes *)
+      - by rewrite !size_cat -hr -hs -hk !Array_spx_n.size_to_list hn.
+      apply (qprefix_set8 _ 73) => //.                   (* byte 73 is |ctx| ... *)
+      - by rewrite nth_cat hsz.                          (* byte 73 of the prefix *)
+      apply (qprefix_set8 _ 72) => //.                   (* ... byte 72 is 0 ... *)
+      - by rewrite nth_cat hsz.                          (* byte 72 of the prefix *)
+      by rewrite (_ : 72 = 48 + i) 1:/#.                 (* ... after the 72 bytes of the loops *)
+
+    if. (* check whether n = 32 *)
+
+    (* if: n = 32, three 32-byte stores *)
+    - auto.                                                            (* the stores, as a state term *)
+      move=> &hr [#] hr hs hk hm hc hcp hmp -> _ _ hn /=.              (* the zero state; n = 32 *)
+      have hsr : size _r = 32.                                         (* R has 32 bytes *)
+      - by rewrite -hr Array_spx_n.size_to_list.
+      have hss : size _pk_seed = 32.                                   (* PK.seed has 32 bytes *)
+      - by rewrite -hs Array_spx_n.size_to_list.
+      have hsk : size _pk_root = 32.                                   (* PK.root has 32 bytes *)
+      - by rewrite -hk Array_spx_n.size_to_list.
+      rewrite hr hs hk hm hc hcp hmp hn /=.                            (* the kept facts *)
+      apply (qprefix_set8 _ 97) => //.                                 (* byte 97 is |ctx| ... *)
+      - by rewrite !nth_cat !size_cat hsr hss hsk.                     (* byte 97 of the prefix *)
+      apply (qprefix_set8 _ 96) => //.                                 (* ... byte 96 is 0 ... *)
+      - by rewrite !nth_cat !size_cat hsr hss hsk.                     (* byte 96 of the prefix *)
+      apply (qprefix_set256 _ 64) => //.                               (* ... then PK.root ... *)
+      - move=> t ht.                                                   (* byte t of the word *)
+        rewrite get256_spx_n 1,2:/# !nth_cat !size_cat hsr hss hsk /=. (* is PK.root.[t] ... *)
+        rewrite (_ : 64 + t < 96) 1:/# (_ : !(64 + t < 64)) 1:/# /=.   (* ... and byte 64 + t of the prefix *)
+        by rewrite -hk nth_spx_n 1:/#.                                 (* the same *)
+      apply (qprefix_set256 _ 32) => //.                               (* ... PK.seed ... *)
+      - move=> t ht.                                                   (* byte t of the word *)
+        rewrite get256_spx_n 1,2:/# !nth_cat !size_cat hsr hss hsk /=. (* is PK.seed.[t] ... *)
+        rewrite (_ : 32 + t < 96) 1:/# (_ : 32 + t < 64) 1:/# (_ : !(32 + t < 32)) 1:/# /=. (* ... and byte 32 + t of the prefix *)
+        by rewrite -hs nth_spx_n 1:/#.                                 (* the same *)
+      apply (qprefix_set256 _ 0) => //.                                (* ... and R *)
+      - move=> t ht.                                                   (* byte t of the word *)
+        rewrite get256_spx_n 1,2:/# !nth_cat !size_cat hsr hss hsk /=. (* is R.[t] ... *)
+        rewrite (_ : t < 96) 1:/# (_ : t < 64) 1:/# (_ : t < 32) 1:/# /=. (* ... and byte t of the prefix *)
+        by rewrite -hr nth_spx_n 1:/#.                                 (* the same *)
+      exact qprefix0.                                                  (* into the zero state *)
+
+    (* if: no other n *)
+    skip.
+    by smt(spx_n_cases). (* n is 16, 24 or 32 *)
+
+  (* then ctx: the prefix and ctx are absorbed *)
+  seq 3 : (ctx_msg Glob.mem ctx_ptr0 ctx_len0 msg_ptr0 msg_len0 = _msg
+        /\ to_uint ctx_len0 <= 255
+        /\ to_uint ctx_ptr0 + to_uint ctx_len0 < W64.modulus
+        /\ to_uint msg_ptr0 + to_uint msg_len0 < W64.modulus
+        /\ labsorb (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0]
+                    ++ memread Glob.mem (to_uint ctx_ptr0) (to_uint ctx_len0)) state (to_uint state_offset)).
+
+  (* the first ctx_offset bytes of ctx are absorbed *)
+  - while (ctx_msg Glob.mem ctx_ptr0 ctx_len0 msg_ptr0 msg_len0 = _msg
+        /\ to_uint ctx_len0 <= 255
+        /\ to_uint ctx_ptr0 + to_uint ctx_len0 < W64.modulus
+        /\ to_uint msg_ptr0 + to_uint msg_len0 < W64.modulus
+        /\ to_uint ctx_offset <= to_uint ctx_len0
+        /\ labsorb (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0]
+                    ++ memread Glob.mem (to_uint ctx_ptr0) (to_uint ctx_offset)) state (to_uint state_offset)).
+
+    (* while: code in the ctx loop *)
+    - wp.
+
+      if. (* check whether the block is full *)
+
+      (* if: the block is full, permute first *)
+      - wp.
+        ecall (keccakf1600_h state).                            (* HASH: Keccak-f *)
+        auto.
+        move=> &hr [#] hm hc hcp hmp hco hl hlt hfull st -> /=. (* the invariant; the block is full *)
+        move: hlt hfull.
+        rewrite W64.ultE W64.uleE /= => hlt hfull.              (* the tests as integers *)
+        have ho := to_uint_succ _ _ hlt.                        (* the offset grows by 1 *)
+        have hp : to_uint (ctx_ptr0{hr} + ctx_offset{hr}) = to_uint ctx_ptr0{hr} + to_uint ctx_offset{hr}.
+        - by rewrite W64.to_uintD_small 1:/#.                   (* the address of the byte *)
+        rewrite hm hc hcp hmp /=.                               (* the kept facts *)
+        split.
+        - by smt().                                             (* the offset stays in ctx *)
+        have hc0 := W64.to_uint_cmp ctx_offset{hr}.             (* the offset is nonnegative *)
+        rewrite ho memreadS 1:/# -cats1 !catA hp.               (* ctx so far, then the new byte *)
+        rewrite set8_addstate_at 1://.                          (* the store XORs the byte in at 0 *)
+        have := labsorb_step _ _ _ (loadW8 Glob.mem{hr} (to_uint ctx_ptr0{hr} + to_uint ctx_offset{hr})) hl.
+        by rewrite hfull.                                       (* one lazy absorb step, full block *)
+
+      (* if: the block is not full *)
+      auto.
+      move=> &hr [#] hm hc hcp hmp hco hl hlt hfull /=. (* the invariant; the block is not full *)
+      move: hlt hfull.
+      rewrite W64.ultE W64.uleE /= => hlt hfull.        (* the tests as integers *)
+      have hc0 := W64.to_uint_cmp ctx_offset{hr}.       (* the offset is nonnegative *)
+      have [_ [hoff _]] := hl.                          (* the state offset is at most 136 *)
+      have ho := to_uint_succ _ _ hlt.                  (* the offset grows by 1 *)
+      have hp : to_uint (ctx_ptr0{hr} + ctx_offset{hr}) = to_uint ctx_ptr0{hr} + to_uint ctx_offset{hr}.
+      - by rewrite W64.to_uintD_small 1:/#.             (* the address of the byte *)
+      have hso : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.
+      - by rewrite W64.to_uintD_small /= /#.            (* the state offset grows by 1 *)
+      rewrite hm hc hcp hmp /=.                         (* the kept facts *)
+      split.
+      - by smt().                                       (* the offset stays in ctx *)
+      rewrite ho memreadS 1:/# -cats1 !catA hp hso.     (* ctx so far, then the new byte *)
+      rewrite set8_addstate_at 1:/#.                    (* the store XORs the byte in at the offset *)
+      have := labsorb_step _ _ _ (loadW8 Glob.mem{hr} (to_uint ctx_ptr0{hr} + to_uint ctx_offset{hr})) hl.
+      by rewrite hfull.                                 (* one lazy absorb step, block not full *)
+
+    (* while: code before the ctx loop *)
+    auto.
+    move=> &hr [#] hr hs hk hm hc hcp hmp hq hso /=.                    (* the prefix is written *)
+    have hn := spx_n_bounds.                                            (* 16 <= n <= 32 *)
+    have hsz : size (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0{hr}]) = 3 * spx_n + 2.
+    - by rewrite !size_cat -hr -hs -hk !Array_spx_n.size_to_list /= /#. (* the size of the prefix *)
+    rewrite hm hc hcp hmp /=.                                           (* the kept facts *)
+    split.                                                              (* the invariant at 0, and the exit *)
+    - split.
+      - by smt(W64.to_uint_cmp).                                        (* 0 <= |ctx| *)
+      rewrite cats0 hso -hsz.                                           (* no byte of ctx yet *)
+      apply qprefix_labsorb.                                            (* the written prefix is absorbed ... *)
+      - by smt().                                                       (* ... as it is short ... *)
+      by rewrite hsz.                                                   (* ... all of it *)
+    move=> co st so.                                                    (* at the exit ... *)
+    rewrite W64.ultE /= => hge [hle hl].                                (* ... ctx_offset = |ctx| ... *)
+    by rewrite (_ : to_uint ctx_len0{hr} = to_uint co) 1:/#.            (* ... so all of ctx is absorbed *)
+
+  (* then M: the prefix, ctx and M are absorbed *)
+  seq 3 : (ctx_msg Glob.mem ctx_ptr0 ctx_len0 msg_ptr0 msg_len0 = _msg
+        /\ to_uint ctx_len0 <= 255
+        /\ labsorb (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0]
+                    ++ memread Glob.mem (to_uint ctx_ptr0) (to_uint ctx_len0)
+                    ++ memread Glob.mem (to_uint msg_ptr0) (to_uint msg_len0)) state (to_uint state_offset)).
+
+  (* the first msg_offset bytes of M are absorbed *)
+  - while (ctx_msg Glob.mem ctx_ptr0 ctx_len0 msg_ptr0 msg_len0 = _msg
+        /\ to_uint ctx_len0 <= 255
+        /\ to_uint msg_ptr0 + to_uint msg_len0 < W64.modulus
+        /\ to_uint msg_offset <= to_uint msg_len0
+        /\ labsorb (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0]
+                    ++ memread Glob.mem (to_uint ctx_ptr0) (to_uint ctx_len0)
+                    ++ memread Glob.mem (to_uint msg_ptr0) (to_uint msg_offset)) state (to_uint state_offset)).
+
+    (* while: code in the message loop *)
+    - wp.
+
+      if. (* check whether the block is full *)
+
+      (* if: the block is full, permute first *)
+      - wp.
+        ecall (keccakf1600_h state).                        (* HASH: Keccak-f *)
+        auto.
+        move=> &hr [#] hm hc hmp hmo hl hlt hfull st -> /=. (* the invariant; the block is full *)
+        move: hlt hfull.
+        rewrite W64.ultE W64.uleE /= => hlt hfull.          (* the tests as integers *)
+        have ho := to_uint_succ _ _ hlt.                    (* the offset grows by 1 *)
+        have hp : to_uint (msg_ptr0{hr} + msg_offset{hr}) = to_uint msg_ptr0{hr} + to_uint msg_offset{hr}.
+        - by rewrite W64.to_uintD_small 1:/#.               (* the address of the byte *)
+        rewrite hm hc hmp /=.                               (* the kept facts *)
+        split.
+        - by smt().                                         (* the offset stays in M *)
+        have hc0 := W64.to_uint_cmp msg_offset{hr}.         (* the offset is nonnegative *)
+        rewrite ho memreadS 1:/# -cats1 !catA hp.           (* M so far, then the new byte *)
+        rewrite set8_addstate_at 1://.                      (* the store XORs the byte in at 0 *)
+        have := labsorb_step _ _ _ (loadW8 Glob.mem{hr} (to_uint msg_ptr0{hr} + to_uint msg_offset{hr})) hl.
+        by rewrite hfull.                                   (* one lazy absorb step, full block *)
+
+      (* if: the block is not full *)
+      auto.
+      move=> &hr [#] hm hc hmp hmo hl hlt hfull /=. (* the invariant; the block is not full *)
+      move: hlt hfull.
+      rewrite W64.ultE W64.uleE /= => hlt hfull.    (* the tests as integers *)
+      have hc0 := W64.to_uint_cmp msg_offset{hr}.   (* the offset is nonnegative *)
+      have [_ [hoff _]] := hl.                      (* the state offset is at most 136 *)
+      have ho := to_uint_succ _ _ hlt.              (* the offset grows by 1 *)
+      have hp : to_uint (msg_ptr0{hr} + msg_offset{hr}) = to_uint msg_ptr0{hr} + to_uint msg_offset{hr}.
+      - by rewrite W64.to_uintD_small 1:/#.         (* the address of the byte *)
+      have hso : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.
+      - by rewrite W64.to_uintD_small /= /#.        (* the state offset grows by 1 *)
+      rewrite hm hc hmp /=.                         (* the kept facts *)
+      split.
+      - by smt().                                   (* the offset stays in M *)
+      rewrite ho memreadS 1:/# -cats1 !catA hp hso. (* M so far, then the new byte *)
+      rewrite set8_addstate_at 1:/#.                (* the store XORs the byte in at the offset *)
+      have := labsorb_step _ _ _ (loadW8 Glob.mem{hr} (to_uint msg_ptr0{hr} + to_uint msg_offset{hr})) hl.
+      by rewrite hfull.                             (* one lazy absorb step, block not full *)
+
+    (* while: code before the message loop *)
+    auto.
+    move=> &hr [#] hm hc hcp hmp hl /=.                      (* the prefix and ctx are absorbed *)
+    rewrite hm hc hmp /=.                                    (* the kept facts *)
+    split.                                                   (* the invariant at 0, and the exit *)
+    - rewrite cats0 hl /=.                                   (* no byte of M yet *)
+      by smt(W64.to_uint_cmp).                               (* 0 <= |M| *)
+    move=> mo st so.                                         (* at the exit ... *)
+    rewrite W64.ultE /= => hge [#] hle hl'.                  (* ... msg_offset = |M| ... *)
+    by rewrite (_ : to_uint msg_len0{hr} = to_uint mo) 1:/#. (* ... so all of M is absorbed *)
+
+  (* then the padding and the last permutation *)
+  seq 5 : (ctx_msg Glob.mem ctx_ptr0 ctx_len0 msg_ptr0 msg_len0 = _msg
+        /\ to_uint ctx_len0 <= 255
+        /\ state = keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136
+                    (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0]
+                     ++ memread Glob.mem (to_uint ctx_ptr0) (to_uint ctx_len0)
+                     ++ memread Glob.mem (to_uint msg_ptr0) (to_uint msg_len0)))).
+  - ecall (keccakf1600_h state).                            (* HASH: Keccak-f, after ... *)
+    wp.                                                     (* ... the rate bit 0x80, after ... *)
+    ecall (consider_permute_h state state_offset).          (* HASH: ... the second permute check, after ... *)
+    wp.                                                     (* ... the trail byte 0x1F, after ... *)
+    ecall (consider_permute_h state state_offset).          (* HASH: ... the first permute check *)
+    skip.
+    move=> &hr [#] hm hc hl /=.                             (* everything is absorbed *)
+    have [_ [hoff _]] := hl.                                (* the state offset ... *)
+    have hm136 : 0 <= (size (_r ++ _pk_seed ++ _pk_root ++ [W8.zero; truncateu8 ctx_len0{hr}] ++
+           memread Glob.mem{hr} (to_uint ctx_ptr0{hr}) (to_uint ctx_len0{hr}) ++
+           memread Glob.mem{hr} (to_uint msg_ptr0{hr}) (to_uint msg_len0{hr})) - 1) %% 136 < 136.
+    - by smt(modz_ge0 ltz_pmod).                            (* ... is between 1 and 136 *)
+    split.
+    - by smt().                                             (* so at most 136 *)
+    move=> _ [st1 o1] [/= h1 h2].                           (* after the first check, below 136 ... *)
+    split.
+    - by smt().                                             (* ... so at most 136 *)
+    move=> _ [st2 o2] [/= h3 _] st3 ->.                     (* the second check, the rate bit, Keccak-f *)
+    rewrite hm hc /=.                                       (* the kept facts *)
+    rewrite (_ : !(136 <= to_uint o1)) 1:/# /= in h3.       (* the second check does nothing *)
+    rewrite addratebit_set8 h3 set8_addstate_at 1:/# h1 h2. (* the trail byte and the rate bit, as XORs *)
+    by rewrite (labsorb_finish _ _ _ hl).                   (* the absorb of the sponge *)
+
+  (* then the output loop: bytes 0 .. i - 1 of the m-byte digest are copied *)
+  wp.
+  while (0 <= i <= spx_m
+      /\ (forall k, 0 <= k < i => out0.[k] = (stbytes state).[k])).
+
+  (* while: code in the output loop *)
+  - auto.                              (* one byte *)
+    move=> &hr [#] hi0 hi1 hk hlt /=.  (* the invariant, i < m *)
+    split.
+    - by smt().                        (* i + 1 <= m *)
+    move=> k hk'.                      (* byte k ... *)
+    rewrite Array_spx_m.get_setE 1:/#. (* ... is the new one or an old one *)
+    case: (k = i{hr}) => hki.          (* which? *)
+    - by rewrite hki /get8.            (* the new one: byte i of the state *)
+    by rewrite hk 1:/#.                (* an old one: as before *)
+
+  (* while: code before the output loop, and the specification *)
+  auto.
+  move=> &hr [#] hm hc -> /=.                                        (* the permuted state *)
+  have hmb := spx_m_bounds.                                          (* 0 < m <= 136 *)
+  split.
+  - by smt().                                                        (* the invariant at 0: 0 <= m *)
+  move=> i o hi [#] hi0 hi1 hk.                                      (* at the exit, i = m *)
+  rewrite /H_msg p_shake /= (_ : p.`m = spx_m) 1:// shake256_sponge. (* the specification is the sponge *)
+  have hcl := W64.to_uint_cmp ctx_len0{hr}.                          (* |ctx| is nonnegative *)
+  rewrite -hm /ctx_msg /pure_message !toByte1 size_memread 1:/#.     (* M' = 0 || |ctx| || ctx || M *)
+  rewrite /truncateu8 in hk.                                         (* the byte |ctx| *)
+  rewrite /=.
+  apply (eq_from_nth W8.zero).                                       (* compare bytewise *)
+  - by rewrite Array_spx_m.size_to_list size_SQUEEZE1600 /#.         (* m bytes each *)
+  move=> k.
+  rewrite Array_spx_m.size_to_list => hkr.                           (* byte k, below m ... *)
+  rewrite squeeze_one_block 1,2:/#.                                  (* ... of the output: of the permuted state *)
+  rewrite (nth_change_dfl witness) 1:Array_spx_m.size_to_list 1:/#.  (* ... of the result ... *)
+  rewrite Array_spx_m.get_to_list.                                   (* ... out.[k] *)
+  rewrite hk 1:/#.                                                   (* out.[k] is byte k of the permuted state *)
+  by rewrite -!catA.                                                 (* of the same list *)
+qed.
 
 (* (SHAKE) Completeness: __H_msg always terminates, with the result of the
    specification (total correctness: H_msg_terminates and H_msg_correct
