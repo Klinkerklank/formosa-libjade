@@ -59,17 +59,9 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 (* (SHAKE) Termination: __adrs_init always terminates. *)
 lemma adrs_init_terminates : islossless M.__adrs_init.
 proof.
-  proc.                 (* replace M.__adrs_init by its body *)
-  while (true) (4 - i). (* loop variant 4 - i will decrease *)
-
-  (* case 1: the loop body *)
-  - move=> z.           (* introduce z, the loop variant *)
-    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
-    smt().              (* solve loop variant quantifier *)
-
-  (* case 2: the code before the loop *)
-  - auto.               (* the code before the loop is only a simple assignment *)
-    smt().              (* solve the loop stopping condition *)
+  proc.         (* replace M.__adrs_init by its body *)
+  unroll for 2. (* write out the four iterations of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Correctness: if __adrs_init terminates, its result is the one of
@@ -141,17 +133,9 @@ qed.
 (* (SHAKE) Termination: __adrs_set_tree_addr always terminates. *)
 lemma adrs_set_tree_addr_terminates : islossless M.__adrs_set_tree_addr.
 proof.
-  proc.                 (* replace M.__adrs_set_tree_addr by its body *)
-  while (true) (3 - i). (* loop variant 3 - i will decrease *)
-
-  (* case 1: the loop body *)
-  - move=> z.           (* introduce z, the loop variant *)
-    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
-    smt().              (* solve loop variant quantifier *)
-
-  (* case 2: the code before the loop *)
-  - auto.               (* the code before the loop is only a simple assignment *)
-    smt().              (* solve the loop stopping condition *)
+  proc.         (* replace M.__adrs_set_tree_addr by its body *)
+  unroll for 2. (* write out the three iterations of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_tree_addr terminates, its result is the
@@ -187,18 +171,9 @@ qed.
 (* (SHAKE) Termination: __adrs_set_type_and_clear always terminates. *)
 lemma adrs_set_type_and_clear_terminates : islossless M.__adrs_set_type_and_clear.
 proof.
-  proc.                 (* replace M.__adrs_set_type_and_clear by its body *)
-  wp.                   (* remove simple statement after the loop *)
-  while (true) (4 - i). (* loop variant 4 - i will decrease *)
-
-  (* case 1: the loop body *)
-  - move=> z.           (* introduce z, the loop variant *)
-    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
-    smt().              (* solve loop variant quantifier *)
-
-  (* case 2: the code before the loop *)
-  - auto.               (* the code before the loop is only a simple assignment *)
-    smt().              (* solve the loop stopping condition *)
+  proc.         (* replace M.__adrs_set_type_and_clear by its body *)
+  unroll for 2. (* write out the two iterations of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_type_and_clear terminates, its result
@@ -413,17 +388,9 @@ qed.
 (* (SHAKE) Termination: __adrs_to_bytes always terminates. *)
 lemma adrs_to_bytes_terminates : islossless M.__adrs_to_bytes.
 proof.
-  proc.                 (* replace M.__adrs_to_bytes by its body *)
-  while (true) (8 - i). (* loop variant 8 - i will decrease *)
-
-  (* case 1: the loop body *)
-  - move=> z.           (* introduce z, the loop variant *)
-    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
-    smt().              (* solve loop variant quantifier *)
-
-  (* case 2: the code before the loop *)
-  - auto.               (* the code before the loop is only a simple assignment *)
-    smt().              (* solve the loop stopping condition *)
+  proc.         (* replace M.__adrs_to_bytes by its body *)
+  unroll for 2. (* write out the eight iterations of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Correctness: if __adrs_to_bytes terminates, its result is the one
@@ -455,9 +422,9 @@ qed.
 (* (SHAKE) Termination: __adrs_clone always terminates. *)
 lemma adrs_clone_terminates : islossless M.__adrs_clone.
 proof.
-  proc.          (* replace M.__adrs_clone by its body *)
-  unroll for 2.  (* write out the four 64-bit copies of the loop *)
-  by auto.       (* only simple assignments remain *)
+  proc.         (* replace M.__adrs_clone by its body *)
+  unroll for 2. (* write out the four 64-bit copies of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHAKE) Correctness: if __adrs_clone terminates, its result is the same
@@ -506,17 +473,9 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
 (* (SHA2-128) Termination: __adrs_init always terminates. *)
 lemma adrs_init_terminates : islossless M.__adrs_init.
 proof.
-  proc.                 (* replace M.__adrs_init by its body *)
-  while (true) (4 - i). (* loop variant 4 - i will decrease *)
-
-  (* case 1: the loop body *)
-  - move=> z.           (* introduce z, the loop variant *)
-    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
-    smt().              (* solve loop variant quantifier *)
-
-  (* case 2: the code before the loop *)
-  - auto.               (* the code before the loop is only a simple assignment *)
-    smt().              (* solve the loop stopping condition *)
+  proc.         (* replace M.__adrs_init by its body *)
+  unroll for 2. (* write out the four iterations of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_init terminates, its result is the one
@@ -588,17 +547,9 @@ qed.
 (* (SHA2-128) Termination: __adrs_set_tree_addr always terminates. *)
 lemma adrs_set_tree_addr_terminates : islossless M.__adrs_set_tree_addr.
 proof.
-  proc.                 (* replace M.__adrs_set_tree_addr by its body *)
-  while (true) (3 - i). (* loop variant 3 - i will decrease *)
-
-  (* case 1: the loop body *)
-  - move=> z.           (* introduce z, the loop variant *)
-    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
-    smt().              (* solve loop variant quantifier *)
-
-  (* case 2: the code before the loop *)
-  - auto.               (* the code before the loop is only a simple assignment *)
-    smt().              (* solve the loop stopping condition *)
+  proc.         (* replace M.__adrs_set_tree_addr by its body *)
+  unroll for 2. (* write out the three iterations of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_tree_addr terminates, its result is
@@ -634,18 +585,9 @@ qed.
 (* (SHA2-128) Termination: __adrs_set_type_and_clear always terminates. *)
 lemma adrs_set_type_and_clear_terminates : islossless M.__adrs_set_type_and_clear.
 proof.
-  proc.                 (* replace M.__adrs_set_type_and_clear by its body *)
-  wp.                   (* remove simple statement after the loop *)
-  while (true) (4 - i). (* loop variant 4 - i will decrease *)
-
-  (* case 1: the loop body *)
-  - move=> z.           (* introduce z, the loop variant *)
-    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
-    smt().              (* solve loop variant quantifier *)
-
-  (* case 2: the code before the loop *)
-  - auto.               (* the code before the loop is only a simple assignment *)
-    smt().              (* solve the loop stopping condition *)
+  proc.         (* replace M.__adrs_set_type_and_clear by its body *)
+  unroll for 2. (* write out the two iterations of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_type_and_clear terminates, its
@@ -891,9 +833,9 @@ qed.
 (* (SHA2-128) Termination: __adrs_clone always terminates. *)
 lemma adrs_clone_terminates : islossless M.__adrs_clone.
 proof.
-  proc.          (* replace M.__adrs_clone by its body *)
-  unroll for 2.  (* write out the four 64-bit copies of the loop *)
-  by auto.       (* only simple assignments remain *)
+  proc.         (* replace M.__adrs_clone by its body *)
+  unroll for 2. (* write out the four 64-bit copies of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_clone terminates, its result is the same
@@ -950,17 +892,9 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
 (* (SHA2-192/256) Termination: __adrs_init always terminates. *)
 lemma adrs_init_terminates : islossless M.__adrs_init.
 proof.
-  proc.                 (* replace M.__adrs_init by its body *)
-  while (true) (4 - i). (* loop variant 4 - i will decrease *)
-
-  (* case 1: the loop body *)
-  - move=> z.           (* introduce z, the loop variant *)
-    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
-    smt().              (* solve loop variant quantifier *)
-
-  (* case 2: the code before the loop *)
-  - auto.               (* the code before the loop is only a simple assignment *)
-    smt().              (* solve the loop stopping condition *)
+  proc.         (* replace M.__adrs_init by its body *)
+  unroll for 2. (* write out the four iterations of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_init terminates, its result is the
@@ -1032,17 +966,9 @@ qed.
 (* (SHA2-192/256) Termination: __adrs_set_tree_addr always terminates. *)
 lemma adrs_set_tree_addr_terminates : islossless M.__adrs_set_tree_addr.
 proof.
-  proc.                 (* replace M.__adrs_set_tree_addr by its body *)
-  while (true) (3 - i). (* loop variant 3 - i will decrease *)
-
-  (* case 1: the loop body *)
-  - move=> z.           (* introduce z, the loop variant *)
-    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
-    smt().              (* solve loop variant quantifier *)
-
-  (* case 2: the code before the loop *)
-  - auto.               (* the code before the loop is only a simple assignment *)
-    smt().              (* solve the loop stopping condition *)
+  proc.         (* replace M.__adrs_set_tree_addr by its body *)
+  unroll for 2. (* write out the three iterations of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_tree_addr terminates, its result
@@ -1078,18 +1004,9 @@ qed.
 (* (SHA2-192/256) Termination: __adrs_set_type_and_clear always terminates. *)
 lemma adrs_set_type_and_clear_terminates : islossless M.__adrs_set_type_and_clear.
 proof.
-  proc.                 (* replace M.__adrs_set_type_and_clear by its body *)
-  wp.                   (* remove simple statement after the loop *)
-  while (true) (4 - i). (* loop variant 4 - i will decrease *)
-
-  (* case 1: the loop body *)
-  - move=> z.           (* introduce z, the loop variant *)
-    auto.               (* only simple assignments remain, which auto simplifies to a universal quantifier *)
-    smt().              (* solve loop variant quantifier *)
-
-  (* case 2: the code before the loop *)
-  - auto.               (* the code before the loop is only a simple assignment *)
-    smt().              (* solve the loop stopping condition *)
+  proc.         (* replace M.__adrs_set_type_and_clear by its body *)
+  unroll for 2. (* write out the two iterations of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_type_and_clear terminates, its
@@ -1335,9 +1252,9 @@ qed.
 (* (SHA2-192/256) Termination: __adrs_clone always terminates. *)
 lemma adrs_clone_terminates : islossless M.__adrs_clone.
 proof.
-  proc.          (* replace M.__adrs_clone by its body *)
-  unroll for 2.  (* write out the four 64-bit copies of the loop *)
-  by auto.       (* only simple assignments remain *)
+  proc.         (* replace M.__adrs_clone by its body *)
+  unroll for 2. (* write out the four 64-bit copies of the loop *)
+  by auto.      (* only simple assignments remain *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_clone terminates, its result is the same
