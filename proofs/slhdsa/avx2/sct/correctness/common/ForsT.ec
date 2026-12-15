@@ -203,13 +203,14 @@ qed.
 lemma fors_node_inner_terminates : phoare [M.fors_node : to_uint z <= spx_a ==> true] = 1%r.
 proof.
   proc. (* replace M.fors_node by its body *)
-  call Misc.copy_nbytes_terminates. wp. (* Misc: copy_nbytes always terminates *)
+  call Misc.copy_nbytes_terminates. wp. (* MISC: copy_nbytes always terminates *)
 
-  while (true) (to_uint z - to_uint layer). (* loop over the layers *)
+  while (to_uint z <= spx_a) (to_uint z + 1 - to_uint layer). (* loop over the layers; z <= a, so layer + 1 never wraps *)
 
   (* code in the layer loop *)
   - auto.
-    while (true) (to_uint rightmost - to_uint node). (* loop over the nodes horizontally *)
+
+    while (true) (to_uint rightmost - to_uint node). (* loop over the nodes of the layer *)
 
     (* code in the node loop: split into "the variant shrinks" and "terminates" *)
     - move=> z0.
@@ -219,72 +220,129 @@ proof.
 
       (* goal (hoare): the variant shrinks; the calls do not write node,
          rightmost or avail_nodes, so call (: true) keeps those facts *)
-      - wp. if. (* check the layer index *)
+      - wp.
 
-        (* layer = 0 *)
+        if. (* check the layer index *)
+
+        (* if: layer = 0 *)
         - seq 7 : (#pre /\ avail_nodes = rightmost - node). (* split off the code before the parallelisation branch *)
-          - wp. by do 3! (call (: true) => //).            (* adrs setters and forest_label *)
+
+          (* code before the parallelisation branch keeps the facts *)
+          - wp. call (: true) => //. (* FORS: forest_label does not write node *)
+            call (: true) => //.     (* ADRS: adrs_set_tree_index does not write node *)
+            by call (: true).        (* ADRS: adrs_set_tree_height does not write node *)
+
           if. (* check whether enough nodes are available for parallelisation *)
 
-          (* >= 4 nodes available, so parallelised hashing: node grows by 4 *)
-          - wp. call (: true) => //. auto.
+          (* if: >= 4 nodes available, so parallelised hashing: node grows by 4 *)
+          - wp. call (: true) => //. auto. (* FORS: fors_leaves_x4 does not write node *)
             move=> &hr [[[[h <-] _] ->] h4]. exact (ult_incr4_32 _ _ h h4).
 
-          (* < 4 nodes available, so single hashing: node grows by 1 *)
-          - wp. call (: true) => //. wp. call (: true) => //. auto.
+          (* if: < 4 nodes available, so single hashing: node grows by 1 *)
+          - wp. call (: true) => //.     (* HASH: F does not write node *)
+            wp. call (: true) => //. auto. (* FORS: fors_skgen does not write node *)
             move=> &hr [[[[h <-] _] _] _]. exact (ult_incr32 _ _ h).
 
-        (* layer > 0 *)
+        (* if: layer > 0 *)
         - seq 14 : (#pre /\ avail_nodes = rightmost - node). (* split off the code before the parallelisation branch *)
-          - wp. do 3! (call (: true) => //). wp. call (: true) => //. by auto. (* adrs setters and forest_label *)
+
+          (* code before the parallelisation branch keeps the facts *)
+          - wp. call (: true) => //. (* FORS: forest_label does not write node *)
+            call (: true) => //.     (* ADRS: adrs_set_tree_index does not write node *)
+            call (: true) => //.     (* ADRS: adrs_set_tree_height does not write node *)
+            wp. call (: true) => //. (* FORS: forest_label does not write node *)
+            by auto.
+
           if. (* check whether enough nodes are available for parallelisation *)
 
-          (* >= 4 nodes available, so parallelised hashing: node grows by 4 *)
-          - wp. while (#pre). (* copy loop: keeps the facts about node *)
-            - wp. call (: true) => //. auto.
-            wp. call (: true) => //. wp. while (#pre). (* label loop: keeps the facts about node *)
-            - by auto.
-            auto. move=> &hr hp. split=> // j0 _ _. split=> // j1 _ [[[[h <-] _] ->] h4].
-            exact (ult_incr4_32 _ _ h h4).
+          (* if: >= 4 nodes available, so parallelised hashing: node grows by 4 *)
+          - wp.
 
-          (* < 4 nodes available, so single hashing: node grows by 1 *)
-          - wp. do 3! (call (: true) => //). auto.
+            while (#pre). (* copy loop over the 4 lanes: keeps the facts about node *)
+
+            (* code in the copy loop *)
+            - wp. by call (: true). (* MISC: copy_nbytes does not write node *)
+
+            (* code before the copy loop *)
+            - wp. call (: true) => //. wp. (* HASH: thash_x4_2n does not write node *)
+
+              while (#pre). (* label loop over the 4 lanes: keeps the facts about node *)
+
+              (* code in the label loop *)
+              - by auto.
+
+              (* code before the label loop *)
+              - auto. move=> &hr hp. split=> // j0 _ _. split=> // j1 _ [[[[h <-] _] ->] h4].
+                exact (ult_incr4_32 _ _ h h4).
+
+          (* if: < 4 nodes available, so single hashing: node grows by 1 *)
+          - wp. call (: true) => //.  (* HASH: H does not write node *)
+            call (: true) => //.      (* MISC: copy_nbytes does not write node *)
+            call (: true) => //. auto. (* MISC: copy_nbytes does not write node *)
             move=> &hr [[[[h <-] _] _] _]. exact (ult_incr32 _ _ h).
 
       (* goal (phoare, post true): the body terminates *)
-      - wp. if. (* check the layer index *)
+      - wp.
 
-        (* layer = 0 *)
+        if. (* check the layer index *)
+
+        (* if: layer = 0 *)
         - seq 7 : true => //. (* split off the code before the parallelisation branch *)
+
+          (* code before the parallelisation branch *)
           - wp. call forest_label_terminates.          (* FORS: forest_label always terminates *)
             call Adrs.adrs_set_tree_index_terminates.  (* ADRS: adrs_set_tree_index always terminates *)
             call Adrs.adrs_set_tree_height_terminates. (* ADRS: adrs_set_tree_height always terminates *)
             by auto.
+
           if. (* check whether enough nodes are available for parallelisation *)
+
+          (* if: >= 4 nodes available, so parallelised hashing *)
           - wp. call fors_leaves_x4_terminates. by auto. (* FORS: fors_leaves_x4 always terminates *)
-          - wp. call Hash.F_terminates.                   (* Hash: F always terminates *)
+
+          (* if: < 4 nodes available, so single hashing *)
+          - wp. call Hash.F_terminates.                   (* HASH: F always terminates *)
             wp. call fors_skgen_terminates. by auto.      (* FORS: fors_skgen always terminates *)
 
-        (* layer > 0 *)
+        (* if: layer > 0 *)
         - seq 14 : true => //. (* split off the code before the parallelisation branch *)
+
+          (* code before the parallelisation branch *)
           - wp. call forest_label_terminates.          (* FORS: forest_label always terminates *)
             call Adrs.adrs_set_tree_index_terminates.  (* ADRS: adrs_set_tree_index always terminates *)
             call Adrs.adrs_set_tree_height_terminates. (* ADRS: adrs_set_tree_height always terminates *)
             wp. call forest_label_terminates. by auto. (* FORS: forest_label always terminates *)
+
           if. (* check whether enough nodes are available for parallelisation *)
-          - unroll for 8. unroll for 2. wp.                        (* write out both loops over the 4 lanes *)
-            do 4! (call Misc.copy_nbytes_terminates; wp).          (* Misc: copy_nbytes always terminates *)
-            call (: true ==> true). - admit. (* no thash_x4_2n termination lemma yet *)
-            by auto.
-          - wp. call Hash.H_terminates.                            (* Hash: H always terminates *)
-            call Misc.copy_nbytes_terminates. call Misc.copy_nbytes_terminates. (* Misc: copy_nbytes always terminates *)
+
+          (* if: >= 4 nodes available, so parallelised hashing *)
+          - unroll for 8. unroll for 2. wp.      (* write out both loops over the 4 lanes *)
+            call Misc.copy_nbytes_terminates. wp. (* MISC: copy_nbytes always terminates *)
+            call Misc.copy_nbytes_terminates. wp. (* MISC: copy_nbytes always terminates *)
+            call Misc.copy_nbytes_terminates. wp. (* MISC: copy_nbytes always terminates *)
+            call Misc.copy_nbytes_terminates. wp. (* MISC: copy_nbytes always terminates *)
+            call (: true ==> true).
+            - admit. (* no thash_x4_2n termination lemma yet *)
             by auto.
 
-    (* code before the node loop *)
-    - auto. move=> &hr. admit. (* @Claude: fill in what smt() we need here? *)
+          (* if: < 4 nodes available, so single hashing *)
+          - wp. call Hash.H_terminates.        (* HASH: H always terminates *)
+            call Misc.copy_nbytes_terminates.  (* MISC: copy_nbytes always terminates *)
+            call Misc.copy_nbytes_terminates.  (* MISC: copy_nbytes always terminates *)
+            by auto.
+
+    (* code before the node loop: the node loop stops, and the layer variant shrinks *)
+    - auto. move=> &hr [[hz hle] <-] /= node0. split.
+      - exact ult_stop32.                        (* the node loop stops once its variant is <= 0 *)
+      move=> _. split.
+      - exact hz.                                (* z is not written, so z <= a still holds *)
+      apply (ule_incr32 _ _ hle).                (* layer grows by one, so the variant shrinks ... *)
+      move: hz le14_spx_a => /=. by smt().       (* ... as z <= a <= 14 < 2^32 - 1, so layer + 1 does not wrap *)
 
   (* code before the layer loop *)
-  - auto. move=> &hr. admit. (* @Claude: fill in what smt() we need here? *)
+  - auto. move=> &hr /= hz. split.
+    - exact hz.                                  (* z <= a holds initially *)
+    move=> layer0 _. exact ule_stop32.           (* the layer loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Termination: __fors_node always terminates. *)
