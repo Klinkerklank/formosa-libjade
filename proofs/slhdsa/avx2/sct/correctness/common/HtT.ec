@@ -108,20 +108,23 @@ proof.
 
   while (true) (to_uint (W32.of_int spx_d) - to_uint j). (* loop over all layers of the hypertree *)
 
-  (* code in the layer loop *)
+  (* while: code in the layer loop *)
   - move=> z.
+    conseq (: _ ==> _ : >= 1%r). (* bound >= 1, so seq needs no "the facts fail with probability 0" goal *)
+    seq 8 : (j \ult W32.of_int spx_d /\ to_uint (W32.of_int spx_d) - to_uint j = z) 1%r 1%r 0%r 0%r => //. (* split off the XMSS pk check *)
 
-    seq 8 : (j \ult W32.of_int spx_d /\ to_uint (W32.of_int spx_d) - to_uint j = z) => //. (* split off the XMSS pk check *)
-
-    (* the XMSS sig computation always terminates *)
-    - wp. call Xmss.xmss_sign_terminates. auto. (* XMSS: xmss_sign always terminates *)
+    (* the XMSS sig computation terminates and keeps the facts about j *)
+    - conseq (: _ ==> _ : = 1%r).               (* back to = 1, so the _terminates lemmas apply *)
+      wp. call Xmss.xmss_sign_terminates. auto. (* XMSS: xmss_sign always terminates *)
       call Misc.copy_nbytes_terminates.         (* MISC: copy_nbytes always terminates *)
       call Adrs.adrs_set_tree_addr_terminates.  (* ADRS: adrs_set_tree_addr always terminates *)
       call Adrs.adrs_set_layer_addr_terminates. (* ADRS: adrs_set_layer_addr always terminates *)
       by call ht_update_idx_terminates.         (* HT: ht_update_idx always terminates *)
 
-    (* the XMSS pk check shrinks the variant *)
-    - if. (* check whether the current XMSS pk must be computed *)
+    (* the XMSS pk check terminates and shrinks the variant *)
+    - conseq (: _ ==> _ : = 1%r). (* back to = 1, so the _terminates lemmas apply *)
+
+      if. (* check whether the current XMSS pk must be computed *)
 
       (* if: the XMSS pk must be computed *)
       - wp. call Xmss.xmss_pkFromSig_terminates. auto.   (* XMSS: xmss_pkFromSig always terminates *)
@@ -131,15 +134,7 @@ proof.
       - auto.                                            (* only the counter updates remain *)
         move=> &hr [[h <-] _]. exact (ult_incr32 _ _ h). (* the layer index grows by one, so the variant shrinks *)
 
-    (* the XMSS sig computation keeps j, so the loop facts still hold *)
-    - hoare.                    (* the facts fail with probability 0, i.e. always hold *)
-      wp. call (: true) => //.  (* XMSS: xmss_sign does not write j *)
-      wp. call (: true) => //.  (* MISC: copy_nbytes does not write j *)
-      call (: true) => //.      (* ADRS: adrs_set_tree_addr does not write j *)
-      call (: true) => //.      (* ADRS: adrs_set_layer_addr does not write j *)
-      by call (: true).         (* HT: ht_update_idx does not write j *)
-
-  (* code before the layer loop *)
+  (* while: code before the layer loop *)
   - wp. call Xmss.xmss_pkFromSig_terminates.     (* XMSS: xmss_pkFromSig always terminates *)
     wp. call Xmss.xmss_sign_terminates.          (* XMSS: xmss_sign always terminates *)
     wp. call Adrs.adrs_set_tree_addr_terminates. (* ADRS: adrs_set_tree_addr always terminates *)
@@ -151,7 +146,7 @@ qed.
 (* (SHAKE) Termination: __ht_sign always terminates. *)
 lemma ht_sign_terminates : islossless M.__ht_sign.
 proof.
-  proc. (* replace M.__ht_sign by its body *)
+  proc.                                       (* replace M.__ht_sign by its body *)
   wp. call ht_sign_inner_terminates. by auto. (* HT: ht_sign always terminates *)
 qed.
 
@@ -199,12 +194,12 @@ qed.
 (* (SHAKE) Termination: ht_verify always terminates. *)
 lemma ht_verify_inner_terminates : islossless M.ht_verify.
 proof.
-  proc. (* replace M.ht_verify by its body *)
+  proc.                                (* replace M.ht_verify by its body *)
   wp. call Misc.memcmp_terminates. wp. (* MISC: memcmp always terminates *)
 
   while (true) (to_uint (W32.of_int spx_d) - to_uint j). (* loop over all layers of the hypertree *)
 
-  (* code in the layer loop *)
+  (* while: code in the layer loop *)
   - auto. call Xmss.xmss_pkFromSig_terminates.         (* XMSS: xmss_pkFromSig always terminates *)
     wp. call Misc.copy_nbytes_terminates.              (* MISC: copy_nbytes always terminates *)
     call Adrs.adrs_set_tree_addr_terminates.           (* ADRS: adrs_set_tree_addr always terminates *)
@@ -212,7 +207,7 @@ proof.
     call ht_update_idx_terminates.                     (* HT: ht_update_idx always terminates *)
     skip. move=> &hr [h <-]. exact (ult_incr32 _ _ h). (* the layer index grows by one, so the variant shrinks *)
 
-  (* code before the layer loop *)
+  (* while: code before the layer loop *)
   - wp. call Xmss.xmss_pkFromSig_terminates. wp. (* XMSS: xmss_pkFromSig always terminates *)
     call Adrs.adrs_set_tree_addr_terminates.     (* ADRS: adrs_set_tree_addr always terminates *)
     call Adrs.adrs_init_terminates.              (* ADRS: adrs_init always terminates *)
@@ -223,7 +218,7 @@ qed.
 (* (SHAKE) Termination: __ht_verify always terminates. *)
 lemma ht_verify_terminates : islossless M.__ht_verify.
 proof.
-  proc. (* replace M.__ht_verify by its body *)
+  proc.                                         (* replace M.__ht_verify by its body *)
   wp. call ht_verify_inner_terminates. by auto. (* HT: ht_verify always terminates *)
 qed.
 
