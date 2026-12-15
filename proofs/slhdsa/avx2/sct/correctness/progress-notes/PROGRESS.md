@@ -101,5 +101,12 @@ Last updated: 2026-12-15.
 
 ## Log
 
-- 2026-12-15: note written; Hash layer SHAKE port starting (nothing ported
-  yet).
+- 2026-12-15: note written; Hash layer SHAKE port starting.
+- 2026-12-15: `common/HashProps.ec` ported (all of it, restyled), pinned
+  check EXIT=0. HashT does not require it yet.
+  NEXT: in HashT `HashShakeT`, add `require import HashProps` (top of the
+  file) and port the SHAKE preamble lemmas listed above (`spx_n_u64` ...
+  `shake_n`, automated HashT SHAKE part lines ~26-390), then PRF_correct,
+  F_correct, H_correct, T_len_correct, T_k_correct, then PRF_msg/H_msg.
+  Note: our HashShakeT already has the KeccakArrayAvx2 clones and the
+  `*_eq` equivs; compare before copying.
