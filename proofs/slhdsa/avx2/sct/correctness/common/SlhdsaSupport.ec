@@ -69,6 +69,32 @@ proof.
   by smt().         (* contradicts y - x <= 0 *)
 qed.
 
+(* 32-bit word loops `while (x \ule y)` that also run for x = y use the
+   variant y + 1 - x: one step shrinks it as long as y is below the largest
+   word, so x + 1 cannot wrap around (ule_incr32), and the loop stops once
+   the variant is <= 0 (ule_stop32). For the layer loop of fors_node. *)
+
+(* Adding one to a 32-bit index at most a bound below 2^32 - 1 shrinks the
+   loop variant bound + 1 - index. *)
+lemma ule_incr32 (x y : W32.t) :
+  x \ule y => to_uint y < W32.modulus - 1 =>
+  to_uint y + 1 - to_uint (x + W32.one) < to_uint y + 1 - to_uint x.
+proof.
+  rewrite W32.uleE. move=> hle hy. (* x <= y < 2^32 - 1 as integers *)
+  rewrite W32.to_uintD_small /=.   (* x + 1 does not wrap around ... *)
+  - move: hy => /=. by smt().      (* ... as x <= y < 2^32 - 1 *)
+  by smt().                        (* and then y + 1 - (x + 1) < y + 1 - x *)
+qed.
+
+(* A 32-bit word loop with variant bound + 1 - index stops once the variant
+   is <= 0. *)
+lemma ule_stop32 (x y : W32.t) :
+  to_uint y + 1 - to_uint x <= 0 => ! (x \ule y).
+proof.
+  rewrite W32.uleE. (* x <= y as integers *)
+  by smt().         (* contradicts y + 1 - x <= 0 *)
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* Integer loops `while (i < n)` with the variant n - i: one step shrinks
    the variant (lt_incr), and the loop stops once the variant is <= 0
