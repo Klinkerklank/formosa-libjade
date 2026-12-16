@@ -9,7 +9,7 @@
    (callees first) and grouped by source file, and admitted. *)
 require import AllCore IntDiv CoreMap List Distr.
 from Jasmin require import JModel_x86 Jcheck JSafety.
-require import Jslhdsashake128f_safety ByteArrayInit.
+require import Jslhdsashake128f_safety ByteArrayInit SlhdsaSafetyLib.
 
 require import BArray1 BArray2 BArray8 BArray12 BArray16 BArray25 BArray32 BArray34
   BArray40 BArray48 BArray64 BArray128 BArray132 BArray140 BArray144 BArray160 BArray192
@@ -97,67 +97,105 @@ clone Keccak1600_avx2_safety.KeccakArrayAvx2Safety as KA_KN
 lemma __adrs_to_bytes_proof _bytes _b_bytes _adrs _b_adrs :
   __adrs_to_bytes_spec _bytes _b_bytes _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_to_bytes_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 lemma __adrs_init_proof _adrs _b_adrs :
   __adrs_init_spec _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_init_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 lemma __adrs_clone_proof _adrs_new _b_adrs_new _adrs _b_adrs :
   __adrs_clone_spec _adrs_new _b_adrs_new _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_clone_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 lemma __adrs_set_layer_addr_proof _adrs _b_adrs _layer :
   __adrs_set_layer_addr_spec _adrs _b_adrs _layer.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_set_layer_addr_spec.
+proc.
+by auto.
 qed.
 
 lemma __adrs_set_tree_addr_proof _adrs _b_adrs _tree _b_tree :
   __adrs_set_tree_addr_spec _adrs _b_adrs _tree _b_tree.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_set_tree_addr_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 lemma __adrs_set_type_and_clear_proof _adrs _b_adrs _t :
   __adrs_set_type_and_clear_spec _adrs _b_adrs _t.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_set_type_and_clear_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 lemma __adrs_set_key_pair_addr_proof _adrs _b_adrs _keypair :
   __adrs_set_key_pair_addr_spec _adrs _b_adrs _keypair.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_set_key_pair_addr_spec.
+proc.
+by auto.
 qed.
 
 lemma __adrs_set_tree_height_proof _adrs _b_adrs _height :
   __adrs_set_tree_height_spec _adrs _b_adrs _height.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_set_tree_height_spec.
+proc.
+by auto.
 qed.
 
 lemma __adrs_set_tree_index_proof _adrs _b_adrs _treeindex :
   __adrs_set_tree_index_spec _adrs _b_adrs _treeindex.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_set_tree_index_spec.
+proc.
+by auto.
 qed.
 
 lemma __adrs_get_key_pair_addr_proof _adrs _b_adrs :
   __adrs_get_key_pair_addr_spec _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_get_key_pair_addr_spec.
+proc.
+by auto.
 qed.
 
 lemma __adrs_get_tree_index_proof _adrs _b_adrs :
   __adrs_get_tree_index_spec _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_get_tree_index_spec.
+proc.
+by auto.
 qed.
 
 (* ---- fips202/common/keccak1600_generic.jinc ---- *)
@@ -1031,19 +1069,35 @@ qed.
 lemma thash_x4_n____thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_n____thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_n____thash_x4_spec.
+proc.
+do 8!(unroll for ^while).
+wp.
+ecall (_keccakf1600_avx2x4_proof param b_param).
+by auto.
 qed.
 
 lemma thash_x4_n__thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_n__thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_n__thash_x4_spec.
+proc.
+wp.
+ecall (thash_x4_n____thash_x4_proof param_3 b_param param_2 (BArray64.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma thash_x4_n__thash_x4_io_proof _io _b_io _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_n__thash_x4_io_spec _io _b_io _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_n__thash_x4_io_spec.
+proc.
+wp.
+ecall (thash_x4_n____thash_x4_proof param_3 b_param param_2 (BArray64.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/hash/shake256_x4/thash_x4.jinc (namespace thash_x4_n_kp) ---- *)
@@ -1051,13 +1105,24 @@ qed.
 lemma thash_x4_n_kp____thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_n_kp____thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_n_kp____thash_x4_spec.
+proc.
+do 8!(unroll for ^while).
+wp.
+ecall (_keccakf1600_avx2x4_proof param b_param).
+by auto.
 qed.
 
 lemma thash_x4_n_kp__thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_n_kp__thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_n_kp__thash_x4_spec.
+proc.
+wp.
+ecall (thash_x4_n_kp____thash_x4_proof param_3 b_param param_2 (BArray64.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param (BArray48.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/hash/shake256_x4/thash_x4.jinc (namespace thash_x4_2n) ---- *)
@@ -1065,13 +1130,24 @@ qed.
 lemma thash_x4_2n____thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_2n____thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_2n____thash_x4_spec.
+proc.
+do 8!(unroll for ^while).
+wp.
+ecall (_keccakf1600_avx2x4_proof param b_param).
+by auto.
 qed.
 
 lemma thash_x4_2n__thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_2n__thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_2n__thash_x4_spec.
+proc.
+wp.
+ecall (thash_x4_2n____thash_x4_proof param_3 b_param param_2 (BArray128.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/hash/shake256_x4/tlen_x4.jinc ---- *)
@@ -1434,7 +1510,12 @@ qed.
 lemma __H_msg_proof _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len :
   __H_msg_spec _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len.
 proof.
-admit.
+hint +safety.
+rewrite /__H_msg_spec.
+proc.
+wp.
+ecall (h_msg_proof param_6 b_param param_5 (BArray16.init_arr (W8.of_int 255)) param_4 (BArray16.init_arr (W8.of_int 255)) param_3 (BArray16.init_arr (W8.of_int 255)) param_2 param_1 param_0 param).
+by auto.
 qed.
 
 lemma pRF_msg_proof _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len :
@@ -1446,67 +1527,174 @@ qed.
 lemma __PRF_msg_proof _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len :
   __PRF_msg_spec _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len.
 proof.
-admit.
+hint +safety.
+rewrite /__PRF_msg_spec.
+proc.
+wp.
+ecall (pRF_msg_proof param_5 b_param param_4 (BArray16.init_arr (W8.of_int 255)) param_3 (BArray16.init_arr (W8.of_int 255)) param_2 param_1 param_0 param).
+by auto.
 qed.
 
 lemma pRF_proof _out _b_out _pkseed _b_pkseed _skseed _b_skseed _adrs _b_adrs :
   pRF_spec _out _b_out _pkseed _b_pkseed _skseed _b_skseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /pRF_spec.
+proc.
+wp.
+ecall (a_N____squeeze_avx2_proof param_18 (BArray224.init_arr (W8.of_int 255)) param_17 b_param param_16).
+wp.
+ecall (a_N____absorb_avx2_proof param_15 (BArray224.init_arr (W8.of_int 255)) param_14 param_13 (BArray16.init_arr (W8.of_int 255)) param_12 param_11).
+wp.
+ecall (a_32____absorb_avx2_proof param_10 (BArray224.init_arr (W8.of_int 255)) param_9 param_8 (BArray32.init_arr (W8.of_int 255)) param_7 param_6).
+wp.
+ecall (__adrs_to_bytes_proof param_5 b_param_0 param_4 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (a_N____absorb_avx2_proof param_3 (BArray224.init_arr (W8.of_int 255)) param_2 param_1 (BArray16.init_arr (W8.of_int 255)) param_0 param).
+wp.
+ecall (__state_init_avx2_proof).
+by auto.
 qed.
 
 lemma __PRF_proof _out _b_out _pkseed _b_pkseed _skseed _b_skseed _adrs _b_adrs :
   __PRF_spec _out _b_out _pkseed _b_pkseed _skseed _b_skseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__PRF_spec.
+proc.
+wp.
+ecall (pRF_proof param_2 b_param param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma f_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs :
   f_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /f_spec.
+proc.
+wp.
+ecall (a_N____squeeze_avx2_proof param_18 (BArray224.init_arr (W8.of_int 255)) param_17 (BArray16.init_arr (W8.of_int 255)) param_16).
+wp.
+ecall (a_N____absorb_avx2_proof param_15 (BArray224.init_arr (W8.of_int 255)) param_14 param_13 (BArray16.init_arr (W8.of_int 255)) param_12 param_11).
+wp.
+ecall (a_32____absorb_avx2_proof param_10 (BArray224.init_arr (W8.of_int 255)) param_9 param_8 (BArray32.init_arr (W8.of_int 255)) param_7 param_6).
+wp.
+ecall (__adrs_to_bytes_proof param_5 b_param param_4 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (a_N____absorb_avx2_proof param_3 (BArray224.init_arr (W8.of_int 255)) param_2 param_1 (BArray16.init_arr (W8.of_int 255)) param_0 param).
+wp.
+ecall (__state_init_avx2_proof).
+by auto.
 qed.
 
 lemma __F_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs :
   __F_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__F_spec.
+proc.
+wp.
+ecall (f_proof param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma h_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _in1 _b_in1 _in2 _b_in2 :
   h_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _in1 _b_in1 _in2 _b_in2.
 proof.
-admit.
+hint +safety.
+rewrite /h_spec.
+proc.
+wp.
+ecall (a_N____squeeze_avx2_proof param_23 (BArray224.init_arr (W8.of_int 255)) param_22 b_param param_21).
+wp.
+ecall (a_N____absorb_avx2_proof param_20 (BArray224.init_arr (W8.of_int 255)) param_19 param_18 (BArray16.init_arr (W8.of_int 255)) param_17 param_16).
+wp.
+ecall (a_N____absorb_avx2_proof param_15 (BArray224.init_arr (W8.of_int 255)) param_14 param_13 (BArray16.init_arr (W8.of_int 255)) param_12 param_11).
+wp.
+ecall (a_32____absorb_avx2_proof param_10 (BArray224.init_arr (W8.of_int 255)) param_9 param_8 (BArray32.init_arr (W8.of_int 255)) param_7 param_6).
+wp.
+ecall (__adrs_to_bytes_proof param_5 b_param_0 param_4 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (a_N____absorb_avx2_proof param_3 (BArray224.init_arr (W8.of_int 255)) param_2 param_1 (BArray16.init_arr (W8.of_int 255)) param_0 param).
+wp.
+ecall (__state_init_avx2_proof).
+by auto.
 qed.
 
 lemma __H_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _in1 _b_in1 _in2 _b_in2 :
   __H_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _in1 _b_in1 _in2 _b_in2.
 proof.
-admit.
+hint +safety.
+rewrite /__H_spec.
+proc.
+wp.
+ecall (h_proof param_3 b_param param_2 (BArray16.init_arr (W8.of_int 255)) param_1 (BArray32.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray16.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma t_len_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _chains _b_chains :
   t_len_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _chains _b_chains.
 proof.
-admit.
+hint +safety.
+rewrite /t_len_spec.
+proc.
+wp.
+ecall (a_N____squeeze_avx2_proof param_18 (BArray224.init_arr (W8.of_int 255)) param_17 b_param param_16).
+wp.
+ecall (a_LENN____absorb_avx2_proof param_15 (BArray224.init_arr (W8.of_int 255)) param_14 param_13 (BArray560.init_arr (W8.of_int 255)) param_12 param_11).
+wp.
+ecall (a_32____absorb_avx2_proof param_10 (BArray224.init_arr (W8.of_int 255)) param_9 param_8 (BArray32.init_arr (W8.of_int 255)) param_7 param_6).
+wp.
+ecall (__adrs_to_bytes_proof param_5 b_param_0 param_4 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (a_N____absorb_avx2_proof param_3 (BArray224.init_arr (W8.of_int 255)) param_2 param_1 (BArray16.init_arr (W8.of_int 255)) param_0 param).
+wp.
+ecall (__state_init_avx2_proof).
+by auto.
 qed.
 
 lemma __T_len_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _chains _b_chains :
   __T_len_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _chains _b_chains.
 proof.
-admit.
+hint +safety.
+rewrite /__T_len_spec.
+proc.
+wp.
+ecall (t_len_proof param_2 b_param param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param (BArray560.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma t_k_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _roots _b_roots :
   t_k_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _roots _b_roots.
 proof.
-admit.
+hint +safety.
+rewrite /t_k_spec.
+proc.
+wp.
+ecall (a_N____squeeze_avx2_proof param_18 (BArray224.init_arr (W8.of_int 255)) param_17 b_param param_16).
+wp.
+ecall (a_KN____absorb_avx2_proof param_15 (BArray224.init_arr (W8.of_int 255)) param_14 param_13 (BArray528.init_arr (W8.of_int 255)) param_12 param_11).
+wp.
+ecall (a_32____absorb_avx2_proof param_10 (BArray224.init_arr (W8.of_int 255)) param_9 param_8 (BArray32.init_arr (W8.of_int 255)) param_7 param_6).
+wp.
+ecall (__adrs_to_bytes_proof param_5 b_param_0 param_4 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (a_N____absorb_avx2_proof param_3 (BArray224.init_arr (W8.of_int 255)) param_2 param_1 (BArray16.init_arr (W8.of_int 255)) param_0 param).
+wp.
+ecall (__state_init_avx2_proof).
+by auto.
 qed.
 
 lemma __T_k_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _roots _b_roots :
   __T_k_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _roots _b_roots.
 proof.
-admit.
+hint +safety.
+rewrite /__T_k_spec.
+proc.
+wp.
+ecall (t_k_proof param_2 b_param param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param (BArray528.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/stdlib/memcpy/memcpy.jinc ---- *)
@@ -1514,7 +1702,11 @@ qed.
 lemma __copy_nbytes_proof _out _b_out _in _b_in :
   __copy_nbytes_spec _out _b_out _in _b_in.
 proof.
-admit.
+hint +safety.
+rewrite /__copy_nbytes_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/stdlib/memcmp/memcmp.jinc ---- *)
@@ -1522,7 +1714,11 @@ qed.
 lemma __memcmp_proof _a _b_a _b _b_b :
   __memcmp_spec _a _b_a _b _b_b.
 proof.
-admit.
+hint +safety.
+rewrite /__memcmp_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/misc/baseb.jinc (namespace baseb_wots_m) ---- *)
@@ -1546,13 +1742,27 @@ qed.
 lemma __csum_proof _msg _b_msg :
   __csum_spec _msg _b_msg.
 proof.
-admit.
+hint +safety.
+rewrite /__csum_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 lemma __chain_lengths_proof _lengths _b_lengths _msg _b_msg :
   __chain_lengths_spec _lengths _b_lengths _msg _b_msg.
 proof.
-admit.
+hint +safety.
+rewrite /__chain_lengths_spec.
+proc.
+unroll for ^while.
+wp.
+ecall (baseb_wots_c____base_b_proof param_3 b_param_0 param_2 b_param).
+wp.
+ecall (__csum_proof param_1 b_param_1).
+wp.
+ecall (baseb_wots_m____base_b_proof param_0 b_param_2 param (BArray16.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma wots_chains_x4_proof _chains _b_chains _pkseed _b_pkseed _adrs _b_adrs :
@@ -1564,7 +1774,12 @@ qed.
 lemma __wots_chains_x4_proof _chains _b_chains _pkseed _b_pkseed _adrs _b_adrs :
   __wots_chains_x4_spec _chains _b_chains _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__wots_chains_x4_spec.
+proc.
+wp.
+ecall (wots_chains_x4_proof param_1 (BArray560.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma wots_chains_refill_x4_proof _chains _b_chains _start _b_start _stop _b_stop _pkseed _b_pkseed _adrs _b_adrs :
@@ -1576,7 +1791,12 @@ qed.
 lemma __wots_chains_refill_x4_proof _chains _b_chains _start _b_start _stop _b_stop _pkseed _b_pkseed _adrs _b_adrs :
   __wots_chains_refill_x4_spec _chains _b_chains _start _b_start _stop _b_stop _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__wots_chains_refill_x4_spec.
+proc.
+wp.
+ecall (wots_chains_refill_x4_proof param_3 (BArray560.init_arr (W8.of_int 255)) param_2 (BArray140.init_arr (W8.of_int 255)) param_1 (BArray140.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma wots_sk_x4_proof _chains _b_chains _skseed _b_skseed _pkseed _b_pkseed _skadrs _b_skadrs :
@@ -1588,7 +1808,12 @@ qed.
 lemma __wots_sk_x4_proof _chains _b_chains _skseed _b_skseed _pkseed _b_pkseed _skadrs _b_skadrs :
   __wots_sk_x4_spec _chains _b_chains _skseed _b_skseed _pkseed _b_pkseed _skadrs _b_skadrs.
 proof.
-admit.
+hint +safety.
+rewrite /__wots_sk_x4_spec.
+proc.
+wp.
+ecall (wots_sk_x4_proof param_2 b_param param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma wots_leaves_x4_proof _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
@@ -1600,43 +1825,122 @@ qed.
 lemma __wots_leaves_x4_proof _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
   __wots_leaves_x4_spec _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
 proof.
-admit.
+hint +safety.
+rewrite /__wots_leaves_x4_spec.
+proc.
+wp.
+ecall (wots_leaves_x4_proof param_3 b_param param_2 (BArray16.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param).
+by auto.
 qed.
 
 lemma wots_pkgen_proof _pk _b_pk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
   wots_pkgen_spec _pk _b_pk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /wots_pkgen_spec.
+proc.
+wp.
+ecall (__T_len_proof param_21 b_param param_20 (BArray16.init_arr (W8.of_int 255)) param_19 (BArray32.init_arr (W8.of_int 255)) param_18 (BArray560.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_17 (BArray32.init_arr (W8.of_int 255)) param_16).
+wp.
+ecall (__adrs_get_key_pair_addr_proof param_15 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_14 (BArray32.init_arr (W8.of_int 255)) param_13).
+wp.
+ecall (__wots_chains_x4_proof param_12 (BArray560.init_arr (W8.of_int 255)) param_11 (BArray16.init_arr (W8.of_int 255)) param_10 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__wots_sk_x4_proof param_9 b_param_0 param_8 (BArray16.init_arr (W8.of_int 255)) param_7 (BArray16.init_arr (W8.of_int 255)) param_6 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_5 (BArray32.init_arr (W8.of_int 255)) param_4).
+wp.
+ecall (__adrs_get_key_pair_addr_proof param_3 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_2 (BArray32.init_arr (W8.of_int 255)) param_1).
+wp.
+ecall (__adrs_clone_proof param_0 b_param_1 param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma __wots_pkgen_proof _pk _b_pk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
   __wots_pkgen_spec _pk _b_pk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__wots_pkgen_spec.
+proc.
+wp.
+ecall (wots_pkgen_proof param_2 b_param param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma wots_sign_proof _sig_wots _b_sig_wots _m _b_m _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
   wots_sign_spec _sig_wots _b_sig_wots _m _b_m _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /wots_sign_spec.
+proc.
+unroll for ^while.
+wp.
+ecall (__wots_chains_refill_x4_proof param_16 (BArray560.init_arr (W8.of_int 255)) param_15 b_param param_14 (BArray140.init_arr (W8.of_int 255)) param_13 (BArray16.init_arr (W8.of_int 255)) param_12 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__wots_sk_x4_proof param_11 b_param_0 param_10 (BArray16.init_arr (W8.of_int 255)) param_9 (BArray16.init_arr (W8.of_int 255)) param_8 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_7 (BArray32.init_arr (W8.of_int 255)) param_6).
+wp.
+ecall (__adrs_get_key_pair_addr_proof param_5 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_4 (BArray32.init_arr (W8.of_int 255)) param_3).
+wp.
+ecall (__adrs_clone_proof param_2 b_param_1 param_1 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__chain_lengths_proof param_0 b_param_2 param (BArray16.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma __wots_sign_proof _sig_wots _b_sig_wots _m _b_m _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
   __wots_sign_spec _sig_wots _b_sig_wots _m _b_m _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__wots_sign_spec.
+proc.
+wp.
+ecall (wots_sign_proof param_3 b_param param_2 (BArray16.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma wots_pkfromsig_proof _pk_wots _b_pk_wots _sig_wots _b_sig_wots _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
   wots_pkfromsig_spec _pk_wots _b_pk_wots _sig_wots _b_sig_wots _m _b_m _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /wots_pkfromsig_spec.
+proc.
+do 2!(unroll for ^while).
+wp.
+ecall (__T_len_proof param_16 b_param param_15 (BArray16.init_arr (W8.of_int 255)) param_14 (BArray32.init_arr (W8.of_int 255)) param_13 (BArray560.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_12 (BArray32.init_arr (W8.of_int 255)) param_11).
+wp.
+ecall (__adrs_get_key_pair_addr_proof param_10 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_9 (BArray32.init_arr (W8.of_int 255)) param_8).
+wp.
+ecall (__adrs_clone_proof param_7 b_param_0 param_6 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__wots_chains_refill_x4_proof param_5 b_param_2 param_4 (BArray140.init_arr (W8.of_int 255)) param_3 b_param_1 param_2 (BArray16.init_arr (W8.of_int 255)) param_1 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__chain_lengths_proof param_0 b_param_3 param (BArray16.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma __wots_pkfromsig_proof _pk_wots _b_pk_wots _sig_wots _b_sig_wots _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
   __wots_pkfromsig_spec _pk_wots _b_pk_wots _sig_wots _b_sig_wots _m _b_m _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__wots_pkfromsig_spec.
+proc.
+wp.
+ecall (wots_pkfromsig_proof param_3 b_param param_2 (BArray560.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/xmss/xmss_shake.jinc ---- *)
@@ -1644,7 +1948,10 @@ qed.
 lemma __tree_label_proof _i _z :
   __tree_label_spec _i _z.
 proof.
-admit.
+hint +safety.
+rewrite /__tree_label_spec.
+proc.
+by auto.
 qed.
 
 lemma xmss_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :
@@ -1656,7 +1963,12 @@ qed.
 lemma __xmss_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :
   __xmss_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__xmss_node_spec.
+proc.
+wp.
+ecall (xmss_node_proof param_4 b_param param_3 (BArray16.init_arr (W8.of_int 255)) param_2 param_1 param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma xmss_sign_proof _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs :
@@ -1668,7 +1980,12 @@ qed.
 lemma __xmss_sign_proof _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs :
   __xmss_sign_spec _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__xmss_sign_spec.
+proc.
+wp.
+ecall (xmss_sign_proof param_4 b_param param_3 (BArray16.init_arr (W8.of_int 255)) param_2 (BArray16.init_arr (W8.of_int 255)) param_1 param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma xmss_pkfromsig_proof _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
@@ -1680,7 +1997,12 @@ qed.
 lemma __xmss_pkfromsig_proof _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
   __xmss_pkfromsig_spec _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__xmss_pkfromsig_spec.
+proc.
+wp.
+ecall (xmss_pkfromsig_proof param_4 b_param param_3 param_2 (BArray608.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/ht/ht_shake.jinc ---- *)
@@ -1688,7 +2010,14 @@ qed.
 lemma __ht_update_idx_proof _idx_leaf _idx_tree _b_idx_tree :
   __ht_update_idx_spec _idx_leaf _idx_tree _b_idx_tree.
 proof.
-admit.
+hint +safety.
+rewrite /__ht_update_idx_spec.
+proc.
+auto => />.
+move=> _.
+rewrite W32.andwC.
+apply: (StdOrder.IntOrder.ler_lt_trans _ _ _ (W32.to_uint_ule_andw _ _)).
+by rewrite W32.of_uintK.
 qed.
 
 lemma ht_sign_proof _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf :
@@ -1700,7 +2029,12 @@ qed.
 lemma __ht_sign_proof _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf :
   __ht_sign_spec _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf.
 proof.
-admit.
+hint +safety.
+rewrite /__ht_sign_spec.
+proc.
+wp.
+ecall (ht_sign_proof param_4 b_param param_3 (BArray16.init_arr (W8.of_int 255)) param_2 (BArray16.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray12.init_arr (W8.of_int 255)) param).
+by auto.
 qed.
 
 lemma ht_verify_proof _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot :
@@ -1712,7 +2046,12 @@ qed.
 lemma __ht_verify_proof _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot :
   __ht_verify_spec _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot.
 proof.
-admit.
+hint +safety.
+rewrite /__ht_verify_spec.
+proc.
+wp.
+ecall (ht_verify_proof param_4 (BArray16.init_arr (W8.of_int 255)) param_3 (BArray13376.init_arr (W8.of_int 255)) param_2 (BArray16.init_arr (W8.of_int 255)) param_1 (BArray12.init_arr (W8.of_int 255)) param_0 param (BArray16.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/misc/baseb.jinc (namespace baseb_fors) ---- *)
@@ -1728,31 +2067,84 @@ qed.
 lemma __forest_label_proof _i _z :
   __forest_label_spec _i _z.
 proof.
-admit.
+hint +safety.
+rewrite /__forest_label_spec.
+proc.
+auto => /> h.
+by apply shl1_shr1_nz => /#.
 qed.
 
 lemma fors_skgen_proof _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
   fors_skgen_spec _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
 proof.
-admit.
+hint +safety.
+rewrite /fors_skgen_spec.
+proc.
+wp.
+ecall (__PRF_proof param_11 b_param param_10 (BArray16.init_arr (W8.of_int 255)) param_9 (BArray16.init_arr (W8.of_int 255)) param_8 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_tree_index_proof param_7 (BArray32.init_arr (W8.of_int 255)) param_6).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_5 (BArray32.init_arr (W8.of_int 255)) param_4).
+wp.
+ecall (__adrs_get_key_pair_addr_proof param_3 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_2 (BArray32.init_arr (W8.of_int 255)) param_1).
+wp.
+ecall (__adrs_clone_proof param_0 b_param_0 param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma __fors_skgen_proof _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
   __fors_skgen_spec _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
 proof.
-admit.
+hint +safety.
+rewrite /__fors_skgen_spec.
+proc.
+wp.
+ecall (fors_skgen_proof param_3 b_param param_2 (BArray16.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param).
+by auto.
 qed.
 
 lemma fors_leaves_x4_proof _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
   fors_leaves_x4_spec _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
 proof.
-admit.
+hint +safety.
+rewrite /fors_leaves_x4_spec.
+proc.
+do 2!(unroll for ^while).
+wp.
+ecall (thash_x4_n__thash_x4_proof param_17 b_param_0 param_16 (BArray64.init_arr (W8.of_int 255)) param_15 (BArray16.init_arr (W8.of_int 255)) param_14 (BArray32.init_arr (W8.of_int 255)) param_13 b_param).
+wp.
+ecall (thash_x4_n__thash_x4_proof param_12 b_param_3 param_11 b_param_2 param_10 (BArray16.init_arr (W8.of_int 255)) param_9 (BArray32.init_arr (W8.of_int 255)) param_8 b_param_1).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_7 (BArray32.init_arr (W8.of_int 255)) param_6).
+wp.
+ecall (__adrs_get_key_pair_addr_proof param_5 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_4 (BArray32.init_arr (W8.of_int 255)) param_3).
+wp.
+ecall (__adrs_clone_proof param_2 b_param_4 param_1 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_5 param (BArray16.init_arr (W8.of_int 255))).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_5 param (BArray16.init_arr (W8.of_int 255))).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_5 param (BArray16.init_arr (W8.of_int 255))).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_5 param (BArray16.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma __fors_leaves_x4_proof _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
   __fors_leaves_x4_spec _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
 proof.
-admit.
+hint +safety.
+rewrite /__fors_leaves_x4_spec.
+proc.
+wp.
+ecall (fors_leaves_x4_proof param_3 b_param param_2 (BArray16.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param).
+by auto.
 qed.
 
 lemma fors_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :
@@ -1764,7 +2156,12 @@ qed.
 lemma __fors_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :
   __fors_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__fors_node_spec.
+proc.
+wp.
+ecall (fors_node_proof param_4 b_param param_3 (BArray16.init_arr (W8.of_int 255)) param_2 param_1 param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma fors_sign_proof _sig_fors _b_sig_fors _md _b_md _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
@@ -1776,7 +2173,12 @@ qed.
 lemma __fors_sign_proof _sig_fors _b_sig_fors _md _b_md _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
   __fors_sign_spec _sig_fors _b_sig_fors _md _b_md _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__fors_sign_spec.
+proc.
+wp.
+ecall (fors_sign_proof param_3 b_param param_2 (BArray25.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma fors_pkfromsig_proof _pk_fors _b_pk_fors _sig_fors _b_sig_fors _md _b_md _pkseed _b_pkseed _adrs _b_adrs :
@@ -1788,7 +2190,12 @@ qed.
 lemma __fors_pkfromsig_proof _pk_fors _b_pk_fors _sig_fors _b_sig_fors _md _b_md _pkseed _b_pkseed _adrs _b_adrs :
   __fors_pkfromsig_spec _pk_fors _b_pk_fors _sig_fors _b_sig_fors _md _b_md _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__fors_pkfromsig_spec.
+proc.
+wp.
+ecall (fors_pkfromsig_proof param_3 b_param param_2 (BArray3696.init_arr (W8.of_int 255)) param_1 (BArray25.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/spx/spx_shake.jinc ---- *)
@@ -1796,43 +2203,144 @@ qed.
 lemma __indices_to_regs_proof _tmp_idx_tree _b_tmp_idx_tree _tmp_idx_leaf _b_tmp_idx_leaf :
   __indices_to_regs_spec _tmp_idx_tree _b_tmp_idx_tree _tmp_idx_leaf _b_tmp_idx_leaf.
 proof.
-admit.
+hint +safety.
+rewrite /__indices_to_regs_spec.
+proc.
+do 2!(unroll for ^while).
+auto => />.
+move=> _ _.
+rewrite W32.andwC.
+apply: (StdOrder.IntOrder.ler_lt_trans _ _ _ (W32.to_uint_ule_andw _ _)).
+by rewrite W32.of_uintK.
 qed.
 
 lemma slh_keygen_internal__proof _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd :
   slh_keygen_internal__spec _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd.
 proof.
-admit.
+hint +safety.
+rewrite /slh_keygen_internal__spec.
+proc.
+wp.
+ecall (__copy_nbytes_proof param_17 b_param_0 param_16 b_param).
+wp.
+ecall (__xmss_node_proof param_15 b_param_3 param_14 b_param_2 param_13 param_12 param_11 b_param_1 param_10 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_layer_addr_proof param_9 (BArray32.init_arr (W8.of_int 255)) param_8).
+wp.
+ecall (__adrs_init_proof param_7 b_param_4).
+wp.
+ecall (__copy_nbytes_proof param_6 b_param_6 param_5 b_param_5).
+wp.
+ecall (__copy_nbytes_proof param_4 b_param_8 param_3 b_param_7).
+wp.
+ecall (__copy_nbytes_proof param_2 b_param_10 param_1 b_param_9).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_12 param b_param_11).
+auto => /> h.
+have h1 : is_init _b_keyrnd 0 16 by apply (BI48.is_init_sub _ 0 48 _ _ h).
+have h2 : is_init _b_keyrnd 16 16 by apply (BI48.is_init_sub _ 0 48 _ _ h).
+have h3 : is_init _b_keyrnd 32 16 by apply (BI48.is_init_sub _ 0 48 _ _ h).
+by rewrite h1 h2 h3.
 qed.
 
 lemma __slh_keygen_internal_proof _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd :
   __slh_keygen_internal_spec _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd.
 proof.
-admit.
+hint +safety.
+rewrite /__slh_keygen_internal_spec.
+proc.
+wp.
+ecall (slh_keygen_internal__proof param_1 b_param_0 param_0 b_param param (BArray48.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma slh_sign_internal__proof _sig_slh _b_sig_slh _ctx_ptr _ctx_len _msg_ptr _msg_len _sk _b_sk _addrnd _b_addrnd :
   slh_sign_internal__spec _sig_slh _b_sig_slh _ctx_ptr _ctx_len _msg_ptr _msg_len _sk _b_sk _addrnd _b_addrnd.
 proof.
-admit.
+hint +safety.
+rewrite /slh_sign_internal__spec.
+proc.
+wp.
+ecall (__ht_sign_proof param_38 b_param_1 param_37 (BArray16.init_arr (W8.of_int 255)) param_36 b_param_0 param_35 b_param param_34 (BArray12.init_arr (W8.of_int 255)) param_33).
+wp.
+ecall (__fors_pkfromsig_proof param_32 b_param_4 param_31 (BArray3696.init_arr (W8.of_int 255)) param_30 b_param_3 param_29 b_param_2 param_28 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__fors_sign_proof param_27 b_param_8 param_26 b_param_7 param_25 b_param_6 param_24 b_param_5 param_23 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_22 (BArray32.init_arr (W8.of_int 255)) param_21).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_20 (BArray32.init_arr (W8.of_int 255)) param_19).
+wp.
+ecall (__adrs_set_tree_addr_proof param_18 (BArray32.init_arr (W8.of_int 255)) param_17 (BArray12.init_arr (W8.of_int 255))).
+wp.
+ecall (__indices_to_regs_proof param_16 b_param_10 param_15 b_param_9).
+wp.
+ecall (__H_msg_proof param_14 b_param_13 param_13 (BArray16.init_arr (W8.of_int 255)) param_12 b_param_12 param_11 b_param_11 param_10 param_9 param_8 param_7).
+wp.
+ecall (__PRF_msg_proof param_6 b_param_15 param_5 b_param_14 param_4 (BArray16.init_arr (W8.of_int 255)) param_3 param_2 param_1 param_0).
+wp.
+ecall (__adrs_init_proof param b_param_16).
+auto => />.
+move=> &hr h.
+have h1 : is_init _b_sk 0 16 by apply (BI64.is_init_sub _ 0 64 _ _ h).
+have h2 : is_init _b_sk 16 16 by apply (BI64.is_init_sub _ 0 64 _ _ h).
+have h3 : is_init _b_sk 32 16 by apply (BI64.is_init_sub _ 0 64 _ _ h).
+have h4 : is_init _b_sk 48 16 by apply (BI64.is_init_sub _ 0 64 _ _ h).
+by rewrite h1 h2 h3 h4.
 qed.
 
 lemma __slh_sign_internal_proof _sig_slh _b_sig_slh _ctx_ptr _ctx_len _msg_ptr _msg_len _sk _b_sk _addrnd _b_addrnd :
   __slh_sign_internal_spec _sig_slh _b_sig_slh _ctx_ptr _ctx_len _msg_ptr _msg_len _sk _b_sk _addrnd _b_addrnd.
 proof.
-admit.
+hint +safety.
+rewrite /__slh_sign_internal_spec.
+proc.
+wp.
+ecall (slh_sign_internal__proof param_5 b_param param_4 param_3 param_2 param_1 param_0 (BArray64.init_arr (W8.of_int 255)) param (BArray16.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma slh_verify_internal__proof _ctx_ptr _ctx_len _msg_ptr _msg_len _sig_slh _b_sig_slh _pk _b_pk :
   slh_verify_internal__spec _ctx_ptr _ctx_len _msg_ptr _msg_len _sig_slh _b_sig_slh _pk _b_pk.
 proof.
-admit.
+hint +safety.
+rewrite /slh_verify_internal__spec.
+proc.
+wp.
+ecall (__ht_verify_proof param_26 (BArray16.init_arr (W8.of_int 255)) param_25 b_param_1 param_24 b_param_0 param_23 (BArray12.init_arr (W8.of_int 255)) param_22 param_21 b_param).
+wp.
+ecall (__fors_pkfromsig_proof param_20 b_param_5 param_19 b_param_4 param_18 b_param_3 param_17 b_param_2 param_16 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_15 (BArray32.init_arr (W8.of_int 255)) param_14).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_13 (BArray32.init_arr (W8.of_int 255)) param_12).
+wp.
+ecall (__adrs_set_tree_addr_proof param_11 (BArray32.init_arr (W8.of_int 255)) param_10 (BArray12.init_arr (W8.of_int 255))).
+wp.
+ecall (__indices_to_regs_proof param_9 b_param_7 param_8 b_param_6).
+wp.
+ecall (__H_msg_proof param_7 b_param_11 param_6 b_param_10 param_5 b_param_9 param_4 b_param_8 param_3 param_2 param_1 param_0).
+wp.
+ecall (__adrs_init_proof param b_param_12).
+auto => />.
+move=> &hr hs hp.
+have h1 : is_init _b_sig_slh 0 16 by apply (BI17088.is_init_sub _ 0 17088 _ _ hs).
+have h2 : is_init _b_sig_slh 16 3696 by apply (BI17088.is_init_sub _ 0 17088 _ _ hs).
+have h3 : is_init _b_sig_slh 3712 13376 by apply (BI17088.is_init_sub _ 0 17088 _ _ hs).
+have h4 : is_init _b_pk 0 16 by apply (BI32.is_init_sub _ 0 32 _ _ hp).
+have h5 : is_init _b_pk 16 16 by apply (BI32.is_init_sub _ 0 32 _ _ hp).
+by rewrite h1 h2 h3 h4 h5.
 qed.
 
 lemma __slh_verify_internal_proof _ctx_ptr _ctx_len _msg_ptr _msg_len _sig_slh _b_sig_slh _pk _b_pk :
   __slh_verify_internal_spec _ctx_ptr _ctx_len _msg_ptr _msg_len _sig_slh _b_sig_slh _pk _b_pk.
 proof.
-admit.
+hint +safety.
+rewrite /__slh_verify_internal_spec.
+proc.
+wp.
+ecall (slh_verify_internal__proof param_4 param_3 param_2 param_1 param_0 (BArray17088.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/slhdsa.jinc ---- *)
@@ -1840,19 +2348,85 @@ qed.
 lemma __slh_dsa_keygen_proof _verification_key _b_verification_key _signing_key _b_signing_key _randomness _b_randomness :
   __slh_dsa_keygen_spec _verification_key _b_verification_key _signing_key _b_signing_key _randomness _b_randomness.
 proof.
-admit.
+hint +safety.
+rewrite /__slh_dsa_keygen_spec.
+proc.
+wp.
+ecall (__slh_keygen_internal_proof param_1 b_param_0 param_0 b_param param (BArray48.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma __slh_dsa_sign_proof _signature _b_signature _signing_key _b_signing_key _context _b_context _message_pointer _message_size _randomness _b_randomness :
   __slh_dsa_sign_spec _signature _b_signature _signing_key _b_signing_key _context _b_context _message_pointer _message_size _randomness _b_randomness.
 proof.
-admit.
+hint +safety.
+rewrite /__slh_dsa_sign_spec.
+proc.
+sp.
+
+if.
+
+(* ctx_len <= 255: sign *)
+- wp.
+  ecall (__slh_sign_internal_proof param_5 b_param param_4 param_3 param_2 param_1 param_0 (BArray64.init_arr (W8.of_int 255)) param (BArray16.init_arr (W8.of_int 255))).
+  auto => />.
+  move=> &hr hs0 hs1 hp0 hp1 _ _ _ _ _ _ _ _ hm _ hmb hsz hle.
+  have ep : to_uint (W64.of_int _message_pointer) = _message_pointer.
+  - by rewrite W64.of_uintK modz_small /#.
+  have es : to_uint (W64.of_int _message_size) = _message_size.
+  - by rewrite W64.of_uintK modz_small /#.
+  rewrite ep es.
+  move: hle.
+  rewrite W64.uleE W64.of_uintK /= => hle.
+  split.
+  - split.
+    + by apply (StdOrder.IntOrder.ler_trans 255).
+    split.
+    + move=> i h1 h2.
+      by apply hm.
+    by done.
+  by done.
+
+(* ctx_len > 255: the error code, no signature *)
+auto => />.
+have hz : W64.of_int 18446744073709551615 <> W64.zero.
+- by rewrite W64.to_uint_eq W64.of_uintK W64.to_uint0.
+by rewrite hz.
 qed.
 
 lemma __slh_dsa_verify_proof _verification_key _b_verification_key _context _b_context _message_pointer _message_size _signature _b_signature :
   __slh_dsa_verify_spec _verification_key _b_verification_key _context _b_context _message_pointer _message_size _signature _b_signature.
 proof.
-admit.
+hint +safety.
+rewrite /__slh_dsa_verify_spec.
+proc.
+sp.
+
+if.
+
+(* ctx_len <= 255: verify *)
+- wp.
+  ecall (__slh_verify_internal_proof param_4 param_3 param_2 param_1 param_0 (BArray17088.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+  auto => />.
+  move=> &hr hs0 hs1 hp0 hp1 _ _ _ _ _ _ _ _ hm _ hmb hsz hle.
+  have ep : to_uint (W64.of_int _message_pointer) = _message_pointer.
+  - by rewrite W64.of_uintK modz_small /#.
+  have es : to_uint (W64.of_int _message_size) = _message_size.
+  - by rewrite W64.of_uintK modz_small /#.
+  rewrite ep es.
+  move: hle.
+  rewrite W64.uleE W64.of_uintK /= => hle.
+  split.
+  - split.
+    + by apply (StdOrder.IntOrder.ler_trans 255).
+    split.
+    + move=> i h1 h2.
+      by apply hm.
+    by done.
+  by done.
+
+(* ctx_len > 255: the error code *)
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/shake128f/slhdsa.jazz ---- *)
@@ -1860,17 +2434,32 @@ qed.
 lemma slh_dsa_shake128f_keygen_proof _verification_key _b_verification_key _signing_key _b_signing_key _randomness _b_randomness :
   slh_dsa_shake128f_keygen_spec _verification_key _b_verification_key _signing_key _b_signing_key _randomness _b_randomness.
 proof.
-admit.
+hint +safety.
+rewrite /slh_dsa_shake128f_keygen_spec.
+proc.
+wp.
+ecall (__slh_dsa_keygen_proof param_1 b_param_0 param_0 b_param param (BArray48.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma slh_dsa_shake128f_sign_proof _signature _b_signature _signing_key _b_signing_key _context _b_context _message_pointer _message_size _randomness _b_randomness :
   slh_dsa_shake128f_sign_spec _signature _b_signature _signing_key _b_signing_key _context _b_context _message_pointer _message_size _randomness _b_randomness.
 proof.
-admit.
+hint +safety.
+rewrite /slh_dsa_shake128f_sign_spec.
+proc.
+wp.
+ecall (__slh_dsa_sign_proof param_4 b_param param_3 (BArray64.init_arr (W8.of_int 255)) param_2 (BArray16.init_arr (W8.of_int 255)) param_1 param_0 param (BArray16.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma slh_dsa_shake128f_verify_proof _verification_key _b_verification_key _context _b_context _message_pointer _message_size _signature _b_signature :
   slh_dsa_shake128f_verify_spec _verification_key _b_verification_key _context _b_context _message_pointer _message_size _signature _b_signature.
 proof.
-admit.
+hint +safety.
+rewrite /slh_dsa_shake128f_verify_spec.
+proc.
+wp.
+ecall (__slh_dsa_verify_proof param_3 (BArray32.init_arr (W8.of_int 255)) param_2 (BArray16.init_arr (W8.of_int 255)) param_1 param_0 param (BArray17088.init_arr (W8.of_int 255))).
+by auto.
 qed.
