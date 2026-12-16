@@ -2643,7 +2643,51 @@ proof.
 hint +safety.
 rewrite /__tree_label_spec.
 proc.
-by auto.
+auto => &hr [[-> ->] hpre] /=.
+move: hpre => [_ [_ [hz hi]]].
+have [hz0 _] := W32.to_uint_cmp z{hr}.
+have [hi0 _] := W32.to_uint_cmp i{hr}.
+
+(* the two powers of 2: 2^(h' + 1) = 16 and 2^(h' + 1 - z) *)
+have he2 : to_uint (W32.of_int 4 - z{hr}) = 4 - to_uint z{hr}.
+- rewrite W32.to_uintB.
+  - by rewrite W32.uleE /= /#.
+  by done.
+have hp1 := shl1_64 (W32.of_int 4) _.
+- by done.
+have hp2 := shl1_64 (W32.of_int 4 - z{hr}) _.
+- by rewrite he2 /#.
+rewrite /= in hp1.
+rewrite he2 in hp2.
+rewrite !W2u32.to_uint_zeroextu64 hz hi /=.
+rewrite /(`<<`) /=.
+move: hi.
+rewrite /(`<<`) /=.
+have -> /= : 0 <= 4 - to_uint z{hr} by smt().
+have -> /= : 0 <= 3 - to_uint z{hr} by smt().
+move=> hi.
+have hx : 2 ^ (4 - to_uint z{hr}) = 2 * 2 ^ (3 - to_uint z{hr}).
+- rewrite (_ : 4 - to_uint z{hr} = (3 - to_uint z{hr}) + 1) 1:/# exprS 1:/#.
+  by ring.
+have h8 : 2 ^ (3 - to_uint z{hr}) <= 8.
+- have h : 2 ^ (3 - to_uint z{hr}) <= 2 ^ 3.
+  - apply StdOrder.IntOrder.ler_weexpn2l => /#.
+  move: h.
+  by rewrite (_ : 2 ^ 3 = 8) 1://.
+have h1 : 1 <= 2 ^ (3 - to_uint z{hr}).
+- by apply StdOrder.IntOrder.exprn_ege1 => /#.
+
+(* the difference does not wrap, nor does adding i *)
+have hsub : to_uint ((SHL_64 W64.one (truncateu8 (W32.of_int 4))).`6
+                     - (SHL_64 W64.one (truncateu8 (W32.of_int 4 - z{hr}))).`6)
+            = 16 - 2 ^ (4 - to_uint z{hr}).
+- rewrite W64.to_uintB.
+  - rewrite W64.uleE hp1 hp2.
+    by smt().
+  by rewrite hp1 hp2.
+rewrite W64.to_uintD_small hsub W2u32.to_uint_zeroextu64.
+- by smt().
+by smt().
 qed.
 
 lemma xmss_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :

@@ -10,6 +10,12 @@
 // compute the position (label) of a tree node in an XMSS tree's flattened array,
 // where the flattened array is a one-dimensional array with the nodes of each layer,
 // starting with the leaves, all concatenated
+#[safety =
+   { requires = (32ui) z <= SPX_H_PRIME
+             && (32ui) i < (1 << (SPX_H_PRIME - (32ui) z))
+   , ensures = (64ui) label == (1 << (SPX_H_PRIME + 1)) - (1 << (SPX_H_PRIME + 1 - (64ui) ((64u) z))) + (64ui) ((64u) i)
+   }
+ ]
 inline
 fn __tree_label(
     reg u32 i, // node's horizontal index

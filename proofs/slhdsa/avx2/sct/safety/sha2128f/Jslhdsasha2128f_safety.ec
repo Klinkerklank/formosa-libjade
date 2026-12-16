@@ -19225,6 +19225,14 @@ module M = {
     var  _9:bool;
     var trace___tree_label:trace;
     trace___tree_label <- [];
+    trace___tree_label <-
+    (trace___tree_label ++
+    [(Assert,
+     (((0 <= (3 - (W32.to_uint z))) /\ ((3 - (W32.to_uint z)) <= 4294967295)) /\
+     (((0 <= (1 `<<` (3 - (W32.to_uint z)))) /\
+      ((1 `<<` (3 - (W32.to_uint z))) <= 4294967295)) /\
+     (((W32.to_uint z) <= 3) /\
+     ((W32.to_uint i) < (1 `<<` (3 - (W32.to_uint z))))))))]);
     exp <- (W32.of_int 4);
     pow <- (W64.of_int 1);
     ( _0,  _1,  _2,  _3,  _4, pow) <- (SHL_64 pow (truncateu8 exp));
@@ -19590,6 +19598,24 @@ module M = {
           param_12 <- lnode_z;
           (result_4, tmp__trace) <@ __tree_label (param_13, param_12);
           trace_xmss_node <- (trace_xmss_node ++ tmp__trace);
+          trace_xmss_node <-
+          (trace_xmss_node ++
+          [(Assert,
+           (((0 <= (4 - (W64.to_uint (zeroextu64 param_12)))) /\
+            ((4 - (W64.to_uint (zeroextu64 param_12))) <=
+            18446744073709551615)) /\
+           (((0 <= (16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_12)))))) /\
+            ((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_12))))) <=
+            18446744073709551615)) /\
+           (((0 <=
+             ((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_12))))) +
+             (W64.to_uint (zeroextu64 param_13)))) /\
+            (((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_12))))) +
+             (W64.to_uint (zeroextu64 param_13))) <=
+            18446744073709551615)) /\
+           ((W64.to_uint result_4) =
+           ((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_12))))) +
+           (W64.to_uint (zeroextu64 param_13))))))))]);
           label <- result_4;
           lnode <- label;
           lnode <- (lnode * (W64.of_int 16));
@@ -19628,6 +19654,24 @@ module M = {
           param_20 <- layer;
           (result_8, tmp__trace) <@ __tree_label (param_21, param_20);
           trace_xmss_node <- (trace_xmss_node ++ tmp__trace);
+          trace_xmss_node <-
+          (trace_xmss_node ++
+          [(Assert,
+           (((0 <= (4 - (W64.to_uint (zeroextu64 param_20)))) /\
+            ((4 - (W64.to_uint (zeroextu64 param_20))) <=
+            18446744073709551615)) /\
+           (((0 <= (16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_20)))))) /\
+            ((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_20))))) <=
+            18446744073709551615)) /\
+           (((0 <=
+             ((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_20))))) +
+             (W64.to_uint (zeroextu64 param_21)))) /\
+            (((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_20))))) +
+             (W64.to_uint (zeroextu64 param_21))) <=
+            18446744073709551615)) /\
+           ((W64.to_uint result_8) =
+           ((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_20))))) +
+           (W64.to_uint (zeroextu64 param_21))))))))]);
           label <- result_8;
           node_addr <- label;
           node_addr <- (node_addr * (W64.of_int 16));
@@ -19725,6 +19769,23 @@ module M = {
       param_31 <- auth_j;
       (result_12, tmp__trace) <@ __tree_label (param_32, param_31);
       trace_xmss_node <- (trace_xmss_node ++ tmp__trace);
+      trace_xmss_node <-
+      (trace_xmss_node ++
+      [(Assert,
+       (((0 <= (4 - (W64.to_uint (zeroextu64 param_31)))) /\
+        ((4 - (W64.to_uint (zeroextu64 param_31))) <= 18446744073709551615)) /\
+       (((0 <= (16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_31)))))) /\
+        ((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_31))))) <=
+        18446744073709551615)) /\
+       (((0 <=
+         ((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_31))))) +
+         (W64.to_uint (zeroextu64 param_32)))) /\
+        (((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_31))))) +
+         (W64.to_uint (zeroextu64 param_32))) <=
+        18446744073709551615)) /\
+       ((W64.to_uint result_12) =
+       ((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_31))))) +
+       (W64.to_uint (zeroextu64 param_32))))))))]);
       label <- result_12;
       label <- (label * (W64.of_int 16));
       auth_w <- 0;
@@ -19766,6 +19827,23 @@ module M = {
     param_33 <- z;
     (result_13, tmp__trace) <@ __tree_label (param_34, param_33);
     trace_xmss_node <- (trace_xmss_node ++ tmp__trace);
+    trace_xmss_node <-
+    (trace_xmss_node ++
+    [(Assert,
+     (((0 <= (4 - (W64.to_uint (zeroextu64 param_33)))) /\
+      ((4 - (W64.to_uint (zeroextu64 param_33))) <= 18446744073709551615)) /\
+     (((0 <= (16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_33)))))) /\
+      ((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_33))))) <=
+      18446744073709551615)) /\
+     (((0 <=
+       ((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_33))))) +
+       (W64.to_uint (zeroextu64 param_34)))) /\
+      (((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_33))))) +
+       (W64.to_uint (zeroextu64 param_34))) <=
+      18446744073709551615)) /\
+     ((W64.to_uint result_13) =
+     ((16 - (1 `<<` (4 - (W64.to_uint (zeroextu64 param_33))))) +
+     (W64.to_uint (zeroextu64 param_34))))))))]);
     label <- result_13;
     label <- (label * (W64.of_int 16));
     trace_xmss_node <-
@@ -27849,7 +27927,51 @@ op __wots_pkfromsig_spec _pk_wots _b_pk_wots _sig_wots _b_sig_wots _m _b_m _adrs
 
 op __tree_label_spec _i _z =
    hoare [M.__tree_label :
-   (((_z = z) /\ (_i = i)) /\ true) ==> (true /\ (valid res.`2))].
+   (((_z = z) /\ (_i = i)) /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (((0 <= 3) /\ (3 <= 4294967295)) /\
+   (((0 <= 3) /\ (3 <= 4294967295)) /\
+   (((0 <= (3 - (W32.to_uint _z))) /\ ((3 - (W32.to_uint _z)) <= 4294967295)) /\
+   (((0 <= (1 `<<` (3 - (W32.to_uint _z)))) /\
+    ((1 `<<` (3 - (W32.to_uint _z))) <= 4294967295)) /\
+   (((W32.to_uint _z) <= 3) /\
+   ((W32.to_uint _i) < (1 `<<` (3 - (W32.to_uint _z))))))))))))))))) ==>
+   ((true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (((0 <= (3 + 1)) /\ ((3 + 1) <= 18446744073709551615)) /\
+    (((0 <= ((3 + 1) - (W64.to_uint (zeroextu64 _z)))) /\
+     (((3 + 1) - (W64.to_uint (zeroextu64 _z))) <= 18446744073709551615)) /\
+    (((0 <=
+      ((1 `<<` (3 + 1)) - (1 `<<` ((3 + 1) - (W64.to_uint (zeroextu64 _z)))))) /\
+     (((1 `<<` (3 + 1)) - (1 `<<` ((3 + 1) - (W64.to_uint (zeroextu64 _z))))) <=
+     18446744073709551615)) /\
+    (((0 <=
+      (((1 `<<` (3 + 1)) -
+       (1 `<<` ((3 + 1) - (W64.to_uint (zeroextu64 _z))))) +
+      (W64.to_uint (zeroextu64 _i)))) /\
+     ((((1 `<<` (3 + 1)) -
+       (1 `<<` ((3 + 1) - (W64.to_uint (zeroextu64 _z))))) +
+      (W64.to_uint (zeroextu64 _i))) <=
+     18446744073709551615)) /\
+    ((W64.to_uint res.`1) =
+    (((1 `<<` (3 + 1)) - (1 `<<` ((3 + 1) - (W64.to_uint (zeroextu64 _z))))) +
+    (W64.to_uint (zeroextu64 _i))))))))))))))))))) /\
+   (valid res.`2))].
 
 op xmss_node_spec _path_root _b_path_root _skseed _b_skseed _i _z _idx _adrs _b_adrs _sha2_state_caches _b_sha2_state_caches =
    hoare [M.xmss_node :
