@@ -108,7 +108,7 @@ def skeleton(s, files):
    (callees first) and grouped by source file, and admitted. *)
 require import AllCore IntDiv CoreMap List Distr.
 from Jasmin require import JModel_x86 Jcheck JSafety.
-require import Jslhdsa{s}_safety ByteArrayInit.
+require import Jslhdsa{s}_safety ByteArrayInit SlhdsaSafetyLib.
 """)
     out.append(wrap("require import", barrays))
     if sbarrays:

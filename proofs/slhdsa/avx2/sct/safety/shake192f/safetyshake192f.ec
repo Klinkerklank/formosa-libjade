@@ -9,7 +9,7 @@
    (callees first) and grouped by source file, and admitted. *)
 require import AllCore IntDiv CoreMap List Distr.
 from Jasmin require import JModel_x86 Jcheck JSafety.
-require import Jslhdsashake192f_safety ByteArrayInit.
+require import Jslhdsashake192f_safety ByteArrayInit SlhdsaSafetyLib.
 
 require import BArray1 BArray2 BArray8 BArray12 BArray16 BArray24 BArray32 BArray33
   BArray40 BArray42 BArray48 BArray72 BArray96 BArray132 BArray160 BArray192 BArray200
