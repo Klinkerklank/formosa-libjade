@@ -1,7 +1,7 @@
 (* Word lemmas for the safety proofs of SLH-DSA (safety<set>.ec): the facts
    about values that the safety checks of the index computations need. *)
 require import AllCore IntDiv.
-from Jasmin require import JModel_x86.
+from Jasmin require import JModel_x86 JByte_array Jcheck.
 
 (* 1 shifted left by e (the x86 SHL, e below 64). *)
 lemma shl1_64 (e : W32.t) : to_uint e < 64 =>
@@ -77,3 +77,32 @@ apply (StdOrder.IntOrder.ler_lt_trans (to_uint p + to_uint n)).
 - by smt().
 by exact hl.
 qed.
+
+(* Writes into a byte array through a sub-array that never lose an
+   initialised range: an initialised chunk, or the chunk read back from the
+   same place (xmss_node puts the children it hashed back unchanged). *)
+abstract theory SubInitKeep.
+
+clone import SubByteArray as SB.
+import Asmall Abig.
+
+lemma is_init_set_sub_init t i k l :
+  Abig.is_init t k l =>
+  Abig.is_init (set_sub t i (Asmall.init_arr (W8.of_int 255))) k l.
+proof.
+move=> h.
+rewrite /is_init => j hj1 hj2.
+rewrite is_init_cell_set.
+case: (i <= j < Asmall.size + i /\ 0 <= j < Abig.size) => _.
+- by apply (Asmall.init_arrP witness).
+by apply h.
+qed.
+
+lemma set_sub_get_sub t i : set_sub t i (get_sub t i) = t.
+proof.
+apply Abig.ext_eq => k hk.
+rewrite get8_set_sub.
+by smt(get8_get_sub).
+qed.
+
+end SubInitKeep.
