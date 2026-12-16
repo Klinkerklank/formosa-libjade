@@ -2213,7 +2213,100 @@ qed.
 lemma wots_sk_x4_proof _chains _b_chains _skseed _b_skseed _pkseed _b_pkseed _skadrs _b_skadrs :
   wots_sk_x4_spec _chains _b_chains _skseed _b_skseed _pkseed _b_pkseed _skadrs _b_skadrs.
 proof.
-admit.
+hint +safety.
+rewrite /wots_sk_x4_spec.
+proc.
+
+(* copy the 70 secret chain words into chains *)
+while (0 <= i <= 70 /\ BArray560.is_init b_chains 0 (8 * i)
+       /\ BArray576.is_init b_work 0 576 /\ valid trace_wots_sk_x4).
+- auto => &hr [[[hi0 hi1] [hc [hw hv]]] hl] /=.
+  rewrite hw hv /=.
+  split.
+  - by smt().
+  split.
+  - apply BI560.is_init_set64d_grow.
+    - by rewrite /= hc.
+    by smt().
+  split.
+  - split.
+    - by smt().
+    by apply (BI576.is_init_sub _ 0 576 _ _ hw) => /#.
+  by smt().
+
+(* the 9 batches of 4 secret values: work fills up 64 bytes at a time *)
+wp.
+while (to_uint batch <= 9 /\ BArray576.is_init b_work 0 (to_uint batch * 64)
+       /\ BArray64.is_init b_seeds 0 64 /\ valid trace_wots_sk_x4).
+- unroll for ^while.
+  wp.
+  ecall (thash_x4_n__thash_x4_proof param_9 b_param_1 param_8 b_param_0 param_7 (BArray16.init_arr (W8.of_int 255)) param_6 (BArray32.init_arr (W8.of_int 255)) param_5 b_param).
+  auto => &hr [[hb [hw [hs hv]]] hc] /=.
+  rewrite W64.ultE /= in hc.
+  have [hba0 _] := W64.to_uint_cmp batch{hr}.
+  have hm : to_uint (batch{hr} * W64.of_int 64) = to_uint batch{hr} * 64.
+  - by rewrite W64.to_uintM_small /= /#.
+  have hb1 : to_uint (batch{hr} + W64.one) = to_uint batch{hr} + 1.
+  - by rewrite W64.to_uintD_small /= /#.
+  rewrite hm hb1 hs hv /=.
+  move=> r [hr2 hr3].
+  rewrite hr2 hr3 /=.
+  split.
+  - by smt().
+  rewrite SBI576_64.is_init_set_sub_in //=.
+  - by smt().
+  - by smt().
+  - by smt().
+  - by smt().
+  have hz : (to_uint batch{hr} + 1) * 64 - (to_uint batch{hr} * 64 + 64) = 0 by ring.
+  rewrite hz (BI576.is_init_le0 _ _ 0) // hw /=.
+  by smt().
+
+(* the 4 copies of the secret seed *)
+wp.
+while (0 <= j <= 4 /\ BArray64.is_init b_seeds 0 (16 * j) /\ valid trace_wots_sk_x4).
+- wp.
+  ecall (__copy_nbytes_proof param_4 b_param_2 param_3 (BArray16.init_arr (W8.of_int 255))).
+  auto => &hr [[[hj0 hj1] [hs hv]] hc] /=.
+  rewrite hv /=.
+  move=> r [hr2 hr3].
+  rewrite hr2 hr3 /=.
+  split.
+  - by smt().
+  rewrite SBI64_16.is_init_set_sub_in //=.
+  - by smt().
+  - by smt().
+  - by smt().
+  - by smt().
+  have hz : 16 * (j{hr} + 1) - (j{hr} * 16 + 16) = 0 by ring.
+  have hjc : j{hr} * 16 = 16 * j{hr} by ring.
+  rewrite hz (BI64.is_init_le0 _ _ 0) // hjc hs /=.
+  by smt().
+
+(* the public seed and the address *)
+wp.
+ecall (__adrs_clone_proof param_2 b_param_3 param_1 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_4 param (BArray16.init_arr (W8.of_int 255))).
+auto => />.
+move=> _ _ _ _ _ _ _ _ _ s0 j0 _ hj0 _ hj1 hs0 _.
+have hj4 : j0 = 4 by smt().
+split.
+- move: hs0.
+  rewrite hj4.
+  by done.
+move=> w0 b0 _ hb0 hb1 hw0 _ _.
+rewrite W64.ultE /= in hb0.
+have hb9 : to_uint b0 = 9 by smt().
+split.
+- move: hw0.
+  rewrite hb9.
+  by done.
+move=> c0 i0 _ hi0 _ hi1 hc0 _ _.
+have hi70 : i0 = 70 by smt().
+move: hc0.
+rewrite hi70.
+by done.
 qed.
 
 lemma __wots_sk_x4_proof _chains _b_chains _skseed _b_skseed _pkseed _b_pkseed _skadrs _b_skadrs :
