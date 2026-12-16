@@ -277,6 +277,56 @@ proof.
   by smt().
 qed.
 
+(* One lane step j of a round of the refilled chain loops, on n <= 8 lanes
+   as functions: the round invariant (the queue head is at most nq, the
+   lanes from j on are those lp0, ls0 of the start of the round, act
+   counts the busy lanes before j, and the measure has dropped by the busy
+   lanes of lp0, ls0 before j) holds again for j + 1. *)
+lemma round_step (lpos lstop lp0 ls0 : int -> W32.t) (q nq act sn en : W32.t) (n j m0 : int) :
+  0 <= j < n => n <= 8 =>
+  to_uint q <= to_uint nq =>
+  (! (q \ult nq) => to_uint sn = 0 /\ to_uint en = 0) =>
+  (forall k, j <= k < n => lpos k = lp0 k /\ lstop k = ls0 k) =>
+  to_uint act = bcnt lpos lstop j =>
+  measure lpos lstop q nq n + bcnt lp0 ls0 j <= m0 =>
+  let p1 = lpos j + (if lpos j \ult lstop j then W32.one else W32.zero) in
+  let f = p1 = lstop j in
+  let pn = if f then sn else p1 in
+  let es = if f then en else lstop j in
+  let qn = q + (if f /\ q \ult nq then W32.one else W32.zero) in
+  to_uint qn <= to_uint nq /\
+  (forall k, j + 1 <= k < n => setl lpos j pn k = lp0 k /\ setl lstop j es k = ls0 k) /\
+  to_uint (act + (if pn \ult es then W32.one else W32.zero))
+    = bcnt (setl lpos j pn) (setl lstop j es) (j + 1) /\
+  measure (setl lpos j pn) (setl lstop j es) qn nq n
+    + bcnt lp0 ls0 (j + 1) <= m0.
+proof.
+  move=> hj hn8 hq hend hk hact hm /=.
+  split.
+  - exact head_step.                                         (* the queue head stays at most nq *)
+  split.
+  - move=> k hk1. rewrite /setl.                             (* the lanes after j are unchanged *)
+    have := hk k _.
+    - by smt().
+    by smt().
+  split.
+  - rewrite bcnt_setl.                                       (* act counts lane j too *)
+    - by smt().
+    rewrite w32_flagc.
+    - have := bcnt_le lpos lstop j _.
+      - by smt().
+      by smt(W32.max_uintS).                                 (* act <= j < 8, so act + 1 does not wrap around *)
+    by rewrite hact W32.ultE.
+  have hl := lane_step lpos lstop sn en q nq n j hj hq hend. (* the measure drops ... *)
+  move: hl => /= hl.
+  have hb := bcnt_recr lp0 ls0 j _.
+  - by smt().
+  have [hp he] := hk j _.
+  - by smt().
+  move: hb. rewrite /busy -hp -he. move=> hb.
+  move: hl hm hb. rewrite /busy /=. by smt().                (* ... by 1 if lane j was busy *)
+qed.
+
 (* ------------------------------------------------------------------ *)
 (* The same for the lanes of the code, in an Array4 (SHAKE) or an Array8
    (SHA2). *)
@@ -313,30 +363,8 @@ lemma round_step4 (lpos lstop lp0 ls0 : W32.t Array4.t) (q nq act sn en : W32.t)
     + bcnt ("_.[_]" lp0) ("_.[_]" ls0) (j + 1) <= m0.
 proof.
   move=> hj hq hend hk hact hm /=.
-  rewrite !get_setl4 //.                      (* the lanes as functions *)
-  split.
-  - exact head_step.                          (* the queue head stays at most nq *)
-  split.
-  - move=> k hk1. rewrite /setl.              (* the lanes after j are unchanged *)
-    have := hk k _.
-    - by smt().
-    by smt().
-  split.
-  - rewrite bcnt_setl.                        (* act counts lane j too *)
-    - by smt().
-    rewrite w32_flagc.
-    - have := bcnt_le ("_.[_]" lpos) ("_.[_]" lstop) j _.
-      - by smt().
-      by smt(W32.max_uintS).                  (* act <= j < 4, so act + 1 does not wrap around *)
-    by rewrite hact W32.ultE.
-  have hl := lane_step ("_.[_]" lpos) ("_.[_]" lstop) sn en q nq 4 j hj hq hend. (* the measure drops ... *)
-  move: hl => /= hl.
-  have hb := bcnt_recr ("_.[_]" lp0) ("_.[_]" ls0) j _.
-  - by smt().
-  have [hp he] := hk j _.
-  - by smt().
-  move: hb. rewrite /busy -hp -he. move=> hb.
-  move: hl hm hb. rewrite /busy /=. by smt(). (* ... by 1 if lane j was busy *)
+  rewrite !get_setl4 //. (* the lanes as functions *)
+  by apply (round_step ("_.[_]" lpos) ("_.[_]" lstop) ("_.[_]" lp0) ("_.[_]" ls0) q nq act sn en 4 j m0). (* round_step *)
 qed.
 
 lemma get_setl8 (a : W32.t Array8.t) (j : int) (v : W32.t) :
@@ -367,30 +395,8 @@ lemma round_step8 (lpos lstop lp0 ls0 : W32.t Array8.t) (q nq act sn en : W32.t)
     + bcnt ("_.[_]" lp0) ("_.[_]" ls0) (j + 1) <= m0.
 proof.
   move=> hj hq hend hk hact hm /=.
-  rewrite !get_setl8 //.                      (* the lanes as functions *)
-  split.
-  - exact head_step.                          (* the queue head stays at most nq *)
-  split.
-  - move=> k hk1. rewrite /setl.              (* the lanes after j are unchanged *)
-    have := hk k _.
-    - by smt().
-    by smt().
-  split.
-  - rewrite bcnt_setl.                        (* act counts lane j too *)
-    - by smt().
-    rewrite w32_flagc.
-    - have := bcnt_le ("_.[_]" lpos) ("_.[_]" lstop) j _.
-      - by smt().
-      by smt(W32.max_uintS).                  (* act <= j < 8, so act + 1 does not wrap around *)
-    by rewrite hact W32.ultE.
-  have hl := lane_step ("_.[_]" lpos) ("_.[_]" lstop) sn en q nq 8 j hj hq hend. (* the measure drops ... *)
-  move: hl => /= hl.
-  have hb := bcnt_recr ("_.[_]" lp0) ("_.[_]" ls0) j _.
-  - by smt().
-  have [hp he] := hk j _.
-  - by smt().
-  move: hb. rewrite /busy -hp -he. move=> hb.
-  move: hl hm hb. rewrite /busy /=. by smt(). (* ... by 1 if lane j was busy *)
+  rewrite !get_setl8 //. (* the lanes as functions *)
+  by apply (round_step ("_.[_]" lpos) ("_.[_]" lstop) ("_.[_]" lp0) ("_.[_]" ls0) q nq act sn en 8 j m0). (* round_step *)
 qed.
 
 (* ==================================================================== *)
