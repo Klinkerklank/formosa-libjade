@@ -4,7 +4,7 @@ Working notes for the manual proofs on branch `proofs-manual`. Delete this
 folder (`progress-notes/`) once the proofs are done. It is not part of the
 proof build (runtest only checks `.ec` files).
 
-Last updated: 2026-12-15.
+Last updated: 2026-12-16.
 
 ## Done
 
@@ -21,16 +21,22 @@ Last updated: 2026-12-15.
 
 ## Still admitted (`_correct` lemmas; `_complete` follow by conseq)
 
+All SHAKE `_correct` lemmas are proved. Only SHA2 ones remain:
+
 | file         | admits | notes |
 |--------------|--------|-------|
-| HashT.ec     | 21     | 7 per family: PRF_msg, H_msg, PRF, F, H, T_len, T_k. **In progress, see below.** |
-| MiscT.ec     | 6      |       |
-| EncodingT.ec | 12     | base_2b (msg, csum, fors), wots_digits |
-| WotsT.ec     | 9      |       |
-| XmssT.ec     | 9      |       |
-| HtT.ec       | 9      |       |
-| ForsT.ec     | 16     |       |
-| InternalT.ec | 15     |       |
+| HashT.ec     | 14     | SHA2 hashes: need SHA-256/512 internals (nirapod merge). Skipped on purpose. |
+| WotsT.ec     | 6      | SHA2 wots_pkGen/sign/pkFromSig (x8 code) |
+| XmssT.ec     | 6      | SHA2 xmss_node/sign/pkFromSig (x8 code) |
+| HtT.ec       | 4      | SHA2 ht_sign/ht_verify |
+| ForsT.ec     | 8      | SHA2 fors_skgen/node/sign/pkFromSig (x8 code) |
+| InternalT.ec | 8      | SHA2 slh_*_internal, slh_keygen/sign/verify |
+
+The SHA2 layer lemmas (Wots .. Internal) are not SHA-2 internals: they
+only call the SHA2 hash lemmas of HashT. But `proofs-automated` has no
+proofs for them either (its SHA2 theories are `admit` too), and the SHA2
+code uses the 8-lane (x8) procedures, so they need new proofs, modelled on
+the SHAKE ones.
 
 ## Hash layer (current task)
 
@@ -143,3 +149,21 @@ Last updated: 2026-12-15.
   `csum_spec`/`csum_specS`/`csum_correct` (a __csum contract).
   EncodingT now requires FIPS205_Address_Props (for `toByteE`).
   NEXT: WotsT (9 admits), then XmssT, HtT, ForsT, InternalT.
+- 2026-12-16: WotsT, XmssT, HtT, ForsT, InternalT SHAKE: all `_correct`
+  ported from `proofs-automated` and restyled (commits fb1ad29c, 2bc98fa3,
+  3823512d, 021511c4, 04bf078f). Pinned check EXIT=0 for each file.
+  Also SHA2 `ht_update_idx_correct` and `forest_label_correct` (pure
+  index arithmetic, 7de0e4a0, 3ee7f6d0).
+  Notes:
+  - The x4 hash lemmas (`thash_x4_2n`, `thash_x4_kp`, `t_len_x4`) live in
+    `XmssShakeT`, as in the automated branch; they could move to HashT.
+  - Ported proofs still contain the unbounded idiom
+    `do !(split; 1: smt())` (about 60 times, mostly XmssT); it uses `;`
+    and should be replaced by explicit `split.` steps in a cleanup.
+  - FORS/Internal clone their own `Xmss`, so `Xmss.Hash.lane` (not
+    `Hash.lane`) is the lane op of the XMSS lemmas they reuse.
+  - The pinned EasyCrypt and the llm build differ in when `auto => ...`
+    closes goals (InternalT slh_keygen_correct): always confirm with the
+    pinned compile.
+  - The full build was NOT rerun after these commits.
+  NEXT: SHA2 layer proofs (new work), or wait for the nirapod SHA-2 merge.
