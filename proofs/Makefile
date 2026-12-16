@@ -103,7 +103,7 @@ extract-correctness:
 	python3 mlkem/avx2/sct/correctness/extraction/generalize.py
 	python3 slhdsa/avx2/sct/correctness/extraction/generalize.py
 
-# ML-DSA and ML-KEM: the exported functions, whose contracts are the
+# ML-DSA, ML-KEM and SLH-DSA: the exported functions, whose contracts are the
 # `#[safety = ...]` annotations of the sources
 extract-safety:
 	$(SAFETY) $(KECCAK) safety/fips202/extracted/toEC_keccak1600.jazz \
@@ -122,6 +122,12 @@ extract-safety:
 	    -o mlkem/avx2/sct/safety/$$s/Jkem$${s}_safety.ec \
 	    -f $${p}_keypair_derand -f $${p}_enc_derand -f $${p}_dec \
 	    -f $${p}_check_pk -f $${p}_check_sk || exit 1; \
+	done
+	for s in $(SLHDSA_SETS); do \
+	  $(SAFETY) $(SLHDSA_COMMON) $(KECCAK) $(SRC)/slhdsa/avx2/sct/$$s/slhdsa.jazz \
+	    -o slhdsa/avx2/sct/safety/$$s/Jslhdsa$${s}_safety.ec \
+	    -f slh_dsa_$${s}_keygen -f slh_dsa_$${s}_sign \
+	    -f slh_dsa_$${s}_verify || exit 1; \
 	done
 
 check-extraction: extract
