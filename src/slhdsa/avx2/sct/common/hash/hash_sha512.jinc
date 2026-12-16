@@ -11,6 +11,15 @@ require "../adrs/adrs.jinc" // ADRS data structure
 require "../stdlib/memcpy/memcpy.jinc" // for copying SPX_N-byte strings
 
 // H_msg(R, PK.seed, PK.root, M) = MGF1-SHA-512(R || PK.seed || SHA-512(R || PK.seed || PK.root || M), m)
+#[safety =
+   { requires = is_arr_init(r,0,SPX_N)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(pkroot,0,SPX_N)
+             && is_mem_init(ctx_ptr, (64ui) ctx_len) && (64ui) ctx_len <= 0xFFFFFFFFFFFFFF00
+             && is_mem_init(msg_ptr, (64ui) msg_len) && (64ui) msg_len <= 0xFFFFFFFFFFFFFF00
+   , ensures = is_arr_init(out,0,SPX_M)
+   }
+ ]
 fn H_msg(
     #[spill_to_mmx] reg ptr u8[SPX_M] out, // output: buffer the result gets written to
     reg ptr u8[SPX_N] r,                   // message randomiser
@@ -72,6 +81,15 @@ fn H_msg(
     return out;
 }
 
+#[safety =
+   { requires = is_arr_init(r,0,SPX_N)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(pkroot,0,SPX_N)
+             && is_mem_init(ctx_ptr, (64ui) ctx_len) && (64ui) ctx_len <= 0xFFFFFFFFFFFFFF00
+             && is_mem_init(msg_ptr, (64ui) msg_len) && (64ui) msg_len <= 0xFFFFFFFFFFFFFF00
+   , ensures = is_arr_init(out,0,SPX_M)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __H_msg(
     reg ptr u8[SPX_M] out,    // output: buffer the result gets written to
@@ -96,6 +114,14 @@ fn __H_msg(
 }
 
 // PRF_msg(SK.prf, optrand, M) = Trunc_n(HMAC-SHA-512(SK.prf, optrand || M))
+#[safety =
+   { requires = is_arr_init(skprf,0,SPX_N)
+             && is_arr_init(optrand,0,SPX_N)
+             && is_mem_init(ctx_ptr, (64ui) ctx_len) && (64ui) ctx_len <= 0xFFFFFFFFFFFFFF00
+             && is_mem_init(msg_ptr, (64ui) msg_len) && (64ui) msg_len <= 0xFFFFFFFFFFFFFF00
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 fn PRF_msg(
     #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
     reg ptr u8[SPX_N] skprf,               // SK.prf
@@ -161,6 +187,14 @@ fn PRF_msg(
     return out;
 }
 
+#[safety =
+   { requires = is_arr_init(skprf,0,SPX_N)
+             && is_arr_init(optrand,0,SPX_N)
+             && is_mem_init(ctx_ptr, (64ui) ctx_len) && (64ui) ctx_len <= 0xFFFFFFFFFFFFFF00
+             && is_mem_init(msg_ptr, (64ui) msg_len) && (64ui) msg_len <= 0xFFFFFFFFFFFFFF00
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __PRF_msg(
     reg ptr u8[SPX_N] out,     // output: buffer the result gets written to
@@ -184,6 +218,13 @@ fn __PRF_msg(
 }
 
 // PRF(PK.seed, SK.seed, ADRS) = Trunc_n(SHA-256(PK.seed || toByte(0,64-n) || ADRS^c || SK.seed))
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 fn PRF(
     #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
     reg ptr u8[SPX_N] skseed,              // SK.seed
@@ -216,6 +257,13 @@ fn PRF(
     return out;
 }
 
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __PRF(
     reg ptr u8[SPX_N] out,    // output: buffer the result gets written to
@@ -236,6 +284,13 @@ fn __PRF(
 }
 
 // F(PK.seed, ADRS, M_1) = Trunc_n(SHA-256(PK.seed || toByte(0,64-n) || ADRS^c || M_1))
+#[safety =
+   { requires = is_arr_init(out,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 fn F(
     #[spill_to_mmx] reg ptr u8[SPX_N] out, // both input and output (F is in-place)
     reg ptr u32[8] adrs,                   // ADRS
@@ -266,6 +321,13 @@ fn F(
     return out;
 }
 
+#[safety =
+   { requires = is_arr_init(out,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __F(
     reg ptr u8[SPX_N] out, // both input and output (F is in-place)
@@ -285,6 +347,14 @@ fn __F(
 }
 
 // H(PK.seed, ADRS, M_2) = Trunc_n(SHA-512(PK.seed || toByte(0,128-n) || ADRS^c || M_2))
+#[safety =
+   { requires = is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(in1,0,SPX_N)
+             && is_arr_init(in2,0,SPX_N)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 fn H(
     #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
     reg ptr u32[8] adrs,                   // ADRS
@@ -319,6 +389,14 @@ fn H(
     return out;
 }
 
+#[safety =
+   { requires = is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(in1,0,SPX_N)
+             && is_arr_init(in2,0,SPX_N)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __H(
     reg ptr u8[SPX_N] out, // output: buffer the result gets written to
@@ -340,6 +418,13 @@ fn __H(
 }
 
 // T_len(PK.seed, ADRS, M_len) = Trunc_n(SHA-512(PK.seed || toByte(0,128-n) || ADRS^c || M_len))
+#[safety =
+   { requires = is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(chains,0,SPX_LEN*SPX_N)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 fn T_len(
     #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
     reg ptr u32[8] adrs,                   // ADRS
@@ -376,6 +461,13 @@ fn T_len(
     return out;
 }
 
+#[safety =
+   { requires = is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(chains,0,SPX_LEN*SPX_N)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __T_len(
     reg ptr u8[SPX_N] out,            // output: buffer the result gets written to
@@ -396,6 +488,13 @@ fn __T_len(
 }
 
 // T_k(PK.seed, ADRS, M_k) = Trunc_n(SHA-512(PK.seed || toByte(0,128-n) || ADRS^c || M_k))
+#[safety =
+   { requires = is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(roots,0,SPX_K*SPX_N)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 fn T_k(
     #[spill_to_mmx] reg ptr u8[SPX_N] out, // output: buffer the result gets written to
     reg ptr u32[8] adrs,                   // ADRS
@@ -432,6 +531,13 @@ fn T_k(
     return out;
 }
 
+#[safety =
+   { requires = is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(roots,0,SPX_K*SPX_N)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __T_k(
     reg ptr u8[SPX_N] out,         // output: buffer the result gets written to
@@ -455,6 +561,11 @@ fn __T_k(
 
 // the cached SHA512 state (of PK.seed || padding) broadcast to every lane,
 // for H_adrs: computed once by the callers, for all their H_adrs calls
+#[safety =
+   { requires = is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(h_cache,0,32 * SHA2_STATE_WORD_SIZE)
+   }
+ ]
 inline
 fn __H_state_cache(
     reg ptr u256[SHA2_STATE_WORD_SIZE] h_cache, // out: vectorised cached SHA512 state
@@ -479,6 +590,14 @@ fn __H_state_cache(
 }
 
 // initialise a SHA512 instance from a cached state, and construct and absorb the correct ADRS^c into the state
+#[safety =
+   { requires = is_arr_init(h_cache,0,32 * SHA2_STATE_WORD_SIZE)
+             && is_arr_init(adrs,0,4 * 8)
+   , ensures = is_arr_init(state,0,32 * SHA2_STATE_WORD_SIZE)
+            && is_arr_init(schedule,0,32 * 16)
+            && (64ui) sch_idx < 128
+   }
+ ]
 fn H_adrs(
     reg ptr u256[SHA2_STATE_WORD_SIZE] state,   // Intermediate Hash Values (IHVs)
     reg ptr u256[SHA2_ROUNDS_NUM] schedule,     // message schedule
@@ -524,6 +643,14 @@ fn H_adrs(
     return state, schedule, sch_idx, bits;
 }
 
+#[safety =
+   { requires = is_arr_init(h_cache,0,32 * SHA2_STATE_WORD_SIZE)
+             && is_arr_init(adrs,0,4 * 8)
+   , ensures = is_arr_init(state,0,32 * SHA2_STATE_WORD_SIZE)
+            && is_arr_init(schedule,0,32 * 16)
+            && (64ui) sch_idx < 128
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __H_adrs(
     reg ptr u256[SHA2_STATE_WORD_SIZE] state,   // Intermediate Hash Values (IHVs)
@@ -547,6 +674,17 @@ fn __H_adrs(
 }
 
 // absorb the child node inputs for every parallel instance
+#[safety =
+   { args = { state, schedule, sch_idx_in, bits, children }
+   , requires = is_arr_init(state,0,32 * SHA2_STATE_WORD_SIZE)
+             && is_arr_init(schedule,0,32 * 16)
+             && (64ui) sch_idx_in < 128
+             && is_arr_init(children,0,2 * SHA2_H_PARA_DEG * SPX_N)
+   , ensures = is_arr_init(state,0,32 * SHA2_STATE_WORD_SIZE)
+            && is_arr_init(schedule,0,32 * 16)
+            && (64ui) sch_idx < 128
+   }
+ ]
 fn H_children(
     reg ptr u256[SHA2_STATE_WORD_SIZE] state,                        // Intermediate Hash Values (IHVs)
     reg ptr u256[SHA2_ROUNDS_NUM] schedule,                          // message schedule
@@ -582,6 +720,17 @@ fn H_children(
     return state, schedule, sch_idx, bits;
 }
 
+#[safety =
+   { args = { state, schedule, sch_idx_in, bits, children }
+   , requires = is_arr_init(state,0,32 * SHA2_STATE_WORD_SIZE)
+             && is_arr_init(schedule,0,32 * 16)
+             && (64ui) sch_idx_in < 128
+             && is_arr_init(children,0,2 * SHA2_H_PARA_DEG * SPX_N)
+   , ensures = is_arr_init(state,0,32 * SHA2_STATE_WORD_SIZE)
+            && is_arr_init(schedule,0,32 * 16)
+            && (64ui) sch_idx < 128
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __H_children(
     reg ptr u256[SHA2_STATE_WORD_SIZE] state,        // Intermediate Hash Values (IHVs)
@@ -603,6 +752,14 @@ fn __H_children(
 }
 
 // finish the SHA512 computations and write the truncated outputs for every parallel instance
+#[safety =
+   { requires = is_arr_init(state,0,32 * SHA2_STATE_WORD_SIZE)
+             && is_arr_init(schedule,0,32 * 16)
+             && (64ui) sch_idx < 128
+   , ensures = is_arr_init(nodes,0,SHA2_H_PARA_DEG * SPX_N)
+            && is_arr_init(schedule,0,32 * 16)
+   }
+ ]
 fn H_digests(
     reg ptr u256[SHA2_STATE_WORD_SIZE] state,                 // Intermediate Hash Values (IHVs)
     reg ptr u256[SHA2_ROUNDS_NUM] schedule,                   // message schedule
@@ -628,6 +785,14 @@ fn H_digests(
     return nodes, schedule;
 }
 
+#[safety =
+   { requires = is_arr_init(state,0,32 * SHA2_STATE_WORD_SIZE)
+             && is_arr_init(schedule,0,32 * 16)
+             && (64ui) sch_idx < 128
+   , ensures = is_arr_init(nodes,0,SHA2_H_PARA_DEG * SPX_N)
+            && is_arr_init(schedule,0,32 * 16)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __H_digests(
     reg ptr u256[SHA2_STATE_WORD_SIZE] state, // Intermediate Hash Values (IHVs)
@@ -650,6 +815,13 @@ fn __H_digests(
 
 // H on SHA2_H_PARA_DEG lanes that each have their own ADRS^c (H_adrs takes the
 // consecutive tree indices of one layer): node_l = H(PK.seed, ADRS_l, children_2l || children_2l+1)
+#[safety =
+   { requires = is_arr_init(children,0,2 * SHA2_H_PARA_DEG * SPX_N)
+             && is_arr_init(adrscs,0,SHA2_H_PARA_DEG * 22)
+             && is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(nodes,0,SHA2_H_PARA_DEG * SPX_N)
+   }
+ ]
 fn H_lanes(
     #[spill_to_mmx] reg ptr u8[SHA2_H_PARA_DEG * SPX_N] nodes, // out: one node per lane
     reg ptr u8[2 * SHA2_H_PARA_DEG * SPX_N] children,          // the two children of every lane, interleaved
@@ -700,6 +872,13 @@ fn H_lanes(
     return nodes;
 }
 
+#[safety =
+   { requires = is_arr_init(children,0,2 * SHA2_H_PARA_DEG * SPX_N)
+             && is_arr_init(adrscs,0,SHA2_H_PARA_DEG * 22)
+             && is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(nodes,0,SHA2_H_PARA_DEG * SPX_N)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __H_lanes(
     reg ptr u8[SHA2_H_PARA_DEG * SPX_N] nodes,        // output: the parent node of every lane
@@ -721,6 +900,13 @@ fn __H_lanes(
 // out_l = Trunc_n(SHA-512(PK.seed || toByte(0, 128-n) || ADRS^c_l || in_l)),
 // with in_l = in[l*LEN*n : LEN*n], the LEN chain ends of leaf l
 // (the four-lane SHA-512 runs twice: lanes 0..3, then lanes 4..7)
+#[safety =
+   { requires = is_arr_init(in,0,8*SPX_LEN*SPX_N)
+             && is_arr_init(adrscs,0,8*22)
+             && is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(out,0,8*SPX_N)
+   }
+ ]
 fn T_len_x8(
     #[spill_to_mmx] reg ptr u8[8*SPX_N] out,        // output: one n-byte value per lane
     #[spill_to_mmx] reg ptr u8[8*SPX_LEN*SPX_N] in, // the LEN chain ends of every lane, lane after lane
@@ -783,6 +969,13 @@ fn T_len_x8(
     return out;
 }
 
+#[safety =
+   { requires = is_arr_init(in,0,8*SPX_LEN*SPX_N)
+             && is_arr_init(adrscs,0,8*22)
+             && is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(out,0,8*SPX_N)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __T_len_x8(
     reg ptr u8[8*SPX_N] out,         // output: the WOTS+ public key of every lane

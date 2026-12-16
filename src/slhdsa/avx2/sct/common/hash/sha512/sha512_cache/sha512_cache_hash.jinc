@@ -1,5 +1,11 @@
 // OBS: This function does not have the INLEN parameter defined
 // it needs to be instantiated w/ namespaces
+#[safety =
+   { requires = is_arr_init(in,0,INLEN)
+             && is_arr_init(Hc,0,96)
+   , ensures = is_arr_init(out,0,64)
+   }
+ ]
 fn sha512_cached(#[spill_to_mmx] reg ptr u8[64] out, #[spill_to_mmx] reg ptr u8[INLEN] in, reg ptr u8[96] Hc) -> reg ptr u8[64]
 {
     reg u64 bits nblocks inlen offset;

@@ -93,6 +93,20 @@ fn pack_byte(
 /********** FUNCTIONS INTENDED FOR EXTERNAL USE **********/
 
 // absorb four independent (but same-length) fixed-size pointer inputs
+#[safety =
+   { args = { state, schedule, sch_idx_in, bits, in0, in1, in2, in3 }
+   , requires = is_arr_init(state,0,32 * sha512_parallel::STATE_WORD_SIZE)
+             && is_arr_init(schedule,0,32 * sha512_parallel::MSG_BLOCK_WORD_SIZE)
+             && (64ui) sch_idx_in < sha512_parallel::MSG_BLOCK_BYTE_SIZE
+             && is_arr_init(in0,0,INPUT_LENGTH)
+             && is_arr_init(in1,0,INPUT_LENGTH)
+             && is_arr_init(in2,0,INPUT_LENGTH)
+             && is_arr_init(in3,0,INPUT_LENGTH)
+   , ensures = is_arr_init(state,0,32 * sha512_parallel::STATE_WORD_SIZE)
+            && is_arr_init(schedule,0,32 * sha512_parallel::MSG_BLOCK_WORD_SIZE)
+            && (64ui) sch_idx < sha512_parallel::MSG_BLOCK_BYTE_SIZE
+   }
+ ]
 fn absorb_fixed(
     reg ptr u256[sha512_parallel::STATE_WORD_SIZE] state, // pointer to the state
     reg ptr u256[sha512_parallel::ROUNDS_NUM] schedule,   // message schedule

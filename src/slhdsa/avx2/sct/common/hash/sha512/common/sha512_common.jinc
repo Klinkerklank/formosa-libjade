@@ -55,18 +55,23 @@ inline fn __SHA512_load_H_ref(reg ptr u64[8] H) -> reg u64, reg u64, reg u64, re
   return a, b, c, d, e, f, g, h, H;
 }
 
-inline fn __SHA512_store_H_ref(reg ptr u64[8] H, reg u64 a b c d e f g h) -> reg ptr u64[8]
+#[safety =
+   { requires = true
+   , ensures = is_arr_init(Hp,0,64)
+   }
+ ]
+inline fn __SHA512_store_H_ref(reg ptr u64[8] Hp, reg u64 a b c d e f g h) -> reg ptr u64[8]
 {
-  H[0] = a;
-  H[1] = b;
-  H[2] = c;
-  H[3] = d;
-  H[4] = e;
-  H[5] = f;
-  H[6] = g;
-  H[7] = h;
+  Hp[0] = a;
+  Hp[1] = b;
+  Hp[2] = c;
+  Hp[3] = d;
+  Hp[4] = e;
+  Hp[5] = f;
+  Hp[6] = g;
+  Hp[7] = h;
 
-  return H;
+  return Hp;
 }
 
 inline fn __SHA512_SHR_ref(reg u64 x, inline int c) -> reg u64
@@ -192,6 +197,11 @@ inline fn __SHA512_Wt_ref(stack u64[80] W, inline int t) -> stack u64[80]
 }
 
 // wt = SSIG1(W(t-2)) + W(t-7) + SSIG0(t-15) + W(t-16)
+#[safety =
+   { requires = is_arr_init(W,0,8 * t)
+   , ensures = is_arr_init(W,0,8 * (t + 1))
+   }
+ ]
 inline fn __SHA512_Wt_ptr_ref(reg ptr u64[80] W, inline int t) -> reg ptr u64[80]
 {
   reg u64 wt wt2 wt15;
@@ -246,6 +256,11 @@ fn _SHA512_blocks_1_ref(reg ptr u64[8] _H, reg ptr u64[32] sblocks, reg u64 nblo
   return _H, sblocks;
 }
 
+#[safety =
+   { requires = is_arr_init(H,0,64)
+   , ensures = is_arr_init(out,0,64)
+   }
+ ]
 inline fn __SHA512_store_ref_array(
   reg ptr u8[64] out,
   stack u64[8] H

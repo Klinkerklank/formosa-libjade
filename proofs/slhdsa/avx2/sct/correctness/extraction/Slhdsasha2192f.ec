@@ -3389,19 +3389,19 @@ module M = {
     h_1 <- h_0.[7];
     return (a, b, c, d, e, f_0, g, h_1, h_0);
   }
-  proc __SHA512_store_H_ref (h_0:W64.t Array8.t, a:W64.t, b:W64.t, c:W64.t,
-                             d:W64.t, e:W64.t, f_0:W64.t, g:W64.t, h_1:W64.t) : 
+  proc __SHA512_store_H_ref (hp:W64.t Array8.t, a:W64.t, b:W64.t, c:W64.t,
+                             d:W64.t, e:W64.t, f_0:W64.t, g:W64.t, h_0:W64.t) : 
   W64.t Array8.t = {
     
-    h_0.[0] <- a;
-    h_0.[1] <- b;
-    h_0.[2] <- c;
-    h_0.[3] <- d;
-    h_0.[4] <- e;
-    h_0.[5] <- f_0;
-    h_0.[6] <- g;
-    h_0.[7] <- h_1;
-    return h_0;
+    hp.[0] <- a;
+    hp.[1] <- b;
+    hp.[2] <- c;
+    hp.[3] <- d;
+    hp.[4] <- e;
+    hp.[5] <- f_0;
+    hp.[6] <- g;
+    hp.[7] <- h_0;
+    return hp;
   }
   proc __SHA512_SHR_ref (x:W64.t, c:int) : W64.t = {
     var r:W64.t;

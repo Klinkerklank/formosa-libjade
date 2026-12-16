@@ -5,6 +5,11 @@
  */
 
 // translate u32[8] adrs to u8[32] bytestring
+#[safety =
+   { requires = is_arr_init(adrs,0,4 * 8)
+   , ensures = is_arr_init(bytes,0,32)
+   }
+ ]
 inline
 fn __adrs_to_bytes(
     reg ptr u8[32] bytes, // output: ADRS as 32 big-endian bytes
@@ -37,6 +42,11 @@ fn __adrs_init(
 }
 
 // copy adrs into adrs_new
+#[safety =
+   { requires = is_arr_init(adrs,0,4 * 8)
+   , ensures = is_arr_init(adrs_new,0,4 * 8)
+   }
+ ]
 inline
 fn __adrs_clone(
     reg ptr u32[8] adrs_new adrs // output: the copy, and the ADRS to copy
@@ -166,6 +176,11 @@ fn __adrs_get_tree_index(
 ////////////////////////////////
 
 // compress adrs to adrs^c, for SHA implementations
+#[safety =
+   { requires = is_arr_init(adrs,0,4 * 8)
+   , ensures = is_arr_init(out,0,22)
+   }
+ ]
 inline
 fn __adrs_compress(
     reg ptr u8[22] out, // output: ADRS^c

@@ -22,6 +22,14 @@ param int TL_LAST = (TL_IN - TL_FIRST) % SHAKE256_RATE; // bytes of M in the las
 | (key pair addresses kp[0..3]) on the four-way Keccak,        |
 | absorbing the n + 32 + LEN*n bytes block by block.           |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(in,0,4*SPX_LEN*SPX_N)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(kp,0,4 * 4)
+   , ensures = is_arr_init(out,0,4*SPX_N)
+   }
+ ]
 fn T_len_x4(
     #[spill_to_mmx] reg ptr u8[4*SPX_N] out,        // output: four n-byte hashes
     #[spill_to_mmx] reg ptr u8[4*SPX_LEN*SPX_N] in, // the LEN chain ends of every lane, lane after lane

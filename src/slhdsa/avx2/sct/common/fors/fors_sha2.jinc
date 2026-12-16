@@ -64,6 +64,13 @@ fn __forest_label(
 | ALGORITHM 14 FROM SLH-DSS (FIPS 205)                         |
 | Generates a FORS private-key value.                          |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(sk,0,SPX_N)
+   }
+ ]
 fn fors_skgen(
     reg ptr u8[SPX_N] sk,            // output: FORS secret key value
     reg ptr u8[SPX_N] skseed,        // SK.seed
@@ -95,6 +102,13 @@ fn fors_skgen(
     return sk;
 }
 
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(sk,0,SPX_N)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __fors_skgen(
     reg ptr u8[SPX_N] sk,            // output: FORS secret key value
@@ -118,6 +132,13 @@ fn __fors_skgen(
 // eight consecutive FORS leaves idx, ..., idx+7 at once: the secret key values
 // PRF(PK.seed, SK.seed, skADRS) and their hashes F(PK.seed, ADRS, sk)
 // (F_x8 and the ADRS^c helpers are in ../wots/wots_sha2.jinc)
+#[safety =
+   { requires = is_arr_init(seeds,0,8*SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(state_cache,0,32 * sha256_parallel::STATE_WORD_SIZE)
+   , ensures = is_arr_init(leaves,0,8*SPX_N)
+   }
+ ]
 fn fors_leaves_x8(
     #[spill_to_mmx] reg ptr u8[8*SPX_N] leaves,                // output: eight leaf values
     reg ptr u8[8*SPX_N] seeds,                                 // SK.seed in every lane
@@ -165,6 +186,13 @@ fn fors_leaves_x8(
     return leaves;
 }
 
+#[safety =
+   { requires = is_arr_init(seeds,0,8*SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(state_cache,0,32 * sha256_parallel::STATE_WORD_SIZE)
+   , ensures = is_arr_init(leaves,0,8*SPX_N)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __fors_leaves_x8(
     reg ptr u8[8*SPX_N] leaves,                                // output: eight leaf values
@@ -188,6 +216,14 @@ fn __fors_leaves_x8(
 | Computes the root of a Merkle subtree of FORS public values. |
 | (iterative instead of recursive)                             |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(root,0,SPX_N)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 fn fors_node(
     reg ptr u8[SPX_N] root,          // output: root of the subtree rooted at i,z
     reg ptr u8[SPX_N] skseed,        // SK.seed
@@ -432,6 +468,14 @@ fn fors_node(
     return root, adrs;
 }
 
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(root,0,SPX_N)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __fors_node(
     reg ptr u8[SPX_N] root,          // output: root of the subtree rooted at i,z
@@ -457,6 +501,15 @@ fn __fors_node(
 | ALGORITHM 16 FROM SLH-DSS (FIPS 205)                         |
 | Generates a FORS signature.                                  |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(md,0,SPX_MD_LEN)
+             && is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(sig_fors,0,FORS_SIG)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 fn fors_sign(
     reg ptr u8[FORS_SIG] sig_fors,   // output: FORS signature
     reg ptr u8[SPX_MD_LEN] md,       // message digest
@@ -547,6 +600,15 @@ fn fors_sign(
     return sig_fors, adrs;
 }
 
+#[safety =
+   { requires = is_arr_init(md,0,SPX_MD_LEN)
+             && is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(sig_fors,0,FORS_SIG)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __fors_sign(
     reg ptr u8[FORS_SIG] sig_fors,   // output: FORS signature
@@ -581,6 +643,15 @@ param int FORS_KPAD = ((SPX_K + FORS_LANES - 1) / FORS_LANES) * FORS_LANES; // k
 | its authentication node follows the (public) leaf index,     |
 | selected without branches.                                   |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(sig_fors,0,FORS_SIG)
+             && is_arr_init(md,0,SPX_MD_LEN)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(pk_fors,0,SPX_N)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 fn fors_pkfromsig(
     reg ptr u8[SPX_N] pk_fors,       // output: compressed FORS public key
     reg ptr u8[FORS_SIG] sig_fors,   // FORS signature
@@ -767,6 +838,15 @@ fn fors_pkfromsig(
     return pk_fors, adrs;
 }
 
+#[safety =
+   { requires = is_arr_init(sig_fors,0,FORS_SIG)
+             && is_arr_init(md,0,SPX_MD_LEN)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(sha2_state_caches,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(pk_fors,0,SPX_N)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __fors_pkfromsig(
     reg ptr u8[SPX_N] pk_fors,       // output: compressed FORS public key

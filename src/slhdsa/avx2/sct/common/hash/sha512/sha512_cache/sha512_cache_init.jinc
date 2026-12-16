@@ -1,3 +1,9 @@
+#[safety =
+   { requires = is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(Hc,0,32)
+   , ensures = is_arr_init(Hc,0,96)
+   }
+ ]
 fn sha512_initH_cache(reg ptr u8[96] Hc, reg ptr u8[SPX_N] pkseed) -> reg ptr u8[96]
 {
     stack u64[8] H;

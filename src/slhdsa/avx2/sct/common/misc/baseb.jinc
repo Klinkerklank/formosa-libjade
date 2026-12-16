@@ -2,6 +2,11 @@
 | ALGORITHM 4 FROM SLH-DSS (FIPS 205)                          |
 | Computes the base 2^b representation of input.               |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(input,0,INLEN)
+   , ensures = is_arr_init(baseb,0,4 * OUTLEN)
+   }
+ ]
 inline
 fn __base_b(
     reg ptr u32[OUTLEN] baseb, // out: base-2^b digit values of the input

@@ -10,6 +10,11 @@ namespace sha512_firstblock {
     require "sha512_cache_init.jinc"
 }
 
+#[safety =
+   { requires = is_arr_init(pkseed,0,SPX_N)
+   , ensures = is_arr_init(Hc,0,SHA2_CACHE_BYTES)
+   }
+ ]
 fn init_cache(reg ptr u8[96] Hc, reg ptr u8[SPX_N] pkseed) -> reg ptr u8[96]
 {
     () = #spill(pkseed);

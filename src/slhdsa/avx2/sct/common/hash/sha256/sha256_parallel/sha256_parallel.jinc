@@ -281,6 +281,11 @@ namespace sha256_parallel {
     }
 
     // compute one word in the message schedule
+    #[safety =
+       { requires = is_arr_init(schedule,0,32 * word_idx)
+       , ensures = is_arr_init(schedule,0,32 * (word_idx + 1))
+       }
+     ]
     inline
     fn compute_word(
         reg ptr u256[ROUNDS_NUM] schedule, // message schedule
@@ -310,6 +315,11 @@ namespace sha256_parallel {
 
     // complete the message schedule, assuming the first MSG_BLOCK_WORD_SIZE
     // words of the schedule already contain the message data
+    #[safety =
+       { requires = is_arr_init(schedule,0,32 * MSG_BLOCK_WORD_SIZE)
+       , ensures = is_arr_init(schedule,0,32 * ROUNDS_NUM)
+       }
+     ]
     inline
     fn complete_schedule(
         reg ptr u256[ROUNDS_NUM] schedule
@@ -383,6 +393,11 @@ namespace sha256_parallel {
     }
 
     // compress the message schedule into the state
+    #[safety =
+       { requires = is_arr_init(schedule,0,32 * MSG_BLOCK_WORD_SIZE)
+       , ensures = is_arr_init(schedule,0,32 * MSG_BLOCK_WORD_SIZE)
+       }
+     ]
     inline
     fn compress(
         reg u256[STATE_WORD_SIZE] state,  // Intermediate Hash Values (IHVs)
@@ -466,6 +481,13 @@ namespace sha256_parallel {
     /********** FUNCTIONS INTENDED FOR EXTERNAL USE **********/
 
     // initialise the vectorised SHA256 state from scratch
+    #[safety =
+       { requires = true
+       , ensures = is_arr_init(state,0,32 * STATE_WORD_SIZE)
+                && is_arr_init(schedule,0,32 * MSG_BLOCK_WORD_SIZE)
+                && (64ui) sch_idx < MSG_BLOCK_BYTE_SIZE
+       }
+     ]
     fn init_iv(
         reg ptr u256[STATE_WORD_SIZE] state, // pointer to the state
         reg ptr u256[ROUNDS_NUM] schedule,   // message schedule
@@ -497,6 +519,13 @@ namespace sha256_parallel {
     }
 
     // initialise the vectorised SHA256 state from a cached state
+    #[safety =
+       { requires = is_arr_init(state_cache,0,32 * STATE_WORD_SIZE)
+       , ensures = is_arr_init(state,0,32 * STATE_WORD_SIZE)
+                && is_arr_init(schedule,0,32 * MSG_BLOCK_WORD_SIZE)
+                && (64ui) sch_idx < MSG_BLOCK_BYTE_SIZE
+       }
+     ]
     fn init_cache(
         reg ptr u256[STATE_WORD_SIZE] state,      // pointer to the state
         reg ptr u256[ROUNDS_NUM] schedule,        // message schedule
@@ -529,6 +558,21 @@ namespace sha256_parallel {
 
     // finalise the SHA256 computation,
     // i.e. add zero padding, add the length encoding, and run the final compression(s)
+    #[safety =
+       { requires = is_arr_init(state,0,32 * STATE_WORD_SIZE)
+                 && is_arr_init(schedule,0,32 * MSG_BLOCK_WORD_SIZE)
+                 && (64ui) sch_idx < MSG_BLOCK_BYTE_SIZE
+       , ensures = is_arr_init(out0,0,STATE_BYTE_SIZE)
+                && is_arr_init(out1,0,STATE_BYTE_SIZE)
+                && is_arr_init(out2,0,STATE_BYTE_SIZE)
+                && is_arr_init(out3,0,STATE_BYTE_SIZE)
+                && is_arr_init(out4,0,STATE_BYTE_SIZE)
+                && is_arr_init(out5,0,STATE_BYTE_SIZE)
+                && is_arr_init(out6,0,STATE_BYTE_SIZE)
+                && is_arr_init(out7,0,STATE_BYTE_SIZE)
+                && is_arr_init(schedule,0,32 * MSG_BLOCK_WORD_SIZE)
+       }
+     ]
     fn finalise(
         reg ptr u256[STATE_WORD_SIZE] state,                                // pointer to the state
         reg ptr u256[ROUNDS_NUM] schedule,                                  // message schedule

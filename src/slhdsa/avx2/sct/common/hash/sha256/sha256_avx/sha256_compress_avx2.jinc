@@ -155,6 +155,12 @@ namespace sha256_avx2 {
     return x, tmp;
   }
 
+  #[safety =
+     { requires = is_arr_init(data,0,2 * BLOCK_SIZE)
+     , ensures = is_arr_init(sch1,0,4 * SCHEDULE_u32_SIZE)
+              && is_arr_init(sch2,0,4 * SCHEDULE_u32_SIZE)
+     }
+   ]
   inline
   fn load_data(
     reg ptr u8[2*BLOCK_SIZE] data,
@@ -336,6 +342,11 @@ namespace sha256_avx2 {
     return out;
   }
 
+  #[safety =
+     { requires = is_arr_init(in,0,4 * STATE_u32_SIZE)
+     , ensures = is_arr_init(out,0,4 * STATE_u32_SIZE)
+     }
+   ]
   inline
   fn copy_state(
     reg ptr u32[STATE_u32_SIZE] out,
@@ -352,6 +363,15 @@ namespace sha256_avx2 {
     return out;
   }
 
+  #[safety =
+     { requires = is_arr_init(state,0,4 * STATE_u32_SIZE)
+               && is_arr_init(sch1,0,4 * SCHEDULE_u32_SIZE)
+               && is_arr_init(sch2,0,4 * SCHEDULE_u32_SIZE)
+     , ensures = is_arr_init(state,0,4 * STATE_u32_SIZE)
+              && is_arr_init(sch1,0,4 * SCHEDULE_u32_SIZE)
+              && is_arr_init(sch2,0,4 * ROUNDS_NUM)
+     }
+   ]
   inline
   fn round_0_47(
     reg ptr u32[STATE_u32_SIZE] state,

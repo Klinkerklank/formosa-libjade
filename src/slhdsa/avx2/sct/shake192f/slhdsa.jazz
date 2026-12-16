@@ -12,6 +12,12 @@ from Common require "slhdsa.jinc"             // SLH-DSA algorithms 21, 22 and 2
 | Generates an SLH-DSA key pair from 3*SPX_N bytes of          |
 | randomness: SK.seed || SK.prf || PK.seed.                    |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(randomness,0,3 * SPX_N)
+   , ensures = is_arr_init(verification_key,0,SPX_PKBYTES)
+            && is_arr_init(signing_key,0,SPX_SKBYTES)
+   }
+ ]
 #[sct="{ptr: transient, val: transient} *
        {ptr: transient, val: secret} *
        {ptr: transient, val: secret} ->
@@ -38,6 +44,15 @@ export fn slh_dsa_shake192f_keygen(
 | Returns 0, or -1 without writing the signature when the      |
 | context is longer than 255 bytes.                            |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(signing_key,0,SPX_SKBYTES)
+             && is_arr_init(context,0,8 * 2)
+             && is_arr_init(randomness,0,SPX_N)
+             && is_mem_init(context[0], (64ui) context[1])
+             && is_mem_init((64u) message_pointer, message_size) && message_size <= 0xFFFFFFFFFFFFFF00
+   , ensures = is_arr_init(signature,0,(result == 0 ? SPX_SIG : 0))
+   }
+ ]
 #[sct="{ptr: transient, val: transient} *
        {ptr: transient, val: secret} *
        {ptr: transient, val: transient} *
@@ -70,6 +85,16 @@ export fn slh_dsa_shake192f_sign(
 | context is longer than 255 bytes, and a nonzero value        |
 | otherwise.                                                   |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(verification_key,0,SPX_PKBYTES)
+             && is_arr_init(context,0,8 * 2)
+             && is_arr_init(signature,0,SPX_SIG)
+             && 0 <= message_pointer && message_pointer <= 18446744073709551615
+             && 0 <= message_size && message_size <= 18446744073709551615
+             && is_mem_init(context[0], (64ui) context[1])
+             && is_mem_init((64u) message_pointer, message_size) && message_size <= 0xFFFFFFFFFFFFFF00
+   }
+ ]
 #[sct="{ptr: transient, val: transient} *
        {ptr: transient, val: transient} *
        transient *

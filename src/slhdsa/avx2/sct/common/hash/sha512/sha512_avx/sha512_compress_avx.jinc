@@ -139,6 +139,11 @@ namespace sha512_avx {
     return x, tmp;
   }
 
+  #[safety =
+     { requires = is_arr_init(data,0,BLOCK_SIZE)
+     , ensures = is_arr_init(sch,0,8 * SCHEDULE_u64_SIZE)
+     }
+   ]
   inline
   fn load_data(
     reg ptr u8[BLOCK_SIZE] data,
@@ -348,6 +353,11 @@ namespace sha512_avx {
     return state;
   }
 
+  #[safety =
+     { requires = is_arr_init(in,0,8 * STATE_u64_SIZE)
+     , ensures = is_arr_init(out,0,8 * STATE_u64_SIZE)
+     }
+   ]
   inline
   fn copy_state(
     reg ptr u64[STATE_u64_SIZE] out,

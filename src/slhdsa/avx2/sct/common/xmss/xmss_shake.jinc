@@ -47,6 +47,14 @@ fn __tree_label(
 | Computes the root of a Merkle subtree of WOTS+ public keys.  |
 | (iterative instead of recursive)                             |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+   , ensures = is_arr_init(root,0,SPX_N)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 fn xmss_node(
     reg ptr u8[SPX_N] root,   // output: root of the subtree rooted at i,z
     reg ptr u8[SPX_N] skseed, // SK.seed
@@ -246,6 +254,14 @@ fn xmss_node(
     return root, adrs;
 }
 
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+   , ensures = is_arr_init(root,0,SPX_N)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __xmss_node(
     reg ptr u8[SPX_N] root,   // output: root of the subtree rooted at i,z
@@ -271,6 +287,15 @@ fn __xmss_node(
 | ALGORITHM 10 FROM SLH-DSS (FIPS 205)                         |
 | Generates an XMSS signature.                                 |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(m,0,SPX_N)
+             && is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+   , ensures = is_arr_init(sig_xmss,0,XMSS_SIG)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 fn xmss_sign(
     reg ptr u8[XMSS_SIG] sig_xmss, // output: XMSS signature
     reg ptr u8[SPX_N] m,           // message to sign (XMSS public key or FORS public key)
@@ -340,6 +365,15 @@ fn xmss_sign(
     return sig_xmss, adrs;
 }
 
+#[safety =
+   { requires = is_arr_init(m,0,SPX_N)
+             && is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+   , ensures = is_arr_init(sig_xmss,0,XMSS_SIG)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __xmss_sign(
     reg ptr u8[XMSS_SIG] sig_xmss, // output: XMSS signature
@@ -365,6 +399,15 @@ fn __xmss_sign(
 | ALGORITHM 11 FROM SLH-DSS (FIPS 205)                         |
 | Computes an XMSS public key from an XMSS signature.          |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(sig_xmss,0,XMSS_SIG)
+             && is_arr_init(m,0,SPX_N)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+   , ensures = is_arr_init(pk_xmss,0,SPX_N)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 fn xmss_pkfromsig(
     reg ptr u8[SPX_N] pk_xmss,     // output: XMSS tree root (public key)
     reg u32 idx,                   // WOTS+ leaf index to sign with
@@ -481,6 +524,15 @@ fn xmss_pkfromsig(
     return pk_xmss, adrs;
 }
 
+#[safety =
+   { requires = is_arr_init(sig_xmss,0,XMSS_SIG)
+             && is_arr_init(m,0,SPX_N)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+   , ensures = is_arr_init(pk_xmss,0,SPX_N)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __xmss_pkfromsig(
     reg ptr u8[SPX_N] pk_xmss,     // output: XMSS tree root (public key)

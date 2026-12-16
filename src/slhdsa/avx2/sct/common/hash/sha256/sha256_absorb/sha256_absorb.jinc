@@ -1,3 +1,10 @@
+#[safety =
+   { requires = is_arr_init(_H,0,32)
+             && is_arr_init(W,0,64)
+   , ensures = is_arr_init(_H,0,32)
+            && is_arr_init(W,0,64)
+   }
+ ]
 fn compress(
   reg ptr u32[8] _H,
   reg ptr u32[64] W
@@ -62,6 +69,15 @@ fn compress(
   return _H, W;
 }
 
+#[safety =
+   { args = { Hp, W, idx_W_in, in_ptr, in_len }
+   , requires = is_arr_init(Hp,0,32)
+             && is_arr_init(W,0,(64ui) idx_W_in) && (64ui) idx_W_in < 64
+             && is_mem_init(in_ptr, (64ui) in_len) && (64ui) in_len <= 0xFFFFFFFFFFFFFF00
+   , ensures = is_arr_init(Hp,0,32)
+            && is_arr_init(W,0,(64ui) idx_W) && (64ui) idx_W < 64
+   }
+ ]
 fn absorb_pointer(
   reg ptr u32[8] Hp,
   reg ptr u32[64] W,
@@ -126,6 +142,15 @@ fn absorb_pointer(
   return Hp, W, idx_W;
 }
 
+#[safety =
+   { args = { Hp, W, idx_W_in, prefix }
+   , requires = is_arr_init(Hp,0,32)
+             && is_arr_init(W,0,(64ui) idx_W_in) && (64ui) idx_W_in < 64
+             && is_arr_init(prefix,0,PREFIXLEN)
+   , ensures = is_arr_init(Hp,0,32)
+            && is_arr_init(W,0,(64ui) idx_W) && (64ui) idx_W < 64
+   }
+ ]
 fn absorb_fixed(
   reg ptr u32[8] Hp,
   reg ptr u32[64] W,
@@ -193,6 +218,12 @@ fn absorb_fixed(
   return Hp, W, idx_W;
 }
 
+#[safety =
+   { requires = is_arr_init(Hp,0,32)
+             && is_arr_init(W,0,(64ui) idx_W) && (64ui) idx_W < 64
+   , ensures = is_arr_init(Hp,0,32)
+   }
+ ]
 fn finish(
   reg ptr u32[8] Hp,
   reg ptr u32[64] W,
@@ -255,6 +286,13 @@ fn finish(
   return Hp, W;
 }
 
+#[safety =
+   { requires = is_arr_init(prefix,0,PREFIXLEN)
+             && is_mem_init(ctx_ptr, (64ui) ctx_len) && (64ui) ctx_len <= 0xFFFFFFFFFFFFFF00
+             && is_mem_init(msg_ptr, (64ui) msg_len) && (64ui) msg_len <= 0xFFFFFFFFFFFFFF00
+   , ensures = is_arr_init(out,0,32)
+   }
+ ]
 fn sha256_absorb(
   reg ptr u8[32] out,
   reg ptr u8[PREFIXLEN] prefix,

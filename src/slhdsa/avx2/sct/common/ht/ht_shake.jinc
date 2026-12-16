@@ -45,6 +45,14 @@ fn __ht_update_idx(
 | ALGORITHM 12 FROM SLH-DSS (FIPS 205)                         |
 | Generates a hypertree signature.                             |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(pk_fors,0,SPX_N)
+             && is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(tree,0,4 * 3)
+   , ensures = is_arr_init(sig_ht,0,HT_SIG)
+   }
+ ]
 fn ht_sign(
     reg ptr u8[HT_SIG] sig_ht, // output: HT signature
     reg ptr u8[SPX_N] pk_fors, // message to sign (FORS public key)
@@ -137,6 +145,14 @@ fn ht_sign(
     return sig_ht;
 }
 
+#[safety =
+   { requires = is_arr_init(pk_fors,0,SPX_N)
+             && is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(tree,0,4 * 3)
+   , ensures = is_arr_init(sig_ht,0,HT_SIG)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __ht_sign(
     reg ptr u8[HT_SIG] sig_ht, // output: HT signature

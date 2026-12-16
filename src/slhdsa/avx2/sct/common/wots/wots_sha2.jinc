@@ -59,6 +59,11 @@ fn __csum(
 
 // compute for each chain how often its secret key value is
 // iteratively hashed to obtain the WOTS+ signature values
+#[safety =
+   { requires = is_arr_init(msg,0,SPX_N)
+   , ensures = is_arr_init(lengths,0,4 * SPX_LEN)
+   }
+ ]
 inline
 fn __chain_lengths(
     reg ptr u32[SPX_LEN] lengths, // out: chain lengths as integers
@@ -109,6 +114,11 @@ param int WOTS_X8_LANES = ((SPX_LEN + 7) / 8) * 8; // LEN rounded up to a multip
 param int WOTS_X8_BATCHES = WOTS_X8_LANES / 8;     // number of eight-lane batches
 
 // broadcast the cached SHA-256 state (of PK.seed || toByte(0, 64-n)) to all eight lanes
+#[safety =
+   { requires = is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(state_cache,0,32 * sha256_parallel::STATE_WORD_SIZE)
+   }
+ ]
 inline
 fn __sha256_x8_state_cache(
     reg ptr u256[sha256_parallel::STATE_WORD_SIZE] state_cache, // out: vectorised cached state
@@ -133,6 +143,11 @@ fn __sha256_x8_state_cache(
 
 // eight ADRS^c copies of adrs, one per lane; the chain and hash addresses of
 // each copy are set per batch / per step by the callers
+#[safety =
+   { requires = is_arr_init(adrs,0,4 * 8)
+   , ensures = is_arr_init(adrscs,0,8*22)
+   }
+ ]
 inline
 fn __adrsc_x8(
     reg ptr u8[8*22] adrscs, // out: eight ADRS^c
@@ -270,6 +285,13 @@ fn __adrsc_x8_set_tree_index(
 // out_j = Trunc_n(SHA-256(PK.seed || toByte(0,64-n) || ADRS^c_j || in_j)), j = 0..7
 // (inline, so that F_x8_io can pass the same array as out and in: the input
 // is absorbed before the output is written)
+#[safety =
+   { requires = is_arr_init(in,0,8*SPX_N)
+             && is_arr_init(adrscs,0,8*22)
+             && is_arr_init(state_cache,0,32 * sha256_parallel::STATE_WORD_SIZE)
+   , ensures = is_arr_init(out,0,8*SPX_N)
+   }
+ ]
 inline
 fn __F_x8(
     #[spill_to_mmx] reg ptr u8[8*SPX_N] out,                   // out: eight n-byte outputs
@@ -325,6 +347,13 @@ fn __F_x8(
 }
 
 // eight F (or PRF) evaluations in parallel: out_j = F(in_j), j = 0..7
+#[safety =
+   { requires = is_arr_init(in,0,8*SPX_N)
+             && is_arr_init(adrscs,0,8*22)
+             && is_arr_init(state_cache,0,32 * sha256_parallel::STATE_WORD_SIZE)
+   , ensures = is_arr_init(out,0,8*SPX_N)
+   }
+ ]
 fn F_x8(
     reg ptr u8[8*SPX_N] out,                                   // out: eight n-byte outputs
     reg ptr u8[8*SPX_N] in,                                    // eight n-byte inputs
@@ -355,6 +384,13 @@ fn F_x8_io(
 | chains are padded to whole batches with dummy lanes, whose   |
 | values are hashed too but not written back.                  |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(chains,0,WOTS_SIG)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(chains,0,WOTS_SIG)
+   }
+ ]
 fn wots_chains_x8(
     reg ptr u8[WOTS_SIG] chains, // in/out: the LEN chain values (from position 0 to position w-1)
     reg ptr u32[8] adrs,         // ADRS (type WOTS_HASH, key pair address set)
@@ -426,6 +462,13 @@ fn wots_chains_x8(
     return chains;
 }
 
+#[safety =
+   { requires = is_arr_init(chains,0,WOTS_SIG)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(chains,0,WOTS_SIG)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __wots_chains_x8(
     reg ptr u8[WOTS_SIG] chains, // in/out: the LEN chain values (from position 0 to position w-1)
@@ -456,6 +499,15 @@ fn __wots_chains_x8(
 | memory are protected with the misspeculation flag. The lanes |
 | are hashed in place; idle lanes sit on the dummy chain.      |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(chains,0,WOTS_SIG)
+             && is_arr_init(start,0,4 * SPX_LEN)
+             && is_arr_init(stop,0,4 * SPX_LEN)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(chains,0,WOTS_SIG)
+   }
+ ]
 fn wots_chains_refill_x8(
     reg ptr u8[WOTS_SIG] chains, // in/out: the LEN chain values
     reg ptr u32[SPX_LEN] start,  // start position of every chain
@@ -645,6 +697,15 @@ fn wots_chains_refill_x8(
     return chains;
 }
 
+#[safety =
+   { requires = is_arr_init(chains,0,WOTS_SIG)
+             && is_arr_init(start,0,4 * SPX_LEN)
+             && is_arr_init(stop,0,4 * SPX_LEN)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(chains,0,WOTS_SIG)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __wots_chains_refill_x8(
     reg ptr u8[WOTS_SIG] chains, // in/out: the LEN chain values
@@ -664,6 +725,13 @@ fn __wots_chains_refill_x8(
 }
 
 // the LEN WOTS+ secret key values sk_j = PRF(PK.seed, SK.seed, skADRS_j), eight at a time
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(skadrs,0,4 * 8)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(chains,0,WOTS_SIG)
+   }
+ ]
 fn wots_sk_x8(
     reg ptr u8[WOTS_SIG] chains, // out: the LEN secret key values
     reg ptr u8[SPX_N] skseed,    // SK.seed
@@ -721,6 +789,13 @@ fn wots_sk_x8(
     return chains;
 }
 
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(skadrs,0,4 * 8)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(chains,0,WOTS_SIG)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __wots_sk_x8(
     reg ptr u8[WOTS_SIG] chains, // out: the LEN secret key values
@@ -746,6 +821,13 @@ fn __wots_sk_x8(
 | steps to take, none is padding), and T_len compresses the    |
 | eight public keys at once.                                   |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(leaves,0,8*SPX_N)
+   }
+ ]
 fn wots_leaves_x8(
     #[spill_to_mmx] reg ptr u8[8*SPX_N] leaves, // output: the eight leaves (WOTS+ public keys)
     reg ptr u8[SPX_N] skseed,                   // SK.seed
@@ -844,6 +926,13 @@ fn wots_leaves_x8(
     return leaves;
 }
 
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(h_cache,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(leaves,0,8*SPX_N)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __wots_leaves_x8(
     reg ptr u8[8*SPX_N] leaves, // output: the eight leaves (WOTS+ public keys)
@@ -868,6 +957,14 @@ fn __wots_leaves_x8(
 | ALGORITHM 6 FROM SLH-DSS (FIPS 205)                          |
 | Generates a WOTS+ public key.                                |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(cache_single,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(pk,0,SPX_N)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 fn wots_pkgen(
     reg ptr u8[SPX_N] pk,       // out: WOTS+ public key
     reg ptr u8[SPX_N] skseed,   // SK.seed
@@ -923,6 +1020,14 @@ fn wots_pkgen(
     return pk, adrs;
 }
 
+#[safety =
+   { requires = is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(cache_single,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(pk,0,SPX_N)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __wots_pkgen(
     reg ptr u8[SPX_N] pk,       // out: WOTS+ public key
@@ -946,6 +1051,15 @@ fn __wots_pkgen(
 | ALGORITHM 7 FROM SLH-DSS (FIPS 205)                          |
 | Generates a WOTS+ signature on an n-byte message.            |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(m,0,SPX_N)
+             && is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(cache_single,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(sig_wots,0,WOTS_SIG)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 fn wots_sign(
     reg ptr u8[WOTS_SIG] sig_wots, // out: WOTS+ signature
     reg ptr u8[SPX_N] m,           // message to sign (XMSS tree root or FORS public key)
@@ -994,6 +1108,15 @@ fn wots_sign(
     return sig_wots, adrs;
 }
 
+#[safety =
+   { requires = is_arr_init(m,0,SPX_N)
+             && is_arr_init(skseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(cache_single,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(sig_wots,0,WOTS_SIG)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __wots_sign(
     reg ptr u8[WOTS_SIG] sig_wots, // out: WOTS+ signature
@@ -1019,6 +1142,15 @@ fn __wots_sign(
 | Computes a WOTS+ public key from a message and its           |
 | signature.                                                   |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(sig_wots,0,WOTS_SIG)
+             && is_arr_init(m,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(cache_single,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(pk_wots,0,SPX_N)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 fn wots_pkfromsig(
     reg ptr u8[SPX_N] pk_wots,     // out: WOTS+ public key
     reg ptr u8[WOTS_SIG] sig_wots, // WOTS+ signature
@@ -1076,6 +1208,15 @@ fn wots_pkfromsig(
     return pk_wots, adrs;
 }
 
+#[safety =
+   { requires = is_arr_init(sig_wots,0,WOTS_SIG)
+             && is_arr_init(m,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(cache_single,0,SHA2_CACHE_BYTES)
+   , ensures = is_arr_init(pk_wots,0,SPX_N)
+            && is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __wots_pkfromsig(
     reg ptr u8[SPX_N] pk_wots,     // out: WOTS+ public key

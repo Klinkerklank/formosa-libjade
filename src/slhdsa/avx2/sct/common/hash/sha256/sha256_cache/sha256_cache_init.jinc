@@ -1,3 +1,8 @@
+#[safety =
+   { requires = is_arr_init(pkseed,0,SPX_N)
+   , ensures = is_arr_init(Hc,0,32)
+   }
+ ]
 fn sha256_initH_cache(reg ptr u8[96] Hc, reg ptr u8[SPX_N] pkseed) -> reg ptr u8[96]
 {
     stack u32[8] H;

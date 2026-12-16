@@ -91,6 +91,12 @@ fn __indices_to_regs(
 | ALGORITHM 18 FROM SLH-DSS (FIPS 205)                         |
 | Generates an SLH-DSA key pair.                               |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(keyrnd,0,3*SPX_N)
+   , ensures = is_arr_init(sk,0,SPX_SKBYTES)
+            && is_arr_init(pk,0,SPX_PKBYTES)
+   }
+ ]
 fn slh_keygen_internal_(
     reg ptr u8[SPX_SKBYTES] sk, // out: (SK.seed, SK.prf. PK.seed, PK.root)
     reg ptr u8[SPX_PKBYTES] pk, // out: (PK.seed, PK.root)
@@ -144,6 +150,12 @@ fn slh_keygen_internal_(
     return sk, pk, res;
 }
 
+#[safety =
+   { requires = is_arr_init(keyrnd,0,3*SPX_N)
+   , ensures = is_arr_init(sk,0,SPX_SKBYTES)
+            && is_arr_init(pk,0,SPX_PKBYTES)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __slh_keygen_internal(
     reg ptr u8[SPX_SKBYTES] sk, // out: (SK.seed, SK.prf. PK.seed, PK.root)
@@ -167,6 +179,14 @@ fn __slh_keygen_internal(
 | ALGORITHM 19 FROM SLH-DSS (FIPS 205)                         |
 | Generates an SLH-DSA signature.                              |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(sk,0,SPX_SKBYTES)
+             && is_arr_init(addrnd,0,SPX_N)
+             && is_mem_init(ctx_ptr, (64ui) ctx_len) && (64ui) ctx_len <= 0xFFFFFFFFFFFFFF00
+             && is_mem_init(msg_ptr, (64ui) msg_len) && (64ui) msg_len <= 0xFFFFFFFFFFFFFF00
+   , ensures = is_arr_init(sig_slh,0,SPX_SIG)
+   }
+ ]
 fn slh_sign_internal_(
     reg ptr u8[SPX_SIG] sig_slh, // out: SPHINCS+ signature
     reg u64 ctx_ptr,             // context pointer
@@ -272,6 +292,14 @@ fn slh_sign_internal_(
     return sig_slh, res;
 }
 
+#[safety =
+   { requires = is_arr_init(sk,0,SPX_SKBYTES)
+             && is_arr_init(addrnd,0,SPX_N)
+             && is_mem_init(ctx_ptr, (64ui) ctx_len) && (64ui) ctx_len <= 0xFFFFFFFFFFFFFF00
+             && is_mem_init(msg_ptr, (64ui) msg_len) && (64ui) msg_len <= 0xFFFFFFFFFFFFFF00
+   , ensures = is_arr_init(sig_slh,0,SPX_SIG)
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __slh_sign_internal(
     reg ptr u8[SPX_SIG] sig_slh, // out: SPHINCS+ signature
@@ -299,6 +327,13 @@ fn __slh_sign_internal(
 | ALGORITHM 20 FROM SLH-DSS (FIPS 205)                         |
 | Verifies an SLH-DSA signature.                               |
 +-------------------------------------------------------------*/
+#[safety =
+   { requires = is_arr_init(sig_slh,0,SPX_SIG)
+             && is_arr_init(pk,0,SPX_PKBYTES)
+             && is_mem_init(ctx_ptr, (64ui) ctx_len) && (64ui) ctx_len <= 0xFFFFFFFFFFFFFF00
+             && is_mem_init(msg_ptr, (64ui) msg_len) && (64ui) msg_len <= 0xFFFFFFFFFFFFFF00
+   }
+ ]
 fn slh_verify_internal_(
     reg u64 ctx_ptr,             // context pointer
     reg u64 ctx_len,             // context length (at most 255)
@@ -369,6 +404,13 @@ fn slh_verify_internal_(
     return res;
 }
 
+#[safety =
+   { requires = is_arr_init(sig_slh,0,SPX_SIG)
+             && is_arr_init(pk,0,SPX_PKBYTES)
+             && is_mem_init(ctx_ptr, (64ui) ctx_len) && (64ui) ctx_len <= 0xFFFFFFFFFFFFFF00
+             && is_mem_init(msg_ptr, (64ui) msg_len) && (64ui) msg_len <= 0xFFFFFFFFFFFFFF00
+   }
+ ]
 inline // inline wrapper that splits parameter live-ranges, to aid the Jasmin compiler
 fn __slh_verify_internal(
     reg u64 ctx_ptr,             // context pointer

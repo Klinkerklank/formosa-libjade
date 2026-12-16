@@ -136,21 +136,21 @@ slh_dsa_shake128f_keygen:
 	movq	$0, 8(%r9)
 	movq	$0, 16(%r9)
 	movq	$0, 24(%r9)
-	movq	%rdi, %r11
+	movq	%rdi, %r10
 	leaq	16(%rdi), %r9
-	movq	%r8, %r10
-	movq	%r11, 48(%rsp)
+	movq	%r8, %r11
+	movq	%r10, 48(%rsp)
 	movq	%r9, 56(%rsp)
 	movq	%r8, 64(%rsp)
 	leaq	120(%rsp), %rdi
-	movq	%r10, %r8
-	movq	%rax, %r10
+	movq	%r11, %r8
+	movq	%rax, %r11
 	leaq	-280(%rsp), %rsp
 	call	.LH_msg$1
 .Lslh_verify_internal_$4:
 	leaq	280(%rsp), %rsp
 // declassify_mem 34 [RSP + 120]
-	movq	48(%rsp), %r11
+	movq	48(%rsp), %r10
 	movq	56(%rsp), %rax
 	movq	64(%rsp), %rdi
 	lfence
@@ -270,7 +270,7 @@ slh_dsa_shake128f_keygen:
 	leaq	72(%rsp), %rsi
 	movl	%edx, 20(%rsi)
 	leaq	16(%rdi), %rsi
-	movq	%r11, 64(%rsp)
+	movq	%r10, 64(%rsp)
 	movq	%rax, 56(%rsp)
 	movq	%rdi, 48(%rsp)
 	movl	%edx, 104(%rsp)
@@ -284,7 +284,7 @@ slh_dsa_shake128f_keygen:
 	call	.Lfors_pkfromsig$1
 .Lslh_verify_internal_$3:
 	leaq	1176(%rsp), %rsp
-	movq	64(%rsp), %r11
+	movq	64(%rsp), %r10
 	movq	56(%rsp), %r9
 	movq	48(%rsp), %rdi
 	movl	104(%rsp), %edx
@@ -321,16 +321,16 @@ slh_dsa_shake128f_keygen:
 	movq	136(%rsp), %rax
 	lfence
 	movq	$0, %rcx
-	movq	96(%rsp), %r10
+	movq	96(%rsp), %r11
 	movq	104(%rsp), %rcx
 	movq	112(%rsp), %rdx
 	movq	120(%rsp), %rsi
 	lfence
 	movq	$0, %r9
-	leaq	32(%rax), %r11
+	leaq	32(%rax), %r10
 	leaq	48(%rax), %r9
-// declassify_mem 16 [R11]
-	movq	%r11, 120(%rsp)
+// declassify_mem 16 [R10]
+	movq	%r10, 120(%rsp)
 	movq	%rdi, 112(%rsp)
 	movq	%rax, 104(%rsp)
 	leaq	160(%rsp), %rdi
@@ -339,7 +339,7 @@ slh_dsa_shake128f_keygen:
 .Lslh_sign_internal_$5:
 	leaq	280(%rsp), %rsp
 // declassify_mem 34 [RSP + 160]
-	movq	120(%rsp), %r11
+	movq	120(%rsp), %r10
 	movq	112(%rsp), %rdi
 	movq	104(%rsp), %rsi
 	lfence
@@ -460,7 +460,7 @@ slh_dsa_shake128f_keygen:
 	movl	%edx, 20(%r9)
 	leaq	16(%rdi), %rax
 	movq	%rsi, 104(%rsp)
-	movq	%r11, 112(%rsp)
+	movq	%r10, 112(%rsp)
 	movq	%rdi, 120(%rsp)
 	movq	%rcx, 96(%rsp)
 	movl	%edx, 144(%rsp)
@@ -475,14 +475,14 @@ slh_dsa_shake128f_keygen:
 	leaq	216(%rsp), %rsp
 // declassify_mem 3696 [RDX]
 	movq	104(%rsp), %rsi
-	movq	112(%rsp), %r11
+	movq	112(%rsp), %r10
 	movq	120(%rsp), %rdi
 	movq	96(%rsp), %rax
 	movl	144(%rsp), %ecx
 	lfence
 	movq	$0, %r8
 	movq	%rsi, 96(%rsp)
-	movq	%r11, 120(%rsp)
+	movq	%r10, 120(%rsp)
 	movq	%rdi, 112(%rsp)
 	movl	%ecx, 144(%rsp)
 	leaq	32(%rsp), %rcx
@@ -493,7 +493,7 @@ slh_dsa_shake128f_keygen:
 .Lslh_sign_internal_$3:
 	leaq	1176(%rsp), %rsp
 	movq	96(%rsp), %rdx
-	movq	120(%rsp), %r11
+	movq	120(%rsp), %r10
 	movq	112(%rsp), %rdi
 	movl	144(%rsp), %esi
 	lfence
@@ -538,22 +538,21 @@ slh_dsa_shake128f_keygen:
 	movq	8(%r8), %rdx
 	movq	%rdx, 8(%r11)
 	movq	%rsi, %rdx
-	leaq	32(%rsi), %r11
+	leaq	32(%rsi), %r10
 	leaq	32(%rsp), %r9
 	movq	$0, (%r9)
 	movq	$0, 8(%r9)
 	movq	$0, 16(%r9)
 	movq	$0, 24(%r9)
-	movl	$21, %eax
+	movl	$21, %r11d
 	leaq	32(%rsp), %r9
-	movl	%eax, (%r9)
-	movl	$0, %r10d
-	movl	$3, %r9d
+	movl	%r11d, (%r9)
+	movl	$0, %r9d
+	movl	$3, %ecx
 	leaq	48(%rsi), %rax
 	movq	%rsi, 64(%rsp)
 	movq	%rdi, 72(%rsp)
 	leaq	32(%rsp), %rsi
-	movl	%r9d, %ecx
 	leaq	-472(%rsp), %rsp
 	call	.Lxmss_node$1
 .Lslh_keygen_internal_$2:
@@ -579,502 +578,502 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lfors_pkfromsig$73
 .Lfors_pkfromsig$74:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$73:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$74
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, (%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, (%rdi)
 	jmp 	.Lfors_pkfromsig$71
 .Lfors_pkfromsig$72:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$71:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$72
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 4(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 4(%rdi)
 	jmp 	.Lfors_pkfromsig$69
 .Lfors_pkfromsig$70:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$69:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$70
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 8(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 8(%rdi)
 	jmp 	.Lfors_pkfromsig$67
 .Lfors_pkfromsig$68:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$67:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$68
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 12(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 12(%rdi)
 	jmp 	.Lfors_pkfromsig$65
 .Lfors_pkfromsig$66:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$65:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$66
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 16(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 16(%rdi)
 	jmp 	.Lfors_pkfromsig$63
 .Lfors_pkfromsig$64:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$63:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$64
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 20(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 20(%rdi)
 	jmp 	.Lfors_pkfromsig$61
 .Lfors_pkfromsig$62:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$61:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$62
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 24(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 24(%rdi)
 	jmp 	.Lfors_pkfromsig$59
 .Lfors_pkfromsig$60:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$59:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$60
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 28(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 28(%rdi)
 	jmp 	.Lfors_pkfromsig$57
 .Lfors_pkfromsig$58:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$57:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$58
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 32(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 32(%rdi)
 	jmp 	.Lfors_pkfromsig$55
 .Lfors_pkfromsig$56:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$55:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$56
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 36(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 36(%rdi)
 	jmp 	.Lfors_pkfromsig$53
 .Lfors_pkfromsig$54:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$53:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$54
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 40(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 40(%rdi)
 	jmp 	.Lfors_pkfromsig$51
 .Lfors_pkfromsig$52:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$51:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$52
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 44(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 44(%rdi)
 	jmp 	.Lfors_pkfromsig$49
 .Lfors_pkfromsig$50:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$49:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$50
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 48(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 48(%rdi)
 	jmp 	.Lfors_pkfromsig$47
 .Lfors_pkfromsig$48:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$47:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$48
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 52(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 52(%rdi)
 	jmp 	.Lfors_pkfromsig$45
 .Lfors_pkfromsig$46:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$45:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$46
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 56(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 56(%rdi)
 	jmp 	.Lfors_pkfromsig$43
 .Lfors_pkfromsig$44:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$43:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$44
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 60(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 60(%rdi)
 	jmp 	.Lfors_pkfromsig$41
 .Lfors_pkfromsig$42:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$41:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$42
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 64(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 64(%rdi)
 	jmp 	.Lfors_pkfromsig$39
 .Lfors_pkfromsig$40:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$39:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$40
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 68(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 68(%rdi)
 	jmp 	.Lfors_pkfromsig$37
 .Lfors_pkfromsig$38:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$37:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$38
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 72(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 72(%rdi)
 	jmp 	.Lfors_pkfromsig$35
 .Lfors_pkfromsig$36:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$35:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$36
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 76(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 76(%rdi)
 	jmp 	.Lfors_pkfromsig$33
 .Lfors_pkfromsig$34:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$33:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$34
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 80(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 80(%rdi)
 	jmp 	.Lfors_pkfromsig$31
 .Lfors_pkfromsig$32:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$31:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$32
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 84(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 84(%rdi)
 	jmp 	.Lfors_pkfromsig$29
 .Lfors_pkfromsig$30:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$29:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$30
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 88(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 88(%rdi)
 	jmp 	.Lfors_pkfromsig$27
 .Lfors_pkfromsig$28:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$27:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$28
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 92(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 92(%rdi)
 	jmp 	.Lfors_pkfromsig$25
 .Lfors_pkfromsig$26:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$25:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$26
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 96(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 96(%rdi)
 	jmp 	.Lfors_pkfromsig$23
 .Lfors_pkfromsig$24:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$23:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$24
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 100(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 100(%rdi)
 	jmp 	.Lfors_pkfromsig$21
 .Lfors_pkfromsig$22:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$21:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$22
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 104(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 104(%rdi)
 	jmp 	.Lfors_pkfromsig$19
 .Lfors_pkfromsig$20:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$19:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$20
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 108(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 108(%rdi)
 	jmp 	.Lfors_pkfromsig$17
 .Lfors_pkfromsig$18:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$17:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$18
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 112(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 112(%rdi)
 	jmp 	.Lfors_pkfromsig$15
 .Lfors_pkfromsig$16:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$15:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$16
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 116(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 116(%rdi)
 	jmp 	.Lfors_pkfromsig$13
 .Lfors_pkfromsig$14:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$13:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$14
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 120(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 120(%rdi)
 	jmp 	.Lfors_pkfromsig$11
 .Lfors_pkfromsig$12:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$11:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$12
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 124(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 124(%rdi)
 	jmp 	.Lfors_pkfromsig$9
 .Lfors_pkfromsig$10:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_pkfromsig$9:
 	cmpl	$6, %ecx
 	jb  	.Lfors_pkfromsig$10
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 128(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 128(%rdi)
 	leaq	696(%rsp), %rdi
-	movq	(%r11), %r8
+	movq	(%r10), %r8
 	movq	%r8, (%rdi)
-	movq	8(%r11), %r8
+	movq	8(%r10), %r8
 	movq	%r8, 8(%rdi)
 	leaq	32(%rsp), %rax
 	movq	(%rsi), %r8
@@ -1162,7 +1161,7 @@ slh_dsa_shake128f_keygen:
 	movq	%rax, 688(%rsp)
 	leaq	776(%rsp), %rcx
 	leaq	840(%rsp), %r8
-	leaq	696(%rsp), %r11
+	leaq	696(%rsp), %r10
 	leaq	32(%rsp), %rsi
 	leaq	64(%rsp), %rdx
 	leaq	-824(%rsp), %rsp
@@ -1391,7 +1390,7 @@ slh_dsa_shake128f_keygen:
 	movl	%edi, 1032(%rsp)
 	leaq	712(%rsp), %rax
 	leaq	904(%rsp), %r8
-	leaq	696(%rsp), %r11
+	leaq	696(%rsp), %r10
 	leaq	32(%rsp), %rsi
 	leaq	64(%rsp), %rcx
 	leaq	-824(%rsp), %rsp
@@ -1449,7 +1448,7 @@ slh_dsa_shake128f_keygen:
 	movq	672(%rsp), %rdi
 	lfence
 	movq	$0, %rax
-	leaq	696(%rsp), %r11
+	leaq	696(%rsp), %r10
 	leaq	64(%rsp), %rsi
 	leaq	96(%rsp), %rax
 	leaq	-40(%rsp), %rsp
@@ -1466,513 +1465,513 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lfors_sign$72
 .Lfors_sign$73:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$72:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$73
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, (%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, (%rdi)
 	jmp 	.Lfors_sign$70
 .Lfors_sign$71:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$70:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$71
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 4(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 4(%rdi)
 	jmp 	.Lfors_sign$68
 .Lfors_sign$69:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$68:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$69
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 8(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 8(%rdi)
 	jmp 	.Lfors_sign$66
 .Lfors_sign$67:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$66:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$67
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 12(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 12(%rdi)
 	jmp 	.Lfors_sign$64
 .Lfors_sign$65:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$64:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$65
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 16(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 16(%rdi)
 	jmp 	.Lfors_sign$62
 .Lfors_sign$63:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$62:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$63
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 20(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 20(%rdi)
 	jmp 	.Lfors_sign$60
 .Lfors_sign$61:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$60:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$61
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 24(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 24(%rdi)
 	jmp 	.Lfors_sign$58
 .Lfors_sign$59:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$58:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$59
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 28(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 28(%rdi)
 	jmp 	.Lfors_sign$56
 .Lfors_sign$57:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$56:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$57
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 32(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 32(%rdi)
 	jmp 	.Lfors_sign$54
 .Lfors_sign$55:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$54:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$55
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 36(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 36(%rdi)
 	jmp 	.Lfors_sign$52
 .Lfors_sign$53:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$52:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$53
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 40(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 40(%rdi)
 	jmp 	.Lfors_sign$50
 .Lfors_sign$51:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$50:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$51
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 44(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 44(%rdi)
 	jmp 	.Lfors_sign$48
 .Lfors_sign$49:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$48:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$49
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 48(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 48(%rdi)
 	jmp 	.Lfors_sign$46
 .Lfors_sign$47:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$46:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$47
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 52(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 52(%rdi)
 	jmp 	.Lfors_sign$44
 .Lfors_sign$45:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$44:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$45
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 56(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 56(%rdi)
 	jmp 	.Lfors_sign$42
 .Lfors_sign$43:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$42:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$43
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 60(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 60(%rdi)
 	jmp 	.Lfors_sign$40
 .Lfors_sign$41:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$40:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$41
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 64(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 64(%rdi)
 	jmp 	.Lfors_sign$38
 .Lfors_sign$39:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$38:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$39
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 68(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 68(%rdi)
 	jmp 	.Lfors_sign$36
 .Lfors_sign$37:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$36:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$37
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 72(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 72(%rdi)
 	jmp 	.Lfors_sign$34
 .Lfors_sign$35:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$34:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$35
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 76(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 76(%rdi)
 	jmp 	.Lfors_sign$32
 .Lfors_sign$33:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$32:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$33
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 80(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 80(%rdi)
 	jmp 	.Lfors_sign$30
 .Lfors_sign$31:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$30:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$31
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 84(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 84(%rdi)
 	jmp 	.Lfors_sign$28
 .Lfors_sign$29:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$28:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$29
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 88(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 88(%rdi)
 	jmp 	.Lfors_sign$26
 .Lfors_sign$27:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$26:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$27
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 92(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 92(%rdi)
 	jmp 	.Lfors_sign$24
 .Lfors_sign$25:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$24:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$25
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 96(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 96(%rdi)
 	jmp 	.Lfors_sign$22
 .Lfors_sign$23:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$22:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$23
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 100(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 100(%rdi)
 	jmp 	.Lfors_sign$20
 .Lfors_sign$21:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$20:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$21
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 104(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 104(%rdi)
 	jmp 	.Lfors_sign$18
 .Lfors_sign$19:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$18:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$19
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 108(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 108(%rdi)
 	jmp 	.Lfors_sign$16
 .Lfors_sign$17:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$16:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$17
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 112(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 112(%rdi)
 	jmp 	.Lfors_sign$14
 .Lfors_sign$15:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$14:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$15
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 116(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 116(%rdi)
 	jmp 	.Lfors_sign$12
 .Lfors_sign$13:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$12:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$13
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 120(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 120(%rdi)
 	jmp 	.Lfors_sign$10
 .Lfors_sign$11:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$10:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$11
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 124(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 124(%rdi)
 	jmp 	.Lfors_sign$8
 .Lfors_sign$9:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lfors_sign$8:
 	cmpl	$6, %ecx
 	jb  	.Lfors_sign$9
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-6, %ecx
-	shrq	%cl, %r10
-	andq	$63, %r10
-	movl	%r10d, 128(%rdi)
+	shrq	%cl, %r11
+	andq	$63, %r11
+	movl	%r11d, 128(%rdi)
 	movq	$0, %rax
-	movq	$0, %r10
+	movq	$0, %r9
 	jmp 	.Lfors_sign$2
 .Lfors_sign$3:
-	movl	%r10d, %ecx
+	movl	%r9d, %ecx
 	shll	$6, %ecx
-	addl	64(%rsp,%r10,4), %ecx
+	addl	64(%rsp,%r9,4), %ecx
 	lfence
 	movq	$0, %rdi
 	leaq	(%rdx,%rax), %rdi
 	movq	%rbx, 8(%rsp)
-	movq	%r11, 16(%rsp)
+	movq	%r10, 16(%rsp)
 	movq	%rsi, 24(%rsp)
 	movq	%rdx, 32(%rsp)
-	movq	%r10, 40(%rsp)
+	movq	%r9, 40(%rsp)
 	movq	%rax, 48(%rsp)
 	movq	%rdi, %rax
 	movl	%ecx, %edi
@@ -1981,15 +1980,15 @@ slh_dsa_shake128f_keygen:
 .Lfors_sign$7:
 	leaq	40(%rsp), %rsp
 	movq	8(%rsp), %rbx
-	movq	16(%rsp), %r11
+	movq	16(%rsp), %r10
 	movq	24(%rsp), %rsi
 	movq	32(%rsp), %rdx
-	movq	40(%rsp), %r10
+	movq	40(%rsp), %r9
 	movq	48(%rsp), %rax
 	lfence
 	movq	$0, %rcx
 	addq	$16, %rax
-	movl	64(%rsp,%r10,4), %r8d
+	movl	64(%rsp,%r9,4), %r8d
 	lfence
 	movq	$0, %rcx
 	xorl	$1, %r8d
@@ -1997,15 +1996,15 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lfors_sign$4
 .Lfors_sign$5:
 	movq	%rbx, 48(%rsp)
-	movq	%r11, 40(%rsp)
-	movq	%r10, 32(%rsp)
+	movq	%r10, 40(%rsp)
+	movq	%r9, 32(%rsp)
 	movl	%edi, 56(%rsp)
 	movq	%rax, 24(%rsp)
 	movl	%r8d, 60(%rsp)
 	movl	$6, %ecx
 	subl	%edi, %ecx
-	shlq	%cl, %r10
-	addl	%r8d, %r10d
+	shlq	%cl, %r9
+	addl	%r8d, %r9d
 	leaq	(%rdx,%rax), %rax
 	movq	%rdx, 16(%rsp)
 	movl	%edi, %ecx
@@ -2017,8 +2016,8 @@ slh_dsa_shake128f_keygen:
 	lfence
 	movq	$0, %rax
 	movq	48(%rsp), %rbx
-	movq	40(%rsp), %r11
-	movq	32(%rsp), %r10
+	movq	40(%rsp), %r10
+	movq	32(%rsp), %r9
 	movl	56(%rsp), %edi
 	movq	24(%rsp), %rax
 	movl	60(%rsp), %r8d
@@ -2031,34 +2030,34 @@ slh_dsa_shake128f_keygen:
 .Lfors_sign$4:
 	cmpl	$6, %edi
 	jb  	.Lfors_sign$5
-	incq	%r10
+	incq	%r9
 .Lfors_sign$2:
-	cmpq	$33, %r10
+	cmpq	$33, %r9
 	jb  	.Lfors_sign$3
 	ret
 .Lfors_node$1:
 	movq	%rax, 2128(%rsp)
 	movq	$0, %rax
-	movl	$0, %r9d
+	movl	$0, %r11d
 	jmp 	.Lfors_node$2
 .Lfors_node$3:
 	movl	%ecx, 2232(%rsp)
-	subl	%r9d, %ecx
+	subl	%r11d, %ecx
 	movq	$1, %rdx
 	shlq	%cl, %rdx
 	movl	%edx, %edi
 	movl	%edx, %r8d
-	imull	%r10d, %edi
+	imull	%r9d, %edi
 	addl	%edi, %r8d
 	jmp 	.Lfors_node$4
 .Lfors_node$5:
 	movq	%rbx, 2136(%rsp)
 	movl	%r8d, 2236(%rsp)
-	cmpl	$0, %r9d
+	cmpl	$0, %r11d
 	je  	.Lfors_node$6
 	movl	%edi, %eax
 	imull	$2, %eax, %eax
-	movl	%r9d, %edx
+	movl	%r11d, %edx
 	decl	%edx
 	movl	$7, %ecx
 	movq	$1, %r12
@@ -2073,13 +2072,13 @@ slh_dsa_shake128f_keygen:
 	divq	%rbx
 	addq	%rdx, %r12
 	imulq	$16, %r12, %rbx
-	movl	%r9d, 24(%rsi)
+	movl	%r11d, 24(%rsi)
 	movl	%edi, 28(%rsi)
 	movl	$7, %ecx
 	movq	$1, %rdx
 	shlq	%cl, %rdx
 	movq	%rdx, %rbp
-	subl	%r9d, %ecx
+	subl	%r11d, %ecx
 	movq	$1, %r12
 	shlq	%cl, %r12
 	subq	%r12, %rbp
@@ -2106,10 +2105,10 @@ slh_dsa_shake128f_keygen:
 	movq	%rcx, (%rdx)
 	movq	8(%r8), %rcx
 	movq	%rcx, 8(%rdx)
-	movq	%r11, 2144(%rsp)
+	movq	%r10, 2144(%rsp)
 	movq	%rsi, 2152(%rsp)
-	movl	%r10d, 2240(%rsp)
-	movl	%r9d, 2244(%rsp)
+	movl	%r9d, 2240(%rsp)
+	movl	%r11d, 2244(%rsp)
 	movl	%edi, 2248(%rsp)
 	movq	%rax, 2160(%rsp)
 	leaq	64(%rsp,%rax), %rcx
@@ -2121,35 +2120,35 @@ slh_dsa_shake128f_keygen:
 	call	.LH$1
 .Lfors_node$16:
 	leaq	40(%rsp), %rsp
-	movq	2144(%rsp), %r11
+	movq	2144(%rsp), %r10
 	movq	2152(%rsp), %rsi
-	movl	2240(%rsp), %r10d
-	movl	2244(%rsp), %r9d
+	movl	2240(%rsp), %r9d
+	movl	2244(%rsp), %r11d
 	movl	2248(%rsp), %edi
 	movq	2160(%rsp), %rax
 	lfence
 	movq	$0, %rcx
 	jmp 	.Lfors_node$7
 .Lfors_node$13:
-	movl	%r9d, 32(%rsp)
+	movl	%r11d, 32(%rsp)
 	movl	%edi, %ecx
 	movl	%ecx, 36(%rsp)
-	movl	%r9d, 40(%rsp)
+	movl	%r11d, 40(%rsp)
 	movl	%edi, %ecx
 	incl	%ecx
 	movl	%ecx, 44(%rsp)
-	movl	%r9d, 48(%rsp)
+	movl	%r11d, 48(%rsp)
 	movl	%edi, %ecx
 	addl	$2, %ecx
 	movl	%ecx, 52(%rsp)
-	movl	%r9d, 56(%rsp)
+	movl	%r11d, 56(%rsp)
 	movl	%edi, %ecx
 	addl	$3, %ecx
 	movl	%ecx, 60(%rsp)
-	movq	%r11, 2160(%rsp)
+	movq	%r10, 2160(%rsp)
 	movq	%rsi, 2152(%rsp)
-	movl	%r10d, 2248(%rsp)
-	movl	%r9d, 2244(%rsp)
+	movl	%r9d, 2248(%rsp)
+	movl	%r11d, 2244(%rsp)
 	movl	%edi, 2240(%rsp)
 	movq	%rax, 2144(%rsp)
 	leaq	64(%rsp,%rbx), %r8
@@ -2159,10 +2158,10 @@ slh_dsa_shake128f_keygen:
 	call	.Lthash_x4_2n__thash_x4$1
 .Lfors_node$15:
 	leaq	824(%rsp), %rsp
-	movq	2160(%rsp), %r11
+	movq	2160(%rsp), %r10
 	movq	2152(%rsp), %rsi
-	movl	2248(%rsp), %r10d
-	movl	2244(%rsp), %r9d
+	movl	2248(%rsp), %r9d
+	movl	2244(%rsp), %r11d
 	movl	2240(%rsp), %edi
 	movq	2144(%rsp), %rax
 	lfence
@@ -2195,13 +2194,13 @@ slh_dsa_shake128f_keygen:
 .Lfors_node$14:
 	jmp 	.Lfors_node$7
 .Lfors_node$6:
-	movl	%r9d, 24(%rsi)
+	movl	%r11d, 24(%rsi)
 	movl	%edi, 28(%rsi)
 	movl	$7, %ecx
 	movq	$1, %rdx
 	shlq	%cl, %rdx
 	movq	%rdx, %rbp
-	subl	%r9d, %ecx
+	subl	%r11d, %ecx
 	movq	$1, %r12
 	shlq	%cl, %r12
 	subq	%r12, %rbp
@@ -2214,10 +2213,10 @@ slh_dsa_shake128f_keygen:
 	subl	%edi, %r8d
 	cmpl	$4, %r8d
 	jnb 	.Lfors_node$8
-	movq	%r11, 2160(%rsp)
+	movq	%r10, 2160(%rsp)
 	movq	%rsi, 2152(%rsp)
-	movl	%r10d, 2248(%rsp)
-	movl	%r9d, 2244(%rsp)
+	movl	%r9d, 2248(%rsp)
+	movl	%r11d, 2244(%rsp)
 	movl	%edi, 2240(%rsp)
 	movq	%rax, 2144(%rsp)
 	leaq	64(%rsp,%rax), %rax
@@ -2225,39 +2224,39 @@ slh_dsa_shake128f_keygen:
 	call	.Lfors_skgen$1
 .Lfors_node$12:
 	leaq	40(%rsp), %rsp
-	movq	2160(%rsp), %r11
+	movq	2160(%rsp), %r10
 	movq	2152(%rsp), %rsi
 	movl	2248(%rsp), %edi
-	movl	2244(%rsp), %eax
-	movl	2240(%rsp), %ecx
-	movq	2144(%rsp), %rdx
+	movl	2244(%rsp), %r11d
+	movl	2240(%rsp), %eax
+	movq	2144(%rsp), %rcx
 	lfence
-	movq	$0, %r8
-	movq	%r11, 2144(%rsp)
+	movq	$0, %rdx
+	movq	%r10, 2144(%rsp)
 	movq	%rsi, 2152(%rsp)
 	movl	%edi, 2240(%rsp)
-	movl	%eax, 2244(%rsp)
-	movl	%ecx, 2248(%rsp)
-	movq	%rdx, 2160(%rsp)
-	leaq	64(%rsp,%rdx), %rdi
+	movl	%r11d, 2244(%rsp)
+	movl	%eax, 2248(%rsp)
+	movq	%rcx, 2160(%rsp)
+	leaq	64(%rsp,%rcx), %rdi
 	leaq	-40(%rsp), %rsp
 	call	.LF$1
 .Lfors_node$11:
 	leaq	40(%rsp), %rsp
-	movq	2144(%rsp), %r11
+	movq	2144(%rsp), %r10
 	movq	2152(%rsp), %rsi
-	movl	2240(%rsp), %r10d
-	movl	2244(%rsp), %r9d
+	movl	2240(%rsp), %r9d
+	movl	2244(%rsp), %r11d
 	movl	2248(%rsp), %edi
 	movq	2160(%rsp), %rax
 	lfence
 	movq	$0, %rcx
 	jmp 	.Lfors_node$7
 .Lfors_node$8:
-	movq	%r11, 2144(%rsp)
+	movq	%r10, 2144(%rsp)
 	movq	%rsi, 2152(%rsp)
-	movl	%r10d, 2240(%rsp)
-	movl	%r9d, 2244(%rsp)
+	movl	%r9d, 2240(%rsp)
+	movl	%r11d, 2244(%rsp)
 	movl	%edi, 2248(%rsp)
 	movq	%rax, 2160(%rsp)
 	leaq	64(%rsp,%rax), %rax
@@ -2267,10 +2266,10 @@ slh_dsa_shake128f_keygen:
 	call	.Lfors_leaves_x4$1
 .Lfors_node$10:
 	leaq	248(%rsp), %rsp
-	movq	2144(%rsp), %r11
+	movq	2144(%rsp), %r10
 	movq	2152(%rsp), %rsi
-	movl	2240(%rsp), %r10d
-	movl	2244(%rsp), %r9d
+	movl	2240(%rsp), %r9d
+	movl	2244(%rsp), %r11d
 	movl	2248(%rsp), %edi
 	movq	2160(%rsp), %rax
 	lfence
@@ -2289,9 +2288,9 @@ slh_dsa_shake128f_keygen:
 	movl	2232(%rsp), %ecx
 	lfence
 	movq	$0, %rdx
-	incl	%r9d
+	incl	%r11d
 .Lfors_node$2:
-	cmpl	%ecx, %r9d
+	cmpl	%ecx, %r11d
 	jbe 	.Lfors_node$3
 	movq	2128(%rsp), %rcx
 	lfence
@@ -2352,7 +2351,7 @@ slh_dsa_shake128f_keygen:
 	movl	20(%rsi), %edx
 	leaq	64(%rsp), %r9
 	movl	%edx, 20(%r9)
-	movq	%r11, 96(%rsp)
+	movq	%r10, 96(%rsp)
 	movq	%rsi, 104(%rsp)
 	leaq	176(%rsp), %rcx
 	leaq	112(%rsp), %r8
@@ -2362,7 +2361,7 @@ slh_dsa_shake128f_keygen:
 	call	.Lthash_x4_n__thash_x4$1
 .Lfors_leaves_x4$3:
 	leaq	824(%rsp), %rsp
-	movq	96(%rsp), %r11
+	movq	96(%rsp), %r10
 	movq	104(%rsp), %rsi
 	movq	%mm0, %rcx
 	lfence
@@ -2420,7 +2419,7 @@ slh_dsa_shake128f_keygen:
 	movl	116(%rsp), %r8d
 	movl	%r8d, 12(%rsi)
 	movq	%rcx, %rsi
-	movq	%r11, 16(%rsp)
+	movq	%r10, 16(%rsp)
 	movq	%rcx, 24(%rsp)
 	leaq	40(%rsp), %rcx
 	leaq	72(%rsp), %r9
@@ -2428,7 +2427,7 @@ slh_dsa_shake128f_keygen:
 	call	.Lxmss_pkfromsig$1
 .Lht_verify$5:
 	leaq	152(%rsp), %rsp
-	movq	16(%rsp), %r11
+	movq	16(%rsp), %r10
 	movq	24(%rsp), %rcx
 	lfence
 	movq	$0, %rax
@@ -2466,7 +2465,7 @@ slh_dsa_shake128f_keygen:
 	movq	8(%r8), %rsi
 	movq	%rsi, 8(%rdi)
 	leaq	(%rcx,%rdx), %rsi
-	movq	%r11, 16(%rsp)
+	movq	%r10, 16(%rsp)
 	movq	%rcx, 32(%rsp)
 	leaq	40(%rsp), %rcx
 	leaq	56(%rsp), %rdi
@@ -2477,7 +2476,7 @@ slh_dsa_shake128f_keygen:
 	call	.Lxmss_pkfromsig$1
 .Lht_verify$4:
 	leaq	152(%rsp), %rsp
-	movq	16(%rsp), %r11
+	movq	16(%rsp), %r10
 	movq	32(%rsp), %rcx
 	lfence
 	movq	$0, %rax
@@ -2567,7 +2566,7 @@ slh_dsa_shake128f_keygen:
 	movq	%rcx, %rdi
 	movq	%rcx, 64(%rsp)
 	movq	%rdx, 72(%rsp)
-	movq	%r11, 80(%rsp)
+	movq	%r10, 80(%rsp)
 	movq	%rax, 88(%rsp)
 	movl	%esi, 128(%rsp)
 	leaq	32(%rsp), %r9
@@ -2583,13 +2582,13 @@ slh_dsa_shake128f_keygen:
 // declassify_mem 608 [RSI]
 	movq	64(%rsp), %rcx
 	movq	72(%rsp), %rdx
-	movq	80(%rsp), %r11
+	movq	80(%rsp), %r10
 	movq	88(%rsp), %rax
 	movl	128(%rsp), %edi
 	lfence
 	movq	$0, %r8
 	movq	%rdx, 88(%rsp)
-	movq	%r11, 80(%rsp)
+	movq	%r10, 80(%rsp)
 	movq	%rcx, 72(%rsp)
 	leaq	96(%rsp), %rcx
 	leaq	32(%rsp), %r9
@@ -2599,7 +2598,7 @@ slh_dsa_shake128f_keygen:
 .Lht_sign$7:
 	leaq	152(%rsp), %rsp
 	movq	88(%rsp), %rdx
-	movq	80(%rsp), %r11
+	movq	80(%rsp), %r10
 	movq	72(%rsp), %rcx
 	lfence
 	movq	$0, %r9
@@ -2629,15 +2628,15 @@ slh_dsa_shake128f_keygen:
 	movl	%r8d, 8(%r9)
 	movl	144(%rsp), %r8d
 	movl	%r8d, 12(%r9)
-	leaq	112(%rsp), %r8
-	leaq	96(%rsp), %r9
-	movq	(%r9), %r10
-	movq	%r10, (%r8)
-	movq	8(%r9), %r10
-	movq	%r10, 8(%r8)
+	leaq	112(%rsp), %r11
+	leaq	96(%rsp), %r8
+	movq	(%r8), %r9
+	movq	%r9, (%r11)
+	movq	8(%r8), %r8
+	movq	%r8, 8(%r11)
 	leaq	(%rcx,%rsi), %r8
 	movq	%rcx, 80(%rsp)
-	movq	%r11, 88(%rsp)
+	movq	%r10, 88(%rsp)
 	movl	%edi, 128(%rsp)
 	movq	%rsi, 64(%rsp)
 	movl	%eax, 132(%rsp)
@@ -2650,7 +2649,7 @@ slh_dsa_shake128f_keygen:
 	leaq	56(%rsp), %rsp
 // declassify_mem 608 [RAX]
 	movq	80(%rsp), %rcx
-	movq	88(%rsp), %r11
+	movq	88(%rsp), %r10
 	movl	128(%rsp), %edi
 	movq	64(%rsp), %rsi
 	movl	132(%rsp), %edx
@@ -2658,7 +2657,7 @@ slh_dsa_shake128f_keygen:
 	movq	$0, %r8
 	cmpl	$21, %edi
 	jnb 	.Lht_sign$4
-	movq	%r11, 64(%rsp)
+	movq	%r10, 64(%rsp)
 	movq	%rcx, 88(%rsp)
 	movl	%edi, 132(%rsp)
 	movq	%rsi, 80(%rsp)
@@ -2671,7 +2670,7 @@ slh_dsa_shake128f_keygen:
 	call	.Lxmss_pkfromsig$1
 .Lht_sign$5:
 	leaq	152(%rsp), %rsp
-	movq	64(%rsp), %r11
+	movq	64(%rsp), %r10
 	movq	88(%rsp), %rcx
 	movl	132(%rsp), %edi
 	movq	80(%rsp), %rsi
@@ -2694,7 +2693,7 @@ slh_dsa_shake128f_keygen:
 	movl	$0, 16(%r9)
 	movl	%edx, 20(%r9)
 	movq	%rsi, %rcx
-	movq	%r11, 120(%rsp)
+	movq	%r10, 120(%rsp)
 	movl	%edx, 152(%rsp)
 	movq	%rsi, 128(%rsp)
 	leaq	32(%rsp), %rdx
@@ -2705,7 +2704,7 @@ slh_dsa_shake128f_keygen:
 	call	.Lwots_pkfromsig$1
 .Lxmss_pkfromsig$7:
 	leaq	952(%rsp), %rsp
-	movq	120(%rsp), %r11
+	movq	120(%rsp), %r10
 	movl	152(%rsp), %ecx
 	movq	128(%rsp), %rax
 	lfence
@@ -2734,14 +2733,14 @@ slh_dsa_shake128f_keygen:
 	movl	%ecx, 28(%rsi)
 	leaq	96(%rsp), %rcx
 	leaq	(%rax,%rdx), %r8
-	movq	(%r8), %r10
-	movq	%r10, (%rcx)
+	movq	(%r8), %r9
+	movq	%r9, (%rcx)
 	movq	8(%r8), %r8
 	movq	%r8, 8(%rcx)
 	leaq	80(%rsp), %rcx
 	leaq	32(%rsp), %r8
-	movq	(%r8), %r10
-	movq	%r10, (%rcx)
+	movq	(%r8), %r9
+	movq	%r9, (%rcx)
 	movq	8(%r8), %r8
 	movq	%r8, 8(%rcx)
 	jmp 	.Lxmss_pkfromsig$6
@@ -2751,18 +2750,18 @@ slh_dsa_shake128f_keygen:
 	movl	%ecx, 28(%rsi)
 	leaq	96(%rsp), %rcx
 	leaq	32(%rsp), %r8
-	movq	(%r8), %r10
-	movq	%r10, (%rcx)
+	movq	(%r8), %r9
+	movq	%r9, (%rcx)
 	movq	8(%r8), %r8
 	movq	%r8, 8(%rcx)
 	leaq	80(%rsp), %rcx
 	leaq	(%rax,%rdx), %r8
-	movq	(%r8), %r10
-	movq	%r10, (%rcx)
+	movq	(%r8), %r9
+	movq	%r9, (%rcx)
 	movq	8(%r8), %r8
 	movq	%r8, 8(%rcx)
 .Lxmss_pkfromsig$6:
-	movq	%r11, 128(%rsp)
+	movq	%r10, 128(%rsp)
 	movq	%rsi, 120(%rsp)
 	movq	%rax, 136(%rsp)
 	movq	%rdx, 144(%rsp)
@@ -2776,7 +2775,7 @@ slh_dsa_shake128f_keygen:
 	call	.LH$1
 .Lxmss_pkfromsig$4:
 	leaq	40(%rsp), %rsp
-	movq	128(%rsp), %r11
+	movq	128(%rsp), %r10
 	movq	120(%rsp), %rsi
 	movq	136(%rsp), %rax
 	movq	144(%rsp), %rdx
@@ -2784,8 +2783,8 @@ slh_dsa_shake128f_keygen:
 	movq	$0, %rcx
 	leaq	32(%rsp), %rcx
 	leaq	64(%rsp), %r8
-	movq	(%r8), %r10
-	movq	%r10, (%rcx)
+	movq	(%r8), %r9
+	movq	%r9, (%rcx)
 	movq	8(%r8), %r8
 	movq	%r8, 8(%rcx)
 	movl	152(%rsp), %edi
@@ -2816,14 +2815,14 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lxmss_sign$3
 .Lxmss_sign$4:
 	movq	%rdx, 16(%rsp)
-	movq	%r11, 24(%rsp)
+	movq	%r10, 24(%rsp)
 	movl	%eax, 48(%rsp)
 	movl	%r8d, 52(%rsp)
 	movl	%edi, 56(%rsp)
 	movq	%r9, 32(%rsp)
 	leaq	(%rcx,%r9), %rax
 	movq	%rcx, 40(%rsp)
-	movl	%edi, %r10d
+	movl	%edi, %r9d
 	movl	%r8d, %ecx
 	leaq	-472(%rsp), %rsp
 	call	.Lxmss_node$1
@@ -2833,13 +2832,13 @@ slh_dsa_shake128f_keygen:
 	lfence
 	movq	$0, %rax
 	movq	16(%rsp), %rdx
-	movq	24(%rsp), %r11
+	movq	24(%rsp), %r10
 	movl	48(%rsp), %eax
 	movl	52(%rsp), %r8d
 	movl	56(%rsp), %edi
 	movq	32(%rsp), %r9
 	lfence
-	movq	$0, %r10
+	movq	$0, %r11
 	shrl	$1, %edi
 	xorl	$1, %edi
 	addq	$16, %r9
@@ -2867,52 +2866,52 @@ slh_dsa_shake128f_keygen:
 .Lxmss_node$1:
 	movq	%rax, 336(%rsp)
 	movq	$0, %rax
-	movl	$0, %r9d
+	movl	$0, %r11d
 	jmp 	.Lxmss_node$2
 .Lxmss_node$3:
 	movl	%ecx, 440(%rsp)
-	subl	%r9d, %ecx
+	subl	%r11d, %ecx
 	movq	$1, %r8
 	shlq	%cl, %r8
 	movl	%r8d, %edi
-	imull	%r10d, %edi
+	imull	%r9d, %edi
 	addl	%edi, %r8d
 	jmp 	.Lxmss_node$4
 .Lxmss_node$5:
 	movq	%rdx, 344(%rsp)
-	movq	%r11, 352(%rsp)
-	movl	%r10d, 444(%rsp)
-	movl	%r9d, 448(%rsp)
+	movq	%r10, 352(%rsp)
+	movl	%r9d, 444(%rsp)
+	movl	%r11d, 448(%rsp)
 	movl	%edi, 452(%rsp)
 	movl	%r8d, 456(%rsp)
-	cmpl	$0, %r9d
+	cmpl	$0, %r11d
 	je  	.Lxmss_node$6
 	movl	%edi, %eax
 	imull	$2, %eax, %eax
-	movl	%r9d, %edx
+	movl	%r11d, %edx
 	decl	%edx
 	movl	$4, %ecx
-	movq	$1, %r10
-	shlq	%cl, %r10
+	movq	$1, %r9
+	shlq	%cl, %r9
 	subl	%edx, %ecx
 	movq	$1, %rdx
 	shlq	%cl, %rdx
-	subq	%rdx, %r10
+	subq	%rdx, %r9
 	movl	%eax, %eax
-	addq	%rax, %r10
-	imulq	$16, %r10, %rax
+	addq	%rax, %r9
+	imulq	$16, %r9, %rax
 	movq	$0, 16(%rsi)
 	movq	$0, 24(%rsi)
 	movl	$2, 16(%rsi)
-	movl	%r9d, 24(%rsi)
+	movl	%r11d, 24(%rsi)
 	movl	%edi, 28(%rsi)
 	movl	$4, %ecx
 	movq	$1, %rdx
 	shlq	%cl, %rdx
-	subl	%r9d, %ecx
-	movq	$1, %r10
-	shlq	%cl, %r10
-	subq	%r10, %rdx
+	subl	%r11d, %ecx
+	movq	$1, %r9
+	shlq	%cl, %r9
+	subq	%r9, %rdx
 	movl	%edi, %ecx
 	addq	%rcx, %rdx
 	imulq	$16, %rdx, %rcx
@@ -2951,18 +2950,18 @@ slh_dsa_shake128f_keygen:
 	movq	$0, %rcx
 	jmp 	.Lxmss_node$7
 .Lxmss_node$12:
-	movl	%r9d, 32(%rsp)
+	movl	%r11d, 32(%rsp)
 	movl	%edi, %edx
 	movl	%edx, 36(%rsp)
-	movl	%r9d, 40(%rsp)
+	movl	%r11d, 40(%rsp)
 	movl	%edi, %edx
 	incl	%edx
 	movl	%edx, 44(%rsp)
-	movl	%r9d, 48(%rsp)
+	movl	%r11d, 48(%rsp)
 	movl	%edi, %edx
 	addl	$2, %edx
 	movl	%edx, 52(%rsp)
-	movl	%r9d, 56(%rsp)
+	movl	%r11d, 56(%rsp)
 	addl	$3, %edi
 	movl	%edi, 60(%rsp)
 	movq	%rsi, 368(%rsp)
@@ -3002,9 +3001,9 @@ slh_dsa_shake128f_keygen:
 	movq	%rdx, (%rcx)
 	movq	8(%r8), %rdx
 	movq	%rdx, 8(%rcx)
-	movl	452(%rsp), %ecx
-	addl	$3, %ecx
-	movl	%ecx, 452(%rsp)
+	movl	452(%rsp), %edi
+	addl	$3, %edi
+	movl	%edi, 452(%rsp)
 .Lxmss_node$13:
 	jmp 	.Lxmss_node$7
 .Lxmss_node$6:
@@ -3035,15 +3034,15 @@ slh_dsa_shake128f_keygen:
 	movq	368(%rsp), %rsi
 	lfence
 	movq	$0, %rcx
-	movl	452(%rsp), %ecx
-	addl	$3, %ecx
-	movl	%ecx, 452(%rsp)
+	movl	452(%rsp), %edi
+	addl	$3, %edi
+	movl	%edi, 452(%rsp)
 .Lxmss_node$9:
 .Lxmss_node$7:
 	movq	344(%rsp), %rdx
-	movq	352(%rsp), %r11
-	movl	444(%rsp), %r10d
-	movl	448(%rsp), %r9d
+	movq	352(%rsp), %r10
+	movl	444(%rsp), %r9d
+	movl	448(%rsp), %r11d
 	movl	452(%rsp), %edi
 	movl	456(%rsp), %r8d
 	lfence
@@ -3055,9 +3054,9 @@ slh_dsa_shake128f_keygen:
 	movl	440(%rsp), %ecx
 	lfence
 	movq	$0, %rdi
-	incl	%r9d
+	incl	%r11d
 .Lxmss_node$2:
-	cmpl	%ecx, %r9d
+	cmpl	%ecx, %r11d
 	jbe 	.Lxmss_node$3
 	movq	336(%rsp), %rcx
 	lfence
@@ -3074,487 +3073,487 @@ slh_dsa_shake128f_keygen:
 	movq	%rdi, %r8
 	movq	$0, %r9
 	movl	$0, %ecx
-	movl	$0, %r10d
+	movl	$0, %r11d
 	jmp 	.Lwots_pkfromsig$72
 .Lwots_pkfromsig$73:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$72:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$73
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, (%r8)
 	jmp 	.Lwots_pkfromsig$70
 .Lwots_pkfromsig$71:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$70:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$71
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 4(%r8)
 	jmp 	.Lwots_pkfromsig$68
 .Lwots_pkfromsig$69:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$68:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$69
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 8(%r8)
 	jmp 	.Lwots_pkfromsig$66
 .Lwots_pkfromsig$67:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$66:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$67
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 12(%r8)
 	jmp 	.Lwots_pkfromsig$64
 .Lwots_pkfromsig$65:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$64:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$65
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 16(%r8)
 	jmp 	.Lwots_pkfromsig$62
 .Lwots_pkfromsig$63:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$62:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$63
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 20(%r8)
 	jmp 	.Lwots_pkfromsig$60
 .Lwots_pkfromsig$61:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$60:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$61
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 24(%r8)
 	jmp 	.Lwots_pkfromsig$58
 .Lwots_pkfromsig$59:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$58:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$59
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 28(%r8)
 	jmp 	.Lwots_pkfromsig$56
 .Lwots_pkfromsig$57:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$56:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$57
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 32(%r8)
 	jmp 	.Lwots_pkfromsig$54
 .Lwots_pkfromsig$55:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$54:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$55
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 36(%r8)
 	jmp 	.Lwots_pkfromsig$52
 .Lwots_pkfromsig$53:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$52:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$53
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 40(%r8)
 	jmp 	.Lwots_pkfromsig$50
 .Lwots_pkfromsig$51:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$50:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$51
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 44(%r8)
 	jmp 	.Lwots_pkfromsig$48
 .Lwots_pkfromsig$49:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$48:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$49
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 48(%r8)
 	jmp 	.Lwots_pkfromsig$46
 .Lwots_pkfromsig$47:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$46:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$47
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 52(%r8)
 	jmp 	.Lwots_pkfromsig$44
 .Lwots_pkfromsig$45:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$44:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$45
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 56(%r8)
 	jmp 	.Lwots_pkfromsig$42
 .Lwots_pkfromsig$43:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$42:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$43
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 60(%r8)
 	jmp 	.Lwots_pkfromsig$40
 .Lwots_pkfromsig$41:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$40:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$41
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 64(%r8)
 	jmp 	.Lwots_pkfromsig$38
 .Lwots_pkfromsig$39:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$38:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$39
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 68(%r8)
 	jmp 	.Lwots_pkfromsig$36
 .Lwots_pkfromsig$37:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$36:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$37
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 72(%r8)
 	jmp 	.Lwots_pkfromsig$34
 .Lwots_pkfromsig$35:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$34:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$35
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 76(%r8)
 	jmp 	.Lwots_pkfromsig$32
 .Lwots_pkfromsig$33:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$32:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$33
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 80(%r8)
 	jmp 	.Lwots_pkfromsig$30
 .Lwots_pkfromsig$31:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$30:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$31
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 84(%r8)
 	jmp 	.Lwots_pkfromsig$28
 .Lwots_pkfromsig$29:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$28:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$29
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 88(%r8)
 	jmp 	.Lwots_pkfromsig$26
 .Lwots_pkfromsig$27:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$26:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$27
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 92(%r8)
 	jmp 	.Lwots_pkfromsig$24
 .Lwots_pkfromsig$25:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$24:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$25
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 96(%r8)
 	jmp 	.Lwots_pkfromsig$22
 .Lwots_pkfromsig$23:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$22:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$23
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 100(%r8)
 	jmp 	.Lwots_pkfromsig$20
 .Lwots_pkfromsig$21:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$20:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$21
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 104(%r8)
 	jmp 	.Lwots_pkfromsig$18
 .Lwots_pkfromsig$19:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$18:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$19
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 108(%r8)
 	jmp 	.Lwots_pkfromsig$16
 .Lwots_pkfromsig$17:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$16:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$17
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 112(%r8)
 	jmp 	.Lwots_pkfromsig$14
 .Lwots_pkfromsig$15:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$14:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$15
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 116(%r8)
 	jmp 	.Lwots_pkfromsig$12
 .Lwots_pkfromsig$13:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$12:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$13
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 120(%r8)
 	jmp 	.Lwots_pkfromsig$10
 .Lwots_pkfromsig$11:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%rax,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_pkfromsig$10:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$11
-	movl	%r10d, %r10d
+	movl	%r11d, %r11d
 	addl	$-4, %ecx
-	shrq	%cl, %r10
-	andq	$15, %r10
-	movl	%r10d, 124(%r8)
+	shrq	%cl, %r11
+	andq	$15, %r11
+	movl	%r11d, 124(%r8)
 	movq	%rdi, %rax
 	movl	$480, %ecx
 	subl	(%rax), %ecx
@@ -3605,48 +3604,48 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_pkfromsig$8
 .Lwots_pkfromsig$9:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lwots_pkfromsig$8:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$9
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-4, %ecx
-	shrq	%cl, %r10
-	andq	$15, %r10
-	movl	%r10d, (%rdi)
+	shrq	%cl, %r11
+	andq	$15, %r11
+	movl	%r11d, (%rdi)
 	jmp 	.Lwots_pkfromsig$6
 .Lwots_pkfromsig$7:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lwots_pkfromsig$6:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$7
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-4, %ecx
-	shrq	%cl, %r10
-	andq	$15, %r10
-	movl	%r10d, 4(%rdi)
+	shrq	%cl, %r11
+	andq	$15, %r11
+	movl	%r11d, 4(%rdi)
 	jmp 	.Lwots_pkfromsig$4
 .Lwots_pkfromsig$5:
 	shll	$8, %r9d
-	movzbl	(%rax,%r8), %r10d
-	orl 	%r10d, %r9d
+	movzbl	(%rax,%r8), %r11d
+	orl 	%r11d, %r9d
 	incq	%r8
 	addl	$8, %ecx
 .Lwots_pkfromsig$4:
 	cmpl	$4, %ecx
 	jb  	.Lwots_pkfromsig$5
-	movl	%r9d, %r10d
+	movl	%r9d, %r11d
 	addl	$-4, %ecx
-	shrq	%cl, %r10
-	andq	$15, %r10
-	movl	%r10d, 8(%rdi)
+	shrq	%cl, %r11
+	andq	$15, %r11
+	movl	%r11d, 8(%rdi)
 	movb	(%rdx), %cl
 	movb	%cl, 32(%rsp)
 	movb	1(%rdx), %cl
@@ -4804,7 +4803,7 @@ slh_dsa_shake128f_keygen:
 	movl	%eax, 920(%rsp)
 	movl	%eax, 924(%rsp)
 	movq	%rsi, 600(%rsp)
-	movq	%r11, 608(%rsp)
+	movq	%r10, 608(%rsp)
 	leaq	32(%rsp), %rcx
 	leaq	648(%rsp), %rax
 	leaq	788(%rsp), %rdx
@@ -4815,7 +4814,7 @@ slh_dsa_shake128f_keygen:
 .Lwots_pkfromsig$3:
 	leaq	1240(%rsp), %rsp
 	movq	600(%rsp), %rsi
-	movq	608(%rsp), %r11
+	movq	608(%rsp), %r10
 	lfence
 	movq	$0, %rax
 	leaq	616(%rsp), %rax
@@ -4853,15 +4852,15 @@ slh_dsa_shake128f_keygen:
 .Lwots_sign$1:
 	leaq	56(%rsp), %r8
 	movq	%r8, %r9
-	movq	$0, %r10
+	movq	$0, %r11
 	movl	$0, %ecx
 	movl	$0, %ebx
 	jmp 	.Lwots_sign$72
 .Lwots_sign$73:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$72:
 	cmpl	$4, %ecx
@@ -4874,9 +4873,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$70
 .Lwots_sign$71:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$70:
 	cmpl	$4, %ecx
@@ -4889,9 +4888,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$68
 .Lwots_sign$69:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$68:
 	cmpl	$4, %ecx
@@ -4904,9 +4903,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$66
 .Lwots_sign$67:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$66:
 	cmpl	$4, %ecx
@@ -4919,9 +4918,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$64
 .Lwots_sign$65:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$64:
 	cmpl	$4, %ecx
@@ -4934,9 +4933,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$62
 .Lwots_sign$63:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$62:
 	cmpl	$4, %ecx
@@ -4949,9 +4948,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$60
 .Lwots_sign$61:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$60:
 	cmpl	$4, %ecx
@@ -4964,9 +4963,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$58
 .Lwots_sign$59:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$58:
 	cmpl	$4, %ecx
@@ -4979,9 +4978,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$56
 .Lwots_sign$57:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$56:
 	cmpl	$4, %ecx
@@ -4994,9 +4993,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$54
 .Lwots_sign$55:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$54:
 	cmpl	$4, %ecx
@@ -5009,9 +5008,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$52
 .Lwots_sign$53:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$52:
 	cmpl	$4, %ecx
@@ -5024,9 +5023,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$50
 .Lwots_sign$51:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$50:
 	cmpl	$4, %ecx
@@ -5039,9 +5038,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$48
 .Lwots_sign$49:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$48:
 	cmpl	$4, %ecx
@@ -5054,9 +5053,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$46
 .Lwots_sign$47:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$46:
 	cmpl	$4, %ecx
@@ -5069,9 +5068,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$44
 .Lwots_sign$45:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$44:
 	cmpl	$4, %ecx
@@ -5084,9 +5083,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$42
 .Lwots_sign$43:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$42:
 	cmpl	$4, %ecx
@@ -5099,9 +5098,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$40
 .Lwots_sign$41:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$40:
 	cmpl	$4, %ecx
@@ -5114,9 +5113,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$38
 .Lwots_sign$39:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$38:
 	cmpl	$4, %ecx
@@ -5129,9 +5128,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$36
 .Lwots_sign$37:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$36:
 	cmpl	$4, %ecx
@@ -5144,9 +5143,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$34
 .Lwots_sign$35:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$34:
 	cmpl	$4, %ecx
@@ -5159,9 +5158,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$32
 .Lwots_sign$33:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$32:
 	cmpl	$4, %ecx
@@ -5174,9 +5173,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$30
 .Lwots_sign$31:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$30:
 	cmpl	$4, %ecx
@@ -5189,9 +5188,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$28
 .Lwots_sign$29:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$28:
 	cmpl	$4, %ecx
@@ -5204,9 +5203,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$26
 .Lwots_sign$27:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$26:
 	cmpl	$4, %ecx
@@ -5219,9 +5218,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$24
 .Lwots_sign$25:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$24:
 	cmpl	$4, %ecx
@@ -5234,9 +5233,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$22
 .Lwots_sign$23:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$22:
 	cmpl	$4, %ecx
@@ -5249,9 +5248,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$20
 .Lwots_sign$21:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$20:
 	cmpl	$4, %ecx
@@ -5264,9 +5263,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$18
 .Lwots_sign$19:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$18:
 	cmpl	$4, %ecx
@@ -5279,9 +5278,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$16
 .Lwots_sign$17:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$16:
 	cmpl	$4, %ecx
@@ -5294,9 +5293,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$14
 .Lwots_sign$15:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$14:
 	cmpl	$4, %ecx
@@ -5309,9 +5308,9 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$12
 .Lwots_sign$13:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$12:
 	cmpl	$4, %ecx
@@ -5324,18 +5323,18 @@ slh_dsa_shake128f_keygen:
 	jmp 	.Lwots_sign$10
 .Lwots_sign$11:
 	shll	$8, %ebx
-	movzbl	(%rdi,%r10), %ebp
+	movzbl	(%rdi,%r11), %ebp
 	orl 	%ebp, %ebx
-	incq	%r10
+	incq	%r11
 	addl	$8, %ecx
 .Lwots_sign$10:
 	cmpl	$4, %ecx
 	jb  	.Lwots_sign$11
-	movl	%ebx, %r10d
+	movl	%ebx, %r11d
 	addl	$-4, %ecx
-	shrq	%cl, %r10
-	andq	$15, %r10
-	movl	%r10d, 124(%r9)
+	shrq	%cl, %r11
+	andq	$15, %r11
+	movl	%r11d, 124(%r9)
 	movq	%r8, %rcx
 	movl	$480, %edi
 	subl	(%rcx), %edi
@@ -5382,52 +5381,52 @@ slh_dsa_shake128f_keygen:
 	leaq	336(%rsp), %r8
 	movq	$0, %r9
 	movl	$0, %ecx
-	movl	$0, %r10d
+	movl	$0, %r11d
 	jmp 	.Lwots_sign$8
 .Lwots_sign$9:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%r8,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_sign$8:
 	cmpl	$4, %ecx
 	jb  	.Lwots_sign$9
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, (%rdi)
 	jmp 	.Lwots_sign$6
 .Lwots_sign$7:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%r8,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_sign$6:
 	cmpl	$4, %ecx
 	jb  	.Lwots_sign$7
-	movl	%r10d, %ebx
+	movl	%r11d, %ebx
 	addl	$-4, %ecx
 	shrq	%cl, %rbx
 	andq	$15, %rbx
 	movl	%ebx, 4(%rdi)
 	jmp 	.Lwots_sign$4
 .Lwots_sign$5:
-	shll	$8, %r10d
+	shll	$8, %r11d
 	movzbl	(%r8,%r9), %ebx
-	orl 	%ebx, %r10d
+	orl 	%ebx, %r11d
 	incq	%r9
 	addl	$8, %ecx
 .Lwots_sign$4:
 	cmpl	$4, %ecx
 	jb  	.Lwots_sign$5
-	movl	%r10d, %r10d
+	movl	%r11d, %r11d
 	addl	$-4, %ecx
-	shrq	%cl, %r10
-	andq	$15, %r10
-	movl	%r10d, 8(%rdi)
+	shrq	%cl, %r11
+	andq	$15, %r11
+	movl	%r11d, 8(%rdi)
 	leaq	24(%rsp), %rcx
 	movq	(%rsi), %r8
 	movq	%r8, (%rcx)
@@ -5441,11 +5440,11 @@ slh_dsa_shake128f_keygen:
 	movq	$0, 16(%r9)
 	movq	$0, 24(%r9)
 	movl	$5, 16(%r9)
-	movl	20(%rsi), %ecx
+	movl	20(%rsi), %edi
 	leaq	24(%rsp), %r9
-	movl	%ecx, 20(%r9)
+	movl	%edi, 20(%r9)
 	movq	%rsi, 8(%rsp)
-	movq	%r11, 16(%rsp)
+	movq	%r10, 16(%rsp)
 	leaq	24(%rsp), %rcx
 	movq	%rax, %rdi
 	movq	%rcx, %rsi
@@ -5454,7 +5453,7 @@ slh_dsa_shake128f_keygen:
 .Lwots_sign$3:
 	leaq	792(%rsp), %rsp
 	movq	8(%rsp), %rsi
-	movq	16(%rsp), %r11
+	movq	16(%rsp), %r10
 	lfence
 	movq	$0, %rax
 	movl	$0, %eax
@@ -5521,11 +5520,11 @@ slh_dsa_shake128f_keygen:
 	movq	$0, 16(%r9)
 	movq	$0, 24(%r9)
 	movl	$5, 16(%r9)
-	movl	20(%rsi), %ecx
+	movl	20(%rsi), %edi
 	leaq	616(%rsp), %r9
-	movl	%ecx, 20(%r9)
+	movl	%edi, 20(%r9)
 	movq	%rsi, 600(%rsp)
-	movq	%r11, 608(%rsp)
+	movq	%r10, 608(%rsp)
 	leaq	32(%rsp), %rcx
 	leaq	616(%rsp), %rsi
 	movq	%rcx, %rdi
@@ -5534,27 +5533,27 @@ slh_dsa_shake128f_keygen:
 .Lwots_pkgen$4:
 	leaq	792(%rsp), %rsp
 	movq	600(%rsp), %rsi
-	movq	608(%rsp), %r11
+	movq	608(%rsp), %r10
 	lfence
 	movq	$0, %rcx
 	movq	%rsi, 608(%rsp)
-	movq	%r11, 600(%rsp)
+	movq	%r10, 600(%rsp)
 	leaq	32(%rsp), %rcx
 	leaq	-728(%rsp), %rsp
 	call	.Lwots_chains_x4$1
 .Lwots_pkgen$3:
 	leaq	728(%rsp), %rsp
 	movq	608(%rsp), %rsi
-	movq	600(%rsp), %r11
+	movq	600(%rsp), %r10
 	lfence
 	movq	$0, %rcx
 	leaq	616(%rsp), %r9
 	movq	$0, 16(%r9)
 	movq	$0, 24(%r9)
 	movl	$1, 16(%r9)
-	movl	20(%rsi), %ecx
+	movl	20(%rsi), %edx
 	leaq	616(%rsp), %r9
-	movl	%ecx, 20(%r9)
+	movl	%edx, 20(%r9)
 	movq	592(%rsp), %rcx
 	lfence
 	movq	$0, %rdx
@@ -5575,9 +5574,9 @@ slh_dsa_shake128f_keygen:
 .Lwots_leaves_x4$1:
 	movq	%rcx, %mm0
 	leaq	144(%rsp), %rax
-	movq	(%r11), %rcx
+	movq	(%r10), %rcx
 	movq	%rcx, (%rax)
-	movq	8(%r11), %rcx
+	movq	8(%r10), %rcx
 	movq	%rcx, 8(%rax)
 	leaq	192(%rsp), %rax
 	movq	(%rdx), %rcx
@@ -5666,7 +5665,7 @@ slh_dsa_shake128f_keygen:
 	movl	%eax, 2624(%rsp)
 	leaq	320(%rsp), %rax
 	leaq	192(%rsp), %r8
-	leaq	144(%rsp), %r11
+	leaq	144(%rsp), %r10
 	leaq	64(%rsp), %rsi
 	leaq	96(%rsp), %rcx
 	leaq	-824(%rsp), %rsp
@@ -5683,7 +5682,7 @@ slh_dsa_shake128f_keygen:
 	movl	%eax, 2628(%rsp)
 	leaq	256(%rsp), %rax
 	leaq	320(%rsp), %r8
-	leaq	144(%rsp), %r11
+	leaq	144(%rsp), %r10
 	leaq	32(%rsp), %rsi
 	leaq	96(%rsp), %rcx
 	leaq	-824(%rsp), %rsp
@@ -5701,7 +5700,7 @@ slh_dsa_shake128f_keygen:
 	movl	%eax, 2628(%rsp)
 	leaq	320(%rsp), %rax
 	leaq	256(%rsp), %r8
-	leaq	144(%rsp), %r11
+	leaq	144(%rsp), %r10
 	leaq	32(%rsp), %rsi
 	leaq	96(%rsp), %rcx
 	leaq	-824(%rsp), %rsp
@@ -5721,7 +5720,7 @@ slh_dsa_shake128f_keygen:
 	movl	%eax, 124(%rsp)
 	leaq	256(%rsp), %rax
 	leaq	320(%rsp), %r8
-	leaq	144(%rsp), %r11
+	leaq	144(%rsp), %r10
 	leaq	32(%rsp), %rsi
 	leaq	96(%rsp), %rcx
 	leaq	-824(%rsp), %rsp
@@ -5757,7 +5756,7 @@ slh_dsa_shake128f_keygen:
 	lfence
 	movq	$0, %rax
 	leaq	384(%rsp), %r8
-	leaq	144(%rsp), %r11
+	leaq	144(%rsp), %r10
 	leaq	160(%rsp), %rsi
 	leaq	2632(%rsp), %rax
 	leaq	-856(%rsp), %rsp
@@ -5768,9 +5767,9 @@ slh_dsa_shake128f_keygen:
 .Lwots_sk_x4$1:
 	movq	%rdi, 96(%rsp)
 	leaq	120(%rsp), %rcx
-	movq	(%r11), %r8
+	movq	(%r10), %r8
 	movq	%r8, (%rcx)
-	movq	8(%r11), %r8
+	movq	8(%r10), %r8
 	movq	%r8, 8(%rcx)
 	leaq	32(%rsp), %rcx
 	movq	(%rsi), %r8
@@ -5824,7 +5823,7 @@ slh_dsa_shake128f_keygen:
 	movq	%rcx, 112(%rsp)
 	leaq	200(%rsp,%rcx), %rcx
 	leaq	136(%rsp), %r8
-	leaq	120(%rsp), %r11
+	leaq	120(%rsp), %r10
 	leaq	32(%rsp), %rsi
 	leaq	64(%rsp), %rdx
 	leaq	-824(%rsp), %rsp
@@ -6026,386 +6025,386 @@ slh_dsa_shake128f_keygen:
 	movl	$1, %r8d
 	movl	(%rcx), %r9d
 	movl	%r9d, 1104(%rsp)
-	movl	(%rdx), %r10d
-	movl	%r10d, 960(%rsp)
+	movl	(%rdx), %r11d
+	movl	%r11d, 960(%rsp)
 	movl	%edi, %ebx
 	movl	$0, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	4(%rcx), %r9d
 	movl	%r9d, 1108(%rsp)
-	movl	4(%rdx), %r10d
-	movl	%r10d, 964(%rsp)
+	movl	4(%rdx), %r11d
+	movl	%r11d, 964(%rsp)
 	movl	%edi, %ebx
 	movl	$1, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	8(%rcx), %r9d
 	movl	%r9d, 1112(%rsp)
-	movl	8(%rdx), %r10d
-	movl	%r10d, 968(%rsp)
+	movl	8(%rdx), %r11d
+	movl	%r11d, 968(%rsp)
 	movl	%edi, %ebx
 	movl	$2, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	12(%rcx), %r9d
 	movl	%r9d, 1116(%rsp)
-	movl	12(%rdx), %r10d
-	movl	%r10d, 972(%rsp)
+	movl	12(%rdx), %r11d
+	movl	%r11d, 972(%rsp)
 	movl	%edi, %ebx
 	movl	$3, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	16(%rcx), %r9d
 	movl	%r9d, 1120(%rsp)
-	movl	16(%rdx), %r10d
-	movl	%r10d, 976(%rsp)
+	movl	16(%rdx), %r11d
+	movl	%r11d, 976(%rsp)
 	movl	%edi, %ebx
 	movl	$4, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	20(%rcx), %r9d
 	movl	%r9d, 1124(%rsp)
-	movl	20(%rdx), %r10d
-	movl	%r10d, 980(%rsp)
+	movl	20(%rdx), %r11d
+	movl	%r11d, 980(%rsp)
 	movl	%edi, %ebx
 	movl	$5, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	24(%rcx), %r9d
 	movl	%r9d, 1128(%rsp)
-	movl	24(%rdx), %r10d
-	movl	%r10d, 984(%rsp)
+	movl	24(%rdx), %r11d
+	movl	%r11d, 984(%rsp)
 	movl	%edi, %ebx
 	movl	$6, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	28(%rcx), %r9d
 	movl	%r9d, 1132(%rsp)
-	movl	28(%rdx), %r10d
-	movl	%r10d, 988(%rsp)
+	movl	28(%rdx), %r11d
+	movl	%r11d, 988(%rsp)
 	movl	%edi, %ebx
 	movl	$7, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	32(%rcx), %r9d
 	movl	%r9d, 1136(%rsp)
-	movl	32(%rdx), %r10d
-	movl	%r10d, 992(%rsp)
+	movl	32(%rdx), %r11d
+	movl	%r11d, 992(%rsp)
 	movl	%edi, %ebx
 	movl	$8, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	36(%rcx), %r9d
 	movl	%r9d, 1140(%rsp)
-	movl	36(%rdx), %r10d
-	movl	%r10d, 996(%rsp)
+	movl	36(%rdx), %r11d
+	movl	%r11d, 996(%rsp)
 	movl	%edi, %ebx
 	movl	$9, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	40(%rcx), %r9d
 	movl	%r9d, 1144(%rsp)
-	movl	40(%rdx), %r10d
-	movl	%r10d, 1000(%rsp)
+	movl	40(%rdx), %r11d
+	movl	%r11d, 1000(%rsp)
 	movl	%edi, %ebx
 	movl	$10, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	44(%rcx), %r9d
 	movl	%r9d, 1148(%rsp)
-	movl	44(%rdx), %r10d
-	movl	%r10d, 1004(%rsp)
+	movl	44(%rdx), %r11d
+	movl	%r11d, 1004(%rsp)
 	movl	%edi, %ebx
 	movl	$11, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	48(%rcx), %r9d
 	movl	%r9d, 1152(%rsp)
-	movl	48(%rdx), %r10d
-	movl	%r10d, 1008(%rsp)
+	movl	48(%rdx), %r11d
+	movl	%r11d, 1008(%rsp)
 	movl	%edi, %ebx
 	movl	$12, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	52(%rcx), %r9d
 	movl	%r9d, 1156(%rsp)
-	movl	52(%rdx), %r10d
-	movl	%r10d, 1012(%rsp)
+	movl	52(%rdx), %r11d
+	movl	%r11d, 1012(%rsp)
 	movl	%edi, %ebx
 	movl	$13, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	56(%rcx), %r9d
 	movl	%r9d, 1160(%rsp)
-	movl	56(%rdx), %r10d
-	movl	%r10d, 1016(%rsp)
+	movl	56(%rdx), %r11d
+	movl	%r11d, 1016(%rsp)
 	movl	%edi, %ebx
 	movl	$14, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	60(%rcx), %r9d
 	movl	%r9d, 1164(%rsp)
-	movl	60(%rdx), %r10d
-	movl	%r10d, 1020(%rsp)
+	movl	60(%rdx), %r11d
+	movl	%r11d, 1020(%rsp)
 	movl	%edi, %ebx
 	movl	$15, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	64(%rcx), %r9d
 	movl	%r9d, 1168(%rsp)
-	movl	64(%rdx), %r10d
-	movl	%r10d, 1024(%rsp)
+	movl	64(%rdx), %r11d
+	movl	%r11d, 1024(%rsp)
 	movl	%edi, %ebx
 	movl	$16, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	68(%rcx), %r9d
 	movl	%r9d, 1172(%rsp)
-	movl	68(%rdx), %r10d
-	movl	%r10d, 1028(%rsp)
+	movl	68(%rdx), %r11d
+	movl	%r11d, 1028(%rsp)
 	movl	%edi, %ebx
 	movl	$17, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	72(%rcx), %r9d
 	movl	%r9d, 1176(%rsp)
-	movl	72(%rdx), %r10d
-	movl	%r10d, 1032(%rsp)
+	movl	72(%rdx), %r11d
+	movl	%r11d, 1032(%rsp)
 	movl	%edi, %ebx
 	movl	$18, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	76(%rcx), %r9d
 	movl	%r9d, 1180(%rsp)
-	movl	76(%rdx), %r10d
-	movl	%r10d, 1036(%rsp)
+	movl	76(%rdx), %r11d
+	movl	%r11d, 1036(%rsp)
 	movl	%edi, %ebx
 	movl	$19, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	80(%rcx), %r9d
 	movl	%r9d, 1184(%rsp)
-	movl	80(%rdx), %r10d
-	movl	%r10d, 1040(%rsp)
+	movl	80(%rdx), %r11d
+	movl	%r11d, 1040(%rsp)
 	movl	%edi, %ebx
 	movl	$20, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	84(%rcx), %r9d
 	movl	%r9d, 1188(%rsp)
-	movl	84(%rdx), %r10d
-	movl	%r10d, 1044(%rsp)
+	movl	84(%rdx), %r11d
+	movl	%r11d, 1044(%rsp)
 	movl	%edi, %ebx
 	movl	$21, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	88(%rcx), %r9d
 	movl	%r9d, 1192(%rsp)
-	movl	88(%rdx), %r10d
-	movl	%r10d, 1048(%rsp)
+	movl	88(%rdx), %r11d
+	movl	%r11d, 1048(%rsp)
 	movl	%edi, %ebx
 	movl	$22, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	92(%rcx), %r9d
 	movl	%r9d, 1196(%rsp)
-	movl	92(%rdx), %r10d
-	movl	%r10d, 1052(%rsp)
+	movl	92(%rdx), %r11d
+	movl	%r11d, 1052(%rsp)
 	movl	%edi, %ebx
 	movl	$23, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	96(%rcx), %r9d
 	movl	%r9d, 1200(%rsp)
-	movl	96(%rdx), %r10d
-	movl	%r10d, 1056(%rsp)
+	movl	96(%rdx), %r11d
+	movl	%r11d, 1056(%rsp)
 	movl	%edi, %ebx
 	movl	$24, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	100(%rcx), %r9d
 	movl	%r9d, 1204(%rsp)
-	movl	100(%rdx), %r10d
-	movl	%r10d, 1060(%rsp)
+	movl	100(%rdx), %r11d
+	movl	%r11d, 1060(%rsp)
 	movl	%edi, %ebx
 	movl	$25, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	104(%rcx), %r9d
 	movl	%r9d, 1208(%rsp)
-	movl	104(%rdx), %r10d
-	movl	%r10d, 1064(%rsp)
+	movl	104(%rdx), %r11d
+	movl	%r11d, 1064(%rsp)
 	movl	%edi, %ebx
 	movl	$26, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	108(%rcx), %r9d
 	movl	%r9d, 1212(%rsp)
-	movl	108(%rdx), %r10d
-	movl	%r10d, 1068(%rsp)
+	movl	108(%rdx), %r11d
+	movl	%r11d, 1068(%rsp)
 	movl	%edi, %ebx
 	movl	$27, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	112(%rcx), %r9d
 	movl	%r9d, 1216(%rsp)
-	movl	112(%rdx), %r10d
-	movl	%r10d, 1072(%rsp)
+	movl	112(%rdx), %r11d
+	movl	%r11d, 1072(%rsp)
 	movl	%edi, %ebx
 	movl	$28, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	116(%rcx), %r9d
 	movl	%r9d, 1220(%rsp)
-	movl	116(%rdx), %r10d
-	movl	%r10d, 1076(%rsp)
+	movl	116(%rdx), %r11d
+	movl	%r11d, 1076(%rsp)
 	movl	%edi, %ebx
 	movl	$29, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	120(%rcx), %r9d
 	movl	%r9d, 1224(%rsp)
-	movl	120(%rdx), %r10d
-	movl	%r10d, 1080(%rsp)
+	movl	120(%rdx), %r11d
+	movl	%r11d, 1080(%rsp)
 	movl	%edi, %ebx
 	movl	$30, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	124(%rcx), %r9d
 	movl	%r9d, 1228(%rsp)
-	movl	124(%rdx), %r10d
-	movl	%r10d, 1084(%rsp)
+	movl	124(%rdx), %r11d
+	movl	%r11d, 1084(%rsp)
 	movl	%edi, %ebx
 	movl	$31, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	128(%rcx), %r9d
 	movl	%r9d, 1232(%rsp)
-	movl	128(%rdx), %r10d
-	movl	%r10d, 1088(%rsp)
+	movl	128(%rdx), %r11d
+	movl	%r11d, 1088(%rsp)
 	movl	%edi, %ebx
 	movl	$32, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	132(%rcx), %r9d
 	movl	%r9d, 1236(%rsp)
-	movl	132(%rdx), %r10d
-	movl	%r10d, 1092(%rsp)
+	movl	132(%rdx), %r11d
+	movl	%r11d, 1092(%rsp)
 	movl	%edi, %ebx
 	movl	$33, 816(%rsp,%rbx,4)
 	movl	$0, %ebx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ebx
 	addl	%ebx, %edi
 	orl 	%eax, %edi
 	movl	136(%rcx), %r9d
 	movl	%r9d, 1240(%rsp)
-	movl	136(%rdx), %r10d
-	movl	%r10d, 1096(%rsp)
+	movl	136(%rdx), %r11d
+	movl	%r11d, 1096(%rsp)
 	movl	%edi, %ecx
 	movl	$34, 816(%rsp,%rcx,4)
 	movl	$0, %ecx
-	cmpl	%r10d, %r9d
+	cmpl	%r11d, %r9d
 	cmovb	%r8d, %ecx
 	addl	%ecx, %edi
 	orl 	%eax, %edi
@@ -6416,144 +6415,144 @@ slh_dsa_shake128f_keygen:
 	movl	%edi, 760(%rsp)
 	movl	$0, 764(%rsp)
 	movq	96(%rsp), %rcx
-	movq	(%rcx), %rdx
-	movq	%rdx, 184(%rsp)
-	movq	8(%rcx), %rdx
-	movq	%rdx, 192(%rsp)
-	movq	16(%rcx), %rdx
-	movq	%rdx, 200(%rsp)
-	movq	24(%rcx), %rdx
-	movq	%rdx, 208(%rsp)
-	movq	32(%rcx), %rdx
-	movq	%rdx, 216(%rsp)
-	movq	40(%rcx), %rdx
-	movq	%rdx, 224(%rsp)
-	movq	48(%rcx), %rdx
-	movq	%rdx, 232(%rsp)
-	movq	56(%rcx), %rdx
-	movq	%rdx, 240(%rsp)
-	movq	64(%rcx), %rdx
-	movq	%rdx, 248(%rsp)
-	movq	72(%rcx), %rdx
-	movq	%rdx, 256(%rsp)
-	movq	80(%rcx), %rdx
-	movq	%rdx, 264(%rsp)
-	movq	88(%rcx), %rdx
-	movq	%rdx, 272(%rsp)
-	movq	96(%rcx), %rdx
-	movq	%rdx, 280(%rsp)
-	movq	104(%rcx), %rdx
-	movq	%rdx, 288(%rsp)
-	movq	112(%rcx), %rdx
-	movq	%rdx, 296(%rsp)
-	movq	120(%rcx), %rdx
-	movq	%rdx, 304(%rsp)
-	movq	128(%rcx), %rdx
-	movq	%rdx, 312(%rsp)
-	movq	136(%rcx), %rdx
-	movq	%rdx, 320(%rsp)
-	movq	144(%rcx), %rdx
-	movq	%rdx, 328(%rsp)
-	movq	152(%rcx), %rdx
-	movq	%rdx, 336(%rsp)
-	movq	160(%rcx), %rdx
-	movq	%rdx, 344(%rsp)
-	movq	168(%rcx), %rdx
-	movq	%rdx, 352(%rsp)
-	movq	176(%rcx), %rdx
-	movq	%rdx, 360(%rsp)
-	movq	184(%rcx), %rdx
-	movq	%rdx, 368(%rsp)
-	movq	192(%rcx), %rdx
-	movq	%rdx, 376(%rsp)
-	movq	200(%rcx), %rdx
-	movq	%rdx, 384(%rsp)
-	movq	208(%rcx), %rdx
-	movq	%rdx, 392(%rsp)
-	movq	216(%rcx), %rdx
-	movq	%rdx, 400(%rsp)
-	movq	224(%rcx), %rdx
-	movq	%rdx, 408(%rsp)
-	movq	232(%rcx), %rdx
-	movq	%rdx, 416(%rsp)
-	movq	240(%rcx), %rdx
-	movq	%rdx, 424(%rsp)
-	movq	248(%rcx), %rdx
-	movq	%rdx, 432(%rsp)
-	movq	256(%rcx), %rdx
-	movq	%rdx, 440(%rsp)
-	movq	264(%rcx), %rdx
-	movq	%rdx, 448(%rsp)
-	movq	272(%rcx), %rdx
-	movq	%rdx, 456(%rsp)
-	movq	280(%rcx), %rdx
-	movq	%rdx, 464(%rsp)
-	movq	288(%rcx), %rdx
-	movq	%rdx, 472(%rsp)
-	movq	296(%rcx), %rdx
-	movq	%rdx, 480(%rsp)
-	movq	304(%rcx), %rdx
-	movq	%rdx, 488(%rsp)
-	movq	312(%rcx), %rdx
-	movq	%rdx, 496(%rsp)
-	movq	320(%rcx), %rdx
-	movq	%rdx, 504(%rsp)
-	movq	328(%rcx), %rdx
-	movq	%rdx, 512(%rsp)
-	movq	336(%rcx), %rdx
-	movq	%rdx, 520(%rsp)
-	movq	344(%rcx), %rdx
-	movq	%rdx, 528(%rsp)
-	movq	352(%rcx), %rdx
-	movq	%rdx, 536(%rsp)
-	movq	360(%rcx), %rdx
-	movq	%rdx, 544(%rsp)
-	movq	368(%rcx), %rdx
-	movq	%rdx, 552(%rsp)
-	movq	376(%rcx), %rdx
-	movq	%rdx, 560(%rsp)
-	movq	384(%rcx), %rdx
-	movq	%rdx, 568(%rsp)
-	movq	392(%rcx), %rdx
-	movq	%rdx, 576(%rsp)
-	movq	400(%rcx), %rdx
-	movq	%rdx, 584(%rsp)
-	movq	408(%rcx), %rdx
-	movq	%rdx, 592(%rsp)
-	movq	416(%rcx), %rdx
-	movq	%rdx, 600(%rsp)
-	movq	424(%rcx), %rdx
-	movq	%rdx, 608(%rsp)
-	movq	432(%rcx), %rdx
-	movq	%rdx, 616(%rsp)
-	movq	440(%rcx), %rdx
-	movq	%rdx, 624(%rsp)
-	movq	448(%rcx), %rdx
-	movq	%rdx, 632(%rsp)
-	movq	456(%rcx), %rdx
-	movq	%rdx, 640(%rsp)
-	movq	464(%rcx), %rdx
-	movq	%rdx, 648(%rsp)
-	movq	472(%rcx), %rdx
-	movq	%rdx, 656(%rsp)
-	movq	480(%rcx), %rdx
-	movq	%rdx, 664(%rsp)
-	movq	488(%rcx), %rdx
-	movq	%rdx, 672(%rsp)
-	movq	496(%rcx), %rdx
-	movq	%rdx, 680(%rsp)
-	movq	504(%rcx), %rdx
-	movq	%rdx, 688(%rsp)
-	movq	512(%rcx), %rdx
-	movq	%rdx, 696(%rsp)
-	movq	520(%rcx), %rdx
-	movq	%rdx, 704(%rsp)
-	movq	528(%rcx), %rdx
-	movq	%rdx, 712(%rsp)
-	movq	536(%rcx), %rdx
-	movq	%rdx, 720(%rsp)
-	movq	544(%rcx), %rdx
-	movq	%rdx, 728(%rsp)
+	movq	(%rcx), %r11
+	movq	%r11, 184(%rsp)
+	movq	8(%rcx), %r11
+	movq	%r11, 192(%rsp)
+	movq	16(%rcx), %r11
+	movq	%r11, 200(%rsp)
+	movq	24(%rcx), %r11
+	movq	%r11, 208(%rsp)
+	movq	32(%rcx), %r11
+	movq	%r11, 216(%rsp)
+	movq	40(%rcx), %r11
+	movq	%r11, 224(%rsp)
+	movq	48(%rcx), %r11
+	movq	%r11, 232(%rsp)
+	movq	56(%rcx), %r11
+	movq	%r11, 240(%rsp)
+	movq	64(%rcx), %r11
+	movq	%r11, 248(%rsp)
+	movq	72(%rcx), %r11
+	movq	%r11, 256(%rsp)
+	movq	80(%rcx), %r11
+	movq	%r11, 264(%rsp)
+	movq	88(%rcx), %r11
+	movq	%r11, 272(%rsp)
+	movq	96(%rcx), %r11
+	movq	%r11, 280(%rsp)
+	movq	104(%rcx), %r11
+	movq	%r11, 288(%rsp)
+	movq	112(%rcx), %r11
+	movq	%r11, 296(%rsp)
+	movq	120(%rcx), %r11
+	movq	%r11, 304(%rsp)
+	movq	128(%rcx), %r11
+	movq	%r11, 312(%rsp)
+	movq	136(%rcx), %r11
+	movq	%r11, 320(%rsp)
+	movq	144(%rcx), %r11
+	movq	%r11, 328(%rsp)
+	movq	152(%rcx), %r11
+	movq	%r11, 336(%rsp)
+	movq	160(%rcx), %r11
+	movq	%r11, 344(%rsp)
+	movq	168(%rcx), %r11
+	movq	%r11, 352(%rsp)
+	movq	176(%rcx), %r11
+	movq	%r11, 360(%rsp)
+	movq	184(%rcx), %r11
+	movq	%r11, 368(%rsp)
+	movq	192(%rcx), %r11
+	movq	%r11, 376(%rsp)
+	movq	200(%rcx), %r11
+	movq	%r11, 384(%rsp)
+	movq	208(%rcx), %r11
+	movq	%r11, 392(%rsp)
+	movq	216(%rcx), %r11
+	movq	%r11, 400(%rsp)
+	movq	224(%rcx), %r11
+	movq	%r11, 408(%rsp)
+	movq	232(%rcx), %r11
+	movq	%r11, 416(%rsp)
+	movq	240(%rcx), %r11
+	movq	%r11, 424(%rsp)
+	movq	248(%rcx), %r11
+	movq	%r11, 432(%rsp)
+	movq	256(%rcx), %r11
+	movq	%r11, 440(%rsp)
+	movq	264(%rcx), %r11
+	movq	%r11, 448(%rsp)
+	movq	272(%rcx), %r11
+	movq	%r11, 456(%rsp)
+	movq	280(%rcx), %r11
+	movq	%r11, 464(%rsp)
+	movq	288(%rcx), %r11
+	movq	%r11, 472(%rsp)
+	movq	296(%rcx), %r11
+	movq	%r11, 480(%rsp)
+	movq	304(%rcx), %r11
+	movq	%r11, 488(%rsp)
+	movq	312(%rcx), %r11
+	movq	%r11, 496(%rsp)
+	movq	320(%rcx), %r11
+	movq	%r11, 504(%rsp)
+	movq	328(%rcx), %r11
+	movq	%r11, 512(%rsp)
+	movq	336(%rcx), %r11
+	movq	%r11, 520(%rsp)
+	movq	344(%rcx), %r11
+	movq	%r11, 528(%rsp)
+	movq	352(%rcx), %r11
+	movq	%r11, 536(%rsp)
+	movq	360(%rcx), %r11
+	movq	%r11, 544(%rsp)
+	movq	368(%rcx), %r11
+	movq	%r11, 552(%rsp)
+	movq	376(%rcx), %r11
+	movq	%r11, 560(%rsp)
+	movq	384(%rcx), %r11
+	movq	%r11, 568(%rsp)
+	movq	392(%rcx), %r11
+	movq	%r11, 576(%rsp)
+	movq	400(%rcx), %r11
+	movq	%r11, 584(%rsp)
+	movq	408(%rcx), %r11
+	movq	%r11, 592(%rsp)
+	movq	416(%rcx), %r11
+	movq	%r11, 600(%rsp)
+	movq	424(%rcx), %r11
+	movq	%r11, 608(%rsp)
+	movq	432(%rcx), %r11
+	movq	%r11, 616(%rsp)
+	movq	440(%rcx), %r11
+	movq	%r11, 624(%rsp)
+	movq	448(%rcx), %r11
+	movq	%r11, 632(%rsp)
+	movq	456(%rcx), %r11
+	movq	%r11, 640(%rsp)
+	movq	464(%rcx), %r11
+	movq	%r11, 648(%rsp)
+	movq	472(%rcx), %r11
+	movq	%r11, 656(%rsp)
+	movq	480(%rcx), %r11
+	movq	%r11, 664(%rsp)
+	movq	488(%rcx), %r11
+	movq	%r11, 672(%rsp)
+	movq	496(%rcx), %r11
+	movq	%r11, 680(%rsp)
+	movq	504(%rcx), %r11
+	movq	%r11, 688(%rsp)
+	movq	512(%rcx), %r11
+	movq	%r11, 696(%rsp)
+	movq	520(%rcx), %r11
+	movq	%r11, 704(%rsp)
+	movq	528(%rcx), %r11
+	movq	%r11, 712(%rsp)
+	movq	536(%rcx), %r11
+	movq	%r11, 720(%rsp)
+	movq	544(%rcx), %r11
+	movq	%r11, 728(%rsp)
 	movq	552(%rcx), %rcx
 	movq	%rcx, 736(%rsp)
 	movq	$0, 744(%rsp)
@@ -6579,9 +6578,9 @@ slh_dsa_shake128f_keygen:
 	movq	$0, 168(%rsp)
 	movq	$0, 176(%rsp)
 	leaq	104(%rsp), %rcx
-	movq	(%r11), %rdx
+	movq	(%r10), %rdx
 	movq	%rdx, (%rcx)
-	movq	8(%r11), %rdx
+	movq	8(%r10), %rdx
 	movq	%rdx, 8(%rcx)
 	leaq	32(%rsp), %rcx
 	movq	(%rsi), %rdx
@@ -6611,7 +6610,7 @@ slh_dsa_shake128f_keygen:
 	movl	812(%rsp), %eax
 	movl	%eax, 92(%rsp)
 	leaq	120(%rsp), %rcx
-	leaq	104(%rsp), %r11
+	leaq	104(%rsp), %r10
 	leaq	32(%rsp), %rsi
 	leaq	64(%rsp), %rdx
 	leaq	-824(%rsp), %rsp
@@ -6852,295 +6851,295 @@ slh_dsa_shake128f_keygen:
 	movq	96(%rsp), %rcx
 	lfence
 	movq	$0, %rax
-	movq	184(%rsp), %rdx
-	movq	%rdx, (%rcx)
-	movq	192(%rsp), %rdx
-	movq	%rdx, 8(%rcx)
-	movq	200(%rsp), %rdx
-	movq	%rdx, 16(%rcx)
-	movq	208(%rsp), %rdx
-	movq	%rdx, 24(%rcx)
-	movq	216(%rsp), %rdx
-	movq	%rdx, 32(%rcx)
-	movq	224(%rsp), %rdx
-	movq	%rdx, 40(%rcx)
-	movq	232(%rsp), %rdx
-	movq	%rdx, 48(%rcx)
-	movq	240(%rsp), %rdx
-	movq	%rdx, 56(%rcx)
-	movq	248(%rsp), %rdx
-	movq	%rdx, 64(%rcx)
-	movq	256(%rsp), %rdx
-	movq	%rdx, 72(%rcx)
-	movq	264(%rsp), %rdx
-	movq	%rdx, 80(%rcx)
-	movq	272(%rsp), %rdx
-	movq	%rdx, 88(%rcx)
-	movq	280(%rsp), %rdx
-	movq	%rdx, 96(%rcx)
-	movq	288(%rsp), %rdx
-	movq	%rdx, 104(%rcx)
-	movq	296(%rsp), %rdx
-	movq	%rdx, 112(%rcx)
-	movq	304(%rsp), %rdx
-	movq	%rdx, 120(%rcx)
-	movq	312(%rsp), %rdx
-	movq	%rdx, 128(%rcx)
-	movq	320(%rsp), %rdx
-	movq	%rdx, 136(%rcx)
-	movq	328(%rsp), %rdx
-	movq	%rdx, 144(%rcx)
-	movq	336(%rsp), %rdx
-	movq	%rdx, 152(%rcx)
-	movq	344(%rsp), %rdx
-	movq	%rdx, 160(%rcx)
-	movq	352(%rsp), %rdx
-	movq	%rdx, 168(%rcx)
-	movq	360(%rsp), %rdx
-	movq	%rdx, 176(%rcx)
-	movq	368(%rsp), %rdx
-	movq	%rdx, 184(%rcx)
-	movq	376(%rsp), %rdx
-	movq	%rdx, 192(%rcx)
-	movq	384(%rsp), %rdx
-	movq	%rdx, 200(%rcx)
-	movq	392(%rsp), %rdx
-	movq	%rdx, 208(%rcx)
-	movq	400(%rsp), %rdx
-	movq	%rdx, 216(%rcx)
-	movq	408(%rsp), %rdx
-	movq	%rdx, 224(%rcx)
-	movq	416(%rsp), %rdx
-	movq	%rdx, 232(%rcx)
-	movq	424(%rsp), %rdx
-	movq	%rdx, 240(%rcx)
-	movq	432(%rsp), %rdx
-	movq	%rdx, 248(%rcx)
-	movq	440(%rsp), %rdx
-	movq	%rdx, 256(%rcx)
-	movq	448(%rsp), %rdx
-	movq	%rdx, 264(%rcx)
-	movq	456(%rsp), %rdx
-	movq	%rdx, 272(%rcx)
-	movq	464(%rsp), %rdx
-	movq	%rdx, 280(%rcx)
-	movq	472(%rsp), %rdx
-	movq	%rdx, 288(%rcx)
-	movq	480(%rsp), %rdx
-	movq	%rdx, 296(%rcx)
-	movq	488(%rsp), %rdx
-	movq	%rdx, 304(%rcx)
-	movq	496(%rsp), %rdx
-	movq	%rdx, 312(%rcx)
-	movq	504(%rsp), %rdx
-	movq	%rdx, 320(%rcx)
-	movq	512(%rsp), %rdx
-	movq	%rdx, 328(%rcx)
-	movq	520(%rsp), %rdx
-	movq	%rdx, 336(%rcx)
-	movq	528(%rsp), %rdx
-	movq	%rdx, 344(%rcx)
-	movq	536(%rsp), %rdx
-	movq	%rdx, 352(%rcx)
-	movq	544(%rsp), %rdx
-	movq	%rdx, 360(%rcx)
-	movq	552(%rsp), %rdx
-	movq	%rdx, 368(%rcx)
-	movq	560(%rsp), %rdx
-	movq	%rdx, 376(%rcx)
-	movq	568(%rsp), %rdx
-	movq	%rdx, 384(%rcx)
-	movq	576(%rsp), %rdx
-	movq	%rdx, 392(%rcx)
-	movq	584(%rsp), %rdx
-	movq	%rdx, 400(%rcx)
-	movq	592(%rsp), %rdx
-	movq	%rdx, 408(%rcx)
-	movq	600(%rsp), %rdx
-	movq	%rdx, 416(%rcx)
-	movq	608(%rsp), %rdx
-	movq	%rdx, 424(%rcx)
-	movq	616(%rsp), %rdx
-	movq	%rdx, 432(%rcx)
-	movq	624(%rsp), %rdx
-	movq	%rdx, 440(%rcx)
-	movq	632(%rsp), %rdx
-	movq	%rdx, 448(%rcx)
-	movq	640(%rsp), %rdx
-	movq	%rdx, 456(%rcx)
-	movq	648(%rsp), %rdx
-	movq	%rdx, 464(%rcx)
-	movq	656(%rsp), %rdx
-	movq	%rdx, 472(%rcx)
-	movq	664(%rsp), %rdx
-	movq	%rdx, 480(%rcx)
-	movq	672(%rsp), %rdx
-	movq	%rdx, 488(%rcx)
-	movq	680(%rsp), %rdx
-	movq	%rdx, 496(%rcx)
-	movq	688(%rsp), %rdx
-	movq	%rdx, 504(%rcx)
-	movq	696(%rsp), %rdx
-	movq	%rdx, 512(%rcx)
-	movq	704(%rsp), %rdx
-	movq	%rdx, 520(%rcx)
-	movq	712(%rsp), %rdx
-	movq	%rdx, 528(%rcx)
-	movq	720(%rsp), %rdx
-	movq	%rdx, 536(%rcx)
-	movq	728(%rsp), %rdx
-	movq	%rdx, 544(%rcx)
-	movq	736(%rsp), %rdx
-	movq	%rdx, 552(%rcx)
+	movq	184(%rsp), %rsi
+	movq	%rsi, (%rcx)
+	movq	192(%rsp), %rsi
+	movq	%rsi, 8(%rcx)
+	movq	200(%rsp), %rsi
+	movq	%rsi, 16(%rcx)
+	movq	208(%rsp), %rsi
+	movq	%rsi, 24(%rcx)
+	movq	216(%rsp), %rsi
+	movq	%rsi, 32(%rcx)
+	movq	224(%rsp), %rsi
+	movq	%rsi, 40(%rcx)
+	movq	232(%rsp), %rsi
+	movq	%rsi, 48(%rcx)
+	movq	240(%rsp), %rsi
+	movq	%rsi, 56(%rcx)
+	movq	248(%rsp), %rsi
+	movq	%rsi, 64(%rcx)
+	movq	256(%rsp), %rsi
+	movq	%rsi, 72(%rcx)
+	movq	264(%rsp), %rsi
+	movq	%rsi, 80(%rcx)
+	movq	272(%rsp), %rsi
+	movq	%rsi, 88(%rcx)
+	movq	280(%rsp), %rsi
+	movq	%rsi, 96(%rcx)
+	movq	288(%rsp), %rsi
+	movq	%rsi, 104(%rcx)
+	movq	296(%rsp), %rsi
+	movq	%rsi, 112(%rcx)
+	movq	304(%rsp), %rsi
+	movq	%rsi, 120(%rcx)
+	movq	312(%rsp), %rsi
+	movq	%rsi, 128(%rcx)
+	movq	320(%rsp), %rsi
+	movq	%rsi, 136(%rcx)
+	movq	328(%rsp), %rsi
+	movq	%rsi, 144(%rcx)
+	movq	336(%rsp), %rsi
+	movq	%rsi, 152(%rcx)
+	movq	344(%rsp), %rsi
+	movq	%rsi, 160(%rcx)
+	movq	352(%rsp), %rsi
+	movq	%rsi, 168(%rcx)
+	movq	360(%rsp), %rsi
+	movq	%rsi, 176(%rcx)
+	movq	368(%rsp), %rsi
+	movq	%rsi, 184(%rcx)
+	movq	376(%rsp), %rsi
+	movq	%rsi, 192(%rcx)
+	movq	384(%rsp), %rsi
+	movq	%rsi, 200(%rcx)
+	movq	392(%rsp), %rsi
+	movq	%rsi, 208(%rcx)
+	movq	400(%rsp), %rsi
+	movq	%rsi, 216(%rcx)
+	movq	408(%rsp), %rsi
+	movq	%rsi, 224(%rcx)
+	movq	416(%rsp), %rsi
+	movq	%rsi, 232(%rcx)
+	movq	424(%rsp), %rsi
+	movq	%rsi, 240(%rcx)
+	movq	432(%rsp), %rsi
+	movq	%rsi, 248(%rcx)
+	movq	440(%rsp), %rsi
+	movq	%rsi, 256(%rcx)
+	movq	448(%rsp), %rsi
+	movq	%rsi, 264(%rcx)
+	movq	456(%rsp), %rsi
+	movq	%rsi, 272(%rcx)
+	movq	464(%rsp), %rsi
+	movq	%rsi, 280(%rcx)
+	movq	472(%rsp), %rsi
+	movq	%rsi, 288(%rcx)
+	movq	480(%rsp), %rsi
+	movq	%rsi, 296(%rcx)
+	movq	488(%rsp), %rsi
+	movq	%rsi, 304(%rcx)
+	movq	496(%rsp), %rsi
+	movq	%rsi, 312(%rcx)
+	movq	504(%rsp), %rsi
+	movq	%rsi, 320(%rcx)
+	movq	512(%rsp), %rsi
+	movq	%rsi, 328(%rcx)
+	movq	520(%rsp), %rsi
+	movq	%rsi, 336(%rcx)
+	movq	528(%rsp), %rsi
+	movq	%rsi, 344(%rcx)
+	movq	536(%rsp), %rsi
+	movq	%rsi, 352(%rcx)
+	movq	544(%rsp), %rsi
+	movq	%rsi, 360(%rcx)
+	movq	552(%rsp), %rsi
+	movq	%rsi, 368(%rcx)
+	movq	560(%rsp), %rsi
+	movq	%rsi, 376(%rcx)
+	movq	568(%rsp), %rsi
+	movq	%rsi, 384(%rcx)
+	movq	576(%rsp), %rsi
+	movq	%rsi, 392(%rcx)
+	movq	584(%rsp), %rsi
+	movq	%rsi, 400(%rcx)
+	movq	592(%rsp), %rsi
+	movq	%rsi, 408(%rcx)
+	movq	600(%rsp), %rsi
+	movq	%rsi, 416(%rcx)
+	movq	608(%rsp), %rsi
+	movq	%rsi, 424(%rcx)
+	movq	616(%rsp), %rsi
+	movq	%rsi, 432(%rcx)
+	movq	624(%rsp), %rsi
+	movq	%rsi, 440(%rcx)
+	movq	632(%rsp), %rsi
+	movq	%rsi, 448(%rcx)
+	movq	640(%rsp), %rsi
+	movq	%rsi, 456(%rcx)
+	movq	648(%rsp), %rsi
+	movq	%rsi, 464(%rcx)
+	movq	656(%rsp), %rsi
+	movq	%rsi, 472(%rcx)
+	movq	664(%rsp), %rsi
+	movq	%rsi, 480(%rcx)
+	movq	672(%rsp), %rsi
+	movq	%rsi, 488(%rcx)
+	movq	680(%rsp), %rsi
+	movq	%rsi, 496(%rcx)
+	movq	688(%rsp), %rsi
+	movq	%rsi, 504(%rcx)
+	movq	696(%rsp), %rsi
+	movq	%rsi, 512(%rcx)
+	movq	704(%rsp), %rsi
+	movq	%rsi, 520(%rcx)
+	movq	712(%rsp), %rsi
+	movq	%rsi, 528(%rcx)
+	movq	720(%rsp), %rsi
+	movq	%rsi, 536(%rcx)
+	movq	728(%rsp), %rsi
+	movq	%rsi, 544(%rcx)
+	movq	736(%rsp), %rsi
+	movq	%rsi, 552(%rcx)
 	ret
 .Lwots_chains_x4$1:
-	movq	(%rcx), %rdx
-	movq	%rdx, 136(%rsp)
-	movq	8(%rcx), %rdx
-	movq	%rdx, 144(%rsp)
-	movq	16(%rcx), %rdx
-	movq	%rdx, 152(%rsp)
-	movq	24(%rcx), %rdx
-	movq	%rdx, 160(%rsp)
-	movq	32(%rcx), %rdx
-	movq	%rdx, 168(%rsp)
-	movq	40(%rcx), %rdx
-	movq	%rdx, 176(%rsp)
-	movq	48(%rcx), %rdx
-	movq	%rdx, 184(%rsp)
-	movq	56(%rcx), %rdx
-	movq	%rdx, 192(%rsp)
-	movq	64(%rcx), %rdx
-	movq	%rdx, 200(%rsp)
-	movq	72(%rcx), %rdx
-	movq	%rdx, 208(%rsp)
-	movq	80(%rcx), %rdx
-	movq	%rdx, 216(%rsp)
-	movq	88(%rcx), %rdx
-	movq	%rdx, 224(%rsp)
-	movq	96(%rcx), %rdx
-	movq	%rdx, 232(%rsp)
-	movq	104(%rcx), %rdx
-	movq	%rdx, 240(%rsp)
-	movq	112(%rcx), %rdx
-	movq	%rdx, 248(%rsp)
-	movq	120(%rcx), %rdx
-	movq	%rdx, 256(%rsp)
-	movq	128(%rcx), %rdx
-	movq	%rdx, 264(%rsp)
-	movq	136(%rcx), %rdx
-	movq	%rdx, 272(%rsp)
-	movq	144(%rcx), %rdx
-	movq	%rdx, 280(%rsp)
-	movq	152(%rcx), %rdx
-	movq	%rdx, 288(%rsp)
-	movq	160(%rcx), %rdx
-	movq	%rdx, 296(%rsp)
-	movq	168(%rcx), %rdx
-	movq	%rdx, 304(%rsp)
-	movq	176(%rcx), %rdx
-	movq	%rdx, 312(%rsp)
-	movq	184(%rcx), %rdx
-	movq	%rdx, 320(%rsp)
-	movq	192(%rcx), %rdx
-	movq	%rdx, 328(%rsp)
-	movq	200(%rcx), %rdx
-	movq	%rdx, 336(%rsp)
-	movq	208(%rcx), %rdx
-	movq	%rdx, 344(%rsp)
-	movq	216(%rcx), %rdx
-	movq	%rdx, 352(%rsp)
-	movq	224(%rcx), %rdx
-	movq	%rdx, 360(%rsp)
-	movq	232(%rcx), %rdx
-	movq	%rdx, 368(%rsp)
-	movq	240(%rcx), %rdx
-	movq	%rdx, 376(%rsp)
-	movq	248(%rcx), %rdx
-	movq	%rdx, 384(%rsp)
-	movq	256(%rcx), %rdx
-	movq	%rdx, 392(%rsp)
-	movq	264(%rcx), %rdx
-	movq	%rdx, 400(%rsp)
-	movq	272(%rcx), %rdx
-	movq	%rdx, 408(%rsp)
-	movq	280(%rcx), %rdx
-	movq	%rdx, 416(%rsp)
-	movq	288(%rcx), %rdx
-	movq	%rdx, 424(%rsp)
-	movq	296(%rcx), %rdx
-	movq	%rdx, 432(%rsp)
-	movq	304(%rcx), %rdx
-	movq	%rdx, 440(%rsp)
-	movq	312(%rcx), %rdx
-	movq	%rdx, 448(%rsp)
-	movq	320(%rcx), %rdx
-	movq	%rdx, 456(%rsp)
-	movq	328(%rcx), %rdx
-	movq	%rdx, 464(%rsp)
-	movq	336(%rcx), %rdx
-	movq	%rdx, 472(%rsp)
-	movq	344(%rcx), %rdx
-	movq	%rdx, 480(%rsp)
-	movq	352(%rcx), %rdx
-	movq	%rdx, 488(%rsp)
-	movq	360(%rcx), %rdx
-	movq	%rdx, 496(%rsp)
-	movq	368(%rcx), %rdx
-	movq	%rdx, 504(%rsp)
-	movq	376(%rcx), %rdx
-	movq	%rdx, 512(%rsp)
-	movq	384(%rcx), %rdx
-	movq	%rdx, 520(%rsp)
-	movq	392(%rcx), %rdx
-	movq	%rdx, 528(%rsp)
-	movq	400(%rcx), %rdx
-	movq	%rdx, 536(%rsp)
-	movq	408(%rcx), %rdx
-	movq	%rdx, 544(%rsp)
-	movq	416(%rcx), %rdx
-	movq	%rdx, 552(%rsp)
-	movq	424(%rcx), %rdx
-	movq	%rdx, 560(%rsp)
-	movq	432(%rcx), %rdx
-	movq	%rdx, 568(%rsp)
-	movq	440(%rcx), %rdx
-	movq	%rdx, 576(%rsp)
-	movq	448(%rcx), %rdx
-	movq	%rdx, 584(%rsp)
-	movq	456(%rcx), %rdx
-	movq	%rdx, 592(%rsp)
-	movq	464(%rcx), %rdx
-	movq	%rdx, 600(%rsp)
-	movq	472(%rcx), %rdx
-	movq	%rdx, 608(%rsp)
-	movq	480(%rcx), %rdx
-	movq	%rdx, 616(%rsp)
-	movq	488(%rcx), %rdx
-	movq	%rdx, 624(%rsp)
-	movq	496(%rcx), %rdx
-	movq	%rdx, 632(%rsp)
-	movq	504(%rcx), %rdx
-	movq	%rdx, 640(%rsp)
-	movq	512(%rcx), %rdx
-	movq	%rdx, 648(%rsp)
-	movq	520(%rcx), %rdx
-	movq	%rdx, 656(%rsp)
-	movq	528(%rcx), %rdx
-	movq	%rdx, 664(%rsp)
-	movq	536(%rcx), %rdx
-	movq	%rdx, 672(%rsp)
-	movq	544(%rcx), %rdx
-	movq	%rdx, 680(%rsp)
-	movq	552(%rcx), %rdx
-	movq	%rdx, 688(%rsp)
+	movq	(%rcx), %r11
+	movq	%r11, 136(%rsp)
+	movq	8(%rcx), %r11
+	movq	%r11, 144(%rsp)
+	movq	16(%rcx), %r11
+	movq	%r11, 152(%rsp)
+	movq	24(%rcx), %r11
+	movq	%r11, 160(%rsp)
+	movq	32(%rcx), %r11
+	movq	%r11, 168(%rsp)
+	movq	40(%rcx), %r11
+	movq	%r11, 176(%rsp)
+	movq	48(%rcx), %r11
+	movq	%r11, 184(%rsp)
+	movq	56(%rcx), %r11
+	movq	%r11, 192(%rsp)
+	movq	64(%rcx), %r11
+	movq	%r11, 200(%rsp)
+	movq	72(%rcx), %r11
+	movq	%r11, 208(%rsp)
+	movq	80(%rcx), %r11
+	movq	%r11, 216(%rsp)
+	movq	88(%rcx), %r11
+	movq	%r11, 224(%rsp)
+	movq	96(%rcx), %r11
+	movq	%r11, 232(%rsp)
+	movq	104(%rcx), %r11
+	movq	%r11, 240(%rsp)
+	movq	112(%rcx), %r11
+	movq	%r11, 248(%rsp)
+	movq	120(%rcx), %r11
+	movq	%r11, 256(%rsp)
+	movq	128(%rcx), %r11
+	movq	%r11, 264(%rsp)
+	movq	136(%rcx), %r11
+	movq	%r11, 272(%rsp)
+	movq	144(%rcx), %r11
+	movq	%r11, 280(%rsp)
+	movq	152(%rcx), %r11
+	movq	%r11, 288(%rsp)
+	movq	160(%rcx), %r11
+	movq	%r11, 296(%rsp)
+	movq	168(%rcx), %r11
+	movq	%r11, 304(%rsp)
+	movq	176(%rcx), %r11
+	movq	%r11, 312(%rsp)
+	movq	184(%rcx), %r11
+	movq	%r11, 320(%rsp)
+	movq	192(%rcx), %r11
+	movq	%r11, 328(%rsp)
+	movq	200(%rcx), %r11
+	movq	%r11, 336(%rsp)
+	movq	208(%rcx), %r11
+	movq	%r11, 344(%rsp)
+	movq	216(%rcx), %r11
+	movq	%r11, 352(%rsp)
+	movq	224(%rcx), %r11
+	movq	%r11, 360(%rsp)
+	movq	232(%rcx), %r11
+	movq	%r11, 368(%rsp)
+	movq	240(%rcx), %r11
+	movq	%r11, 376(%rsp)
+	movq	248(%rcx), %r11
+	movq	%r11, 384(%rsp)
+	movq	256(%rcx), %r11
+	movq	%r11, 392(%rsp)
+	movq	264(%rcx), %r11
+	movq	%r11, 400(%rsp)
+	movq	272(%rcx), %r11
+	movq	%r11, 408(%rsp)
+	movq	280(%rcx), %r11
+	movq	%r11, 416(%rsp)
+	movq	288(%rcx), %r11
+	movq	%r11, 424(%rsp)
+	movq	296(%rcx), %r11
+	movq	%r11, 432(%rsp)
+	movq	304(%rcx), %r11
+	movq	%r11, 440(%rsp)
+	movq	312(%rcx), %r11
+	movq	%r11, 448(%rsp)
+	movq	320(%rcx), %r11
+	movq	%r11, 456(%rsp)
+	movq	328(%rcx), %r11
+	movq	%r11, 464(%rsp)
+	movq	336(%rcx), %r11
+	movq	%r11, 472(%rsp)
+	movq	344(%rcx), %r11
+	movq	%r11, 480(%rsp)
+	movq	352(%rcx), %r11
+	movq	%r11, 488(%rsp)
+	movq	360(%rcx), %r11
+	movq	%r11, 496(%rsp)
+	movq	368(%rcx), %r11
+	movq	%r11, 504(%rsp)
+	movq	376(%rcx), %r11
+	movq	%r11, 512(%rsp)
+	movq	384(%rcx), %r11
+	movq	%r11, 520(%rsp)
+	movq	392(%rcx), %r11
+	movq	%r11, 528(%rsp)
+	movq	400(%rcx), %r11
+	movq	%r11, 536(%rsp)
+	movq	408(%rcx), %r11
+	movq	%r11, 544(%rsp)
+	movq	416(%rcx), %r11
+	movq	%r11, 552(%rsp)
+	movq	424(%rcx), %r11
+	movq	%r11, 560(%rsp)
+	movq	432(%rcx), %r11
+	movq	%r11, 568(%rsp)
+	movq	440(%rcx), %r11
+	movq	%r11, 576(%rsp)
+	movq	448(%rcx), %r11
+	movq	%r11, 584(%rsp)
+	movq	456(%rcx), %r11
+	movq	%r11, 592(%rsp)
+	movq	464(%rcx), %r11
+	movq	%r11, 600(%rsp)
+	movq	472(%rcx), %r11
+	movq	%r11, 608(%rsp)
+	movq	480(%rcx), %r11
+	movq	%r11, 616(%rsp)
+	movq	488(%rcx), %r11
+	movq	%r11, 624(%rsp)
+	movq	496(%rcx), %r11
+	movq	%r11, 632(%rsp)
+	movq	504(%rcx), %r11
+	movq	%r11, 640(%rsp)
+	movq	512(%rcx), %r11
+	movq	%r11, 648(%rsp)
+	movq	520(%rcx), %r11
+	movq	%r11, 656(%rsp)
+	movq	528(%rcx), %r11
+	movq	%r11, 664(%rsp)
+	movq	536(%rcx), %r11
+	movq	%r11, 672(%rsp)
+	movq	544(%rcx), %r11
+	movq	%r11, 680(%rsp)
+	movq	552(%rcx), %r11
+	movq	%r11, 688(%rsp)
 	movq	$0, 696(%rsp)
 	movq	$0, 704(%rsp)
 	movq	%rcx, 96(%rsp)
 	leaq	120(%rsp), %rcx
-	movq	(%r11), %rdx
+	movq	(%r10), %rdx
 	movq	%rdx, (%rcx)
-	movq	8(%r11), %rdx
+	movq	8(%r10), %rdx
 	movq	%rdx, 8(%rcx)
 	leaq	32(%rsp), %rcx
 	movq	(%rsi), %rdx
@@ -7176,7 +7175,7 @@ slh_dsa_shake128f_keygen:
 	movq	%rcx, 112(%rsp)
 	movl	%edx, 712(%rsp)
 	leaq	136(%rsp,%rcx), %rcx
-	leaq	120(%rsp), %r11
+	leaq	120(%rsp), %r10
 	leaq	32(%rsp), %rsi
 	leaq	64(%rsp), %rdx
 	leaq	-824(%rsp), %rsp
@@ -7199,146 +7198,146 @@ slh_dsa_shake128f_keygen:
 	movq	96(%rsp), %rcx
 	lfence
 	movq	$0, %rdx
-	movq	136(%rsp), %rdx
-	movq	%rdx, (%rcx)
-	movq	144(%rsp), %rdx
-	movq	%rdx, 8(%rcx)
-	movq	152(%rsp), %rdx
-	movq	%rdx, 16(%rcx)
-	movq	160(%rsp), %rdx
-	movq	%rdx, 24(%rcx)
-	movq	168(%rsp), %rdx
-	movq	%rdx, 32(%rcx)
-	movq	176(%rsp), %rdx
-	movq	%rdx, 40(%rcx)
-	movq	184(%rsp), %rdx
-	movq	%rdx, 48(%rcx)
-	movq	192(%rsp), %rdx
-	movq	%rdx, 56(%rcx)
-	movq	200(%rsp), %rdx
-	movq	%rdx, 64(%rcx)
-	movq	208(%rsp), %rdx
-	movq	%rdx, 72(%rcx)
-	movq	216(%rsp), %rdx
-	movq	%rdx, 80(%rcx)
-	movq	224(%rsp), %rdx
-	movq	%rdx, 88(%rcx)
-	movq	232(%rsp), %rdx
-	movq	%rdx, 96(%rcx)
-	movq	240(%rsp), %rdx
-	movq	%rdx, 104(%rcx)
-	movq	248(%rsp), %rdx
-	movq	%rdx, 112(%rcx)
-	movq	256(%rsp), %rdx
-	movq	%rdx, 120(%rcx)
-	movq	264(%rsp), %rdx
-	movq	%rdx, 128(%rcx)
-	movq	272(%rsp), %rdx
-	movq	%rdx, 136(%rcx)
-	movq	280(%rsp), %rdx
-	movq	%rdx, 144(%rcx)
-	movq	288(%rsp), %rdx
-	movq	%rdx, 152(%rcx)
-	movq	296(%rsp), %rdx
-	movq	%rdx, 160(%rcx)
-	movq	304(%rsp), %rdx
-	movq	%rdx, 168(%rcx)
-	movq	312(%rsp), %rdx
-	movq	%rdx, 176(%rcx)
-	movq	320(%rsp), %rdx
-	movq	%rdx, 184(%rcx)
-	movq	328(%rsp), %rdx
-	movq	%rdx, 192(%rcx)
-	movq	336(%rsp), %rdx
-	movq	%rdx, 200(%rcx)
-	movq	344(%rsp), %rdx
-	movq	%rdx, 208(%rcx)
-	movq	352(%rsp), %rdx
-	movq	%rdx, 216(%rcx)
-	movq	360(%rsp), %rdx
-	movq	%rdx, 224(%rcx)
-	movq	368(%rsp), %rdx
-	movq	%rdx, 232(%rcx)
-	movq	376(%rsp), %rdx
-	movq	%rdx, 240(%rcx)
-	movq	384(%rsp), %rdx
-	movq	%rdx, 248(%rcx)
-	movq	392(%rsp), %rdx
-	movq	%rdx, 256(%rcx)
-	movq	400(%rsp), %rdx
-	movq	%rdx, 264(%rcx)
-	movq	408(%rsp), %rdx
-	movq	%rdx, 272(%rcx)
-	movq	416(%rsp), %rdx
-	movq	%rdx, 280(%rcx)
-	movq	424(%rsp), %rdx
-	movq	%rdx, 288(%rcx)
-	movq	432(%rsp), %rdx
-	movq	%rdx, 296(%rcx)
-	movq	440(%rsp), %rdx
-	movq	%rdx, 304(%rcx)
-	movq	448(%rsp), %rdx
-	movq	%rdx, 312(%rcx)
-	movq	456(%rsp), %rdx
-	movq	%rdx, 320(%rcx)
-	movq	464(%rsp), %rdx
-	movq	%rdx, 328(%rcx)
-	movq	472(%rsp), %rdx
-	movq	%rdx, 336(%rcx)
-	movq	480(%rsp), %rdx
-	movq	%rdx, 344(%rcx)
-	movq	488(%rsp), %rdx
-	movq	%rdx, 352(%rcx)
-	movq	496(%rsp), %rdx
-	movq	%rdx, 360(%rcx)
-	movq	504(%rsp), %rdx
-	movq	%rdx, 368(%rcx)
-	movq	512(%rsp), %rdx
-	movq	%rdx, 376(%rcx)
-	movq	520(%rsp), %rdx
-	movq	%rdx, 384(%rcx)
-	movq	528(%rsp), %rdx
-	movq	%rdx, 392(%rcx)
-	movq	536(%rsp), %rdx
-	movq	%rdx, 400(%rcx)
-	movq	544(%rsp), %rdx
-	movq	%rdx, 408(%rcx)
-	movq	552(%rsp), %rdx
-	movq	%rdx, 416(%rcx)
-	movq	560(%rsp), %rdx
-	movq	%rdx, 424(%rcx)
-	movq	568(%rsp), %rdx
-	movq	%rdx, 432(%rcx)
-	movq	576(%rsp), %rdx
-	movq	%rdx, 440(%rcx)
-	movq	584(%rsp), %rdx
-	movq	%rdx, 448(%rcx)
-	movq	592(%rsp), %rdx
-	movq	%rdx, 456(%rcx)
-	movq	600(%rsp), %rdx
-	movq	%rdx, 464(%rcx)
-	movq	608(%rsp), %rdx
-	movq	%rdx, 472(%rcx)
-	movq	616(%rsp), %rdx
-	movq	%rdx, 480(%rcx)
-	movq	624(%rsp), %rdx
-	movq	%rdx, 488(%rcx)
-	movq	632(%rsp), %rdx
-	movq	%rdx, 496(%rcx)
-	movq	640(%rsp), %rdx
-	movq	%rdx, 504(%rcx)
-	movq	648(%rsp), %rdx
-	movq	%rdx, 512(%rcx)
-	movq	656(%rsp), %rdx
-	movq	%rdx, 520(%rcx)
-	movq	664(%rsp), %rdx
-	movq	%rdx, 528(%rcx)
-	movq	672(%rsp), %rdx
-	movq	%rdx, 536(%rcx)
-	movq	680(%rsp), %rdx
-	movq	%rdx, 544(%rcx)
-	movq	688(%rsp), %rdx
-	movq	%rdx, 552(%rcx)
+	movq	136(%rsp), %rsi
+	movq	%rsi, (%rcx)
+	movq	144(%rsp), %rsi
+	movq	%rsi, 8(%rcx)
+	movq	152(%rsp), %rsi
+	movq	%rsi, 16(%rcx)
+	movq	160(%rsp), %rsi
+	movq	%rsi, 24(%rcx)
+	movq	168(%rsp), %rsi
+	movq	%rsi, 32(%rcx)
+	movq	176(%rsp), %rsi
+	movq	%rsi, 40(%rcx)
+	movq	184(%rsp), %rsi
+	movq	%rsi, 48(%rcx)
+	movq	192(%rsp), %rsi
+	movq	%rsi, 56(%rcx)
+	movq	200(%rsp), %rsi
+	movq	%rsi, 64(%rcx)
+	movq	208(%rsp), %rsi
+	movq	%rsi, 72(%rcx)
+	movq	216(%rsp), %rsi
+	movq	%rsi, 80(%rcx)
+	movq	224(%rsp), %rsi
+	movq	%rsi, 88(%rcx)
+	movq	232(%rsp), %rsi
+	movq	%rsi, 96(%rcx)
+	movq	240(%rsp), %rsi
+	movq	%rsi, 104(%rcx)
+	movq	248(%rsp), %rsi
+	movq	%rsi, 112(%rcx)
+	movq	256(%rsp), %rsi
+	movq	%rsi, 120(%rcx)
+	movq	264(%rsp), %rsi
+	movq	%rsi, 128(%rcx)
+	movq	272(%rsp), %rsi
+	movq	%rsi, 136(%rcx)
+	movq	280(%rsp), %rsi
+	movq	%rsi, 144(%rcx)
+	movq	288(%rsp), %rsi
+	movq	%rsi, 152(%rcx)
+	movq	296(%rsp), %rsi
+	movq	%rsi, 160(%rcx)
+	movq	304(%rsp), %rsi
+	movq	%rsi, 168(%rcx)
+	movq	312(%rsp), %rsi
+	movq	%rsi, 176(%rcx)
+	movq	320(%rsp), %rsi
+	movq	%rsi, 184(%rcx)
+	movq	328(%rsp), %rsi
+	movq	%rsi, 192(%rcx)
+	movq	336(%rsp), %rsi
+	movq	%rsi, 200(%rcx)
+	movq	344(%rsp), %rsi
+	movq	%rsi, 208(%rcx)
+	movq	352(%rsp), %rsi
+	movq	%rsi, 216(%rcx)
+	movq	360(%rsp), %rsi
+	movq	%rsi, 224(%rcx)
+	movq	368(%rsp), %rsi
+	movq	%rsi, 232(%rcx)
+	movq	376(%rsp), %rsi
+	movq	%rsi, 240(%rcx)
+	movq	384(%rsp), %rsi
+	movq	%rsi, 248(%rcx)
+	movq	392(%rsp), %rsi
+	movq	%rsi, 256(%rcx)
+	movq	400(%rsp), %rsi
+	movq	%rsi, 264(%rcx)
+	movq	408(%rsp), %rsi
+	movq	%rsi, 272(%rcx)
+	movq	416(%rsp), %rsi
+	movq	%rsi, 280(%rcx)
+	movq	424(%rsp), %rsi
+	movq	%rsi, 288(%rcx)
+	movq	432(%rsp), %rsi
+	movq	%rsi, 296(%rcx)
+	movq	440(%rsp), %rsi
+	movq	%rsi, 304(%rcx)
+	movq	448(%rsp), %rsi
+	movq	%rsi, 312(%rcx)
+	movq	456(%rsp), %rsi
+	movq	%rsi, 320(%rcx)
+	movq	464(%rsp), %rsi
+	movq	%rsi, 328(%rcx)
+	movq	472(%rsp), %rsi
+	movq	%rsi, 336(%rcx)
+	movq	480(%rsp), %rsi
+	movq	%rsi, 344(%rcx)
+	movq	488(%rsp), %rsi
+	movq	%rsi, 352(%rcx)
+	movq	496(%rsp), %rsi
+	movq	%rsi, 360(%rcx)
+	movq	504(%rsp), %rsi
+	movq	%rsi, 368(%rcx)
+	movq	512(%rsp), %rsi
+	movq	%rsi, 376(%rcx)
+	movq	520(%rsp), %rsi
+	movq	%rsi, 384(%rcx)
+	movq	528(%rsp), %rsi
+	movq	%rsi, 392(%rcx)
+	movq	536(%rsp), %rsi
+	movq	%rsi, 400(%rcx)
+	movq	544(%rsp), %rsi
+	movq	%rsi, 408(%rcx)
+	movq	552(%rsp), %rsi
+	movq	%rsi, 416(%rcx)
+	movq	560(%rsp), %rsi
+	movq	%rsi, 424(%rcx)
+	movq	568(%rsp), %rsi
+	movq	%rsi, 432(%rcx)
+	movq	576(%rsp), %rsi
+	movq	%rsi, 440(%rcx)
+	movq	584(%rsp), %rsi
+	movq	%rsi, 448(%rcx)
+	movq	592(%rsp), %rsi
+	movq	%rsi, 456(%rcx)
+	movq	600(%rsp), %rsi
+	movq	%rsi, 464(%rcx)
+	movq	608(%rsp), %rsi
+	movq	%rsi, 472(%rcx)
+	movq	616(%rsp), %rsi
+	movq	%rsi, 480(%rcx)
+	movq	624(%rsp), %rsi
+	movq	%rsi, 488(%rcx)
+	movq	632(%rsp), %rsi
+	movq	%rsi, 496(%rcx)
+	movq	640(%rsp), %rsi
+	movq	%rsi, 504(%rcx)
+	movq	648(%rsp), %rsi
+	movq	%rsi, 512(%rcx)
+	movq	656(%rsp), %rsi
+	movq	%rsi, 520(%rcx)
+	movq	664(%rsp), %rsi
+	movq	%rsi, 528(%rcx)
+	movq	672(%rsp), %rsi
+	movq	%rsi, 536(%rcx)
+	movq	680(%rsp), %rsi
+	movq	%rsi, 544(%rcx)
+	movq	688(%rsp), %rsi
+	movq	%rsi, 552(%rcx)
 	ret
 .LT_k$1:
 	movq	%rdi, %mm0
@@ -7350,9 +7349,9 @@ slh_dsa_shake128f_keygen:
 	vpxor	%ymm1, %ymm1, %ymm1
 	vpxor	%ymm3, %ymm3, %ymm3
 	movq	$0, %rdx
-	vpbroadcastq	(%r11,%rdx), %ymm7
+	vpbroadcastq	(%r10,%rdx), %ymm7
 	vpxor	%ymm7, %ymm5, %ymm5
-	movq	8(%r11,%rdx), %rcx
+	movq	8(%r10,%rdx), %rcx
 	vmovq	%rcx, %xmm7
 	movq	$0, %rcx
 	vpinsrq	$1, %rcx, %xmm7, %xmm7
@@ -7488,12 +7487,12 @@ slh_dsa_shake128f_keygen:
 	vmovdqu	8(%rax,%rdx), %xmm7
 	vmovdqu	%xmm7, %xmm7
 	movq	24(%rax,%rdx), %rcx
-	vmovq	%rcx, %xmm8
+	vmovq	%rcx, %xmm9
 	movq	$0, %rcx
 	movq	$31, %rax
 	shlq	$0, %rax
 	orq 	%rax, %rcx
-	vpinsrq	$1, %rcx, %xmm8, %xmm8
+	vpinsrq	$1, %rcx, %xmm9, %xmm8
 	vinserti128	$1, %xmm8, %ymm7, %ymm7
 	vpxor	%ymm7, %ymm4, %ymm4
 	movq	$1, %rcx
@@ -7524,8 +7523,8 @@ slh_dsa_shake128f_keygen:
 	vmovdqu	%ymm11, 48(%rcx,%rax)
 	vpextrq	$0, %xmm9, %rdx
 	movq	%rdx, 80(%rcx,%rax)
-	vpblendd	$195, %ymm12, %ymm8, %ymm8
-	vmovdqu	%ymm8, 88(%rcx,%rax)
+	vpblendd	$195, %ymm12, %ymm8, %ymm9
+	vmovdqu	%ymm9, 88(%rcx,%rax)
 	vpextrq	$1, %xmm7, %rdx
 	movq	%rdx, 120(%rcx,%rax)
 	vpblendd	$195, %ymm10, %ymm13, %ymm7
@@ -7550,9 +7549,9 @@ slh_dsa_shake128f_keygen:
 	vpxor	%ymm1, %ymm1, %ymm1
 	vpxor	%ymm3, %ymm3, %ymm3
 	movq	$0, %rdx
-	vpbroadcastq	(%r11,%rdx), %ymm7
+	vpbroadcastq	(%r10,%rdx), %ymm7
 	vpxor	%ymm7, %ymm5, %ymm5
-	movq	8(%r11,%rdx), %rdx
+	movq	8(%r10,%rdx), %rdx
 	vmovq	%rdx, %xmm7
 	movq	$0, %rdx
 	vpinsrq	$1, %rdx, %xmm7, %xmm7
@@ -7690,15 +7689,15 @@ slh_dsa_shake128f_keygen:
 	movq	40(%rcx,%rdx), %rsi
 	vmovq	%rsi, %xmm7
 	vmovdqu	48(%rcx,%rdx), %xmm9
-	vmovdqu	%xmm9, %xmm8
+	vmovdqu	%xmm9, %xmm9
 	movq	$0, %rcx
 	movq	$31, %rdx
 	shlq	$0, %rdx
 	orq 	%rdx, %rcx
-	vmovq	%rcx, %xmm9
+	vmovq	%rcx, %xmm11
 	movq	$0, %rcx
-	vpinsrq	$1, %rcx, %xmm9, %xmm10
-	vinserti128	$1, %xmm10, %ymm8, %ymm14
+	vpinsrq	$1, %rcx, %xmm11, %xmm8
+	vinserti128	$1, %xmm8, %ymm9, %ymm14
 	movq	$0, %rcx
 	vmovq	%rcx, %xmm8
 	vpxor	%ymm13, %ymm13, %ymm13
@@ -7751,8 +7750,8 @@ slh_dsa_shake128f_keygen:
 	vmovdqu	%ymm11, 48(%rcx,%rdx)
 	vpextrq	$0, %xmm9, %rsi
 	movq	%rsi, 80(%rcx,%rdx)
-	vpblendd	$195, %ymm12, %ymm8, %ymm8
-	vmovdqu	%ymm8, 88(%rcx,%rdx)
+	vpblendd	$195, %ymm12, %ymm8, %ymm9
+	vmovdqu	%ymm9, 88(%rcx,%rdx)
 	vpextrq	$1, %xmm7, %rsi
 	movq	%rsi, 120(%rcx,%rdx)
 	vpblendd	$195, %ymm10, %ymm13, %ymm7
@@ -7777,9 +7776,9 @@ slh_dsa_shake128f_keygen:
 	vpxor	%ymm1, %ymm1, %ymm1
 	vpxor	%ymm3, %ymm3, %ymm3
 	movq	$0, %rdx
-	vpbroadcastq	(%r11,%rdx), %ymm7
+	vpbroadcastq	(%r10,%rdx), %ymm7
 	vpxor	%ymm7, %ymm5, %ymm5
-	movq	8(%r11,%rdx), %rdx
+	movq	8(%r10,%rdx), %rdx
 	vmovq	%rdx, %xmm7
 	movq	$0, %rdx
 	vpinsrq	$1, %rdx, %xmm7, %xmm7
@@ -7830,9 +7829,9 @@ slh_dsa_shake128f_keygen:
 	movq	$0, %rsi
 	vmovq	%rsi, %xmm7
 	vmovdqu	(%rax,%rdx), %xmm9
-	vmovdqu	%xmm9, %xmm8
-	vpxor	%xmm10, %xmm10, %xmm10
-	vinserti128	$1, %xmm10, %ymm8, %ymm14
+	vmovdqu	%xmm9, %xmm9
+	vpxor	%xmm8, %xmm8, %xmm8
+	vinserti128	$1, %xmm8, %ymm9, %ymm14
 	movq	$0, %rsi
 	vmovq	%rsi, %xmm8
 	vpxor	%ymm13, %ymm13, %ymm13
@@ -7860,9 +7859,9 @@ slh_dsa_shake128f_keygen:
 	movq	$0, %rax
 	movq	$0, %rdx
 	vmovq	%rdx, %xmm7
-	vpxor	%ymm8, %ymm8, %ymm8
-	vmovdqu	(%rcx,%rax), %xmm10
-	vinserti128	$1, %xmm10, %ymm8, %ymm14
+	vpxor	%ymm9, %ymm9, %ymm9
+	vmovdqu	(%rcx,%rax), %xmm8
+	vinserti128	$1, %xmm8, %ymm9, %ymm14
 	movq	$0, %rcx
 	movq	$31, %rax
 	shlq	$0, %rax
@@ -7918,8 +7917,8 @@ slh_dsa_shake128f_keygen:
 	vmovdqu	%ymm11, 48(%rax,%rdx)
 	vpextrq	$0, %xmm9, %rcx
 	movq	%rcx, 80(%rax,%rdx)
-	vpblendd	$195, %ymm12, %ymm8, %ymm8
-	vmovdqu	%ymm8, 88(%rax,%rdx)
+	vpblendd	$195, %ymm12, %ymm8, %ymm9
+	vmovdqu	%ymm9, 88(%rax,%rdx)
 	vpextrq	$1, %xmm7, %rcx
 	movq	%rcx, 120(%rax,%rdx)
 	vpblendd	$195, %ymm10, %ymm13, %ymm7
@@ -7944,9 +7943,9 @@ slh_dsa_shake128f_keygen:
 	vpxor	%ymm1, %ymm1, %ymm1
 	vpxor	%ymm3, %ymm3, %ymm3
 	movq	$0, %rax
-	vpbroadcastq	(%r11,%rax), %ymm7
+	vpbroadcastq	(%r10,%rax), %ymm7
 	vpxor	%ymm7, %ymm5, %ymm5
-	movq	8(%r11,%rax), %rcx
+	movq	8(%r10,%rax), %rcx
 	vmovq	%rcx, %xmm7
 	movq	$0, %rcx
 	vpinsrq	$1, %rcx, %xmm7, %xmm7
@@ -7997,15 +7996,15 @@ slh_dsa_shake128f_keygen:
 	movq	$0, %rcx
 	vmovq	%rcx, %xmm7
 	vmovdqu	(%rdi,%rax), %xmm9
-	vmovdqu	%xmm9, %xmm8
+	vmovdqu	%xmm9, %xmm9
 	movq	$0, %rcx
 	movq	$31, %rax
 	shlq	$0, %rax
 	orq 	%rax, %rcx
-	vmovq	%rcx, %xmm9
+	vmovq	%rcx, %xmm11
 	movq	$0, %rcx
-	vpinsrq	$1, %rcx, %xmm9, %xmm10
-	vinserti128	$1, %xmm10, %ymm8, %ymm14
+	vpinsrq	$1, %rcx, %xmm11, %xmm8
+	vinserti128	$1, %xmm8, %ymm9, %ymm14
 	movq	$0, %rcx
 	vmovq	%rcx, %xmm8
 	vpxor	%ymm13, %ymm13, %ymm13
@@ -8058,8 +8057,8 @@ slh_dsa_shake128f_keygen:
 	vmovdqu	%ymm11, 48(%rax,%rdx)
 	vpextrq	$0, %xmm9, %rcx
 	movq	%rcx, 80(%rax,%rdx)
-	vpblendd	$195, %ymm12, %ymm8, %ymm8
-	vmovdqu	%ymm8, 88(%rax,%rdx)
+	vpblendd	$195, %ymm12, %ymm8, %ymm9
+	vmovdqu	%ymm9, 88(%rax,%rdx)
 	vpextrq	$1, %xmm7, %rcx
 	movq	%rcx, 120(%rax,%rdx)
 	vpblendd	$195, %ymm10, %ymm13, %ymm7
@@ -8084,9 +8083,9 @@ slh_dsa_shake128f_keygen:
 	vpxor	%ymm1, %ymm1, %ymm1
 	vpxor	%ymm3, %ymm3, %ymm3
 	movq	$0, %rax
-	vpbroadcastq	(%r11,%rax), %ymm7
+	vpbroadcastq	(%r10,%rax), %ymm7
 	vpxor	%ymm7, %ymm5, %ymm5
-	movq	8(%r11,%rax), %rcx
+	movq	8(%r10,%rax), %rcx
 	vmovq	%rcx, %xmm7
 	movq	$0, %rcx
 	vpinsrq	$1, %rcx, %xmm7, %xmm7
@@ -8137,15 +8136,15 @@ slh_dsa_shake128f_keygen:
 	movq	$0, %rcx
 	vmovq	%rcx, %xmm7
 	vmovdqu	(%rbx,%rax), %xmm9
-	vmovdqu	%xmm9, %xmm8
+	vmovdqu	%xmm9, %xmm9
 	movq	$0, %rcx
 	movq	$31, %rax
 	shlq	$0, %rax
 	orq 	%rax, %rcx
-	vmovq	%rcx, %xmm9
+	vmovq	%rcx, %xmm11
 	movq	$0, %rcx
-	vpinsrq	$1, %rcx, %xmm9, %xmm10
-	vinserti128	$1, %xmm10, %ymm8, %ymm14
+	vpinsrq	$1, %rcx, %xmm11, %xmm8
+	vinserti128	$1, %xmm8, %ymm9, %ymm14
 	movq	$0, %rcx
 	vmovq	%rcx, %xmm8
 	vpxor	%ymm13, %ymm13, %ymm13
@@ -8198,8 +8197,8 @@ slh_dsa_shake128f_keygen:
 	vmovdqu	%ymm11, 48(%rax,%rdx)
 	vpextrq	$0, %xmm9, %rcx
 	movq	%rcx, 80(%rax,%rdx)
-	vpblendd	$195, %ymm12, %ymm8, %ymm8
-	vmovdqu	%ymm8, 88(%rax,%rdx)
+	vpblendd	$195, %ymm12, %ymm8, %ymm9
+	vmovdqu	%ymm9, 88(%rax,%rdx)
 	vpextrq	$1, %xmm7, %rcx
 	movq	%rcx, 120(%rax,%rdx)
 	vpblendd	$195, %ymm10, %ymm13, %ymm7
@@ -8235,17 +8234,17 @@ slh_dsa_shake128f_keygen:
 	vmovdqu	%xmm0, 48(%rsp)
 	movb	$0, 64(%rsp)
 	movb	%cl, 65(%rsp)
-	movq	$34, %r9
+	movq	$34, %rsi
 	movq	$0, %rcx
-	movq	232(%rsp), %r10
+	movq	232(%rsp), %r11
 	movq	240(%rsp), %rdx
 	lfence
 	movq	$0, %rax
 	jmp 	.LPRF_msg$11
 .LPRF_msg$12:
-	cmpq	$136, %r9
+	cmpq	$136, %rsi
 	jb  	.LPRF_msg$13
-	movq	%r10, 240(%rsp)
+	movq	%r11, 240(%rsp)
 	movq	%rcx, 232(%rsp)
 	movq	%rdx, 264(%rsp)
 	leaq	32(%rsp), %rax
@@ -8253,32 +8252,32 @@ slh_dsa_shake128f_keygen:
 	call	.L_keccakf1600_opt$1
 .LPRF_msg$14:
 	leaq	200(%rsp), %rsp
-	movq	240(%rsp), %r10
+	movq	240(%rsp), %r11
 	movq	232(%rsp), %rcx
 	movq	264(%rsp), %rdx
 	lfence
 	movq	$0, %rax
-	movq	$0, %r9
+	movq	$0, %rsi
 .LPRF_msg$13:
-	movb	(%r10,%rcx), %r8b
+	movb	(%r11,%rcx), %r8b
 	incq	%rcx
-	xorb	%r8b, 32(%rsp,%r9)
-	incq	%r9
+	xorb	%r8b, 32(%rsp,%rsi)
+	incq	%rsi
 .LPRF_msg$11:
 	cmpq	%rdx, %rcx
 	jb  	.LPRF_msg$12
 	movq	$0, %rdx
 	movq	248(%rsp), %r10
-	movq	256(%rsp), %rsi
+	movq	256(%rsp), %r8
 	lfence
 	movq	$0, %rax
 	jmp 	.LPRF_msg$7
 .LPRF_msg$8:
-	cmpq	$136, %r9
+	cmpq	$136, %rsi
 	jb  	.LPRF_msg$9
 	movq	%r10, 256(%rsp)
 	movq	%rdx, 248(%rsp)
-	movq	%rsi, 264(%rsp)
+	movq	%r8, 264(%rsp)
 	leaq	32(%rsp), %rax
 	leaq	-200(%rsp), %rsp
 	call	.L_keccakf1600_opt$1
@@ -8286,30 +8285,30 @@ slh_dsa_shake128f_keygen:
 	leaq	200(%rsp), %rsp
 	movq	256(%rsp), %r10
 	movq	248(%rsp), %rdx
-	movq	264(%rsp), %rsi
+	movq	264(%rsp), %r8
 	lfence
 	movq	$0, %rcx
-	movq	$0, %r9
+	movq	$0, %rsi
 .LPRF_msg$9:
-	movb	(%r10,%rdx), %r8b
+	movb	(%r10,%rdx), %al
 	incq	%rdx
-	xorb	%r8b, 32(%rsp,%r9)
-	incq	%r9
+	xorb	%al, 32(%rsp,%rsi)
+	incq	%rsi
 .LPRF_msg$7:
-	cmpq	%rsi, %rdx
+	cmpq	%r8, %rdx
 	jb  	.LPRF_msg$8
 	leaq	32(%rsp), %rax
-	cmpq	$136, %r9
+	cmpq	$136, %rsi
 	jb  	.LPRF_msg$5
 	leaq	-200(%rsp), %rsp
 	call	.L_keccakf1600_opt$1
 .LPRF_msg$6:
 	leaq	200(%rsp), %rsp
-	movq	$0, %r9
+	movq	$0, %rsi
 .LPRF_msg$5:
-	xorb	$31, 32(%rsp,%r9)
+	xorb	$31, 32(%rsp,%rsi)
 	leaq	32(%rsp), %rax
-	cmpq	$136, %r9
+	cmpq	$136, %rsi
 	jb  	.LPRF_msg$3
 	leaq	-200(%rsp), %rsp
 	call	.L_keccakf1600_opt$1
@@ -8328,7 +8327,7 @@ slh_dsa_shake128f_keygen:
 	ret
 .LH_msg$1:
 	movq	%rdi, %mm0
-	movq	%r10, 232(%rsp)
+	movq	%r11, 232(%rsp)
 	movq	%rcx, 240(%rsp)
 	movq	%rdx, 248(%rsp)
 	movq	%rsi, 256(%rsp)
@@ -8343,23 +8342,23 @@ slh_dsa_shake128f_keygen:
 	movq	$0, 192(%rax)
 	vmovdqu	(%r8), %xmm0
 	vmovdqu	%xmm0, 32(%rsp)
-	vmovdqu	(%r11), %xmm0
+	vmovdqu	(%r10), %xmm0
 	vmovdqu	%xmm0, 48(%rsp)
 	vmovdqu	(%r9), %xmm0
 	vmovdqu	%xmm0, 64(%rsp)
 	movb	$0, 80(%rsp)
 	movb	%cl, 81(%rsp)
-	movq	$50, %rsi
+	movq	$50, %r9
 	movq	$0, %rcx
-	movq	232(%rsp), %r10
+	movq	232(%rsp), %r11
 	movq	240(%rsp), %rdx
 	lfence
 	movq	$0, %rax
 	jmp 	.LH_msg$11
 .LH_msg$12:
-	cmpq	$136, %rsi
+	cmpq	$136, %r9
 	jb  	.LH_msg$13
-	movq	%r10, 240(%rsp)
+	movq	%r11, 240(%rsp)
 	movq	%rcx, 232(%rsp)
 	movq	%rdx, 264(%rsp)
 	leaq	32(%rsp), %rax
@@ -8367,63 +8366,63 @@ slh_dsa_shake128f_keygen:
 	call	.L_keccakf1600_opt$1
 .LH_msg$14:
 	leaq	200(%rsp), %rsp
-	movq	240(%rsp), %r10
+	movq	240(%rsp), %r11
 	movq	232(%rsp), %rcx
 	movq	264(%rsp), %rdx
 	lfence
 	movq	$0, %rax
-	movq	$0, %rsi
+	movq	$0, %r9
 .LH_msg$13:
-	movb	(%r10,%rcx), %r8b
+	movb	(%r11,%rcx), %al
 	incq	%rcx
-	xorb	%r8b, 32(%rsp,%rsi)
-	incq	%rsi
+	xorb	%al, 32(%rsp,%r9)
+	incq	%r9
 .LH_msg$11:
 	cmpq	%rdx, %rcx
 	jb  	.LH_msg$12
-	movq	$0, %rdx
-	movq	248(%rsp), %r10
-	movq	256(%rsp), %r8
+	movq	$0, %rdi
+	movq	248(%rsp), %rdx
+	movq	256(%rsp), %rsi
 	lfence
 	movq	$0, %rax
 	jmp 	.LH_msg$7
 .LH_msg$8:
-	cmpq	$136, %rsi
+	cmpq	$136, %r9
 	jb  	.LH_msg$9
-	movq	%r10, 256(%rsp)
-	movq	%rdx, 248(%rsp)
-	movq	%r8, 264(%rsp)
+	movq	%rdx, 256(%rsp)
+	movq	%rdi, 248(%rsp)
+	movq	%rsi, 264(%rsp)
 	leaq	32(%rsp), %rax
 	leaq	-200(%rsp), %rsp
 	call	.L_keccakf1600_opt$1
 .LH_msg$10:
 	leaq	200(%rsp), %rsp
-	movq	256(%rsp), %r10
-	movq	248(%rsp), %rdx
-	movq	264(%rsp), %r8
+	movq	256(%rsp), %rdx
+	movq	248(%rsp), %rdi
+	movq	264(%rsp), %rsi
 	lfence
 	movq	$0, %rcx
-	movq	$0, %rsi
+	movq	$0, %r9
 .LH_msg$9:
-	movb	(%r10,%rdx), %al
-	incq	%rdx
-	xorb	%al, 32(%rsp,%rsi)
-	incq	%rsi
+	movb	(%rdx,%rdi), %al
+	incq	%rdi
+	xorb	%al, 32(%rsp,%r9)
+	incq	%r9
 .LH_msg$7:
-	cmpq	%r8, %rdx
+	cmpq	%rsi, %rdi
 	jb  	.LH_msg$8
 	leaq	32(%rsp), %rax
-	cmpq	$136, %rsi
+	cmpq	$136, %r9
 	jb  	.LH_msg$5
 	leaq	-200(%rsp), %rsp
 	call	.L_keccakf1600_opt$1
 .LH_msg$6:
 	leaq	200(%rsp), %rsp
-	movq	$0, %rsi
+	movq	$0, %r9
 .LH_msg$5:
-	xorb	$31, 32(%rsp,%rsi)
+	xorb	$31, 32(%rsp,%r9)
 	leaq	32(%rsp), %rax
-	cmpq	$136, %rsi
+	cmpq	$136, %r9
 	jb  	.LH_msg$3
 	leaq	-200(%rsp), %rsp
 	call	.L_keccakf1600_opt$1
@@ -8534,12 +8533,12 @@ slh_dsa_shake128f_keygen:
 	vmovdqu	%ymm0, 736(%rsp)
 	vmovdqu	%ymm0, 768(%rsp)
 	vmovdqu	%ymm0, 800(%rsp)
-	movq	(%r11), %rcx
+	movq	(%r10), %rcx
 	movq	%rcx, 32(%rsp)
 	movq	%rcx, 40(%rsp)
 	movq	%rcx, 48(%rsp)
 	movq	%rcx, 56(%rsp)
-	movq	8(%r11), %rcx
+	movq	8(%r10), %rcx
 	movq	%rcx, 64(%rsp)
 	movq	%rcx, 72(%rsp)
 	movq	%rcx, 80(%rsp)
@@ -8704,276 +8703,276 @@ slh_dsa_shake128f_keygen:
 	lfence
 	movq	$0, %rdx
 	movq	32(%rsp), %rsi
-	movq	(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 32(%rsp)
 	movq	40(%rsp), %rsi
-	movq	560(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	560(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 40(%rsp)
 	movq	48(%rsp), %rsi
-	movq	1120(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1120(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 48(%rsp)
 	movq	56(%rsp), %rsi
-	movq	1680(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1680(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 56(%rsp)
 	movq	64(%rsp), %rsi
-	movq	8(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	8(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 64(%rsp)
 	movq	72(%rsp), %rsi
-	movq	568(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	568(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 72(%rsp)
 	movq	80(%rsp), %rsi
-	movq	1128(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1128(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 80(%rsp)
 	movq	88(%rsp), %rsi
-	movq	1688(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1688(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 88(%rsp)
 	movq	96(%rsp), %rsi
-	movq	16(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	16(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 96(%rsp)
 	movq	104(%rsp), %rsi
-	movq	576(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	576(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 104(%rsp)
 	movq	112(%rsp), %rsi
-	movq	1136(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1136(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 112(%rsp)
 	movq	120(%rsp), %rsi
-	movq	1696(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1696(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 120(%rsp)
 	movq	128(%rsp), %rsi
-	movq	24(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	24(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 128(%rsp)
 	movq	136(%rsp), %rsi
-	movq	584(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	584(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 136(%rsp)
 	movq	144(%rsp), %rsi
-	movq	1144(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1144(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 144(%rsp)
 	movq	152(%rsp), %rsi
-	movq	1704(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1704(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 152(%rsp)
 	movq	160(%rsp), %rsi
-	movq	32(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	32(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 160(%rsp)
 	movq	168(%rsp), %rsi
-	movq	592(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	592(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 168(%rsp)
 	movq	176(%rsp), %rsi
-	movq	1152(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1152(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 176(%rsp)
 	movq	184(%rsp), %rsi
-	movq	1712(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1712(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 184(%rsp)
 	movq	192(%rsp), %rsi
-	movq	40(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	40(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 192(%rsp)
 	movq	200(%rsp), %rsi
-	movq	600(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	600(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 200(%rsp)
 	movq	208(%rsp), %rsi
-	movq	1160(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1160(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 208(%rsp)
 	movq	216(%rsp), %rsi
-	movq	1720(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1720(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 216(%rsp)
 	movq	224(%rsp), %rsi
-	movq	48(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	48(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 224(%rsp)
 	movq	232(%rsp), %rsi
-	movq	608(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	608(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 232(%rsp)
 	movq	240(%rsp), %rsi
-	movq	1168(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1168(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 240(%rsp)
 	movq	248(%rsp), %rsi
-	movq	1728(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1728(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 248(%rsp)
 	movq	256(%rsp), %rsi
-	movq	56(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	56(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 256(%rsp)
 	movq	264(%rsp), %rsi
-	movq	616(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	616(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 264(%rsp)
 	movq	272(%rsp), %rsi
-	movq	1176(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1176(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 272(%rsp)
 	movq	280(%rsp), %rsi
-	movq	1736(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1736(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 280(%rsp)
 	movq	288(%rsp), %rsi
-	movq	64(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	64(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 288(%rsp)
 	movq	296(%rsp), %rsi
-	movq	624(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	624(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 296(%rsp)
 	movq	304(%rsp), %rsi
-	movq	1184(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1184(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 304(%rsp)
 	movq	312(%rsp), %rsi
-	movq	1744(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1744(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 312(%rsp)
 	movq	320(%rsp), %rsi
-	movq	72(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	72(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 320(%rsp)
 	movq	328(%rsp), %rsi
-	movq	632(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	632(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 328(%rsp)
 	movq	336(%rsp), %rsi
-	movq	1192(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1192(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 336(%rsp)
 	movq	344(%rsp), %rsi
-	movq	1752(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1752(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 344(%rsp)
 	movq	352(%rsp), %rsi
-	movq	80(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	80(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 352(%rsp)
 	movq	360(%rsp), %rsi
-	movq	640(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	640(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 360(%rsp)
 	movq	368(%rsp), %rsi
-	movq	1200(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1200(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 368(%rsp)
 	movq	376(%rsp), %rsi
-	movq	1760(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1760(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 376(%rsp)
 	movq	384(%rsp), %rsi
-	movq	88(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	88(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 384(%rsp)
 	movq	392(%rsp), %rsi
-	movq	648(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	648(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 392(%rsp)
 	movq	400(%rsp), %rsi
-	movq	1208(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1208(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 400(%rsp)
 	movq	408(%rsp), %rsi
-	movq	1768(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1768(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 408(%rsp)
 	movq	416(%rsp), %rsi
-	movq	96(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	96(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 416(%rsp)
 	movq	424(%rsp), %rsi
-	movq	656(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	656(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 424(%rsp)
 	movq	432(%rsp), %rsi
-	movq	1216(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1216(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 432(%rsp)
 	movq	440(%rsp), %rsi
-	movq	1776(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1776(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 440(%rsp)
 	movq	448(%rsp), %rsi
-	movq	104(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	104(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 448(%rsp)
 	movq	456(%rsp), %rsi
-	movq	664(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	664(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 456(%rsp)
 	movq	464(%rsp), %rsi
-	movq	1224(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1224(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 464(%rsp)
 	movq	472(%rsp), %rsi
-	movq	1784(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1784(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 472(%rsp)
 	movq	480(%rsp), %rsi
-	movq	112(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	112(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 480(%rsp)
 	movq	488(%rsp), %rsi
-	movq	672(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	672(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 488(%rsp)
 	movq	496(%rsp), %rsi
-	movq	1232(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1232(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 496(%rsp)
 	movq	504(%rsp), %rsi
-	movq	1792(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1792(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 504(%rsp)
 	movq	512(%rsp), %rsi
-	movq	120(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	120(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 512(%rsp)
 	movq	520(%rsp), %rsi
-	movq	680(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	680(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 520(%rsp)
 	movq	528(%rsp), %rsi
-	movq	1240(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1240(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 528(%rsp)
 	movq	536(%rsp), %rsi
-	movq	1800(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1800(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 536(%rsp)
 	movq	544(%rsp), %rsi
-	movq	128(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	128(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 544(%rsp)
 	movq	552(%rsp), %rsi
-	movq	688(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	688(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 552(%rsp)
 	movq	560(%rsp), %rsi
-	movq	1248(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1248(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 560(%rsp)
 	movq	568(%rsp), %rsi
-	movq	1808(%r8,%rax), %rdx
-	xorq	%rdx, %rsi
+	movq	1808(%r8,%rax), %r11
+	xorq	%r11, %rsi
 	movq	%rsi, 568(%rsp)
 	movq	%rax, 832(%rsp)
 	movq	%rcx, 840(%rsp)
@@ -8993,132 +8992,132 @@ slh_dsa_shake128f_keygen:
 	lfence
 	movq	$0, %rax
 	movq	32(%rsp), %rcx
-	movq	496(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	496(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 32(%rsp)
 	movq	40(%rsp), %rcx
-	movq	1056(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1056(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 40(%rsp)
 	movq	48(%rsp), %rcx
-	movq	1616(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1616(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 48(%rsp)
 	movq	56(%rsp), %rcx
-	movq	2176(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	2176(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 56(%rsp)
 	movq	64(%rsp), %rcx
-	movq	504(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	504(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 64(%rsp)
 	movq	72(%rsp), %rcx
-	movq	1064(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1064(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 72(%rsp)
 	movq	80(%rsp), %rcx
-	movq	1624(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1624(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 80(%rsp)
 	movq	88(%rsp), %rcx
-	movq	2184(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	2184(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 88(%rsp)
 	movq	96(%rsp), %rcx
-	movq	512(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	512(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 96(%rsp)
 	movq	104(%rsp), %rcx
-	movq	1072(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1072(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 104(%rsp)
 	movq	112(%rsp), %rcx
-	movq	1632(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1632(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 112(%rsp)
 	movq	120(%rsp), %rcx
-	movq	2192(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	2192(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 120(%rsp)
 	movq	128(%rsp), %rcx
-	movq	520(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	520(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 128(%rsp)
 	movq	136(%rsp), %rcx
-	movq	1080(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1080(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 136(%rsp)
 	movq	144(%rsp), %rcx
-	movq	1640(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1640(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 144(%rsp)
 	movq	152(%rsp), %rcx
-	movq	2200(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	2200(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 152(%rsp)
 	movq	160(%rsp), %rcx
-	movq	528(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	528(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 160(%rsp)
 	movq	168(%rsp), %rcx
-	movq	1088(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1088(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 168(%rsp)
 	movq	176(%rsp), %rcx
-	movq	1648(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1648(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 176(%rsp)
 	movq	184(%rsp), %rcx
-	movq	2208(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	2208(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 184(%rsp)
 	movq	192(%rsp), %rcx
-	movq	536(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	536(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 192(%rsp)
 	movq	200(%rsp), %rcx
-	movq	1096(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1096(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 200(%rsp)
 	movq	208(%rsp), %rcx
-	movq	1656(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1656(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 208(%rsp)
 	movq	216(%rsp), %rcx
-	movq	2216(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	2216(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 216(%rsp)
 	movq	224(%rsp), %rcx
-	movq	544(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	544(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 224(%rsp)
 	movq	232(%rsp), %rcx
-	movq	1104(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1104(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 232(%rsp)
 	movq	240(%rsp), %rcx
-	movq	1664(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1664(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 240(%rsp)
 	movq	248(%rsp), %rcx
-	movq	2224(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	2224(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 248(%rsp)
 	movq	256(%rsp), %rcx
-	movq	552(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	552(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 256(%rsp)
 	movq	264(%rsp), %rcx
-	movq	1112(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1112(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 264(%rsp)
 	movq	272(%rsp), %rcx
-	movq	1672(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	1672(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 272(%rsp)
 	movq	280(%rsp), %rcx
-	movq	2232(%r8), %rdx
-	xorq	%rdx, %rcx
+	movq	2232(%r8), %rsi
+	xorq	%rsi, %rcx
 	movq	%rcx, 280(%rsp)
 	movq	$-9223372036854775808, %rcx
 	movq	288(%rsp), %rsi
@@ -9170,9 +9169,9 @@ slh_dsa_shake128f_keygen:
 	ret
 .Lthash_x4_2n__thash_x4$1:
 	movq	%rax, %mm0
-	vpbroadcastq	(%r11), %ymm0
+	vpbroadcastq	(%r10), %ymm0
 	vmovdqu	%ymm0, 32(%rsp)
-	vpbroadcastq	8(%r11), %ymm0
+	vpbroadcastq	8(%r10), %ymm0
 	vmovdqu	%ymm0, 64(%rsp)
 	vmovdqu	(%rsi), %ymm0
 	vpshufb	glob_data + 128(%rip), %ymm0, %ymm0
@@ -9270,9 +9269,9 @@ slh_dsa_shake128f_keygen:
 	ret
 .Lthash_x4_n_kp__thash_x4$1:
 	movq	%rax, %mm1
-	vpbroadcastq	(%r11), %ymm0
+	vpbroadcastq	(%r10), %ymm0
 	vmovdqu	%ymm0, 32(%rsp)
-	vpbroadcastq	8(%r11), %ymm0
+	vpbroadcastq	8(%r10), %ymm0
 	vmovdqu	%ymm0, 64(%rsp)
 	vmovdqu	(%rsi), %ymm0
 	vpshufb	glob_data + 288(%rip), %ymm0, %ymm0
@@ -9354,9 +9353,9 @@ slh_dsa_shake128f_keygen:
 .Lthash_x4_n__thash_x4_io$1:
 	movq	%rcx, %rdi
 	movq	%rdi, %mm0
-	vpbroadcastq	(%r11), %ymm0
+	vpbroadcastq	(%r10), %ymm0
 	vmovdqu	%ymm0, 32(%rsp)
-	vpbroadcastq	8(%r11), %ymm0
+	vpbroadcastq	8(%r10), %ymm0
 	vmovdqu	%ymm0, 64(%rsp)
 	vmovdqu	(%rsi), %ymm0
 	vpshufb	glob_data + 448(%rip), %ymm0, %ymm0
@@ -9434,9 +9433,9 @@ slh_dsa_shake128f_keygen:
 	ret
 .Lthash_x4_n__thash_x4$1:
 	movq	%rcx, %mm1
-	vpbroadcastq	(%r11), %ymm0
+	vpbroadcastq	(%r10), %ymm0
 	vmovdqu	%ymm0, 32(%rsp)
-	vpbroadcastq	8(%r11), %ymm0
+	vpbroadcastq	8(%r10), %ymm0
 	vmovdqu	%ymm0, 64(%rsp)
 	vmovdqu	(%rsi), %ymm0
 	vpshufb	glob_data + 448(%rip), %ymm0, %ymm0
@@ -9525,7 +9524,7 @@ slh_dsa_shake128f_keygen:
 	leaq	glob_data + 480(%rip), %rdx
 	leaq	glob_data + 512(%rip), %rsi
 	leaq	glob_data + 928(%rip), %rdi
-	movq	$0, %r10
+	movq	$0, %r9
 .L_keccakf1600_avx2x4_nat$2:
 	vmovdqu	160(%rcx), %ymm12
 	vpxor	640(%rcx), %ymm4, %ymm9
@@ -9597,7 +9596,7 @@ slh_dsa_shake128f_keygen:
 	vpsllq	$44, %ymm10, %ymm10
 	vpor	%ymm8, %ymm10, %ymm10
 	vpxor	%ymm0, %ymm15, %ymm8
-	vpbroadcastq	(%rdi,%r10,8), %ymm0
+	vpbroadcastq	(%rdi,%r9,8), %ymm0
 	vpsrlq	$21, %ymm8, %ymm13
 	vpsllq	$43, %ymm8, %ymm8
 	vpor	%ymm13, %ymm8, %ymm8
@@ -9746,8 +9745,8 @@ slh_dsa_shake128f_keygen:
 	vpxor	%ymm11, %ymm14, %ymm14
 	vpxor	%ymm12, %ymm3, %ymm3
 	vmovdqu	%ymm15, 736(%rcx)
-	incq	%r10
-	cmpq	$24, %r10
+	incq	%r9
+	cmpq	$24, %r9
 	jb  	.L_keccakf1600_avx2x4_nat$2
 	vmovdqu	%ymm10, 224(%rcx)
 	vmovdqu	%ymm13, 256(%rcx)

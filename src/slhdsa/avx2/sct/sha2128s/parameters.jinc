@@ -63,3 +63,4 @@ param int SHA256_OUT = 32;          // SHA-256 digest size in bytes
 param int SHA2_H_PARA_DEG = 8;      // parallelisation degree of hash function H = eight*SHA256 (for AVX2 implementations)
 param int SHA2_ROUNDS_NUM = 64;     // number of rounds used in the SHA-256 instantiation in H
 param int SHA2_STATE_WORD_SIZE = 8; // number of words the SHA-2 state consists of
+param int SHA2_CACHE_BYTES = 32;    // bytes of the 96-byte state cache that init_cache fills (the SHA-256 state; for the safety contracts)

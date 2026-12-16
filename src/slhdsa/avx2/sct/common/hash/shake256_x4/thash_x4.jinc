@@ -35,6 +35,14 @@ param int THASH_X4_PADW = (SPX_N + 32 + MLEN) / 8; // u64 word of the 0x1F paddi
 
 // (inline, so that thash_x4_io can pass the same array as out and in: the
 // whole input is in the state before the output is written)
+#[safety =
+   { requires = is_arr_init(in,0,4*MLEN)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(w67,0,4 * (4*(2+KP)))
+   , ensures = is_arr_init(out,0,4*SPX_N)
+   }
+ ]
 inline
 fn __thash_x4(
     #[spill_to_mmx] reg ptr u8[4*SPX_N] out, // output: four n-byte hashes
@@ -130,6 +138,14 @@ fn __thash_x4(
 }
 
 // four tweakable hashes at once: out_l = thash(in_l), l = 0..3
+#[safety =
+   { requires = is_arr_init(in,0,4*MLEN)
+             && is_arr_init(pkseed,0,SPX_N)
+             && is_arr_init(adrs,0,4 * 8)
+             && is_arr_init(w67,0,4 * (4*(2+KP)))
+   , ensures = is_arr_init(out,0,4*SPX_N)
+   }
+ ]
 fn thash_x4(
     reg ptr u8[4*SPX_N] out,  // output: four n-byte hashes
     reg ptr u8[4*MLEN] in,    // four MLEN-byte messages, concatenated

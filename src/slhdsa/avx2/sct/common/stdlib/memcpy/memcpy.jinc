@@ -1,4 +1,9 @@
 // copy the SPX_N-byte string in to out
+#[safety =
+   { requires = is_arr_init(in,0,SPX_N)
+   , ensures = is_arr_init(out,0,SPX_N)
+   }
+ ]
 inline
 fn __copy_nbytes(
     reg ptr u8[SPX_N] out in // output: the copy, and the string to copy
