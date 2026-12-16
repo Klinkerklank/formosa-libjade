@@ -1,0 +1,1337 @@
+(* Safety of the SLH-DSA-SHAKE192F AVX2 implementation: every procedure of
+   the safety model meets its contract (`<f>_spec`), i.e. the trace of the
+   safety checks of a run from initialised inputs is valid and the outputs
+   are initialised. The contracts are the #[safety] annotations of the
+   sources (src/slhdsa/avx2/sct), or the default one (every array argument
+   and every returned array initialised).
+
+   Skeleton (skeleton.py): the lemmas are stated, in the order of the model
+   (callees first) and grouped by source file, and admitted. *)
+require import AllCore IntDiv CoreMap List Distr.
+from Jasmin require import JModel_x86 Jcheck JSafety.
+require import Jslhdsashake192f_safety ByteArrayInit.
+
+require import BArray1 BArray2 BArray8 BArray12 BArray16 BArray24 BArray32 BArray33
+  BArray40 BArray42 BArray48 BArray72 BArray96 BArray132 BArray160 BArray192 BArray200
+  BArray204 BArray208 BArray224 BArray360 BArray792 BArray800 BArray864 BArray1224
+  BArray1248 BArray1296 BArray4896 BArray7128 BArray12264 BArray28512 BArray35664.
+require import SBArray24_24 SBArray42_1 SBArray42_8 SBArray42_33 SBArray48_24 SBArray72_24
+  SBArray96_24 SBArray96_96 SBArray204_12 SBArray204_192 SBArray360_24 SBArray360_96
+  SBArray360_192 SBArray864_792 SBArray1248_96 SBArray1296_24 SBArray1296_1224
+  SBArray7128_24 SBArray12264_24 SBArray12264_96 SBArray12264_192 SBArray28512_1296
+  SBArray35664_24 SBArray35664_7128 SBArray35664_28512.
+clone ByteArrayInit as BI1 with theory A <- BArray1.
+clone ByteArrayInit as BI2 with theory A <- BArray2.
+clone ByteArrayInit as BI8 with theory A <- BArray8.
+clone ByteArrayInit as BI12 with theory A <- BArray12.
+clone ByteArrayInit as BI16 with theory A <- BArray16.
+clone ByteArrayInit as BI24 with theory A <- BArray24.
+clone ByteArrayInit as BI32 with theory A <- BArray32.
+clone ByteArrayInit as BI33 with theory A <- BArray33.
+clone ByteArrayInit as BI40 with theory A <- BArray40.
+clone ByteArrayInit as BI42 with theory A <- BArray42.
+clone ByteArrayInit as BI48 with theory A <- BArray48.
+clone ByteArrayInit as BI72 with theory A <- BArray72.
+clone ByteArrayInit as BI96 with theory A <- BArray96.
+clone ByteArrayInit as BI132 with theory A <- BArray132.
+clone ByteArrayInit as BI160 with theory A <- BArray160.
+clone ByteArrayInit as BI192 with theory A <- BArray192.
+clone ByteArrayInit as BI200 with theory A <- BArray200.
+clone ByteArrayInit as BI204 with theory A <- BArray204.
+clone ByteArrayInit as BI208 with theory A <- BArray208.
+clone ByteArrayInit as BI224 with theory A <- BArray224.
+clone ByteArrayInit as BI360 with theory A <- BArray360.
+clone ByteArrayInit as BI792 with theory A <- BArray792.
+clone ByteArrayInit as BI800 with theory A <- BArray800.
+clone ByteArrayInit as BI864 with theory A <- BArray864.
+clone ByteArrayInit as BI1224 with theory A <- BArray1224.
+clone ByteArrayInit as BI1248 with theory A <- BArray1248.
+clone ByteArrayInit as BI1296 with theory A <- BArray1296.
+clone ByteArrayInit as BI4896 with theory A <- BArray4896.
+clone ByteArrayInit as BI7128 with theory A <- BArray7128.
+clone ByteArrayInit as BI12264 with theory A <- BArray12264.
+clone ByteArrayInit as BI28512 with theory A <- BArray28512.
+clone ByteArrayInit as BI35664 with theory A <- BArray35664.
+clone SubByteArrayInit as SBI24_24 with theory SB <- SBArray24_24.
+clone SubByteArrayInit as SBI42_1 with theory SB <- SBArray42_1.
+clone SubByteArrayInit as SBI42_8 with theory SB <- SBArray42_8.
+clone SubByteArrayInit as SBI42_33 with theory SB <- SBArray42_33.
+clone SubByteArrayInit as SBI48_24 with theory SB <- SBArray48_24.
+clone SubByteArrayInit as SBI72_24 with theory SB <- SBArray72_24.
+clone SubByteArrayInit as SBI96_24 with theory SB <- SBArray96_24.
+clone SubByteArrayInit as SBI96_96 with theory SB <- SBArray96_96.
+clone SubByteArrayInit as SBI204_12 with theory SB <- SBArray204_12.
+clone SubByteArrayInit as SBI204_192 with theory SB <- SBArray204_192.
+clone SubByteArrayInit as SBI360_24 with theory SB <- SBArray360_24.
+clone SubByteArrayInit as SBI360_96 with theory SB <- SBArray360_96.
+clone SubByteArrayInit as SBI360_192 with theory SB <- SBArray360_192.
+clone SubByteArrayInit as SBI864_792 with theory SB <- SBArray864_792.
+clone SubByteArrayInit as SBI1248_96 with theory SB <- SBArray1248_96.
+clone SubByteArrayInit as SBI1296_24 with theory SB <- SBArray1296_24.
+clone SubByteArrayInit as SBI1296_1224 with theory SB <- SBArray1296_1224.
+clone SubByteArrayInit as SBI7128_24 with theory SB <- SBArray7128_24.
+clone SubByteArrayInit as SBI12264_24 with theory SB <- SBArray12264_24.
+clone SubByteArrayInit as SBI12264_96 with theory SB <- SBArray12264_96.
+clone SubByteArrayInit as SBI12264_192 with theory SB <- SBArray12264_192.
+clone SubByteArrayInit as SBI28512_1296 with theory SB <- SBArray28512_1296.
+clone SubByteArrayInit as SBI35664_24 with theory SB <- SBArray35664_24.
+clone SubByteArrayInit as SBI35664_7128 with theory SB <- SBArray35664_7128.
+clone SubByteArrayInit as SBI35664_28512 with theory SB <- SBArray35664_28512.
+
+(* ---- slhdsa/avx2/sct/common/adrs/adrs.jinc ---- *)
+
+lemma __adrs_to_bytes_proof _bytes _b_bytes _adrs _b_adrs :
+  __adrs_to_bytes_spec _bytes _b_bytes _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __adrs_init_proof _adrs _b_adrs :
+  __adrs_init_spec _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __adrs_clone_proof _adrs_new _b_adrs_new _adrs _b_adrs :
+  __adrs_clone_spec _adrs_new _b_adrs_new _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __adrs_set_layer_addr_proof _adrs _b_adrs _layer :
+  __adrs_set_layer_addr_spec _adrs _b_adrs _layer.
+proof.
+admit.
+qed.
+
+lemma __adrs_set_tree_addr_proof _adrs _b_adrs _tree _b_tree :
+  __adrs_set_tree_addr_spec _adrs _b_adrs _tree _b_tree.
+proof.
+admit.
+qed.
+
+lemma __adrs_set_type_and_clear_proof _adrs _b_adrs _t :
+  __adrs_set_type_and_clear_spec _adrs _b_adrs _t.
+proof.
+admit.
+qed.
+
+lemma __adrs_set_key_pair_addr_proof _adrs _b_adrs _keypair :
+  __adrs_set_key_pair_addr_spec _adrs _b_adrs _keypair.
+proof.
+admit.
+qed.
+
+lemma __adrs_set_tree_height_proof _adrs _b_adrs _height :
+  __adrs_set_tree_height_spec _adrs _b_adrs _height.
+proof.
+admit.
+qed.
+
+lemma __adrs_set_tree_index_proof _adrs _b_adrs _treeindex :
+  __adrs_set_tree_index_spec _adrs _b_adrs _treeindex.
+proof.
+admit.
+qed.
+
+lemma __adrs_get_key_pair_addr_proof _adrs _b_adrs :
+  __adrs_get_key_pair_addr_spec _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __adrs_get_tree_index_proof _adrs _b_adrs :
+  __adrs_get_tree_index_spec _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+(* ---- fips202/common/keccak1600_generic.jinc ---- *)
+
+lemma __HAS_FEATURE_proof _sELECTION _fEATURES :
+  __HAS_FEATURE_spec _sELECTION _fEATURES.
+proof.
+admit.
+qed.
+
+lemma __SHLQ_proof _x _shbytes :
+  __SHLQ_spec _x _shbytes.
+proof.
+admit.
+qed.
+
+lemma __SHLDQ_proof _x _shbytes :
+  __SHLDQ_spec _x _shbytes.
+proof.
+admit.
+qed.
+
+lemma __SHLQ_256_proof _x _shbytes :
+  __SHLQ_256_spec _x _shbytes.
+proof.
+admit.
+qed.
+
+(* ---- fips202/common/keccakf1600_generic.jinc ---- *)
+
+lemma __KECCAK_F_proof _pERMUTATION :
+  __KECCAK_F_spec _pERMUTATION.
+proof.
+admit.
+qed.
+
+lemma __KECCAK_Fx4_proof _pERMUTATION :
+  __KECCAK_Fx4_spec _pERMUTATION.
+proof.
+admit.
+qed.
+
+lemma keccakf1600_index_proof _x _y :
+  keccakf1600_index_spec _x _y.
+proof.
+admit.
+qed.
+
+lemma keccakf1600_rho_offsets_proof _i :
+  keccakf1600_rho_offsets_spec _i.
+proof.
+admit.
+qed.
+
+lemma keccakf1600_rhotates_proof _x _y :
+  keccakf1600_rhotates_spec _x _y.
+proof.
+admit.
+qed.
+
+(* ---- fips202/ref/common/keccakf1600_ref.jinc ---- *)
+
+lemma __andn_u64_ref_proof _a _b :
+  __andn_u64_ref_spec _a _b.
+proof.
+admit.
+qed.
+
+lemma __rol_u64_ref_proof _x _i :
+  __rol_u64_ref_spec _x _i.
+proof.
+admit.
+qed.
+
+lemma __theta_sum_ref_proof _a _b_a :
+  __theta_sum_ref_spec _a _b_a.
+proof.
+admit.
+qed.
+
+lemma __theta_rol_ref_proof _c _b_c :
+  __theta_rol_ref_spec _c _b_c.
+proof.
+admit.
+qed.
+
+lemma __rol_sum_ref_proof _a _b_a _d _b_d _y :
+  __rol_sum_ref_spec _a _b_a _d _b_d _y.
+proof.
+admit.
+qed.
+
+lemma __set_row_ref_proof _e _b_e _b _b_b _y :
+  __set_row_ref_spec _e _b_e _b _b_b _y.
+proof.
+admit.
+qed.
+
+lemma _pround_ref_proof _e _b_e _a _b_a :
+  _pround_ref_spec _e _b_e _a _b_a.
+proof.
+admit.
+qed.
+
+lemma __keccakf1600_ref_proof _a _b_a :
+  __keccakf1600_ref_spec _a _b_a.
+proof.
+admit.
+qed.
+
+lemma _keccakf1600_ref_proof _a _b_a :
+  _keccakf1600_ref_spec _a _b_a.
+proof.
+admit.
+qed.
+
+(* ---- fips202/ref/common/keccakf1600_pround_basic_inlined.jinc ---- *)
+
+lemma __pround_basic_inlined_proof _e _b_e _a _b_a :
+  __pround_basic_inlined_spec _e _b_e _a _b_a.
+proof.
+admit.
+qed.
+
+(* ---- fips202/ref/common/keccakf1600_basic.jinc ---- *)
+
+lemma __not_lane_basic_proof _st _b_st _idx :
+  __not_lane_basic_spec _st _b_st _idx.
+proof.
+admit.
+qed.
+
+lemma __complement_lanes_basic_proof _st _b_st :
+  __complement_lanes_basic_spec _st _b_st.
+proof.
+admit.
+qed.
+
+lemma __keccakf1600_basic_proof _a _b_a :
+  __keccakf1600_basic_spec _a _b_a.
+proof.
+admit.
+qed.
+
+lemma _keccakf1600_basic_proof _a _b_a :
+  _keccakf1600_basic_spec _a _b_a.
+proof.
+admit.
+qed.
+
+(* ---- fips202/ref/common/keccakf1600_opt.jinc ---- *)
+
+lemma keccakf1600_opt_loop_body_proof _rax _rbp _rdi _r13 _r10 _r11 _r8 _rsi _r15 _rbx _a _b_a _e _b_e :
+  keccakf1600_opt_loop_body_spec _rax _rbp _rdi _r13 _r10 _r11 _r8 _rsi _r15 _rbx _a _b_a _e _b_e.
+proof.
+admit.
+qed.
+
+lemma read_regs_opt_proof _a _b_a :
+  read_regs_opt_spec _a _b_a.
+proof.
+admit.
+qed.
+
+lemma store_regs_opt_proof _a _b_a _rbp _rdi _r13 _r10 _r11 _r8 _rsi _r15 _rbx :
+  store_regs_opt_spec _a _b_a _rbp _rdi _r13 _r10 _r11 _r8 _rsi _r15 _rbx.
+proof.
+admit.
+qed.
+
+lemma __keccakf1600_opt_proof _a _b_a :
+  __keccakf1600_opt_spec _a _b_a.
+proof.
+admit.
+qed.
+
+lemma _keccakf1600_opt_proof _a _b_a :
+  _keccakf1600_opt_spec _a _b_a.
+proof.
+admit.
+qed.
+
+(* ---- fips202/avx2/common/keccakf1600.jinc ---- *)
+
+lemma __keccakf1600_pround_avx2_proof _state _b_state :
+  __keccakf1600_pround_avx2_spec _state _b_state.
+proof.
+admit.
+qed.
+
+lemma __keccakf1600_avx2_proof _state _b_state :
+  __keccakf1600_avx2_spec _state _b_state.
+proof.
+admit.
+qed.
+
+lemma _keccakf1600_avx2_proof _state _b_state :
+  _keccakf1600_avx2_spec _state _b_state.
+proof.
+admit.
+qed.
+
+lemma __stavx2_pack_proof _st _b_st :
+  __stavx2_pack_spec _st _b_st.
+proof.
+admit.
+qed.
+
+lemma __stavx2_unpack_proof _st _b_st _state _b_state :
+  __stavx2_unpack_spec _st _b_st _state _b_state.
+proof.
+admit.
+qed.
+
+lemma _keccakf1600_st25_avx2_proof _st25 _b_st25 :
+  _keccakf1600_st25_avx2_spec _st25 _b_st25.
+proof.
+admit.
+qed.
+
+(* ---- fips202/ref/common/keccakf1600.jinc ---- *)
+
+lemma _keccakf1600_proof _a _b_a :
+  _keccakf1600_spec _a _b_a.
+proof.
+admit.
+qed.
+
+(* ---- fips202/ref/common/keccak1600.jinc ---- *)
+
+lemma __state_init_proof _st _b_st :
+  __state_init_spec _st _b_st.
+proof.
+admit.
+qed.
+
+(* ---- fips202/avx2/common/keccak1600.jinc ---- *)
+
+lemma __u64_to_u256_proof _x _l :
+  __u64_to_u256_spec _x _l.
+proof.
+admit.
+qed.
+
+lemma __state_init_avx2_proof :
+  __state_init_avx2_spec.
+proof.
+admit.
+qed.
+
+lemma __perm_reg3456_avx2_proof _r3 _r4 _r5 _r6 :
+  __perm_reg3456_avx2_spec _r3 _r4 _r5 _r6.
+proof.
+admit.
+qed.
+
+lemma __addstate_r3456_avx2_proof _st _b_st _r3 _r4 _r5 _r6 :
+  __addstate_r3456_avx2_spec _st _b_st _r3 _r4 _r5 _r6.
+proof.
+admit.
+qed.
+
+lemma __stavx2_pos_avx2_proof _pOS :
+  __stavx2_pos_avx2_spec _pOS.
+proof.
+admit.
+qed.
+
+lemma __addratebit_avx2_proof _st _b_st _rATE_8 :
+  __addratebit_avx2_spec _st _b_st _rATE_8.
+proof.
+admit.
+qed.
+
+(* ---- fips202/avx2/common/keccakf1600x4_pround_ref_inlined.jinc ---- *)
+
+lemma _keccakf1600_4x_pround_ref_proof _e _b_e _a _b_a _r8 _r56 :
+  _keccakf1600_4x_pround_ref_spec _e _b_e _a _b_a _r8 _r56.
+proof.
+admit.
+qed.
+
+(* ---- fips202/avx2/common/keccakf1600x4_ref.jinc ---- *)
+
+lemma __keccakf1600_avx2x4_ref_proof _a _b_a :
+  __keccakf1600_avx2x4_ref_spec _a _b_a.
+proof.
+admit.
+qed.
+
+lemma _keccakf1600_avx2x4_ref_proof _a _b_a :
+  _keccakf1600_avx2x4_ref_spec _a _b_a.
+proof.
+admit.
+qed.
+
+(* ---- fips202/avx2/common/keccakf1600x4_alt.jinc ---- *)
+
+lemma __rol_4u64_rho56_proof _a :
+  __rol_4u64_rho56_spec _a.
+proof.
+admit.
+qed.
+
+lemma __rol_4u64_rho8_proof _a :
+  __rol_4u64_rho8_spec _a.
+proof.
+admit.
+qed.
+
+lemma __rol_4u64_proof _a _o :
+  __rol_4u64_spec _a _o.
+proof.
+admit.
+qed.
+
+lemma __prepare_theta_proof _a_4x _b_A_4x :
+  __prepare_theta_spec _a_4x _b_A_4x.
+proof.
+admit.
+qed.
+
+lemma __first_proof _ca _ce _ci _co _cu :
+  __first_spec _ca _ce _ci _co _cu.
+proof.
+admit.
+qed.
+
+lemma __second_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu _da _de _di _do _du :
+  __second_even_spec _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __third_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
+  __third_even_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __fourth_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
+  __fourth_even_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __fifth_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
+  __fifth_even_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __sixth_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
+  __sixth_even_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __second_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu _da _de _di _do _du :
+  __second_odd_spec _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __third_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
+  __third_odd_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __fourth_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
+  __fourth_odd_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __fifth_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
+  __fifth_odd_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __sixth_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
+  __sixth_odd_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __second_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _da _de _di _do _du :
+  __second_last_spec _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __third_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du :
+  __third_last_spec _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __fourth_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du :
+  __fourth_last_spec _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __fifth_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du :
+  __fifth_last_spec _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma __sixth_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du :
+  __sixth_last_spec _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du.
+proof.
+admit.
+qed.
+
+lemma _theta_rho_pi_chi_iota_prepare_theta_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu :
+  _theta_rho_pi_chi_iota_prepare_theta_even_spec _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu.
+proof.
+admit.
+qed.
+
+lemma _theta_rho_pi_chi_iota_prepare_theta_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu :
+  _theta_rho_pi_chi_iota_prepare_theta_odd_spec _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu.
+proof.
+admit.
+qed.
+
+lemma __theta_rho_pi_chi_iota_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu :
+  __theta_rho_pi_chi_iota_spec _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu.
+proof.
+admit.
+qed.
+
+lemma __keccakf1600_avx2x4_alt_proof _a_4x _b_A_4x :
+  __keccakf1600_avx2x4_alt_spec _a_4x _b_A_4x.
+proof.
+admit.
+qed.
+
+lemma _keccakf1600_avx2x4_alt_proof _a _b_a :
+  _keccakf1600_avx2x4_alt_spec _a _b_a.
+proof.
+admit.
+qed.
+
+(* ---- fips202/avx2/common/keccakf1600x4_nat.jinc ---- *)
+
+lemma __f1600_loopbody_native_proof _st _b_st _rol8 _b_rol8 _rol56 _b_rol56 _rC _b_RC _i _y10 _y14 _y8 _y15 _y9 _y13 _y3 _y7 _y2 :
+  __f1600_loopbody_native_spec _st _b_st _rol8 _b_rol8 _rol56 _b_rol56 _rC _b_RC _i _y10 _y14 _y8 _y15 _y9 _y13 _y3 _y7 _y2.
+proof.
+admit.
+qed.
+
+lemma __regs_fetch_proof _st _b_st :
+  __regs_fetch_spec _st _b_st.
+proof.
+admit.
+qed.
+
+lemma __regs_unfetch_proof _st _b_st _y10 _y14 _y8 _y15 _y9 _y13 _y3 _y7 _y2 :
+  __regs_unfetch_spec _st _b_st _y10 _y14 _y8 _y15 _y9 _y13 _y3 _y7 _y2.
+proof.
+admit.
+qed.
+
+lemma __keccakf1600_avx2x4_nat_proof _st _b_st :
+  __keccakf1600_avx2x4_nat_spec _st _b_st.
+proof.
+admit.
+qed.
+
+lemma _keccakf1600_avx2x4_nat_proof _st _b_st :
+  _keccakf1600_avx2x4_nat_spec _st _b_st.
+proof.
+admit.
+qed.
+
+(* ---- fips202/avx2/common/keccakf1600x4.jinc ---- *)
+
+lemma _keccakf1600_avx2x4_proof _a _b_a :
+  _keccakf1600_avx2x4_spec _a _b_a.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/hash/shake256_x4/thash_x4.jinc (namespace thash_x4_n) ---- *)
+
+lemma thash_x4_n____thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
+  thash_x4_n____thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
+proof.
+admit.
+qed.
+
+lemma thash_x4_n__thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
+  thash_x4_n__thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
+proof.
+admit.
+qed.
+
+lemma thash_x4_n__thash_x4_io_proof _io _b_io _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
+  thash_x4_n__thash_x4_io_spec _io _b_io _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/hash/shake256_x4/thash_x4.jinc (namespace thash_x4_n_kp) ---- *)
+
+lemma thash_x4_n_kp____thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
+  thash_x4_n_kp____thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
+proof.
+admit.
+qed.
+
+lemma thash_x4_n_kp__thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
+  thash_x4_n_kp__thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/hash/shake256_x4/thash_x4.jinc (namespace thash_x4_2n) ---- *)
+
+lemma thash_x4_2n____thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
+  thash_x4_2n____thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
+proof.
+admit.
+qed.
+
+lemma thash_x4_2n__thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
+  thash_x4_2n__thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/hash/shake256_x4/tlen_x4.jinc ---- *)
+
+lemma t_len_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _kp _b_kp :
+  t_len_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _kp _b_kp.
+proof.
+admit.
+qed.
+
+(* ---- fips202/common/subreadwrite_ASIZE.jinc (namespace A_1) ---- *)
+
+lemma a_32____a_ilen_read_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_32____a_ilen_read_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_32____a_ilen_read_upto16_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_32____a_ilen_read_upto16_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_32____a_ilen_read_upto32_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_32____a_ilen_read_upto32_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_32____a_ilen_read_bcast_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_32____a_ilen_read_bcast_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+(* ---- fips202/avx2/common/keccak1600_fixedsizes_ASIZE.jinc (namespace A_1) ---- *)
+
+lemma a_32____addstate_avx2_proof _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB :
+  a_32____addstate_avx2_spec _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB.
+proof.
+admit.
+qed.
+
+lemma a_32____absorb_avx2_proof _st _b_st _aT _buf _b_buf __TRAILB __RATE8 :
+  a_32____absorb_avx2_spec _st _b_st _aT _buf _b_buf __TRAILB __RATE8.
+proof.
+admit.
+qed.
+
+(* ---- fips202/common/subreadwrite_ASIZE.jinc (namespace A_1) ---- *)
+
+lemma a_N____a_ilen_read_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_N____a_ilen_read_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_N____a_ilen_read_upto16_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_N____a_ilen_read_upto16_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_N____a_ilen_read_upto32_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_N____a_ilen_read_upto32_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_N____a_ilen_read_bcast_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_N____a_ilen_read_bcast_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_N____a_ilen_write_upto8_proof _buf _b_buf _offset _dELTA _lEN _w :
+  a_N____a_ilen_write_upto8_spec _buf _b_buf _offset _dELTA _lEN _w.
+proof.
+admit.
+qed.
+
+lemma a_N____a_ilen_write_upto16_proof _buf _b_buf _offset _dELTA _lEN _w :
+  a_N____a_ilen_write_upto16_spec _buf _b_buf _offset _dELTA _lEN _w.
+proof.
+admit.
+qed.
+
+lemma a_N____a_ilen_write_upto32_proof _buf _b_buf _offset _dELTA _lEN _w :
+  a_N____a_ilen_write_upto32_spec _buf _b_buf _offset _dELTA _lEN _w.
+proof.
+admit.
+qed.
+
+(* ---- fips202/avx2/common/keccak1600_fixedsizes_ASIZE.jinc (namespace A_1) ---- *)
+
+lemma a_N____addstate_avx2_proof _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB :
+  a_N____addstate_avx2_spec _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB.
+proof.
+admit.
+qed.
+
+lemma a_N____absorb_avx2_proof _st _b_st _aT _buf _b_buf __TRAILB __RATE8 :
+  a_N____absorb_avx2_spec _st _b_st _aT _buf _b_buf __TRAILB __RATE8.
+proof.
+admit.
+qed.
+
+lemma a_N____dumpstate_avx2_proof _buf _b_buf _offset __LEN _st _b_st :
+  a_N____dumpstate_avx2_spec _buf _b_buf _offset __LEN _st _b_st.
+proof.
+admit.
+qed.
+
+lemma a_N____squeeze_avx2_proof _st _b_st _buf _b_buf __RATE8 :
+  a_N____squeeze_avx2_spec _st _b_st _buf _b_buf __RATE8.
+proof.
+admit.
+qed.
+
+(* ---- fips202/common/subreadwrite_ASIZE.jinc (namespace A_1) ---- *)
+
+lemma a_LENN____a_ilen_read_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_LENN____a_ilen_read_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_LENN____a_ilen_read_upto16_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_LENN____a_ilen_read_upto16_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_LENN____a_ilen_read_upto32_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_LENN____a_ilen_read_upto32_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_LENN____a_ilen_read_bcast_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_LENN____a_ilen_read_bcast_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+(* ---- fips202/avx2/common/keccak1600_fixedsizes_ASIZE.jinc (namespace A_1) ---- *)
+
+lemma a_LENN____addstate_avx2_proof _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB :
+  a_LENN____addstate_avx2_spec _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB.
+proof.
+admit.
+qed.
+
+lemma a_LENN____absorb_avx2_proof _st _b_st _aT _buf _b_buf __TRAILB __RATE8 :
+  a_LENN____absorb_avx2_spec _st _b_st _aT _buf _b_buf __TRAILB __RATE8.
+proof.
+admit.
+qed.
+
+(* ---- fips202/common/subreadwrite_ASIZE.jinc (namespace A_1) ---- *)
+
+lemma a_KN____a_ilen_read_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_KN____a_ilen_read_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_KN____a_ilen_read_upto16_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_KN____a_ilen_read_upto16_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_KN____a_ilen_read_upto32_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_KN____a_ilen_read_upto32_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+lemma a_KN____a_ilen_read_bcast_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
+  a_KN____a_ilen_read_bcast_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+proof.
+admit.
+qed.
+
+(* ---- fips202/avx2/common/keccak1600_fixedsizes_ASIZE.jinc (namespace A_1) ---- *)
+
+lemma a_KN____addstate_avx2_proof _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB :
+  a_KN____addstate_avx2_spec _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB.
+proof.
+admit.
+qed.
+
+lemma a_KN____absorb_avx2_proof _st _b_st _aT _buf _b_buf __TRAILB __RATE8 :
+  a_KN____absorb_avx2_spec _st _b_st _aT _buf _b_buf __TRAILB __RATE8.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/hash/hash_shake256.jinc ---- *)
+
+lemma __shake256_consider_permute_proof _state _b_state _offset :
+  __shake256_consider_permute_spec _state _b_state _offset.
+proof.
+admit.
+qed.
+
+lemma h_msg_proof _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len :
+  h_msg_spec _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len.
+proof.
+admit.
+qed.
+
+lemma __H_msg_proof _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len :
+  __H_msg_spec _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len.
+proof.
+admit.
+qed.
+
+lemma pRF_msg_proof _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len :
+  pRF_msg_spec _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len.
+proof.
+admit.
+qed.
+
+lemma __PRF_msg_proof _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len :
+  __PRF_msg_spec _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len.
+proof.
+admit.
+qed.
+
+lemma pRF_proof _out _b_out _pkseed _b_pkseed _skseed _b_skseed _adrs _b_adrs :
+  pRF_spec _out _b_out _pkseed _b_pkseed _skseed _b_skseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __PRF_proof _out _b_out _pkseed _b_pkseed _skseed _b_skseed _adrs _b_adrs :
+  __PRF_spec _out _b_out _pkseed _b_pkseed _skseed _b_skseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma f_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs :
+  f_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __F_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs :
+  __F_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma h_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _in1 _b_in1 _in2 _b_in2 :
+  h_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _in1 _b_in1 _in2 _b_in2.
+proof.
+admit.
+qed.
+
+lemma __H_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _in1 _b_in1 _in2 _b_in2 :
+  __H_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _in1 _b_in1 _in2 _b_in2.
+proof.
+admit.
+qed.
+
+lemma t_len_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _chains _b_chains :
+  t_len_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _chains _b_chains.
+proof.
+admit.
+qed.
+
+lemma __T_len_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _chains _b_chains :
+  __T_len_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _chains _b_chains.
+proof.
+admit.
+qed.
+
+lemma t_k_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _roots _b_roots :
+  t_k_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _roots _b_roots.
+proof.
+admit.
+qed.
+
+lemma __T_k_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _roots _b_roots :
+  __T_k_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _roots _b_roots.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/stdlib/memcpy/memcpy.jinc ---- *)
+
+lemma __copy_nbytes_proof _out _b_out _in _b_in :
+  __copy_nbytes_spec _out _b_out _in _b_in.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/stdlib/memcmp/memcmp.jinc ---- *)
+
+lemma __memcmp_proof _a _b_a _b _b_b :
+  __memcmp_spec _a _b_a _b _b_b.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/misc/baseb.jinc (namespace baseb_wots_m) ---- *)
+
+lemma baseb_wots_m____base_b_proof _baseb _b_baseb _input _b_input :
+  baseb_wots_m____base_b_spec _baseb _b_baseb _input _b_input.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/misc/baseb.jinc (namespace baseb_wots_c) ---- *)
+
+lemma baseb_wots_c____base_b_proof _baseb _b_baseb _input _b_input :
+  baseb_wots_c____base_b_spec _baseb _b_baseb _input _b_input.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/wots/wots_shake.jinc ---- *)
+
+lemma __csum_proof _msg _b_msg :
+  __csum_spec _msg _b_msg.
+proof.
+admit.
+qed.
+
+lemma __chain_lengths_proof _lengths _b_lengths _msg _b_msg :
+  __chain_lengths_spec _lengths _b_lengths _msg _b_msg.
+proof.
+admit.
+qed.
+
+lemma wots_chains_x4_proof _chains _b_chains _pkseed _b_pkseed _adrs _b_adrs :
+  wots_chains_x4_spec _chains _b_chains _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __wots_chains_x4_proof _chains _b_chains _pkseed _b_pkseed _adrs _b_adrs :
+  __wots_chains_x4_spec _chains _b_chains _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma wots_chains_refill_x4_proof _chains _b_chains _start _b_start _stop _b_stop _pkseed _b_pkseed _adrs _b_adrs :
+  wots_chains_refill_x4_spec _chains _b_chains _start _b_start _stop _b_stop _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __wots_chains_refill_x4_proof _chains _b_chains _start _b_start _stop _b_stop _pkseed _b_pkseed _adrs _b_adrs :
+  __wots_chains_refill_x4_spec _chains _b_chains _start _b_start _stop _b_stop _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma wots_sk_x4_proof _chains _b_chains _skseed _b_skseed _pkseed _b_pkseed _skadrs _b_skadrs :
+  wots_sk_x4_spec _chains _b_chains _skseed _b_skseed _pkseed _b_pkseed _skadrs _b_skadrs.
+proof.
+admit.
+qed.
+
+lemma __wots_sk_x4_proof _chains _b_chains _skseed _b_skseed _pkseed _b_pkseed _skadrs _b_skadrs :
+  __wots_sk_x4_spec _chains _b_chains _skseed _b_skseed _pkseed _b_pkseed _skadrs _b_skadrs.
+proof.
+admit.
+qed.
+
+lemma wots_leaves_x4_proof _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
+  wots_leaves_x4_spec _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
+proof.
+admit.
+qed.
+
+lemma __wots_leaves_x4_proof _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
+  __wots_leaves_x4_spec _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
+proof.
+admit.
+qed.
+
+lemma wots_pkgen_proof _pk _b_pk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
+  wots_pkgen_spec _pk _b_pk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __wots_pkgen_proof _pk _b_pk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
+  __wots_pkgen_spec _pk _b_pk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma wots_sign_proof _sig_wots _b_sig_wots _m _b_m _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
+  wots_sign_spec _sig_wots _b_sig_wots _m _b_m _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __wots_sign_proof _sig_wots _b_sig_wots _m _b_m _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
+  __wots_sign_spec _sig_wots _b_sig_wots _m _b_m _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma wots_pkfromsig_proof _pk_wots _b_pk_wots _sig_wots _b_sig_wots _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
+  wots_pkfromsig_spec _pk_wots _b_pk_wots _sig_wots _b_sig_wots _m _b_m _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __wots_pkfromsig_proof _pk_wots _b_pk_wots _sig_wots _b_sig_wots _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
+  __wots_pkfromsig_spec _pk_wots _b_pk_wots _sig_wots _b_sig_wots _m _b_m _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/xmss/xmss_shake.jinc ---- *)
+
+lemma __tree_label_proof _i _z :
+  __tree_label_spec _i _z.
+proof.
+admit.
+qed.
+
+lemma xmss_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :
+  xmss_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __xmss_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :
+  __xmss_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma xmss_sign_proof _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs :
+  xmss_sign_spec _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __xmss_sign_proof _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs :
+  __xmss_sign_spec _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma xmss_pkfromsig_proof _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
+  xmss_pkfromsig_spec _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __xmss_pkfromsig_proof _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
+  __xmss_pkfromsig_spec _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/ht/ht_shake.jinc ---- *)
+
+lemma __ht_update_idx_proof _idx_leaf _idx_tree _b_idx_tree :
+  __ht_update_idx_spec _idx_leaf _idx_tree _b_idx_tree.
+proof.
+admit.
+qed.
+
+lemma ht_sign_proof _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf :
+  ht_sign_spec _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf.
+proof.
+admit.
+qed.
+
+lemma __ht_sign_proof _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf :
+  __ht_sign_spec _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf.
+proof.
+admit.
+qed.
+
+lemma ht_verify_proof _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot :
+  ht_verify_spec _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot.
+proof.
+admit.
+qed.
+
+lemma __ht_verify_proof _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot :
+  __ht_verify_spec _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/misc/baseb.jinc (namespace baseb_fors) ---- *)
+
+lemma baseb_fors____base_b_proof _baseb _b_baseb _input _b_input :
+  baseb_fors____base_b_spec _baseb _b_baseb _input _b_input.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/fors/fors_shake.jinc ---- *)
+
+lemma __forest_label_proof _i _z :
+  __forest_label_spec _i _z.
+proof.
+admit.
+qed.
+
+lemma fors_skgen_proof _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
+  fors_skgen_spec _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
+proof.
+admit.
+qed.
+
+lemma __fors_skgen_proof _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
+  __fors_skgen_spec _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
+proof.
+admit.
+qed.
+
+lemma fors_leaves_x4_proof _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
+  fors_leaves_x4_spec _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
+proof.
+admit.
+qed.
+
+lemma __fors_leaves_x4_proof _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
+  __fors_leaves_x4_spec _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
+proof.
+admit.
+qed.
+
+lemma fors_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :
+  fors_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __fors_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :
+  __fors_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma fors_sign_proof _sig_fors _b_sig_fors _md _b_md _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
+  fors_sign_spec _sig_fors _b_sig_fors _md _b_md _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __fors_sign_proof _sig_fors _b_sig_fors _md _b_md _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
+  __fors_sign_spec _sig_fors _b_sig_fors _md _b_md _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma fors_pkfromsig_proof _pk_fors _b_pk_fors _sig_fors _b_sig_fors _md _b_md _pkseed _b_pkseed _adrs _b_adrs :
+  fors_pkfromsig_spec _pk_fors _b_pk_fors _sig_fors _b_sig_fors _md _b_md _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+lemma __fors_pkfromsig_proof _pk_fors _b_pk_fors _sig_fors _b_sig_fors _md _b_md _pkseed _b_pkseed _adrs _b_adrs :
+  __fors_pkfromsig_spec _pk_fors _b_pk_fors _sig_fors _b_sig_fors _md _b_md _pkseed _b_pkseed _adrs _b_adrs.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/spx/spx_shake.jinc ---- *)
+
+lemma __indices_to_regs_proof _tmp_idx_tree _b_tmp_idx_tree _tmp_idx_leaf _b_tmp_idx_leaf :
+  __indices_to_regs_spec _tmp_idx_tree _b_tmp_idx_tree _tmp_idx_leaf _b_tmp_idx_leaf.
+proof.
+admit.
+qed.
+
+lemma slh_keygen_internal__proof _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd :
+  slh_keygen_internal__spec _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd.
+proof.
+admit.
+qed.
+
+lemma __slh_keygen_internal_proof _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd :
+  __slh_keygen_internal_spec _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd.
+proof.
+admit.
+qed.
+
+lemma slh_sign_internal__proof _sig_slh _b_sig_slh _ctx_ptr _ctx_len _msg_ptr _msg_len _sk _b_sk _addrnd _b_addrnd :
+  slh_sign_internal__spec _sig_slh _b_sig_slh _ctx_ptr _ctx_len _msg_ptr _msg_len _sk _b_sk _addrnd _b_addrnd.
+proof.
+admit.
+qed.
+
+lemma __slh_sign_internal_proof _sig_slh _b_sig_slh _ctx_ptr _ctx_len _msg_ptr _msg_len _sk _b_sk _addrnd _b_addrnd :
+  __slh_sign_internal_spec _sig_slh _b_sig_slh _ctx_ptr _ctx_len _msg_ptr _msg_len _sk _b_sk _addrnd _b_addrnd.
+proof.
+admit.
+qed.
+
+lemma slh_verify_internal__proof _ctx_ptr _ctx_len _msg_ptr _msg_len _sig_slh _b_sig_slh _pk _b_pk :
+  slh_verify_internal__spec _ctx_ptr _ctx_len _msg_ptr _msg_len _sig_slh _b_sig_slh _pk _b_pk.
+proof.
+admit.
+qed.
+
+lemma __slh_verify_internal_proof _ctx_ptr _ctx_len _msg_ptr _msg_len _sig_slh _b_sig_slh _pk _b_pk :
+  __slh_verify_internal_spec _ctx_ptr _ctx_len _msg_ptr _msg_len _sig_slh _b_sig_slh _pk _b_pk.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/common/slhdsa.jinc ---- *)
+
+lemma __slh_dsa_keygen_proof _verification_key _b_verification_key _signing_key _b_signing_key _randomness _b_randomness :
+  __slh_dsa_keygen_spec _verification_key _b_verification_key _signing_key _b_signing_key _randomness _b_randomness.
+proof.
+admit.
+qed.
+
+lemma __slh_dsa_sign_proof _signature _b_signature _signing_key _b_signing_key _context _b_context _message_pointer _message_size _randomness _b_randomness :
+  __slh_dsa_sign_spec _signature _b_signature _signing_key _b_signing_key _context _b_context _message_pointer _message_size _randomness _b_randomness.
+proof.
+admit.
+qed.
+
+lemma __slh_dsa_verify_proof _verification_key _b_verification_key _context _b_context _message_pointer _message_size _signature _b_signature :
+  __slh_dsa_verify_spec _verification_key _b_verification_key _context _b_context _message_pointer _message_size _signature _b_signature.
+proof.
+admit.
+qed.
+
+(* ---- slhdsa/avx2/sct/shake192f/slhdsa.jazz ---- *)
+
+lemma slh_dsa_shake192f_keygen_proof _verification_key _b_verification_key _signing_key _b_signing_key _randomness _b_randomness :
+  slh_dsa_shake192f_keygen_spec _verification_key _b_verification_key _signing_key _b_signing_key _randomness _b_randomness.
+proof.
+admit.
+qed.
+
+lemma slh_dsa_shake192f_sign_proof _signature _b_signature _signing_key _b_signing_key _context _b_context _message_pointer _message_size _randomness _b_randomness :
+  slh_dsa_shake192f_sign_spec _signature _b_signature _signing_key _b_signing_key _context _b_context _message_pointer _message_size _randomness _b_randomness.
+proof.
+admit.
+qed.
+
+lemma slh_dsa_shake192f_verify_proof _verification_key _b_verification_key _context _b_context _message_pointer _message_size _signature _b_signature :
+  slh_dsa_shake192f_verify_spec _verification_key _b_verification_key _context _b_context _message_pointer _message_size _signature _b_signature.
+proof.
+admit.
+qed.
