@@ -86,6 +86,12 @@ namespace A_KN {
 }
 
 // permute the SHAKE256 state when its rate is full, and restart at byte 0
+#[safety =
+   { requires = is_arr_init(state,0,25 * 8)
+   , res = { final_state, final_offset }
+   , ensures = is_arr_init(final_state,0,25 * 8) && (64u) final_offset < SHAKE256_RATE
+   }
+ ]
 inline
 fn __shake256_consider_permute(
     reg ptr u64[25] state, // in/out: SHAKE256 state

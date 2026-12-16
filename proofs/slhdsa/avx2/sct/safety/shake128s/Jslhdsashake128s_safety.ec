@@ -22082,7 +22082,10 @@ module M = {
     result_2 <- aux_1;
     trace_h_msg <- (trace_h_msg ++ tmp__trace);
     trace_h_msg <-
-    (trace_h_msg ++ [(Assert, (BArray200.is_init b_result_1 0 200))]);
+    (trace_h_msg ++
+    [(Assert,
+     ((BArray200.is_init b_result_1 0 200) /\
+     (result_2 \ult (W64.of_int 136))))]);
     state <- result_3;
     state_offset <- result_2;
     trace_h_msg <-
@@ -22107,7 +22110,10 @@ module M = {
     result_4 <- aux_1;
     trace_h_msg <- (trace_h_msg ++ tmp__trace);
     trace_h_msg <-
-    (trace_h_msg ++ [(Assert, (BArray200.is_init b_result_0 0 200))]);
+    (trace_h_msg ++
+    [(Assert,
+     ((BArray200.is_init b_result_0 0 200) /\
+     (result_4 \ult (W64.of_int 136))))]);
     state <- result_5;
     state <-
     (BArray200.set8 state 135
@@ -22391,7 +22397,10 @@ module M = {
     result_2 <- aux_1;
     trace_pRF_msg <- (trace_pRF_msg ++ tmp__trace);
     trace_pRF_msg <-
-    (trace_pRF_msg ++ [(Assert, (BArray200.is_init b_result_1 0 200))]);
+    (trace_pRF_msg ++
+    [(Assert,
+     ((BArray200.is_init b_result_1 0 200) /\
+     (result_2 \ult (W64.of_int 136))))]);
     state <- result_3;
     state_offset <- result_2;
     trace_pRF_msg <-
@@ -22416,7 +22425,10 @@ module M = {
     result_4 <- aux_1;
     trace_pRF_msg <- (trace_pRF_msg ++ tmp__trace);
     trace_pRF_msg <-
-    (trace_pRF_msg ++ [(Assert, (BArray200.is_init b_result_0 0 200))]);
+    (trace_pRF_msg ++
+    [(Assert,
+     ((BArray200.is_init b_result_0 0 200) /\
+     (result_4 \ult (W64.of_int 136))))]);
     state <- result_5;
     state <-
     (BArray200.set8 state 135
@@ -36551,8 +36563,10 @@ op a_KN____absorb_avx2_spec _st _b_st _aT _buf _b_buf __TRAILB __RATE8 =
 op __shake256_consider_permute_spec _state _b_state _offset =
    hoare [M.__shake256_consider_permute :
    (((_offset = offset) /\ ((_b_state = b_state) /\ (_state = state))) /\
-   (BArray200.is_init _b_state 0 200)) ==>
-   ((BArray200.is_init res.`2 0 200) /\ (valid res.`4))].
+   (BArray200.is_init _b_state 0 (25 * 8))) ==>
+   ((true /\
+    ((BArray200.is_init res.`2 0 (25 * 8)) /\ (res.`3 \ult (W64.of_int 136)))) /\
+   (valid res.`4))].
 
 op h_msg_spec _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len =
    hoare [M.h_msg :

@@ -1498,13 +1498,125 @@ qed.
 lemma __shake256_consider_permute_proof _state _b_state _offset :
   __shake256_consider_permute_spec _state _b_state _offset.
 proof.
-admit.
+hint +safety.
+rewrite /__shake256_consider_permute_spec.
+proc.
+wp.
+sp.
+
+if.
+
+(* the rate is full: permute and restart at 0 *)
+wp.
+ecall (_keccakf1600_proof param (BArray200.init_arr (W8.of_int 255))).
+by auto.
+
+(* room left: offset < 136 already *)
+auto => /> _ h.
+by rewrite W64.ultNge.
 qed.
 
 lemma h_msg_proof _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len :
   h_msg_spec _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len.
 proof.
-admit.
+hint +safety.
+rewrite /h_msg_spec.
+proc.
+
+(* copy the 34 output bytes *)
+while (0 <= i <= 34 /\ BArray34.is_init b_out 0 i /\ valid trace_h_msg).
+- auto => /> &hr h0 _ hi hv hc.
+  split.
+  - by smt().
+  split.
+  - apply BI34.is_init_set8_grow.
+    - by rewrite /= hi.
+    by done.
+  by smt().
+
+(* finalise: separator byte, padding and the last permutation *)
+wp.
+ecall (_keccakf1600_proof param_6 (BArray200.init_arr (W8.of_int 255))).
+wp.
+ecall (__shake256_consider_permute_proof param_5 (BArray200.init_arr (W8.of_int 255)) param_4).
+wp.
+ecall (__shake256_consider_permute_proof param_3 (BArray200.init_arr (W8.of_int 255)) param_2).
+wp.
+
+(* absorb the message bytes: the offset stays at most the rate *)
+while (to_uint state_offset <= 136 /\ valid trace_h_msg
+       /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+       /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)).
+- seq 1 : (to_uint state_offset < 136 /\ valid trace_h_msg
+           /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+           /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)
+           /\ msg_offset \ult msg_len).
+
+  - if.
+
+    (* the rate is full: permute, restart at 0 *)
+    - wp.
+      ecall (_keccakf1600_proof param_1 (BArray200.init_arr (W8.of_int 255))).
+      by auto.
+
+    (* room left *)
+    auto => &hr [[[_ [hv [-> [-> hm]]]] ho] hn] /=.
+    rewrite hv hm ho /=.
+    move: hn.
+    by rewrite W64.uleNgt /= W64.ultE.
+  auto => &hr [hs [hv [-> [-> [hm ho]]]]] /=.
+  have hs1 : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.
+  - by rewrite W64.to_uintD_small /= /#.
+  have hb := is_valid_byte _ _ _ _ hm ho.
+  have [hs0 _] := W64.to_uint_cmp state_offset{hr}.
+  rewrite hs1 hv hb hm /=.
+  by smt().
+
+(* absorb the context bytes, the same way *)
+wp.
+while (to_uint state_offset <= 136 /\ valid trace_h_msg
+       /\ ctx_ptr = _ctx_ptr /\ ctx_len = _ctx_len /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+       /\ is_valid ptr_modulus Glob.mem_v (to_uint _ctx_ptr) (to_uint _ctx_len)
+       /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)).
+- seq 1 : (to_uint state_offset < 136 /\ valid trace_h_msg
+           /\ ctx_ptr = _ctx_ptr /\ ctx_len = _ctx_len /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+           /\ is_valid ptr_modulus Glob.mem_v (to_uint _ctx_ptr) (to_uint _ctx_len)
+           /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)
+           /\ ctx_offset \ult ctx_len).
+
+  - if.
+
+    (* the rate is full: permute, restart at 0 *)
+    - wp.
+      ecall (_keccakf1600_proof param_0 (BArray200.init_arr (W8.of_int 255))).
+      by auto.
+
+    (* room left *)
+    auto => &hr [[[_ [hv [-> [-> [-> [-> [hc hm]]]]]]] ho] hn] /=.
+    rewrite hv hc hm ho /=.
+    move: hn.
+    by rewrite W64.uleNgt /= W64.ultE.
+  auto => &hr [hs [hv [-> [-> [-> [-> [hc [hm ho]]]]]]]] /=.
+  have hs1 : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.
+  - by rewrite W64.to_uintD_small /= /#.
+  have hb := is_valid_byte _ _ _ _ hc ho.
+  have [hs0 _] := W64.to_uint_cmp state_offset{hr}.
+  rewrite hs1 hv hb hc hm /=.
+  by smt().
+
+(* initialise the state; the offset after the message is below the rate *)
+wp.
+ecall (__state_init_proof param b_param).
+auto => />.
+move=> &hr _ _ _ _ _ _ _ _ _ _ _ r0 _ _ c0 s0 t0 _ _ _ m0 s1 t1 _ _ _ r1 _.
+rewrite W64.ultE /=.
+move=> h1 _ r2 _ _ _ r3 _ _.
+have [h0 _] := W64.to_uint_cmp r1.`3.
+split.
+- by smt().
+move=> b i t hi0 _ hi1 hb _.
+have e : i = 34 by smt().
+by rewrite -e.
 qed.
 
 lemma __H_msg_proof _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len :
@@ -1521,7 +1633,89 @@ qed.
 lemma pRF_msg_proof _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len :
   pRF_msg_spec _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len.
 proof.
-admit.
+hint +safety.
+rewrite /pRF_msg_spec.
+proc.
+
+(* finalise, and copy the 16 output bytes *)
+wp.
+ecall (_keccakf1600_proof param_6 (BArray200.init_arr (W8.of_int 255))).
+wp.
+ecall (__shake256_consider_permute_proof param_5 (BArray200.init_arr (W8.of_int 255)) param_4).
+wp.
+ecall (__shake256_consider_permute_proof param_3 (BArray200.init_arr (W8.of_int 255)) param_2).
+wp.
+
+(* absorb the message bytes: the offset stays at most the rate *)
+while (to_uint state_offset <= 136 /\ valid trace_pRF_msg
+       /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+       /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)).
+- seq 1 : (to_uint state_offset < 136 /\ valid trace_pRF_msg
+           /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+           /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)
+           /\ msg_offset \ult msg_len).
+
+  - if.
+
+    (* the rate is full: permute, restart at 0 *)
+    - wp.
+      ecall (_keccakf1600_proof param_1 (BArray200.init_arr (W8.of_int 255))).
+      by auto.
+
+    (* room left *)
+    auto => &hr [[[_ [hv [-> [-> hm]]]] ho] hn] /=.
+    rewrite hv hm ho /=.
+    move: hn.
+    by rewrite W64.uleNgt /= W64.ultE.
+  auto => &hr [hs [hv [-> [-> [hm ho]]]]] /=.
+  have hs1 : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.
+  - by rewrite W64.to_uintD_small /= /#.
+  have hb := is_valid_byte _ _ _ _ hm ho.
+  have [hs0 _] := W64.to_uint_cmp state_offset{hr}.
+  rewrite hs1 hv hb hm /=.
+  by smt().
+
+(* absorb the context bytes, the same way *)
+wp.
+while (to_uint state_offset <= 136 /\ valid trace_pRF_msg
+       /\ ctx_ptr = _ctx_ptr /\ ctx_len = _ctx_len /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+       /\ is_valid ptr_modulus Glob.mem_v (to_uint _ctx_ptr) (to_uint _ctx_len)
+       /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)).
+- seq 1 : (to_uint state_offset < 136 /\ valid trace_pRF_msg
+           /\ ctx_ptr = _ctx_ptr /\ ctx_len = _ctx_len /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+           /\ is_valid ptr_modulus Glob.mem_v (to_uint _ctx_ptr) (to_uint _ctx_len)
+           /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)
+           /\ ctx_offset \ult ctx_len).
+
+  - if.
+
+    (* the rate is full: permute, restart at 0 *)
+    - wp.
+      ecall (_keccakf1600_proof param_0 (BArray200.init_arr (W8.of_int 255))).
+      by auto.
+
+    (* room left *)
+    auto => &hr [[[_ [hv [-> [-> [-> [-> [hc hm]]]]]]] ho] hn] /=.
+    rewrite hv hc hm ho /=.
+    move: hn.
+    by rewrite W64.uleNgt /= W64.ultE.
+  auto => &hr [hs [hv [-> [-> [-> [-> [hc [hm ho]]]]]]]] /=.
+  have hs1 : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.
+  - by rewrite W64.to_uintD_small /= /#.
+  have hb := is_valid_byte _ _ _ _ hc ho.
+  have [hs0 _] := W64.to_uint_cmp state_offset{hr}.
+  rewrite hs1 hv hb hc hm /=.
+  by smt().
+
+(* initialise the state; the offset after the message is below the rate *)
+wp.
+ecall (__state_init_proof param b_param).
+auto => />.
+move=> &hr _ _ _ _ _ _ _ _ _ _ r0 _ _ c0 s0 t0 _ _ _ m0 s1 t1 _ _ _ r1 _.
+rewrite W64.ultE /=.
+move=> h1 _ r2 _ _ _ r3 _ _.
+have [h0 _] := W64.to_uint_cmp r1.`3.
+by smt().
 qed.
 
 lemma __PRF_msg_proof _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len :

@@ -50,3 +50,30 @@ rewrite (_ : k - to_uint z = (k - to_uint z - 1) + 1) 1:/# exprS 1:/# /=.
 rewrite mulKz 1://.
 by smt(StdOrder.IntOrder.expr_gt0).
 qed.
+
+(* One byte inside a valid memory region [p, p + n) is valid: the byte
+   reads of the message and context loops (smt does not do the arithmetic
+   with ptr_modulus = 2^64 itself, hence the explicit transitivity). *)
+lemma is_valid_byte mv (p n o : W64.t) :
+  is_valid ptr_modulus mv (to_uint p) (to_uint n) => o \ult n =>
+  is_valid ptr_modulus mv (to_uint (p + o)) 1.
+proof.
+rewrite W64.ultE /is_valid => [[hv [h0 hl]]] ho.
+have hpo : to_uint p + to_uint o < ptr_modulus.
+- apply (StdOrder.IntOrder.ltr_trans (to_uint p + to_uint n)).
+  - by rewrite StdOrder.IntOrder.ltr_add2l.
+  by exact hl.
+have e : to_uint (p + o) = to_uint p + to_uint o.
+- by rewrite W64.to_uintD_small.
+rewrite e.
+have [ho0 _] := W64.to_uint_cmp o.
+split.
+- move=> i hi.
+  apply hv.
+  by smt().
+split.
+- by apply StdOrder.IntOrder.addr_ge0.
+apply (StdOrder.IntOrder.ler_lt_trans (to_uint p + to_uint n)).
+- by smt().
+by exact hl.
+qed.
