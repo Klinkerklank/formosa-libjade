@@ -196,3 +196,13 @@ the SHAKE ones.
     generator if wanted.
   - No unused lemmas elsewhere; no unused `have`s found (scan of `have`s
     not referenced and not followed by smt in their scope).
+- 2026-12-16: smt speed pass. Profiled with `easycrypt compile -tstats`
+  (per-sentence times; match sentences by end line:column).
+  `by smt()` -> `by try done; smt()` variants showed 580 goals `done`
+  closes (now `done`), and ` /#` -> ` //; smt()` variants 60 goals
+  trivial closes (now `//`). The nine common/ files went from 1318 s to
+  about 1180 s of checking (ForsT -17%, XmssT about -14%).
+  Tried and reverted: `do !(split; 1: smt())` -> `do !(split => //)` plus
+  smt bullets. On these big frame goals `//` is 3-4x SLOWER than smt
+  (10-15 s per site), and the llm build's `//` closes other goals than
+  the pinned one. Leave those sites as they are.
