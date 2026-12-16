@@ -204,5 +204,6 @@ the SHAKE ones.
   about 1180 s of checking (ForsT -17%, XmssT about -14%).
   Tried and reverted: `do !(split; 1: smt())` -> `do !(split => //)` plus
   smt bullets. On these big frame goals `//` is 3-4x SLOWER than smt
-  (10-15 s per site), and the llm build's `//` closes other goals than
-  the pinned one. Leave those sites as they are.
+  (10-15 s per site). Leave those sites as they are.
+  Pitfall: `ec_load ... noproof` at a `qed` line admits that lemma too;
+  load at the line before `qed` to replay a proof.
