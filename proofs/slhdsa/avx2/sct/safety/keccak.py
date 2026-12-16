@@ -34,7 +34,7 @@ FILES = ["common/Keccak1600_common_safety.ec", "ref/Keccakf1600_safety.ec",
          "avx2x4/Keccakf1600x4_safety.ec"]
 GENERIC = {"KeccakArrayAvx2Safety": "", "ReadWriteArraySafety": ".RW"}
 
-LEMMA = re.compile(r"^lemma (\w+)_proof\b(.*?) :\n  (\w+)_spec\b.*?\.\nproof\.\nadmit\.\nqed\.\n",
+LEMMA = re.compile(r"^lemma (\w+)_proof\b((?:(?!\nproof\.\n).)*?) :\n  (\w+)_spec\b(?:(?!\nproof\.\n).)*\nproof\.\nadmit\.\nqed\.\n",
                    re.M | re.S)
 
 
