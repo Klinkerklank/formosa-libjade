@@ -51,6 +51,8 @@ fn __tree_label(
    { requires = is_arr_init(skseed,0,SPX_N)
              && is_arr_init(pkseed,0,SPX_N)
              && is_arr_init(adrs,0,4 * 8)
+             && (32ui) z <= SPX_H_PRIME
+             && (32ui) i < (1 << (SPX_H_PRIME - (32ui) z))
    , ensures = is_arr_init(root,0,SPX_N)
             && is_arr_init(adrs,0,4 * 8)
    }
@@ -258,6 +260,8 @@ fn xmss_node(
    { requires = is_arr_init(skseed,0,SPX_N)
              && is_arr_init(pkseed,0,SPX_N)
              && is_arr_init(adrs,0,4 * 8)
+             && (32ui) z <= SPX_H_PRIME
+             && (32ui) i < (1 << (SPX_H_PRIME - (32ui) z))
    , ensures = is_arr_init(root,0,SPX_N)
             && is_arr_init(adrs,0,4 * 8)
    }
@@ -292,6 +296,7 @@ fn __xmss_node(
              && is_arr_init(skseed,0,SPX_N)
              && is_arr_init(pkseed,0,SPX_N)
              && is_arr_init(adrs,0,4 * 8)
+             && (32ui) idx < (1 << SPX_H_PRIME)
    , ensures = is_arr_init(sig_xmss,0,XMSS_SIG)
             && is_arr_init(adrs,0,4 * 8)
    }
@@ -370,6 +375,7 @@ fn xmss_sign(
              && is_arr_init(skseed,0,SPX_N)
              && is_arr_init(pkseed,0,SPX_N)
              && is_arr_init(adrs,0,4 * 8)
+             && (32ui) idx < (1 << SPX_H_PRIME)
    , ensures = is_arr_init(sig_xmss,0,XMSS_SIG)
             && is_arr_init(adrs,0,4 * 8)
    }

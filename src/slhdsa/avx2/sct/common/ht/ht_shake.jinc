@@ -4,6 +4,13 @@
 // update indices:
 // -> idx_leaf = idx_tree mod 2^h'
 // -> idx_tree >>= h'
+#[safety =
+   { args = { idx_leaf_in, idx_tree }
+   , requires = is_arr_init(idx_tree,0,4 * 3)
+   , ensures = is_arr_init(idx_tree,0,4 * 3)
+            && (32ui) idx_leaf < (1 << SPX_H_PRIME)
+   }
+ ]
 inline
 fn __ht_update_idx(
     reg u32        idx_leaf, // index of the leaf within the XMSS tree to sign with
@@ -50,6 +57,7 @@ fn __ht_update_idx(
              && is_arr_init(skseed,0,SPX_N)
              && is_arr_init(pkseed,0,SPX_N)
              && is_arr_init(tree,0,4 * 3)
+             && (32ui) leaf < (1 << SPX_H_PRIME)
    , ensures = is_arr_init(sig_ht,0,HT_SIG)
    }
  ]
@@ -150,6 +158,7 @@ fn ht_sign(
              && is_arr_init(skseed,0,SPX_N)
              && is_arr_init(pkseed,0,SPX_N)
              && is_arr_init(tree,0,4 * 3)
+             && (32ui) leaf < (1 << SPX_H_PRIME)
    , ensures = is_arr_init(sig_ht,0,HT_SIG)
    }
  ]

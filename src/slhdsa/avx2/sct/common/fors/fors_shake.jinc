@@ -215,6 +215,8 @@ fn __fors_leaves_x4(
    { requires = is_arr_init(skseed,0,SPX_N)
              && is_arr_init(pkseed,0,SPX_N)
              && is_arr_init(adrs,0,4 * 8)
+             && (32ui) z <= SPX_A
+             && (32ui) i < SPX_K * (1 << (SPX_A - (32ui) z))
    , ensures = is_arr_init(root,0,SPX_N)
             && is_arr_init(adrs,0,4 * 8)
    }
@@ -430,6 +432,8 @@ fn fors_node(
    { requires = is_arr_init(skseed,0,SPX_N)
              && is_arr_init(pkseed,0,SPX_N)
              && is_arr_init(adrs,0,4 * 8)
+             && (32ui) z <= SPX_A
+             && (32ui) i < SPX_K * (1 << (SPX_A - (32ui) z))
    , ensures = is_arr_init(root,0,SPX_N)
             && is_arr_init(adrs,0,4 * 8)
    }

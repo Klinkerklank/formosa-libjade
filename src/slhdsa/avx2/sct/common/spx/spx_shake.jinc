@@ -13,6 +13,13 @@ require "../fors/fors_shake.jinc" // algorithms 14-17 of SLH-DSS: Forest Of Rand
 /////////////////////// HELPER FUNCTIONS ///////////////////////
 
 // turn byte arrays representing idx_tree and idx_leaf into registers
+#[safety =
+   { requires = is_arr_init(tmp_idx_tree,0,SPX_IDX_TREE_LEN)
+             && is_arr_init(tmp_idx_leaf,0,SPX_IDX_LEAF_LEN)
+   , ensures = is_arr_init(idx_tree,0,4 * 3)
+            && (32ui) idx_leaf < (1 << SPX_H_PRIME)
+   }
+ ]
 inline
 fn __indices_to_regs(
     reg ptr u8[SPX_IDX_TREE_LEN] tmp_idx_tree, // byte array representing idx_tree

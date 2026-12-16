@@ -26867,8 +26867,14 @@ module M = {
     trace_xmss_node <-
     (trace_xmss_node ++
     [(Assert,
-     (((BArray32.is_init b_skseed 0 32) /\ (BArray32.is_init b_pkseed 0 32)) /\
-     (BArray32.is_init b_adrs 0 32)))]);
+     (((0 <= (8 - (W32.to_uint z))) /\ ((8 - (W32.to_uint z)) <= 4294967295)) /\
+     (((0 <= (1 `<<` (8 - (W32.to_uint z)))) /\
+      ((1 `<<` (8 - (W32.to_uint z))) <= 4294967295)) /\
+     (((((BArray32.is_init b_skseed 0 32) /\
+        (BArray32.is_init b_pkseed 0 32)) /\
+       (BArray32.is_init b_adrs 0 32)) /\
+      ((W32.to_uint z) <= 8)) /\
+     ((W32.to_uint i) < (1 `<<` (8 - (W32.to_uint z))))))))]);
     b_buf_l <- (BArray32.init_arr (W8.of_int 0));
     b_buf_r <- (BArray32.init_arr (W8.of_int 0));
     b_parents <- (BArray128.init_arr (W8.of_int 0));
@@ -27299,8 +27305,14 @@ module M = {
     trace___xmss_node <-
     (trace___xmss_node ++
     [(Assert,
-     (((BArray32.is_init b_skseed 0 32) /\ (BArray32.is_init b_pkseed 0 32)) /\
-     (BArray32.is_init b_adrs 0 32)))]);
+     (((0 <= (8 - (W32.to_uint z))) /\ ((8 - (W32.to_uint z)) <= 4294967295)) /\
+     (((0 <= (1 `<<` (8 - (W32.to_uint z)))) /\
+      ((1 `<<` (8 - (W32.to_uint z))) <= 4294967295)) /\
+     (((((BArray32.is_init b_skseed 0 32) /\
+        (BArray32.is_init b_pkseed 0 32)) /\
+       (BArray32.is_init b_adrs 0 32)) /\
+      ((W32.to_uint z) <= 8)) /\
+     ((W32.to_uint i) < (1 `<<` (8 - (W32.to_uint z))))))))]);
     b_root <- b_root;
     root <- root;
     skseed <- skseed;
@@ -27421,9 +27433,10 @@ module M = {
     trace_xmss_sign <-
     (trace_xmss_sign ++
     [(Assert,
-     ((((BArray32.is_init b_m 0 32) /\ (BArray32.is_init b_skseed 0 32)) /\
-      (BArray32.is_init b_pkseed 0 32)) /\
-     (BArray32.is_init b_adrs 0 32)))]);
+     (((((BArray32.is_init b_m 0 32) /\ (BArray32.is_init b_skseed 0 32)) /\
+       (BArray32.is_init b_pkseed 0 32)) /\
+      (BArray32.is_init b_adrs 0 32)) /\
+     ((W32.to_uint idx) < 256)))]);
     (* Erased call to spill *)
     offset <- (W64.of_int 2144);
     k <- idx;
@@ -27572,9 +27585,10 @@ module M = {
     trace___xmss_sign <-
     (trace___xmss_sign ++
     [(Assert,
-     ((((BArray32.is_init b_m 0 32) /\ (BArray32.is_init b_skseed 0 32)) /\
-      (BArray32.is_init b_pkseed 0 32)) /\
-     (BArray32.is_init b_adrs 0 32)))]);
+     (((((BArray32.is_init b_m 0 32) /\ (BArray32.is_init b_skseed 0 32)) /\
+       (BArray32.is_init b_pkseed 0 32)) /\
+      (BArray32.is_init b_adrs 0 32)) /\
+     ((W32.to_uint idx) < 256)))]);
     b_sig_xmss <- b_sig_xmss;
     sig_xmss <- sig_xmss;
     m <- m;
@@ -28347,10 +28361,11 @@ module M = {
     trace_ht_sign <-
     (trace_ht_sign ++
     [(Assert,
-     ((((BArray32.is_init b_pk_fors 0 32) /\
-       (BArray32.is_init b_skseed 0 32)) /\
-      (BArray32.is_init b_pkseed 0 32)) /\
-     (BArray12.is_init b_tree 0 12)))]);
+     (((((BArray32.is_init b_pk_fors 0 32) /\
+        (BArray32.is_init b_skseed 0 32)) /\
+       (BArray32.is_init b_pkseed 0 32)) /\
+      (BArray12.is_init b_tree 0 12)) /\
+     ((W32.to_uint leaf) < 256)))]);
     b_root <- (BArray32.init_arr (W8.of_int 0));
     b_root_prev <- (BArray32.init_arr (W8.of_int 0));
     b_idx_tree <- (BArray12.init_arr (W8.of_int 0));
@@ -28464,7 +28479,9 @@ module M = {
       b_result_6 <- aux_7;
       trace_ht_sign <- (trace_ht_sign ++ tmp__trace);
       trace_ht_sign <-
-      (trace_ht_sign ++ [(Assert, (BArray12.is_init b_result_6 0 12))]);
+      (trace_ht_sign ++
+      [(Assert,
+       ((BArray12.is_init b_result_6 0 12) /\ ((W32.to_uint result_6) < 256)))]);
       idx_leaf <- result_6;
       b_idx_tree <- (BArray12.init_arr (W8.of_int 255));
       idx_tree <- result_5;
@@ -28610,10 +28627,11 @@ module M = {
     trace___ht_sign <-
     (trace___ht_sign ++
     [(Assert,
-     ((((BArray32.is_init b_pk_fors 0 32) /\
-       (BArray32.is_init b_skseed 0 32)) /\
-      (BArray32.is_init b_pkseed 0 32)) /\
-     (BArray12.is_init b_tree 0 12)))]);
+     (((((BArray32.is_init b_pk_fors 0 32) /\
+        (BArray32.is_init b_skseed 0 32)) /\
+       (BArray32.is_init b_pkseed 0 32)) /\
+      (BArray12.is_init b_tree 0 12)) /\
+     ((W32.to_uint leaf) < 256)))]);
     b_sig_ht <- b_sig_ht;
     sig_ht <- sig_ht;
     pk_fors <- pk_fors;
@@ -28880,7 +28898,9 @@ module M = {
       b_result_4 <- aux_5;
       trace_ht_verify <- (trace_ht_verify ++ tmp__trace);
       trace_ht_verify <-
-      (trace_ht_verify ++ [(Assert, (BArray12.is_init b_result_4 0 12))]);
+      (trace_ht_verify ++
+      [(Assert,
+       ((BArray12.is_init b_result_4 0 12) /\ ((W32.to_uint result_4) < 256)))]);
       idx_leaf <- result_4;
       b_idx_tree <- (BArray12.init_arr (W8.of_int 255));
       idx_tree <- result_3;
@@ -29790,8 +29810,15 @@ module M = {
     trace_fors_node <-
     (trace_fors_node ++
     [(Assert,
-     (((BArray32.is_init b_skseed 0 32) /\ (BArray32.is_init b_pkseed 0 32)) /\
-     (BArray32.is_init b_adrs 0 32)))]);
+     (((0 <= (14 - (W32.to_uint z))) /\
+      ((14 - (W32.to_uint z)) <= 4294967295)) /\
+     (((0 <= (22 * (1 `<<` (14 - (W32.to_uint z))))) /\
+      ((22 * (1 `<<` (14 - (W32.to_uint z)))) <= 4294967295)) /\
+     (((((BArray32.is_init b_skseed 0 32) /\
+        (BArray32.is_init b_pkseed 0 32)) /\
+       (BArray32.is_init b_adrs 0 32)) /\
+      ((W32.to_uint z) <= 14)) /\
+     ((W32.to_uint i) < (22 * (1 `<<` (14 - (W32.to_uint z)))))))))]);
     b_buf_l <- (BArray32.init_arr (W8.of_int 0));
     b_buf_r <- (BArray32.init_arr (W8.of_int 0));
     b_parents <- (BArray128.init_arr (W8.of_int 0));
@@ -30242,8 +30269,15 @@ module M = {
     trace___fors_node <-
     (trace___fors_node ++
     [(Assert,
-     (((BArray32.is_init b_skseed 0 32) /\ (BArray32.is_init b_pkseed 0 32)) /\
-     (BArray32.is_init b_adrs 0 32)))]);
+     (((0 <= (14 - (W32.to_uint z))) /\
+      ((14 - (W32.to_uint z)) <= 4294967295)) /\
+     (((0 <= (22 * (1 `<<` (14 - (W32.to_uint z))))) /\
+      ((22 * (1 `<<` (14 - (W32.to_uint z)))) <= 4294967295)) /\
+     (((((BArray32.is_init b_skseed 0 32) /\
+        (BArray32.is_init b_pkseed 0 32)) /\
+       (BArray32.is_init b_adrs 0 32)) /\
+      ((W32.to_uint z) <= 14)) /\
+     ((W32.to_uint i) < (22 * (1 `<<` (14 - (W32.to_uint z)))))))))]);
     b_root <- b_root;
     root <- root;
     skseed <- skseed;
@@ -31287,10 +31321,9 @@ module M = {
     trace___indices_to_regs <- [];
     trace___indices_to_regs <-
     (trace___indices_to_regs ++
-    [(Assert, (BArray7.is_init b_tmp_idx_tree 0 7))]);
-    trace___indices_to_regs <-
-    (trace___indices_to_regs ++
-    [(Assert, (BArray1.is_init b_tmp_idx_leaf 0 1))]);
+    [(Assert,
+     ((BArray7.is_init b_tmp_idx_tree 0 7) /\
+     (BArray1.is_init b_tmp_idx_leaf 0 1)))]);
     b_idx_tree <- (BArray12.init_arr (W8.of_int 0));
     b_idx_tree <- (BArray12.set32d b_idx_tree 0 (W32.of_int 4294967295));
     idx_tree <- (BArray12.set32 idx_tree 0 (W32.of_int 0));
@@ -32033,7 +32066,8 @@ module M = {
     trace_slh_sign_internal_ <- (trace_slh_sign_internal_ ++ tmp__trace);
     trace_slh_sign_internal_ <-
     (trace_slh_sign_internal_ ++
-    [(Assert, (BArray12.is_init b_result_7 0 12))]);
+    [(Assert,
+     ((BArray12.is_init b_result_7 0 12) /\ ((W32.to_uint result_2) < 256)))]);
     idx_tree <- result_3;
     idx_leaf <- result_2;
     param_18 <- adrs;
@@ -32472,7 +32506,8 @@ module M = {
     trace_slh_verify_internal_ <- (trace_slh_verify_internal_ ++ tmp__trace);
     trace_slh_verify_internal_ <-
     (trace_slh_verify_internal_ ++
-    [(Assert, (BArray12.is_init b_result_4 0 12))]);
+    [(Assert,
+     ((BArray12.is_init b_result_4 0 12) /\ ((W32.to_uint result_1) < 256)))]);
     idx_tree <- result_2;
     idx_leaf <- result_1;
     param_11 <- adrs;
@@ -37037,8 +37072,23 @@ op xmss_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs 
     ((_i = i) /\
     ((_b_skseed = b_skseed) /\
     ((_skseed = skseed) /\ ((_b_root = b_root) /\ (_root = root)))))))))) /\
-   (((BArray32.is_init _b_skseed 0 32) /\ (BArray32.is_init _b_pkseed 0 32)) /\
-   (BArray32.is_init _b_adrs 0 (4 * 8)))) ==>
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (((0 <= 8) /\ (8 <= 4294967295)) /\
+   (((0 <= 8) /\ (8 <= 4294967295)) /\
+   (((0 <= (8 - (W32.to_uint _z))) /\ ((8 - (W32.to_uint _z)) <= 4294967295)) /\
+   (((0 <= (1 `<<` (8 - (W32.to_uint _z)))) /\
+    ((1 `<<` (8 - (W32.to_uint _z))) <= 4294967295)) /\
+   (((((BArray32.is_init _b_skseed 0 32) /\
+      (BArray32.is_init _b_pkseed 0 32)) /\
+     (BArray32.is_init _b_adrs 0 (4 * 8))) /\
+    ((W32.to_uint _z) <= 8)) /\
+   ((W32.to_uint _i) < (1 `<<` (8 - (W32.to_uint _z))))))))))))))))) ==>
    (((BArray32.is_init res.`2 0 32) /\ (BArray32.is_init res.`4 0 (4 * 8))) /\
    (valid res.`5))].
 
@@ -37052,8 +37102,23 @@ op __xmss_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adr
     ((_i = i) /\
     ((_b_skseed = b_skseed) /\
     ((_skseed = skseed) /\ ((_b_root = b_root) /\ (_root = root)))))))))) /\
-   (((BArray32.is_init _b_skseed 0 32) /\ (BArray32.is_init _b_pkseed 0 32)) /\
-   (BArray32.is_init _b_adrs 0 (4 * 8)))) ==>
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (((0 <= 8) /\ (8 <= 4294967295)) /\
+   (((0 <= 8) /\ (8 <= 4294967295)) /\
+   (((0 <= (8 - (W32.to_uint _z))) /\ ((8 - (W32.to_uint _z)) <= 4294967295)) /\
+   (((0 <= (1 `<<` (8 - (W32.to_uint _z)))) /\
+    ((1 `<<` (8 - (W32.to_uint _z))) <= 4294967295)) /\
+   (((((BArray32.is_init _b_skseed 0 32) /\
+      (BArray32.is_init _b_pkseed 0 32)) /\
+     (BArray32.is_init _b_adrs 0 (4 * 8))) /\
+    ((W32.to_uint _z) <= 8)) /\
+   ((W32.to_uint _i) < (1 `<<` (8 - (W32.to_uint _z))))))))))))))))) ==>
    (((BArray32.is_init res.`2 0 32) /\ (BArray32.is_init res.`4 0 (4 * 8))) /\
    (valid res.`5))].
 
@@ -37068,9 +37133,12 @@ op xmss_sign_spec _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _
     ((_skseed = skseed) /\
     ((_b_m = b_m) /\
     ((_m = m) /\ ((_b_sig_xmss = b_sig_xmss) /\ (_sig_xmss = sig_xmss))))))))))) /\
-   ((((BArray32.is_init _b_m 0 32) /\ (BArray32.is_init _b_skseed 0 32)) /\
-    (BArray32.is_init _b_pkseed 0 32)) /\
-   (BArray32.is_init _b_adrs 0 (4 * 8)))) ==>
+   (true /\
+   (((0 <= (1 `<<` 8)) /\ ((1 `<<` 8) <= 4294967295)) /\
+   (((((BArray32.is_init _b_m 0 32) /\ (BArray32.is_init _b_skseed 0 32)) /\
+     (BArray32.is_init _b_pkseed 0 32)) /\
+    (BArray32.is_init _b_adrs 0 (4 * 8))) /\
+   ((W32.to_uint _idx) < (1 `<<` 8)))))) ==>
    (((BArray2400.is_init res.`2 0 2400) /\
     (BArray32.is_init res.`4 0 (4 * 8))) /\
    (valid res.`5))].
@@ -37086,9 +37154,12 @@ op __xmss_sign_spec _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed
     ((_skseed = skseed) /\
     ((_b_m = b_m) /\
     ((_m = m) /\ ((_b_sig_xmss = b_sig_xmss) /\ (_sig_xmss = sig_xmss))))))))))) /\
-   ((((BArray32.is_init _b_m 0 32) /\ (BArray32.is_init _b_skseed 0 32)) /\
-    (BArray32.is_init _b_pkseed 0 32)) /\
-   (BArray32.is_init _b_adrs 0 (4 * 8)))) ==>
+   (true /\
+   (((0 <= (1 `<<` 8)) /\ ((1 `<<` 8) <= 4294967295)) /\
+   (((((BArray32.is_init _b_m 0 32) /\ (BArray32.is_init _b_skseed 0 32)) /\
+     (BArray32.is_init _b_pkseed 0 32)) /\
+    (BArray32.is_init _b_adrs 0 (4 * 8))) /\
+   ((W32.to_uint _idx) < (1 `<<` 8)))))) ==>
    (((BArray2400.is_init res.`2 0 2400) /\
     (BArray32.is_init res.`4 0 (4 * 8))) /\
    (valid res.`5))].
@@ -37133,8 +37204,12 @@ op __ht_update_idx_spec _idx_leaf _idx_tree _b_idx_tree =
    hoare [M.__ht_update_idx :
    (((_b_idx_tree = b_idx_tree) /\
     ((_idx_tree = idx_tree) /\ (_idx_leaf = idx_leaf))) /\
-   (BArray12.is_init _b_idx_tree 0 12)) ==>
-   ((BArray12.is_init res.`3 0 12) /\ (valid res.`4))].
+   (BArray12.is_init _b_idx_tree 0 (4 * 3))) ==>
+   ((true /\
+    (((0 <= (1 `<<` 8)) /\ ((1 `<<` 8) <= 4294967295)) /\
+    ((BArray12.is_init res.`3 0 (4 * 3)) /\
+    ((W32.to_uint res.`1) < (1 `<<` 8))))) /\
+   (valid res.`4))].
 
 op ht_sign_spec _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf =
    hoare [M.ht_sign :
@@ -37147,10 +37222,13 @@ op ht_sign_spec _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed 
     ((_skseed = skseed) /\
     ((_b_pk_fors = b_pk_fors) /\
     ((_pk_fors = pk_fors) /\ ((_b_sig_ht = b_sig_ht) /\ (_sig_ht = sig_ht))))))))))) /\
-   ((((BArray32.is_init _b_pk_fors 0 32) /\
-     (BArray32.is_init _b_skseed 0 32)) /\
-    (BArray32.is_init _b_pkseed 0 32)) /\
-   (BArray12.is_init _b_tree 0 (4 * 3)))) ==>
+   (true /\
+   (((0 <= (1 `<<` 8)) /\ ((1 `<<` 8) <= 4294967295)) /\
+   (((((BArray32.is_init _b_pk_fors 0 32) /\
+      (BArray32.is_init _b_skseed 0 32)) /\
+     (BArray32.is_init _b_pkseed 0 32)) /\
+    (BArray12.is_init _b_tree 0 (4 * 3))) /\
+   ((W32.to_uint _leaf) < (1 `<<` 8)))))) ==>
    ((BArray19200.is_init res.`2 0 19200) /\ (valid res.`3))].
 
 op __ht_sign_spec _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf =
@@ -37164,10 +37242,13 @@ op __ht_sign_spec _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pksee
     ((_skseed = skseed) /\
     ((_b_pk_fors = b_pk_fors) /\
     ((_pk_fors = pk_fors) /\ ((_b_sig_ht = b_sig_ht) /\ (_sig_ht = sig_ht))))))))))) /\
-   ((((BArray32.is_init _b_pk_fors 0 32) /\
-     (BArray32.is_init _b_skseed 0 32)) /\
-    (BArray32.is_init _b_pkseed 0 32)) /\
-   (BArray12.is_init _b_tree 0 (4 * 3)))) ==>
+   (true /\
+   (((0 <= (1 `<<` 8)) /\ ((1 `<<` 8) <= 4294967295)) /\
+   (((((BArray32.is_init _b_pk_fors 0 32) /\
+      (BArray32.is_init _b_skseed 0 32)) /\
+     (BArray32.is_init _b_pkseed 0 32)) /\
+    (BArray12.is_init _b_tree 0 (4 * 3))) /\
+   ((W32.to_uint _leaf) < (1 `<<` 8)))))) ==>
    ((BArray19200.is_init res.`2 0 19200) /\ (valid res.`3))].
 
 op ht_verify_spec _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot =
@@ -37279,8 +37360,24 @@ op fors_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs 
     ((_i = i) /\
     ((_b_skseed = b_skseed) /\
     ((_skseed = skseed) /\ ((_b_root = b_root) /\ (_root = root)))))))))) /\
-   (((BArray32.is_init _b_skseed 0 32) /\ (BArray32.is_init _b_pkseed 0 32)) /\
-   (BArray32.is_init _b_adrs 0 (4 * 8)))) ==>
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (((0 <= 14) /\ (14 <= 4294967295)) /\
+   (((0 <= 14) /\ (14 <= 4294967295)) /\
+   (((0 <= (14 - (W32.to_uint _z))) /\
+    ((14 - (W32.to_uint _z)) <= 4294967295)) /\
+   (((0 <= (22 * (1 `<<` (14 - (W32.to_uint _z))))) /\
+    ((22 * (1 `<<` (14 - (W32.to_uint _z)))) <= 4294967295)) /\
+   (((((BArray32.is_init _b_skseed 0 32) /\
+      (BArray32.is_init _b_pkseed 0 32)) /\
+     (BArray32.is_init _b_adrs 0 (4 * 8))) /\
+    ((W32.to_uint _z) <= 14)) /\
+   ((W32.to_uint _i) < (22 * (1 `<<` (14 - (W32.to_uint _z)))))))))))))))))) ==>
    (((BArray32.is_init res.`2 0 32) /\ (BArray32.is_init res.`4 0 (4 * 8))) /\
    (valid res.`5))].
 
@@ -37294,8 +37391,24 @@ op __fors_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adr
     ((_i = i) /\
     ((_b_skseed = b_skseed) /\
     ((_skseed = skseed) /\ ((_b_root = b_root) /\ (_root = root)))))))))) /\
-   (((BArray32.is_init _b_skseed 0 32) /\ (BArray32.is_init _b_pkseed 0 32)) /\
-   (BArray32.is_init _b_adrs 0 (4 * 8)))) ==>
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (true /\
+   (((0 <= 14) /\ (14 <= 4294967295)) /\
+   (((0 <= 14) /\ (14 <= 4294967295)) /\
+   (((0 <= (14 - (W32.to_uint _z))) /\
+    ((14 - (W32.to_uint _z)) <= 4294967295)) /\
+   (((0 <= (22 * (1 `<<` (14 - (W32.to_uint _z))))) /\
+    ((22 * (1 `<<` (14 - (W32.to_uint _z)))) <= 4294967295)) /\
+   (((((BArray32.is_init _b_skseed 0 32) /\
+      (BArray32.is_init _b_pkseed 0 32)) /\
+     (BArray32.is_init _b_adrs 0 (4 * 8))) /\
+    ((W32.to_uint _z) <= 14)) /\
+   ((W32.to_uint _i) < (22 * (1 `<<` (14 - (W32.to_uint _z)))))))))))))))))) ==>
    (((BArray32.is_init res.`2 0 32) /\ (BArray32.is_init res.`4 0 (4 * 8))) /\
    (valid res.`5))].
 
@@ -37374,9 +37487,13 @@ op __indices_to_regs_spec _tmp_idx_tree _b_tmp_idx_tree _tmp_idx_leaf _b_tmp_idx
    (((_b_tmp_idx_leaf = b_tmp_idx_leaf) /\
     ((_tmp_idx_leaf = tmp_idx_leaf) /\
     ((_b_tmp_idx_tree = b_tmp_idx_tree) /\ (_tmp_idx_tree = tmp_idx_tree)))) /\
-   ((BArray1.is_init _b_tmp_idx_leaf 0 1) /\
-   (BArray7.is_init _b_tmp_idx_tree 0 7))) ==>
-   ((BArray12.is_init res.`2 0 12) /\ (valid res.`4))].
+   ((BArray7.is_init _b_tmp_idx_tree 0 7) /\
+   (BArray1.is_init _b_tmp_idx_leaf 0 1))) ==>
+   ((true /\
+    (((0 <= (1 `<<` 8)) /\ ((1 `<<` 8) <= 4294967295)) /\
+    ((BArray12.is_init res.`2 0 (4 * 3)) /\
+    ((W32.to_uint res.`3) < (1 `<<` 8))))) /\
+   (valid res.`4))].
 
 op slh_keygen_internal__spec _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd =
    hoare [M.slh_keygen_internal_ :
