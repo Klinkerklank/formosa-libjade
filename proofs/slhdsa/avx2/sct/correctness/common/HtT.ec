@@ -855,6 +855,42 @@ proof.
   by auto. (* only simple statements remain *)
 qed.
 
+(* h' is between 3 and 9, so the shifts are below 32. *)
+lemma spx_hp_bounds : 3 <= spx_hp <= 9.
+proof.
+  rewrite /spx_hp.                 (* unfold hp to a field of p *)
+  case: p_family => [|] ->.        (* one goal per parameter set *)
+  - by rewrite /slh_dsa_sha2_128s. (* sha2128s: compute *)
+  - by rewrite /slh_dsa_sha2_128f. (* sha2128f: compute *)
+qed.
+
+(* The tree index as an integer: three words, most significant first. *)
+lemma tree_ofE (t : W32.t Array3.t) :
+  tree_of t = to_uint t.[0] * 2 ^ 64 + to_uint t.[1] * 2 ^ 32 + to_uint t.[2].
+proof.
+  rewrite /tree_of /to_list /mkseq -iotaredE /=. (* the fold over three words *)
+  by ring.
+qed.
+
+(* One step of the 96-bit shift: the low part of x shifted right by k, with
+   the k low bits of y above it. *)
+lemma shr_or (x y : W32.t) (k : int) : 0 < k < 32 =>
+  to_uint ((x `>>` W8.of_int k) `|` (y `<<` W8.of_int (32 - k)))
+  = to_uint x %/ 2 ^ k + to_uint y %% 2 ^ k * 2 ^ (32 - k).
+proof.
+  move=> hk.                                                            (* a shift between 1 and 31 *)
+  rewrite /(`>>`) /(`<<`) !W8.of_uintK (modz_small k) 1:/# (modz_small (32 - k)) 1:/#. (* the shift amounts *)
+  rewrite W32.to_uint_orw_disjoint.                                     (* the two parts have no common bit ... *)
+  - apply W32.wordP => i hi.                                            (* ... bit i *)
+    rewrite W32.andwE W32.shrwE W32.shlwE W32.zerowE /=.                (* of both parts *)
+    case: (i < 32 - k) => hik.                                          (* below 32 - k or not *)
+    - by rewrite (W32.get_out y) 1:/#.                                  (* y << (32 - k) has no bit there *)
+    by rewrite (W32.get_out x) 1:/#.                                    (* x >> k has no bit there *)
+  rewrite W32.to_uint_shr 1:/# W32.to_uint_shl 1:/#.                    (* ... so or is + *)
+  rewrite mulz_modl 1:StdOrder.IntOrder.expr_gt0 // -exprD_nneg 1,2:/#. (* y 2^(32-k) mod 2^32 *)
+  by rewrite (_ : k + (32 - k) = 32) 1:/#.                              (* = (y mod 2^k) 2^(32-k) *)
+qed.
+
 (* (SHA2-128) Correctness: if __ht_update_idx terminates, its results are the
    low h' bits of the tree index and the tree index shifted right by h'
    (partial correctness). *)
@@ -864,7 +900,35 @@ lemma ht_update_idx_correct (_idx_tree : int) :
     ==>
        to_uint res.`1 = _idx_tree %% 2 ^ R.p.`hp
     /\ tree_of res.`2 = _idx_tree %/ 2 ^ R.p.`hp ].
-proof. admit. qed.
+proof.
+  proc.                                                             (* replace the procedure by its body *)
+  auto => &hr <- /=.                                                (* the final words *)
+  have hH := spx_hp_bounds.                                         (* h' is 3 .. 9 *)
+  rewrite !tree_ofE !Array3.get_setE //=.                           (* the tree index as words *)
+  rewrite !shr_or 1,2:/#.                                           (* the two shifted words *)
+  rewrite /(`>>`) W8.of_uintK (modz_small spx_hp) 1:/# W32.to_uint_shr 1:/#. (* the top word *)
+  rewrite /(`<<`) /= ifT 1:/# W32.to_uint_and_mod 1:/#.             (* the leaf: the low h' bits *)
+  move: (to_uint idx_tree{hr}.[0]) (to_uint idx_tree{hr}.[1]) (to_uint idx_tree{hr}.[2]) => t0 t1 t2. (* the word values *)
+  have h32 : 4294967296 = 2 ^ (32 - spx_hp) * 2 ^ spx_hp.           (* 2^32 *)
+  - by rewrite -exprD_nneg 1,2:/# (_ : 32 - spx_hp + spx_hp = 32) 1:/#.
+  have h64 : 18446744073709551616 = 2 ^ (64 - spx_hp) * 2 ^ spx_hp. (* 2^64 *)
+  - by rewrite -exprD_nneg 1,2:/# (_ : 64 - spx_hp + spx_hp = 64) 1:/#.
+  have h6432 : 2 ^ (64 - spx_hp) = 2 ^ (32 - spx_hp) * 4294967296.  (* 2^(64-h') *)
+  - by rewrite (_ : 64 - spx_hp = (32 - spx_hp) + 32) 1:/# exprD_nneg 1,2:/#.
+  have hK : 0 < 2 ^ spx_hp.                                         (* 2^h' > 0 *)
+  - by apply StdOrder.IntOrder.expr_gt0.
+  have -> : t0 * 18446744073709551616 + t1 * 4294967296 + t2 = t2 + (t0 * 2 ^ (64 - spx_hp) + t1 * 2 ^ (32 - spx_hp)) * 2 ^ spx_hp. (* T = t2 + Q 2^h' *)
+  - rewrite h64 h32.                                                (* by the powers *)
+    by ring.
+  rewrite modzMDr divzMDr 1:/#.                                     (* T mod 2^h' = t2 mod 2^h'; T div 2^h' = t2 div 2^h' + Q *)
+  split.                                                            (* the leaf *)
+  - done.
+  rewrite h6432.                                                    (* the tree index: in powers of 2^h' *)
+  have e0 := divz_eq t0 (2 ^ spx_hp).                               (* t0 = q0 2^h' + r0 *)
+  have e1 := divz_eq t1 (2 ^ spx_hp).                               (* t1 = q1 2^h' + r1 *)
+  rewrite {3}e0 {3}e1 h64 h6432 h32.                                (* on the right *)
+  ring.                                                             (* both sides agree *)
+qed.
 
 (* (SHA2-128) Completeness: __ht_update_idx always terminates, with those
    results (total correctness: ht_update_idx_terminates and
@@ -1067,6 +1131,44 @@ proof.
   by auto. (* only simple statements remain *)
 qed.
 
+(* h' is between 3 and 9, so the shifts are below 32. *)
+lemma spx_hp_bounds : 3 <= spx_hp <= 9.
+proof.
+  rewrite /spx_hp.                 (* unfold hp to a field of p *)
+  case: p_family => [|[|[|]]] ->.  (* one goal per parameter set *)
+  - by rewrite /slh_dsa_sha2_192s. (* sha2192s: compute *)
+  - by rewrite /slh_dsa_sha2_192f. (* sha2192f: compute *)
+  - by rewrite /slh_dsa_sha2_256s. (* sha2256s: compute *)
+  - by rewrite /slh_dsa_sha2_256f. (* sha2256f: compute *)
+qed.
+
+(* The tree index as an integer: three words, most significant first. *)
+lemma tree_ofE (t : W32.t Array3.t) :
+  tree_of t = to_uint t.[0] * 2 ^ 64 + to_uint t.[1] * 2 ^ 32 + to_uint t.[2].
+proof.
+  rewrite /tree_of /to_list /mkseq -iotaredE /=. (* the fold over three words *)
+  by ring.
+qed.
+
+(* One step of the 96-bit shift: the low part of x shifted right by k, with
+   the k low bits of y above it. *)
+lemma shr_or (x y : W32.t) (k : int) : 0 < k < 32 =>
+  to_uint ((x `>>` W8.of_int k) `|` (y `<<` W8.of_int (32 - k)))
+  = to_uint x %/ 2 ^ k + to_uint y %% 2 ^ k * 2 ^ (32 - k).
+proof.
+  move=> hk.                                                            (* a shift between 1 and 31 *)
+  rewrite /(`>>`) /(`<<`) !W8.of_uintK (modz_small k) 1:/# (modz_small (32 - k)) 1:/#. (* the shift amounts *)
+  rewrite W32.to_uint_orw_disjoint.                                     (* the two parts have no common bit ... *)
+  - apply W32.wordP => i hi.                                            (* ... bit i *)
+    rewrite W32.andwE W32.shrwE W32.shlwE W32.zerowE /=.                (* of both parts *)
+    case: (i < 32 - k) => hik.                                          (* below 32 - k or not *)
+    - by rewrite (W32.get_out y) 1:/#.                                  (* y << (32 - k) has no bit there *)
+    by rewrite (W32.get_out x) 1:/#.                                    (* x >> k has no bit there *)
+  rewrite W32.to_uint_shr 1:/# W32.to_uint_shl 1:/#.                    (* ... so or is + *)
+  rewrite mulz_modl 1:StdOrder.IntOrder.expr_gt0 // -exprD_nneg 1,2:/#. (* y 2^(32-k) mod 2^32 *)
+  by rewrite (_ : k + (32 - k) = 32) 1:/#.                              (* = (y mod 2^k) 2^(32-k) *)
+qed.
+
 (* (SHA2-192/256) Correctness: if __ht_update_idx terminates, its results are the
    low h' bits of the tree index and the tree index shifted right by h'
    (partial correctness). *)
@@ -1076,7 +1178,35 @@ lemma ht_update_idx_correct (_idx_tree : int) :
     ==>
        to_uint res.`1 = _idx_tree %% 2 ^ R.p.`hp
     /\ tree_of res.`2 = _idx_tree %/ 2 ^ R.p.`hp ].
-proof. admit. qed.
+proof.
+  proc.                                                             (* replace the procedure by its body *)
+  auto => &hr <- /=.                                                (* the final words *)
+  have hH := spx_hp_bounds.                                         (* h' is 3 .. 9 *)
+  rewrite !tree_ofE !Array3.get_setE //=.                           (* the tree index as words *)
+  rewrite !shr_or 1,2:/#.                                           (* the two shifted words *)
+  rewrite /(`>>`) W8.of_uintK (modz_small spx_hp) 1:/# W32.to_uint_shr 1:/#. (* the top word *)
+  rewrite /(`<<`) /= ifT 1:/# W32.to_uint_and_mod 1:/#.             (* the leaf: the low h' bits *)
+  move: (to_uint idx_tree{hr}.[0]) (to_uint idx_tree{hr}.[1]) (to_uint idx_tree{hr}.[2]) => t0 t1 t2. (* the word values *)
+  have h32 : 4294967296 = 2 ^ (32 - spx_hp) * 2 ^ spx_hp.           (* 2^32 *)
+  - by rewrite -exprD_nneg 1,2:/# (_ : 32 - spx_hp + spx_hp = 32) 1:/#.
+  have h64 : 18446744073709551616 = 2 ^ (64 - spx_hp) * 2 ^ spx_hp. (* 2^64 *)
+  - by rewrite -exprD_nneg 1,2:/# (_ : 64 - spx_hp + spx_hp = 64) 1:/#.
+  have h6432 : 2 ^ (64 - spx_hp) = 2 ^ (32 - spx_hp) * 4294967296.  (* 2^(64-h') *)
+  - by rewrite (_ : 64 - spx_hp = (32 - spx_hp) + 32) 1:/# exprD_nneg 1,2:/#.
+  have hK : 0 < 2 ^ spx_hp.                                         (* 2^h' > 0 *)
+  - by apply StdOrder.IntOrder.expr_gt0.
+  have -> : t0 * 18446744073709551616 + t1 * 4294967296 + t2 = t2 + (t0 * 2 ^ (64 - spx_hp) + t1 * 2 ^ (32 - spx_hp)) * 2 ^ spx_hp. (* T = t2 + Q 2^h' *)
+  - rewrite h64 h32.                                                (* by the powers *)
+    by ring.
+  rewrite modzMDr divzMDr 1:/#.                                     (* T mod 2^h' = t2 mod 2^h'; T div 2^h' = t2 div 2^h' + Q *)
+  split.                                                            (* the leaf *)
+  - done.
+  rewrite h6432.                                                    (* the tree index: in powers of 2^h' *)
+  have e0 := divz_eq t0 (2 ^ spx_hp).                               (* t0 = q0 2^h' + r0 *)
+  have e1 := divz_eq t1 (2 ^ spx_hp).                               (* t1 = q1 2^h' + r1 *)
+  rewrite {3}e0 {3}e1 h64 h6432 h32.                                (* on the right *)
+  ring.                                                             (* both sides agree *)
+qed.
 
 (* (SHA2-192/256) Completeness: __ht_update_idx always terminates, with those
    results (total correctness: ht_update_idx_terminates and
