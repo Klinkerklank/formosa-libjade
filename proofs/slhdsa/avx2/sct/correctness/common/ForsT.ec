@@ -3282,7 +3282,9 @@ proof.
             have htk : 0 <= to_uint t{hr} < spx_k.                       (* the tree index is in range *)
             - rewrite ht.
               apply tl_range => //.
-            do ! (split; 1: by smt()).                                   (* the unchanged invariant parts *)
+            do !(split => //).                                           (* the unchanged invariant parts *)
+            - by smt().                                                  (* arithmetic *)
+            - by smt().                                                  (* arithmetic *)
             move=> k [hk0 hk1].                                          (* a byte k *)
             have hlw : l{hr} * spx_n + 8 * w{hr} + 8 <= l{hr} * spx_n + spx_n. (* word w fits the lane *)
             - by smt().
@@ -3333,8 +3335,11 @@ proof.
           - move=> l' hl'.
             by rewrite Array4.get_setE 1:/#.
           split.                                                         (* the unchanged invariant parts *)
-          - do ! (split; 1: by smt()).
-            exact hlf.
+          - do !(split => //).                                           (* the unchanged invariant parts *)
+            - by smt().                                                  (* arithmetic *)
+            - by smt().                                                  (* arithmetic *)
+            - by smt().                                                  (* arithmetic *)
+            by smt().                                                    (* arithmetic *)
           move=> li w0 hw [#] _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hw0 hw1 hli. (* the loop exit *)
           split.                                                         (* the unchanged invariant parts *)
           - done.
@@ -3406,7 +3411,8 @@ proof.
         auto => &hr [#] hsig hmd hseed hA_ hind hbt hb0 hb1 hroot hsz hgw hlf. (* name the invariant *)
         rewrite hseed hA_ /=.                                            (* simplify *)
         move=> lv hlv.                                                   (* introduce *)
-        do ! (split; 1: by smt()).                                       (* the unchanged invariant parts *)
+        do !(split => //).                                               (* the unchanged invariant parts *)
+        - by smt().                                                      (* arithmetic *)
         move=> k hk.                                                     (* a byte k *)
         have hl : 0 <= k %/ spx_n < 4.                                   (* the lane of byte k *)
         - split.
@@ -3467,7 +3473,9 @@ proof.
               /\ 0 <= l < 4 /\ inc = spx_n %/ 8 /\ 0 <= w <= inc
               /\ (forall k, 0 <= k < l * spx_n + 8 * w => nodes.[k] = nd _sig _md _ps (adrs_of _A) (to_uint bt) 0 k)). (* words < w copied *)
           - auto => &hr [#] hsig hmd hseed hA_ hind hbt hb0 hb1 hroot hsz hgi hlv hl0 hl1 hinc hw0 _ hnd hw /=. (* name the invariant *)
-            do ! (split; 1: by smt()).                                   (* the unchanged invariant parts *)
+            do !(split => //).                                           (* the unchanged invariant parts *)
+            - by smt().                                                  (* arithmetic *)
+            - by smt().                                                  (* arithmetic *)
             move=> k [hk0 hk1].                                          (* a byte k *)
             have hl4 : l{hr} * spx_n + spx_n <= sk_bytes.                (* lane l fits nodes *)
             - rewrite /sk_bytes => /#.
@@ -3482,14 +3490,16 @@ proof.
           split.                                                         (* the easy part *)
           - by smt().
           move=> nn w0 hw [#] _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hw1 hnn.     (* the loop exit *)
-          do ! (split; 1: by smt()).                                     (* the unchanged invariant parts *)
+          do !(split => //).                                             (* the unchanged invariant parts *)
+          - by smt().                                                    (* arithmetic *)
+          - by smt().                                                    (* arithmetic *)
           move=> k hk.                                                   (* by the invariant *)
           apply hnn => /#.
         auto => &hr [#] hsig hmd hseed hA_ hind hbt hb0 hb1 hroot hsz hgi hlv /=. (* name the invariant *)
         split.                                                           (* the easy part *)
         - by smt().
         move=> l0 nn hl [#] _ _ _ _ _ _ _ _ _ _ _ _ hl0 hl4 hnd.         (* the loop exit *)
-        do ! (split; 1: by smt()).                                       (* the unchanged invariant parts *)
+        do !(split => //).                                               (* the unchanged invariant parts *)
         move=> k hk.                                                     (* by the invariant *)
         apply hnd => /#.
       seq 2 : (to_list sig_fors = _sig /\ to_list md = _md /\ to_list seed = _ps /\ adrs_s = _A
@@ -4091,7 +4101,7 @@ proof.
         move=> hj [#] _ _ _ _ _ _ _ _ _ _ _ hj0 hj1 hnn.                 (* j = a *)
         have hja : to_uint j0 = spx_a.                                   (* height a *)
         - by smt().
-        do ! (split; 1: by smt()).                                       (* the frame *)
+        do !(split => //).                                               (* the frame *)
         move=> k hk.                                                     (* the roots of the trees *)
         by rewrite -hja hnn.
       wp.                                                                (* the next batch *)

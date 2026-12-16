@@ -3023,7 +3023,8 @@ proof.
       split.                                                             (* the lane loop starts *)
       - by smt().
       move=> l0 wh0 hl [#] hl0 hl1 hw0 hprev r0 hr0.                     (* it ends; the PRF outputs *)
-      do !(split; 1: smt()).                                             (* the frame *)
+      do !(split => //).                                                 (* the frame *)
+      - by smt().                                                        (* arithmetic *)
       move=> l1 hl1'.                                                    (* lane l1 *)
       have [hwl _] := hw0 l1 hl1'.                                       (* its key pair *)
       have [h2 h3] := hprev l1 _.                                        (* its chain and hash words *)
@@ -3106,7 +3107,10 @@ proof.
             - by smt().
             move=> l0 wh0 hl [#] hw0 hw20 hl0 hl1 hodd r0 hr0.           (* it ends; the F outputs *)
             rewrite hpS.                                                 (* pos + 1 *)
-            do !(split; 1: smt()).                                       (* the frame, bounds and cur *)
+            do !(split => //).                                           (* the frame, bounds and cur *)
+            - by smt().                                                  (* arithmetic *)
+            - by smt().                                                  (* arithmetic *)
+            - by smt().                                                  (* arithmetic *)
             move=> l1 hl1'.                                              (* lane l1 *)
             have [hwl _] := hw0 l1 hl1'.                                 (* its key pair *)
             rewrite hr0 1:// xk_adrsE 1:// hah hwl hw20 1:// hodd 1:/# hcur 1:// hseed. (* F with hash address pos of chain c ... *)
@@ -3139,19 +3143,22 @@ proof.
           - by smt().
           move=> l0 wh0 hl [#] hw0 hw20 hl0 hl1 hodd r0 hr0.             (* it ends; the F outputs *)
           rewrite hpS.                                                   (* pos + 1 *)
-          do !(split; 1: smt()).                                         (* the frame and bounds, now even *)
+          do !(split => //).                                             (* the frame and bounds, now even *)
+          - by smt().                                                    (* arithmetic *)
+          - by smt().                                                    (* arithmetic *)
+          - by smt().                                                    (* arithmetic *)
           move=> l1 hl1'.                                                (* lane l1 *)
           have [hwl _] := hw0 l1 hl1'.                                   (* its key pair *)
           rewrite hr0 1:// xk_adrsE 1:// hah hwl hw20 1:// hodd 1:/# hnext 1:// hseed. (* F with hash address pos of chain c ... *)
           by rewrite wl_chS 1:// 1:/#.                                   (* ... is one more step *)
         auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hpks hw2 hcur /=. (* the pos loop starts at 0 *)
         split.                                                           (* with cur the chain start *)
-        - do !(split; 1: smt()) => /#.
+        - do !(split => //) => /#.
         move=> cur0 pos0 wh0 hlt [#] *.                                  (* it ends *)
         have hge : 14 <= to_uint pos0.                                   (* by the loop test *)
         - move: hlt.
           rewrite W32.ultE W32.of_uintK /= /#.
-        do !(split; 1: smt()) => /#.                                     (* at pos 14 *)
+        do !(split => //) => /#.                                         (* at pos 14 *)
       wp.                                                                (* the msf *)
       ecall (thash_x4_kp_correct (to_list seed) adrs_hash wh cur).       (* the last F of the four lanes (thash_x4_kp) *)
       while ((forall l, 0 <= l < 4 => to_uint wh.[8 + l] = _k + l /\ to_uint kp.[l] = _k + l) (* only l and wh change: the rest carries over *)
@@ -3177,7 +3184,7 @@ proof.
       split.                                                             (* the lane loop starts *)
       - by smt().
       move=> l0 wh0 hl [#] hw0 hw20 hl0 hl1 hodd r0 hr0.                 (* it ends; the F outputs *)
-      do !(split; 1: smt()).                                             (* the frame *)
+      do !(split => //).                                                 (* the frame *)
       move=> l1 hl1'.                                                    (* lane l1 *)
       have [hwl _] := hw0 l1 hl1'.                                       (* its key pair *)
       rewrite hr0 1:// xk_adrsE 1:// hah hwl hw20 1:// hodd 1:/# hcur 1:// hseed hp. (* F with hash address 14 of chain c ... *)
@@ -3394,7 +3401,7 @@ proof.
       - by smt(Wots.spx_len_bounds).
       by done.
     split.                                                               (* the lane loop starts *)
-    - do !(split; 1: smt()) => /#.
+    - do !(split => //) => /#.
     move=> l0 pks0 hl [#] _ _ _ _ _ _ _ _ _ _ _ _ _ hold0 hl0 hl1 hcur0. (* it ends *)
     rewrite hcS.                                                         (* chain + 1 *)
     split.                                                               (* the frame *)
