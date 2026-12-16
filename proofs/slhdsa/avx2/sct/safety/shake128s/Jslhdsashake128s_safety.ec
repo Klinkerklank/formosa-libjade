@@ -164,17 +164,16 @@ module M = {
     var i:int;
     var trace___adrs_init:trace;
     trace___adrs_init <- [];
-    trace___adrs_init <-
-    (trace___adrs_init ++ [(Assert, (BArray32.is_init b_adrs 0 32))]);
     i <- 0;
     while ((i < 4)) {
       trace___adrs_init <-
       (trace___adrs_init ++
       [(Assert, ((0 <= (i * 8)) /\ (((i * 8) + 8) <= 32)))]);
+      b_adrs <-
+      (BArray32.set64d b_adrs (i * 8) (W64.of_int 18446744073709551615));
       adrs <- (BArray32.set64 adrs i (W64.of_int 0));
       i <- (i + 1);
     }
-    b_adrs <- (BArray32.init_arr (W8.of_int 255));
     return (adrs, b_adrs, trace___adrs_init);
   }
   proc __adrs_clone (adrs_new:BArray32.t, b_adrs_new:BArray32.t,
@@ -29098,6 +29097,8 @@ module M = {
     var  _9:bool;
     var trace___forest_label:trace;
     trace___forest_label <- [];
+    trace___forest_label <-
+    (trace___forest_label ++ [(Assert, ((W32.to_uint z) <= 12))]);
     exp <- (W32.of_int 13);
     pow <- (W64.of_int 1);
     ( _0,  _1,  _2,  _3,  _4, pow) <- (SHL_64 pow (truncateu8 exp));
@@ -33047,9 +33048,8 @@ op __adrs_to_bytes_spec _bytes _b_bytes _adrs _b_adrs =
 
 op __adrs_init_spec _adrs _b_adrs =
    hoare [M.__adrs_init :
-   (((_b_adrs = b_adrs) /\ (_adrs = adrs)) /\
-   (BArray32.is_init _b_adrs 0 32)) ==>
-   ((BArray32.is_init res.`2 0 32) /\ (valid res.`3))].
+   (((_b_adrs = b_adrs) /\ (_adrs = adrs)) /\ true) ==>
+   ((BArray32.is_init res.`2 0 (4 * 8)) /\ (valid res.`3))].
 
 op __adrs_clone_spec _adrs_new _b_adrs_new _adrs _b_adrs =
    hoare [M.__adrs_clone :
@@ -37272,7 +37272,9 @@ op baseb_fors____base_b_spec _baseb _b_baseb _input _b_input =
 
 op __forest_label_spec _i _z =
    hoare [M.__forest_label :
-   (((_z = z) /\ (_i = i)) /\ true) ==> (true /\ (valid res.`2))].
+   (((_z = z) /\ (_i = i)) /\
+   (true /\ (((0 <= 12) /\ (12 <= 4294967295)) /\ ((W32.to_uint _z) <= 12)))) ==>
+   (true /\ (valid res.`2))].
 
 op fors_skgen_spec _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx =
    hoare [M.fors_skgen :

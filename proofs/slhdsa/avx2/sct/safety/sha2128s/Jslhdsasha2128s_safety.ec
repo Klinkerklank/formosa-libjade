@@ -10987,17 +10987,16 @@ module M = {
     var i:int;
     var trace___adrs_init:trace;
     trace___adrs_init <- [];
-    trace___adrs_init <-
-    (trace___adrs_init ++ [(Assert, (BArray32.is_init b_adrs 0 32))]);
     i <- 0;
     while ((i < 4)) {
       trace___adrs_init <-
       (trace___adrs_init ++
       [(Assert, ((0 <= (i * 8)) /\ (((i * 8) + 8) <= 32)))]);
+      b_adrs <-
+      (BArray32.set64d b_adrs (i * 8) (W64.of_int 18446744073709551615));
       adrs <- (BArray32.set64 adrs i (W64.of_int 0));
       i <- (i + 1);
     }
-    b_adrs <- (BArray32.init_arr (W8.of_int 255));
     return (adrs, b_adrs, trace___adrs_init);
   }
   proc __adrs_clone (adrs_new:BArray32.t, b_adrs_new:BArray32.t,
@@ -27336,9 +27335,8 @@ op sha256_parallel_tlen__absorb_fixed_spec _state _b_state _schedule _b_schedule
 
 op __adrs_init_spec _adrs _b_adrs =
    hoare [M.__adrs_init :
-   (((_b_adrs = b_adrs) /\ (_adrs = adrs)) /\
-   (BArray32.is_init _b_adrs 0 32)) ==>
-   ((BArray32.is_init res.`2 0 32) /\ (valid res.`3))].
+   (((_b_adrs = b_adrs) /\ (_adrs = adrs)) /\ true) ==>
+   ((BArray32.is_init res.`2 0 (4 * 8)) /\ (valid res.`3))].
 
 op __adrs_clone_spec _adrs_new _b_adrs_new _adrs _b_adrs =
    hoare [M.__adrs_clone :

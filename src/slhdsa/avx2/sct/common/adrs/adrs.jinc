@@ -30,7 +30,12 @@ fn __adrs_to_bytes(
     return bytes;
 }
 
-// set every word in adrs to 0
+// set every word in adrs to 0 (adrs is only written)
+#[safety =
+   { requires = true
+   , ensures = is_arr_init(adrs,0,4 * 8)
+   }
+ ]
 inline
 fn __adrs_init(
     reg ptr u32[8] adrs // in/out: ADRS

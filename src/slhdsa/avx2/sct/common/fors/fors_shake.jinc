@@ -12,6 +12,11 @@ namespace baseb_fors {
 // compute the position (label) of a tree node in a FORS tree's flattened array,
 // where the flattened array is a one-dimensional array with the nodes of each layer,
 // starting with the leaves, all concatenated
+// (z <= a: the modulus 2^(a-z) is not 0)
+#[safety =
+   { requires = (32ui) z <= SPX_A
+   }
+ ]
 inline
 fn __forest_label(
     reg u32 i, // node's horizontal index
