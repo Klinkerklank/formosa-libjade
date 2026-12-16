@@ -4478,6 +4478,121 @@ proof.
   by auto. (* only simple assignments remain *)
 qed.
 
+(* a is between 6 and 14, so the heights fit in any word. *)
+lemma spx_a_bounds : 6 <= spx_a <= 14.
+proof.
+  rewrite /spx_a.                  (* unfold a to a field of p *)
+  case: p_family => [|] ->.        (* one goal per parameter set *)
+  - by rewrite /slh_dsa_sha2_128s. (* sha2128s: compute *)
+  - by rewrite /slh_dsa_sha2_128f. (* sha2128f: compute *)
+qed.
+
+(* 2^(k + 1) = 2 * 2^k. *)
+lemma pow2S (k : int) : 0 <= k => 2 ^ (k + 1) = 2 * 2 ^ k.
+proof.
+  move=> hk. (* one more factor 2 *)
+  by rewrite exprS.
+qed.
+
+(* 1 shifted left by e. *)
+lemma shl1 (e : W32.t) : to_uint e < 64 =>
+  to_uint (SHL_64 W64.one (truncateu8 e)).`6 = 2 ^ to_uint e.
+proof.
+  move=> he.                                    (* a shift below 64 *)
+  rewrite /SHL_64 /shift_mask /=.               (* the x86 semantics *)
+  have ht : to_uint (truncateu8 e) = to_uint e. (* e fits a byte *)
+  - rewrite W4u8.to_uint_truncateu8 modz_small.
+    - by smt(W32.to_uint_cmp).
+    by smt(W32.to_uint_cmp).
+  rewrite ht (modz_small (to_uint e)).          (* the count is e *)
+  - by smt(W32.to_uint_cmp).
+  case: (to_uint e = 0) => h0.                  (* no shift, or a shift *)
+  - rewrite h0 expr0 /=.                        (* 2^0 *)
+    by rewrite /flags_w /rflags_undefined /=.   (* 1 is unchanged *)
+  rewrite /rflags_OF /=.                        (* the result word *)
+  rewrite W64.to_uint_shl.                      (* 1 * 2^e ... *)
+  - by smt(W32.to_uint_cmp).
+  rewrite W64.to_uint1 /= modz_small //.        (* ... does not wrap *)
+  split.                                        (* 2^e >= 0 *)
+  - by smt(StdOrder.IntOrder.expr_ge0).
+  move=> _.                                     (* e <= 63 *)
+  have : 2 ^ to_uint e <= 2 ^ 63.
+  - apply StdOrder.IntOrder.ler_weexpn2l.
+    - by smt(W32.to_uint_cmp).
+    by smt(W32.to_uint_cmp).
+  smt().                                        (* below 2^64 *)
+qed.
+
+(* The flat tree stores the heights of one FORS tree one after the other,
+   from the 2^a leaves up to the root: local node j at height l has label
+   lbl j l, and its n bytes start at byte lbl j l * n. *)
+op lbl (j l : int) : int = 2 ^ (spx_a + 1) - 2 ^ (spx_a + 1 - l) + j.
+
+(* The label of a node (forest_label): 2^(a + 1) - 2^(a + 1 - z) + i mod 2^(a - z). *)
+lemma forest_label_lbl (_j _l : int) :
+  hoare [ M.__forest_label :
+    to_uint i = _j /\ to_uint z = _l /\ 0 <= _l <= spx_a ==>
+    to_uint res = lbl (_j %% 2 ^ (spx_a - _l)) _l ].
+proof.
+  proc.                                                                 (* replace the procedure by its body *)
+  have hA := spx_a_bounds.                                              (* 6 <= a <= 14 *)
+  auto => &hr [#] hj hl hl0 hl1 /=.                                     (* the straight-line code *)
+  have he1 : to_uint (W32.of_int (spx_a + 1)) = spx_a + 1.              (* a + 1 as a word *)
+  - rewrite W32.of_uintK modz_small /#.
+  have he2 : to_uint (W32.of_int (spx_a + 1) - z{hr}) = spx_a + 1 - _l. (* a + 1 - z does not wrap *)
+  - rewrite W32.to_uintB 1:W32.uleE /#.
+  have hp1 := shl1 (W32.of_int (spx_a + 1)) _.                          (* 2^(a + 1) (shl1) *)
+  - by rewrite he1 /#.
+  have hp2 := shl1 (W32.of_int (spx_a + 1) - z{hr}) _.                  (* 2^(a + 1 - z) (shl1) *)
+  - by rewrite he2 /#.
+  rewrite he1 in hp1.                                                   (* the exponents *)
+  rewrite he2 in hp2.
+  have hsr : to_uint ((SHL_64 W64.one (truncateu8 (W32.of_int (spx_a + 1) - z{hr}))).`6 `>>` W8.one) = 2 ^ (spx_a - _l). (* 2^(a + 1 - z) / 2 *)
+  - rewrite /(`>>`) W8.to_uint1 /=.                                     (* a shift by 1 ... *)
+    rewrite W64.to_uint_shr 1:// hp2 (_ : spx_a + 1 - _l = (spx_a - _l) + 1) 1:/# pow2S 1:/# /= mulKz //. (* ... halves *)
+  have hM : 1 <= 2 ^ (spx_a - _l) <= 2 ^ 14.                            (* the modulus *)
+  - split.
+    - apply StdOrder.IntOrder.exprn_ege1 => /#.
+    move=> _.
+    apply StdOrder.IntOrder.ler_weexpn2l => /#.
+  have hum : to_uint (zeroextu64 i{hr} \umod ((SHL_64 W64.one (truncateu8 (W32.of_int (spx_a + 1) - z{hr}))).`6 `>>` W8.one)) = _j %% 2 ^ (spx_a - _l). (* i mod 2^(a - z) *)
+  - rewrite W64.umodE /ulift2 hsr W2u32.to_uint_zeroextu64 hj W64.of_uintK modz_small //. (* as integers *)
+    have h64 : 2 ^ 14 < W64.modulus.                                    (* 2^14 < 2^64 *)
+    - done.
+    have hm0 : 0 <= _j %% 2 ^ (spx_a - _l).                             (* the remainder is nonnegative *)
+    - apply modz_ge0 => /#.
+    have hm1 : _j %% 2 ^ (spx_a - _l) < 2 ^ (spx_a - _l).               (* and below the modulus *)
+    - apply ltz_pmod => /#.
+    rewrite StdOrder.IntOrder.ger0_norm 1:/#.                           (* a positive modulus *)
+    split => // _.                                                      (* no wrap *)
+    apply (StdOrder.IntOrder.ltr_le_trans (2 ^ (spx_a - _l))) => //.    (* below 2^(a - z) ... *)
+    apply (StdOrder.IntOrder.ler_trans (2 ^ 14)).                       (* ... <= 2^14 ... *)
+    - by case: hM.
+    by apply StdOrder.IntOrder.ltrW.                                    (* ... < 2^64 *)
+  have h2 : 2 ^ (spx_a + 1 - _l) <= 2 ^ (spx_a + 1).                    (* z >= 0 *)
+  - apply StdOrder.IntOrder.ler_weexpn2l => /#.
+  have h4 : 2 ^ (spx_a + 1) <= 2 ^ 15.                                  (* a <= 14 *)
+  - apply StdOrder.IntOrder.ler_weexpn2l => /#.
+  have hsub : to_uint ((SHL_64 W64.one (truncateu8 (W32.of_int (spx_a + 1)))).`6 - (SHL_64 W64.one (truncateu8 (W32.of_int (spx_a + 1) - z{hr}))).`6) = 2 ^ (spx_a + 1) - 2 ^ (spx_a + 1 - _l). (* the difference *)
+  - by rewrite W64.to_uintB 1:W64.uleE hp1 hp2.                         (* does not wrap *)
+  rewrite W64.to_uintD_small hsub hum /lbl //.                          (* the sum ... *)
+  have hm1 : _j %% 2 ^ (spx_a - _l) < 2 ^ (spx_a - _l).                 (* the remainder *)
+  - apply ltz_pmod => /#.
+  have hp0 : 0 < 2 ^ (spx_a + 1 - _l).                                  (* a positive power *)
+  - by apply StdOrder.IntOrder.expr_gt0.
+  have hc : 2 ^ 15 + 2 ^ 14 < W64.modulus.                              (* 2^15 + 2^14 < 2^64 *)
+  - done.
+  apply (StdOrder.IntOrder.ler_lt_trans (2 ^ 15 + 2 ^ 14)) => //.       (* ... is below 2^15 + 2^14 *)
+  move: hM h4 hm1 hp0.                                                  (* the powers as atoms *)
+  pose A := 2 ^ (spx_a + 1).
+  pose B := 2 ^ (spx_a + 1 - _l).
+  pose D := 2 ^ (spx_a - _l).
+  pose C := _j %% D.                                                    (* for smt *)
+  pose P := 2 ^ 15.
+  pose Q := 2 ^ 14.
+  smt().                                                                (* linear arithmetic *)
+qed.
+
 (* (SHA2-128) Correctness: if __forest_label terminates, its result is the
    position of node (i, z) (partial correctness). *)
 lemma forest_label_correct (_i _z : int) :
@@ -4487,7 +4602,12 @@ lemma forest_label_correct (_i _z : int) :
     /\ _z <= spx_a
     ==>
        to_uint res = 2 ^ (spx_a + 1) - 2 ^ (spx_a + 1 - _z) + _i %% 2 ^ (spx_a - _z) ].
-proof. admit. qed.
+proof.
+    conseq (forest_label_lbl _i _z).  (* the label, as lbl (its definition is our formula) *)
+    move=> &hr [hi [hz hle]].         (* the arguments *)
+    rewrite hi hz hle /= -hz.         (* only 0 <= z is left ... *)
+    by case: (W32.to_uint_cmp z{hr}). (* ... as z is a word *)
+qed.
 
 (* (SHA2-128) Completeness: __forest_label always terminates, with the position
    of node (i, z) (total correctness: forest_label_terminates and
@@ -5033,6 +5153,123 @@ proof.
   by auto. (* only simple assignments remain *)
 qed.
 
+(* a is between 6 and 14, so the heights fit in any word. *)
+lemma spx_a_bounds : 6 <= spx_a <= 14.
+proof.
+  rewrite /spx_a.                  (* unfold a to a field of p *)
+  case: p_family => [|[|[|]]] ->.  (* one goal per parameter set *)
+  - by rewrite /slh_dsa_sha2_192s. (* sha2192s: compute *)
+  - by rewrite /slh_dsa_sha2_192f. (* sha2192f: compute *)
+  - by rewrite /slh_dsa_sha2_256s. (* sha2256s: compute *)
+  - by rewrite /slh_dsa_sha2_256f. (* sha2256f: compute *)
+qed.
+
+(* 2^(k + 1) = 2 * 2^k. *)
+lemma pow2S (k : int) : 0 <= k => 2 ^ (k + 1) = 2 * 2 ^ k.
+proof.
+  move=> hk. (* one more factor 2 *)
+  by rewrite exprS.
+qed.
+
+(* 1 shifted left by e. *)
+lemma shl1 (e : W32.t) : to_uint e < 64 =>
+  to_uint (SHL_64 W64.one (truncateu8 e)).`6 = 2 ^ to_uint e.
+proof.
+  move=> he.                                    (* a shift below 64 *)
+  rewrite /SHL_64 /shift_mask /=.               (* the x86 semantics *)
+  have ht : to_uint (truncateu8 e) = to_uint e. (* e fits a byte *)
+  - rewrite W4u8.to_uint_truncateu8 modz_small.
+    - by smt(W32.to_uint_cmp).
+    by smt(W32.to_uint_cmp).
+  rewrite ht (modz_small (to_uint e)).          (* the count is e *)
+  - by smt(W32.to_uint_cmp).
+  case: (to_uint e = 0) => h0.                  (* no shift, or a shift *)
+  - rewrite h0 expr0 /=.                        (* 2^0 *)
+    by rewrite /flags_w /rflags_undefined /=.   (* 1 is unchanged *)
+  rewrite /rflags_OF /=.                        (* the result word *)
+  rewrite W64.to_uint_shl.                      (* 1 * 2^e ... *)
+  - by smt(W32.to_uint_cmp).
+  rewrite W64.to_uint1 /= modz_small //.        (* ... does not wrap *)
+  split.                                        (* 2^e >= 0 *)
+  - by smt(StdOrder.IntOrder.expr_ge0).
+  move=> _.                                     (* e <= 63 *)
+  have : 2 ^ to_uint e <= 2 ^ 63.
+  - apply StdOrder.IntOrder.ler_weexpn2l.
+    - by smt(W32.to_uint_cmp).
+    by smt(W32.to_uint_cmp).
+  smt().                                        (* below 2^64 *)
+qed.
+
+(* The flat tree stores the heights of one FORS tree one after the other,
+   from the 2^a leaves up to the root: local node j at height l has label
+   lbl j l, and its n bytes start at byte lbl j l * n. *)
+op lbl (j l : int) : int = 2 ^ (spx_a + 1) - 2 ^ (spx_a + 1 - l) + j.
+
+(* The label of a node (forest_label): 2^(a + 1) - 2^(a + 1 - z) + i mod 2^(a - z). *)
+lemma forest_label_lbl (_j _l : int) :
+  hoare [ M.__forest_label :
+    to_uint i = _j /\ to_uint z = _l /\ 0 <= _l <= spx_a ==>
+    to_uint res = lbl (_j %% 2 ^ (spx_a - _l)) _l ].
+proof.
+  proc.                                                                 (* replace the procedure by its body *)
+  have hA := spx_a_bounds.                                              (* 6 <= a <= 14 *)
+  auto => &hr [#] hj hl hl0 hl1 /=.                                     (* the straight-line code *)
+  have he1 : to_uint (W32.of_int (spx_a + 1)) = spx_a + 1.              (* a + 1 as a word *)
+  - rewrite W32.of_uintK modz_small /#.
+  have he2 : to_uint (W32.of_int (spx_a + 1) - z{hr}) = spx_a + 1 - _l. (* a + 1 - z does not wrap *)
+  - rewrite W32.to_uintB 1:W32.uleE /#.
+  have hp1 := shl1 (W32.of_int (spx_a + 1)) _.                          (* 2^(a + 1) (shl1) *)
+  - by rewrite he1 /#.
+  have hp2 := shl1 (W32.of_int (spx_a + 1) - z{hr}) _.                  (* 2^(a + 1 - z) (shl1) *)
+  - by rewrite he2 /#.
+  rewrite he1 in hp1.                                                   (* the exponents *)
+  rewrite he2 in hp2.
+  have hsr : to_uint ((SHL_64 W64.one (truncateu8 (W32.of_int (spx_a + 1) - z{hr}))).`6 `>>` W8.one) = 2 ^ (spx_a - _l). (* 2^(a + 1 - z) / 2 *)
+  - rewrite /(`>>`) W8.to_uint1 /=.                                     (* a shift by 1 ... *)
+    rewrite W64.to_uint_shr 1:// hp2 (_ : spx_a + 1 - _l = (spx_a - _l) + 1) 1:/# pow2S 1:/# /= mulKz //. (* ... halves *)
+  have hM : 1 <= 2 ^ (spx_a - _l) <= 2 ^ 14.                            (* the modulus *)
+  - split.
+    - apply StdOrder.IntOrder.exprn_ege1 => /#.
+    move=> _.
+    apply StdOrder.IntOrder.ler_weexpn2l => /#.
+  have hum : to_uint (zeroextu64 i{hr} \umod ((SHL_64 W64.one (truncateu8 (W32.of_int (spx_a + 1) - z{hr}))).`6 `>>` W8.one)) = _j %% 2 ^ (spx_a - _l). (* i mod 2^(a - z) *)
+  - rewrite W64.umodE /ulift2 hsr W2u32.to_uint_zeroextu64 hj W64.of_uintK modz_small //. (* as integers *)
+    have h64 : 2 ^ 14 < W64.modulus.                                    (* 2^14 < 2^64 *)
+    - done.
+    have hm0 : 0 <= _j %% 2 ^ (spx_a - _l).                             (* the remainder is nonnegative *)
+    - apply modz_ge0 => /#.
+    have hm1 : _j %% 2 ^ (spx_a - _l) < 2 ^ (spx_a - _l).               (* and below the modulus *)
+    - apply ltz_pmod => /#.
+    rewrite StdOrder.IntOrder.ger0_norm 1:/#.                           (* a positive modulus *)
+    split => // _.                                                      (* no wrap *)
+    apply (StdOrder.IntOrder.ltr_le_trans (2 ^ (spx_a - _l))) => //.    (* below 2^(a - z) ... *)
+    apply (StdOrder.IntOrder.ler_trans (2 ^ 14)).                       (* ... <= 2^14 ... *)
+    - by case: hM.
+    by apply StdOrder.IntOrder.ltrW.                                    (* ... < 2^64 *)
+  have h2 : 2 ^ (spx_a + 1 - _l) <= 2 ^ (spx_a + 1).                    (* z >= 0 *)
+  - apply StdOrder.IntOrder.ler_weexpn2l => /#.
+  have h4 : 2 ^ (spx_a + 1) <= 2 ^ 15.                                  (* a <= 14 *)
+  - apply StdOrder.IntOrder.ler_weexpn2l => /#.
+  have hsub : to_uint ((SHL_64 W64.one (truncateu8 (W32.of_int (spx_a + 1)))).`6 - (SHL_64 W64.one (truncateu8 (W32.of_int (spx_a + 1) - z{hr}))).`6) = 2 ^ (spx_a + 1) - 2 ^ (spx_a + 1 - _l). (* the difference *)
+  - by rewrite W64.to_uintB 1:W64.uleE hp1 hp2.                         (* does not wrap *)
+  rewrite W64.to_uintD_small hsub hum /lbl //.                          (* the sum ... *)
+  have hm1 : _j %% 2 ^ (spx_a - _l) < 2 ^ (spx_a - _l).                 (* the remainder *)
+  - apply ltz_pmod => /#.
+  have hp0 : 0 < 2 ^ (spx_a + 1 - _l).                                  (* a positive power *)
+  - by apply StdOrder.IntOrder.expr_gt0.
+  have hc : 2 ^ 15 + 2 ^ 14 < W64.modulus.                              (* 2^15 + 2^14 < 2^64 *)
+  - done.
+  apply (StdOrder.IntOrder.ler_lt_trans (2 ^ 15 + 2 ^ 14)) => //.       (* ... is below 2^15 + 2^14 *)
+  move: hM h4 hm1 hp0.                                                  (* the powers as atoms *)
+  pose A := 2 ^ (spx_a + 1).
+  pose B := 2 ^ (spx_a + 1 - _l).
+  pose D := 2 ^ (spx_a - _l).
+  pose C := _j %% D.                                                    (* for smt *)
+  pose P := 2 ^ 15.
+  pose Q := 2 ^ 14.
+  smt().                                                                (* linear arithmetic *)
+qed.
+
 (* (SHA2-192/256) Correctness: if __forest_label terminates, its result is the
    position of node (i, z) (partial correctness). *)
 lemma forest_label_correct (_i _z : int) :
@@ -5042,7 +5279,12 @@ lemma forest_label_correct (_i _z : int) :
     /\ _z <= spx_a
     ==>
        to_uint res = 2 ^ (spx_a + 1) - 2 ^ (spx_a + 1 - _z) + _i %% 2 ^ (spx_a - _z) ].
-proof. admit. qed.
+proof.
+    conseq (forest_label_lbl _i _z).  (* the label, as lbl (its definition is our formula) *)
+    move=> &hr [hi [hz hle]].         (* the arguments *)
+    rewrite hi hz hle /= -hz.         (* only 0 <= z is left ... *)
+    by case: (W32.to_uint_cmp z{hr}). (* ... as z is a word *)
+qed.
 
 (* (SHA2-192/256) Completeness: __forest_label always terminates, with the position
    of node (i, z) (total correctness: forest_label_terminates and
