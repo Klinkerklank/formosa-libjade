@@ -217,7 +217,7 @@ proof.
   apply (eq_from_nth W8.zero).                               (* 4 + 4 zero bytes are 8 *)
   - by rewrite ?size_cat ?size_nseq.                         (* the same size *)
   move=> i hi.                                               (* byte i *)
-  by rewrite nth_cat !nth_nseq_if size_nseq /#.
+  by rewrite nth_cat !nth_nseq_if size_nseq.
 qed.
 
 (* Four FORS leaves idx .. idx + 3: F of their secret values. *)
@@ -327,7 +327,7 @@ proof.
     have hall : forall x, x \in map (fun j => fors_node p _sk_seed (_idx + j) 0 _pk_seed (adrs_of _A)) (range 0 4) => size x = spx_n. (* each leaf has n bytes *)
     - move=> x /mapP [j [hj ->]] /=.                               (* leaf j *)
       rewrite mem_range in hj.
-      by rewrite fors_node0 -hl // /Xmss.Hash.lane size_mkseq /#.  (* lane j *)
+      by rewrite fors_node0 -hl // /Xmss.Hash.lane size_mkseq.     (* lane j *)
     have hszf := EclibExtra.size_flatten' spx_n _ hall.            (* the leaves have 4 n bytes *)
     rewrite size_map size_range /= in hszf.
     apply (eq_from_nth W8.zero).                                   (* byte by byte *)
@@ -1178,7 +1178,7 @@ proof.
             pose N := to_uint node{hr} - off _t 0.
             move=> hb0 hb1.
             have : 0 <= N * spx_n.                                       (* the start *)
-            - apply StdOrder.IntOrder.mulr_ge0 => /#.
+            - apply StdOrder.IntOrder.mulr_ge0 => //.
             move: hb1.                                                   (* in bounds *)
             rewrite mulrDl /= => /#.
           rewrite ifT 1:/#.                                              (* inside the write *)
@@ -1289,7 +1289,7 @@ proof.
           have h21 : 2 * 1048576 < W32.modulus.                          (* 2^21 < 2^32 *)
           - done.
           have hlz : to_uint (layer{hr} - W32.one) = to_uint layer{hr} - 1. (* layer - 1 does not wrap *)
-          - rewrite W32.to_uintB 1:W32.uleE /#.
+          - rewrite W32.to_uintB 1:W32.uleE //.
           have h2n : to_uint (node{hr} * W32.of_int 2) = 2 * to_uint node{hr}. (* nor 2 * node *)
           - rewrite W32.to_uintM_small /=.                               (* the product *)
             - move: hult hG hG20 h21.                                    (* is below 2^21 *)
@@ -1859,7 +1859,7 @@ proof.
   - rewrite -(hft _z _i) 1,2:/#.                                         (* the root is node i of height z ... *)
     rewrite /tnode /lnode -hna 1://.                                     (* ... at node_addr *)
     apply (eq_from_nth W8.zero).                                         (* bytewise *)
-    - by rewrite Array_spx_n.size_to_list size_mkseq /#.                 (* n bytes *)
+    - by rewrite Array_spx_n.size_to_list size_mkseq.                    (* n bytes *)
     move=> k.                                                            (* byte k *)
     rewrite Array_spx_n.size_to_list => hk.
     rewrite /Array_spx_n.to_list !nth_mkseq 1,2:/# /= Array_spx_n.initiE /#. (* the copied byte *)
@@ -2865,7 +2865,7 @@ proof.
     have h0 : 0 <= (i * (spx_a + 1) + 1) * spx_n.                      (* of AUTH *)
     - apply StdOrder.IntOrder.mulr_ge0 => /#.
     have h1 : 0 <= k * spx_n.                                          (* and of AUTH[k] in it *)
-    - apply StdOrder.IntOrder.mulr_ge0 => /#.
+    - apply StdOrder.IntOrder.mulr_ge0 => //.
     rewrite slice_slice //.                                            (* one slice *)
     - split.                                                           (* k n >= 0 *)
       - done.
@@ -2873,7 +2873,7 @@ proof.
       apply StdOrder.IntOrder.ler_wpmul2r => /#.
     - have -> : (i + 1) * (spx_a + 1) * spx_n - (i * (spx_a + 1) + 1) * spx_n = spx_a * spx_n. (* AUTH has a n bytes *)
       - by ring.
-      apply StdOrder.IntOrder.ler_wpmul2r => /#.                       (* k + 1 <= a *)
+      apply StdOrder.IntOrder.ler_wpmul2r => //.                       (* k + 1 <= a *)
     rewrite /fauth.                                                    (* the same bounds *)
     congr.
     - by ring.                                                         (* the start *)
@@ -3281,7 +3281,7 @@ proof.
           - auto => &hr [#] hsig hmd hseed hA_ hind hbt hb0 hb1 hroot hsz hl0 hl1 hprev hg hgE ht hoff hinc hw0 _ hlf hw /=. (* one word *)
             have htk : 0 <= to_uint t{hr} < spx_k.                       (* the tree index is in range *)
             - rewrite ht.
-              apply tl_range => /#.
+              apply tl_range => //.
             do ! (split; 1: by smt()).                                   (* the unchanged invariant parts *)
             move=> k [hk0 hk1].                                          (* a byte k *)
             have hlw : l{hr} * spx_n + 8 * w{hr} + 8 <= l{hr} * spx_n + spx_n. (* word w fits the lane *)
@@ -3555,7 +3555,7 @@ proof.
                 - rewrite /sk_bytes.
                   apply StdOrder.IntOrder.ler_wpmul2r => /#.
                 have hl0n : 0 <= l{hr} * spx_n.                          (* the lane offset is >= 0 *)
-                - apply StdOrder.IntOrder.mulr_ge0 => /#.
+                - apply StdOrder.IntOrder.mulr_ge0 => //.
                 pose C1 := Array_lanes2_bytes.init (WArray_lanes2_bytes.get8 (WArray_lanes2_bytes.set64_direct (WArray_lanes2_bytes.init8 (Array_lanes2_bytes."_.[_]" children{hr})) (2 * l{hr} * spx_n + 8 * w{hr}) _)). (* the first store *)
                 pose C2 := Array_lanes2_bytes.init (WArray_lanes2_bytes.get8 (WArray_lanes2_bytes.set64_direct (WArray_lanes2_bytes.init8 (Array_lanes2_bytes."_.[_]" C1)) ((2 * l{hr} + 1) * spx_n + 8 * w{hr}) _)). (* the second store *)
                 have hw8 : 8 * w{hr} + 8 <= spx_n.                       (* word w fits the lane *)
@@ -3653,7 +3653,7 @@ proof.
               - auto => &hr [#] hsig hmd hseed hA_ hind hbt hb0 hb1 hroot hsz hgi hj hja hnd hh hl0 hl1 hch hw67 ht hoff hg hjs hbit hinc hw0 _ hcw hw /=. (* name the invariant *)
                 have htk : 0 <= to_uint t{hr} < spx_k.                   (* the tree index is in range *)
                 - rewrite ht.
-                  apply tl_range => /#.
+                  apply tl_range => //.
                 have hL2 : (2 * l{hr} + 2) * spx_n <= lanes2_bytes.      (* lane l fits children *)
                 - rewrite /lanes2_bytes.
                   apply StdOrder.IntOrder.ler_wpmul2r => /#.
@@ -3661,7 +3661,7 @@ proof.
                 - rewrite /sk_bytes.
                   apply StdOrder.IntOrder.ler_wpmul2r => /#.
                 have hl0n : 0 <= l{hr} * spx_n.                          (* the lane offset is >= 0 *)
-                - apply StdOrder.IntOrder.mulr_ge0 => /#.
+                - apply StdOrder.IntOrder.mulr_ge0 => //.
                 have hw8 : 8 * w{hr} + 8 <= spx_n.                       (* word w fits the lane *)
                 - by smt().
                 have [hs hse] := fors_sig_small.                         (* the signature size *)
@@ -3861,7 +3861,7 @@ proof.
               - by smt().
               pose TT := tl (to_uint bt) l{hr}.                          (* an abbreviation *)
               have htk : 0 <= TT < spx_k.                                (* the tree index is in range *)
-              - apply tl_range => /#.
+              - apply tl_range => //.
               have hss : size _sig = fors_sig.                           (* the signature length *)
               - by rewrite -hsig Array_fors_sig.size_to_list.
               have [hs hse] := fors_sig_small.                           (* the signature size *)
@@ -4123,7 +4123,7 @@ proof.
           have hln : l{hr} * spx_n <= 3 * 32.                            (* a bound *)
           - apply StdOrder.IntOrder.ler_pmul => /#.
           have hln0 : 0 <= l{hr} * spx_n.                                (* the lane offset is >= 0 *)
-          - apply StdOrder.IntOrder.mulr_ge0 => /#.
+          - apply StdOrder.IntOrder.mulr_ge0 => //.
           have hO : to_uint (off{hr} + W64.of_int (l{hr} * spx_n + 8 * w{hr})) = (4 * to_uint bt + l{hr}) * spx_n + 8 * w{hr}. (* a fact *)
           - have h4n : to_uint (W64.of_int (4 * spx_n)) = 4 * spx_n.     (* a bound *)
             - rewrite W64.of_uintK modz_small => /#.
@@ -4165,7 +4165,7 @@ proof.
             have hle : (t0 + 1) * spx_n <= (4 * to_uint bt + l{hr}) * spx_n. (* a bound *)
             - apply StdOrder.IntOrder.ler_wpmul2r => /#.
             have htn : 0 <= t0 * spx_n.                                  (* a bound *)
-            - apply StdOrder.IntOrder.mulr_ge0 => /#.
+            - apply StdOrder.IntOrder.mulr_ge0 => //.
             rewrite hO (wr_kp roots{hr}).                                (* the written bytes *)
             - by smt().
             - by smt().

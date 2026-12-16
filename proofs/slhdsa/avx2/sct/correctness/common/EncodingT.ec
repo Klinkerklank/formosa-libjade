@@ -70,7 +70,7 @@ qed.
 (* len_1 is the model's spx_len1 ... *)
 lemma len1E : len1 R.p = spx_len1.
 proof.
-  by rewrite /len1 /spx_len1 /spx_n /cdiv p_lgw /#. (* (8 n + 3) %/ 4 = 2 n *)
+  by rewrite /len1 /spx_len1 /spx_n /cdiv p_lgw. (* (8 n + 3) %/ 4 = 2 n *)
 qed.
 
 (* ... len_2 = 3 (Validate_Params) ... *)
@@ -265,7 +265,7 @@ proof.
   rewrite p_lgw len1E (base_2bE _x 4 spx_len1) //.     (* base_2b as its N closed-form digits ... *)
   - by rewrite hsx hsz.                                (* ... as the input holds them *)
   apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array_spx_len1.size_to_list size_mkseq /#.
+  - by rewrite size_map Array_spx_len1.size_to_list size_mkseq.
   move=> j.
   rewrite size_map Array_spx_len1.size_to_list => hj.  (* digit j *)
   rewrite (nth_map W32.zero) 1:Array_spx_len1.size_to_list 1:/#.
@@ -435,7 +435,7 @@ proof.
   rewrite p_lgw len2E (base_2bE _x 4 3) //.            (* base_2b as its N closed-form digits ... *)
   - by rewrite hsx hsz.                                (* ... as the input holds them *)
   apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array3.size_to_list size_mkseq /#.
+  - by rewrite size_map Array3.size_to_list size_mkseq.
   move=> j.
   rewrite size_map Array3.size_to_list => hj.          (* digit j *)
   rewrite (nth_map W32.zero) 1:Array3.size_to_list 1:/#.
@@ -1436,7 +1436,7 @@ proof.
   rewrite (_ : R.p.`a = spx_a) // (_ : R.p.`k = spx_k) // (base_2bE _x spx_a spx_k) //. (* base_2b as its N closed-form digits ... *)
   - by rewrite hsx hsz.                                (* ... as the input holds them *)
   apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array_spx_k.size_to_list size_mkseq /#.
+  - by rewrite size_map Array_spx_k.size_to_list size_mkseq.
   move=> j.
   rewrite size_map Array_spx_k.size_to_list => hj.     (* digit j *)
   rewrite (nth_map W32.zero) 1:Array_spx_k.size_to_list 1:/#.
@@ -1592,7 +1592,7 @@ proof.
       apply (base_2b_range _msg 4 32 i).
       - done.
       - done.
-      by rewrite hsx /cdiv /#.
+      by rewrite hsx /cdiv.
     move=> _ c hc.
     by split.
 
@@ -1905,7 +1905,7 @@ proof.
   rewrite p_lgw len1E (base_2bE _x 4 spx_len1) //.     (* base_2b as its N closed-form digits ... *)
   - by rewrite hsx hsz.                                (* ... as the input holds them *)
   apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array_spx_len1.size_to_list size_mkseq /#.
+  - by rewrite size_map Array_spx_len1.size_to_list size_mkseq.
   move=> j.
   rewrite size_map Array_spx_len1.size_to_list => hj.  (* digit j *)
   rewrite (nth_map W32.zero) 1:Array_spx_len1.size_to_list 1:/#.
@@ -2075,7 +2075,7 @@ proof.
   rewrite p_lgw len2E (base_2bE _x 4 3) //.            (* base_2b as its N closed-form digits ... *)
   - by rewrite hsx hsz.                                (* ... as the input holds them *)
   apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array3.size_to_list size_mkseq /#.
+  - by rewrite size_map Array3.size_to_list size_mkseq.
   move=> j.
   rewrite size_map Array3.size_to_list => hj.          (* digit j *)
   rewrite (nth_map W32.zero) 1:Array3.size_to_list 1:/#.
@@ -2259,7 +2259,7 @@ proof.
   rewrite (_ : R.p.`a = spx_a) // (_ : R.p.`k = spx_k) // (base_2bE _x spx_a spx_k) //. (* base_2b as its N closed-form digits ... *)
   - by rewrite hsx hsz.                                (* ... as the input holds them *)
   apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array_spx_k.size_to_list size_mkseq /#.
+  - by rewrite size_map Array_spx_k.size_to_list size_mkseq.
   move=> j.
   rewrite size_map Array_spx_k.size_to_list => hj.     (* digit j *)
   rewrite (nth_map W32.zero) 1:Array_spx_k.size_to_list 1:/#.

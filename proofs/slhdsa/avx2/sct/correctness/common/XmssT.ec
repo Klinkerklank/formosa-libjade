@@ -695,7 +695,7 @@ proof.
   - move: h4.
     rewrite /lbl /= /#.
   split.                                                 (* the address is nonnegative *)
-  - by apply StdOrder.IntOrder.mulr_ge0 => /#.
+  - by apply StdOrder.IntOrder.mulr_ge0.
   have := StdOrder.IntOrder.ler_pmul (lbl j l + 2) 1024 spx_n 32 _ _ _ _. (* (lbl + 2) n <= 2^15 *)
   - by smt().
   - by done.
@@ -1316,7 +1316,7 @@ proof.
   rewrite /H Hash.p_shake /= -/spx_n shake256_sponge.            (* F is the sponge *)
   rewrite -/(x42_in _ps _a _w _x l1).                            (* of the lane input *)
   apply (eq_from_nth W8.zero).                                   (* compare bytewise *)
-  - by rewrite /Hash.lane size_mkseq size_SQUEEZE1600 /#.        (* both have n bytes *)
+  - by rewrite /Hash.lane size_mkseq size_SQUEEZE1600.           (* both have n bytes *)
   move=> i.                                                      (* byte i *)
   rewrite /Hash.lane size_mkseq => hi.                           (* of the n bytes *)
   rewrite nth_mkseq 1:/# /= hout 1,2:/#.                         (* the copied byte *)
@@ -1753,7 +1753,7 @@ proof.
   rewrite /F Hash.p_shake /= -/spx_n shake256_sponge.                    (* F is the sponge *)
   rewrite -/(Hash.x4_in _ps (kp_adrs _a _w l1) (kp_w8 _w) _x l1) -/(xk_in _ps _a _w _x l1). (* of the lane input *)
   apply (eq_from_nth W8.zero).                                           (* compare bytewise *)
-  - by rewrite /Hash.lane size_mkseq size_SQUEEZE1600 /#.                (* both have n bytes *)
+  - by rewrite /Hash.lane size_mkseq size_SQUEEZE1600.                   (* both have n bytes *)
   move=> i.                                                              (* byte i *)
   rewrite /Hash.lane size_mkseq => hi.                                   (* of the n bytes *)
   rewrite nth_mkseq 1:/# /= hout 1,2:/#.                                 (* the copied byte *)
@@ -2004,7 +2004,7 @@ proof.
   - rewrite Array25.get_setE 1:/#.           (* ... the written word or not *)
     case: (i = q %/ 4) => hiq.               (* the written word *)
     - by rewrite /= hv hql hiq.              (* has its value *)
-    by rewrite /= hok 1,2:// /#.             (* another word: as before *)
+    by rewrite /= hok 1,2://.                (* another word: as before *)
   by rewrite hok 1,2:// /#.                  (* another lane: as before *)
 qed.
 
@@ -2034,7 +2034,7 @@ proof.
     case: (i = w) => hiw.                                  (* the written word *)
     - rewrite hiw !Array25.get_setE 1,2:// /=.             (* is pack2 [u; v] *)
       by rewrite -hll -hv.                                 (* its value: the low half is u *)
-    rewrite !Array25.get_setE 1,2:// hiw /= hok 1,2:// /#. (* another word: as before *)
+    rewrite !Array25.get_setE 1,2:// hiw /= hok 1,2:// //. (* another word: as before *)
   rewrite h1 hll /= hok 1,2:// /#.                         (* another lane: as before *)
 qed.
 
@@ -2142,7 +2142,7 @@ proof.
   - rewrite Array25.get_setE 1:/#.           (* ... the written word or not *)
     case: (i = q %/ 4) => hiq.               (* the written word *)
     - by rewrite /= hv hql hiq.              (* has its XOR *)
-    by rewrite /= hok 1,2:// /#.             (* another word: as before *)
+    by rewrite /= hok 1,2://.                (* another word: as before *)
   by rewrite hok 1,2:// /#.                  (* another lane: as before *)
 qed.
 
@@ -2435,7 +2435,7 @@ proof.
     split.                                                               (* its invariant ... *)
     - do !(split; 1: smt(Hash.spx_n_cases)).                             (* ... the frame and bounds *)
       move=> l' i hl' hi /=.                                             (* ... the PK.seed words *)
-      rewrite hok 1,2:// /#.
+      rewrite hok 1,2:// //.
     move=> k0 st0 hk [#] _ _ _ _ _ hk0 hk1 hok'.                         (* it ends *)
     do !(split; 1: smt()).                                               (* the frame *)
     move=> l' i hl' hi /=.                                               (* the 4 ADRS qwords *)
@@ -2492,7 +2492,7 @@ proof.
     split.                                                               (* its invariant ... *)
     - do !(split; 1: smt(Hash.spx_n_cases)).                             (* ... the frame and bounds *)
       move=> l' i hl' hi /=.                                             (* ... the ADRS words *)
-      rewrite hok 1,2:// /#.
+      rewrite hok 1,2:// //.
     move=> k0 st0 hk [#] _ _ _ _ _ hk0 hk1 hok'.                         (* it ends *)
     do !(split; 1: smt()).                                               (* the frame *)
     have hn := Hash.spx_n_cases.                                         (* n is 16, 24 or 32 *)
@@ -2789,7 +2789,7 @@ proof.
   rewrite /T_l Hash.p_shake /= -/spx_n shake256_sponge.                  (* T_l is the sponge *)
   rewrite -/(tl_in _ps (tl_adrs _a _kp l1) _x l1).                       (* of the lane input *)
   apply (eq_from_nth W8.zero).                                           (* compare bytewise *)
-  - by rewrite /Hash.lane size_mkseq size_SQUEEZE1600 /#.                (* both have n bytes *)
+  - by rewrite /Hash.lane size_mkseq size_SQUEEZE1600.                   (* both have n bytes *)
   move=> i.                                                              (* byte i *)
   rewrite /Hash.lane size_mkseq => hi.                                   (* of the n bytes *)
   rewrite nth_mkseq 1:/# /= hout 1,2:/#.                                 (* the copied byte *)
@@ -3726,7 +3726,7 @@ proof.
         have hRh : 2 ^ (spx_hp - to_uint layer{hr}) <= 2 ^ spx_hp.       (* at most 2^h' *)
         - apply StdOrder.IntOrder.ler_weexpn2l => /#.
         have hlz : to_uint (layer{hr} - W32.one) = to_uint layer{hr} - 1. (* layer - 1 does not wrap *)
-        - rewrite W32.to_uintB 1:W32.uleE /#.
+        - rewrite W32.to_uintB 1:W32.uleE //.
         have h2n : to_uint (node{hr} * W32.of_int 2) = 2 * to_uint node{hr}. (* nor 2 * node *)
         - rewrite W32.to_uintM_small /= /#.
         have hx : 2 ^ (spx_hp - (to_uint layer{hr} - 1)) = 2 * 2 ^ (spx_hp - to_uint layer{hr}). (* one height down there are twice the nodes *)
@@ -4217,7 +4217,7 @@ proof.
   - rewrite -(hft _z _i) 1,2:/#.                                         (* the root is node i of height z ... *)
     rewrite /tnode -hna 1://.                                            (* ... at node_addr *)
     apply (eq_from_nth W8.zero).                                         (* bytewise *)
-    - by rewrite Array_spx_n.size_to_list size_mkseq /#.                 (* n bytes *)
+    - by rewrite Array_spx_n.size_to_list size_mkseq.                    (* n bytes *)
     move=> k.                                                            (* byte k *)
     rewrite Array_spx_n.size_to_list => hk.
     rewrite /Array_spx_n.to_list !nth_mkseq 1,2:/# /= Array_spx_n.initiE /#. (* the copied byte *)
@@ -4890,7 +4890,7 @@ proof.
         done.
       have hx1 : _idx %/ 2 ^ to_uint K < 4294967296.                   (* ... and fits in 32 bits *)
       - rewrite -hia.
-        have := W32.to_uint_cmp idx_auth{hr} => /#.
+        have := W32.to_uint_cmp idx_auth{hr} => //.
       have hpar : (_idx %/ 2 ^ to_uint K) %% 2 = 0.                    (* it is even *)
       - by rewrite -hc hc0.
       have hdiv : _idx %/ 2 ^ (to_uint K + 1) = _idx %/ 2 ^ to_uint K %/ 2. (* idx / 2^(k+1) *)
@@ -4939,7 +4939,7 @@ proof.
       done.
     have hx1 : _idx %/ 2 ^ to_uint K < 4294967296.                     (* ... and fits in 32 bits *)
     - rewrite -hia.
-      have := W32.to_uint_cmp idx_auth{hr} => /#.
+      have := W32.to_uint_cmp idx_auth{hr} => //.
     have hpar : (_idx %/ 2 ^ to_uint K) %% 2 <> 0.                     (* it is odd *)
     - rewrite -hc.
       apply/negP => hc1.
@@ -4992,7 +4992,7 @@ proof.
   have hw := wots_sig_bounds.                                          (* the WOTS+ signature is small *)
   have hi2 : _idx < 4294967296.                                        (* idx fits in 32 bits *)
   - rewrite -hidx.
-    have := W32.to_uint_cmp idx{hr} => /#.
+    have := W32.to_uint_cmp idx{hr} => //.
   have hA : adrs_of r4 = setTreeIndex (setTypeAndClear (setKeyPairAddress (setTypeAndClear _a WOTS_HASH) _idx) TREE) _idx. (* the leaf ADRS of lines 1-7 *)
   - by rewrite hr4 hr3 hr2 hr1 ha hidx.
   split.                                                               (* loop entry, then exit *)

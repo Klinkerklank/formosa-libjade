@@ -684,7 +684,7 @@ proof.
     by rewrite -hsk /sk_seed_of /spx_n.
   have hpf' : to_list pf = fors_pkFromSig p (to_list sf) (to_list md{hr}) (to_list pkseed{hr}) (adrs_of a3). (* PK_FORS with the ADRS of SIG_FORS *)
   - rewrite hpf (Fors.fors_pkFromSig_top24 _ _ _ (adrs_of a4) (adrs_of a3)) ?AdrsProps.size_adrs_of //. (* __fors_sign keeps its first 24 bytes *)
-    rewrite Array_md_len.size_to_list => /#.                             (* md has md_len bytes *)
+    rewrite Array_md_len.size_to_list => //.                             (* md has md_len bytes *)
   rewrite hs sig_cat hht hpf' hsf hss hps hmd hit hil ha3 ha2 ha1 ha hr. (* SIG = R ++ SIG_FORS ++ SIG_HT *)
   rewrite /slh_sign_internal /=.                                         (* the spec *)
   rewrite hit hil hd hr /FORS_TREE.                                      (* the same digest and indices *)
@@ -739,7 +739,7 @@ lemma sig_len : spx_sig = sig_length p /\ (1 + p.`k * (1 + p.`a)) * p.`n = spx_n
 proof.
   have hl := Xmss.Wots.p_len.    (* len *)
   have hh : p.`h = p.`d * p.`hp. (* h = d h' *)
-  - have := digest_params => /#.
+  - have := digest_params => //.
   rewrite /spx_sig /fors_sig /ht_sig /xmss_sig /wots_sig /sig_length -hl /spx_n /spx_k /spx_a /spx_d /spx_hp hh. (* unfold the sizes *)
   split.                         (* the same products *)
   - by ring.                     (* the signature length *)
@@ -758,7 +758,7 @@ proof.
   - move=> k hk.
     rewrite /Array_spx_len1.to_list nth_mkseq /#.
   have hs : size (to_list t) = 2 * spx_n.     (* 2n of them *)
-  - rewrite Array_spx_len1.size_to_list /#.
+  - rewrite Array_spx_len1.size_to_list //.
   split.                                      (* PK.seed, then PK.root *)
   - apply (eq_from_nth W8.zero).              (* PK.seed: the sizes *)
     - rewrite Array_spx_n.size_to_list /slice size_take 1:/# size_drop 1:/# hs => /#.
@@ -787,9 +787,9 @@ proof.
   - by rewrite /spx_sig.
   have nt : forall k, 0 <= k < spx_sig => nth W8.zero (to_list s) k = s.[k]. (* bytes of the signature *)
   - move=> k hk.
-    rewrite /Array_spx_sig.to_list nth_mkseq /#.
+    rewrite /Array_spx_sig.to_list nth_mkseq //.
   have hs : size (to_list s) = spx_sig.           (* the size *)
-  - rewrite Array_spx_sig.size_to_list /#.
+  - rewrite Array_spx_sig.size_to_list //.
   split.                                          (* R *)
   - apply (eq_from_nth W8.zero).                  (* R: the sizes *)
     - rewrite Array_spx_n.size_to_list /slice size_take 1:/# size_drop 1:/# hs => /#.
@@ -864,7 +864,7 @@ proof.
   - done.
   have [hsl hfl] := sig_len.                                       (* the signature length *)
   have hsz : size _sig = sig_length p.                             (* SIG has the right length (lines 1-3) *)
-  - rewrite -hs Array_spx_sig.size_to_list -hsl => /#.
+  - rewrite -hs Array_spx_sig.size_to_list -hsl => //.
   rewrite hht /slh_verify_internal hsz /= hpf hsf hs hps hpr hmd ha3 ha2 ha1 ha hit hil hd -hsl. (* the spec *)
   rewrite hfl /spx_n /FORS_TREE.                                   (* the same slices *)
   by case: (split_digest _ _).                                     (* the same fields *)

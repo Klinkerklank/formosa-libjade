@@ -418,7 +418,7 @@ proof.
   rewrite !drop_cat !size_toByte4 /= drop0.                         (* bytes 20 .. 23 start with word 5 ... *)
   rewrite take_cat size_toByte4 /= take0 cats0.                     (* ... and are the encoding of word 5 *)
   rewrite toInt_toByte // modz_small //.                            (* toInt undoes toByte, modulo 256^4 ... *)
-  by move: (W32.to_uint_cmp adrs{hr}.[5]) => /= /#.                 (* ... and a word is already below 2^32 *)
+  by move: (W32.to_uint_cmp adrs{hr}.[5]) => /=.                    (* ... and a word is already below 2^32 *)
 qed.
 
 (* (SHAKE) Completeness: __adrs_get_key_pair_addr always terminates, with the
@@ -461,7 +461,7 @@ proof.
   rewrite !drop_cat !size_toByte4 /= drop0 cats0.              (* bytes 28 .. 31 start with word 7 ... *)
   rewrite take_oversize ?size_toByte4 //.                      (* ... and are the encoding of word 7 *)
   rewrite toInt_toByte // modz_small //.                       (* toInt undoes toByte, modulo 256^4 ... *)
-  by move: (W32.to_uint_cmp adrs{hr}.[7]) => /= /#.            (* ... and a word is already below 2^32 *)
+  by move: (W32.to_uint_cmp adrs{hr}.[7]) => /=.               (* ... and a word is already below 2^32 *)
 qed.
 
 (* (SHAKE) Completeness: __adrs_get_tree_index always terminates, with the
@@ -964,7 +964,7 @@ proof.
   rewrite !drop_cat !size_toByte4 /= drop0.                         (* bytes 20 .. 23 start with word 5 ... *)
   rewrite take_cat size_toByte4 /= take0 cats0.                     (* ... and are the encoding of word 5 *)
   rewrite toInt_toByte // modz_small //.                            (* toInt undoes toByte, modulo 256^4 ... *)
-  by move: (W32.to_uint_cmp adrs{hr}.[5]) => /= /#.                 (* ... and a word is already below 2^32 *)
+  by move: (W32.to_uint_cmp adrs{hr}.[5]) => /=.                    (* ... and a word is already below 2^32 *)
 qed.
 
 (* (SHA2-128) Completeness: __adrs_get_key_pair_addr always terminates, with
@@ -1007,7 +1007,7 @@ proof.
   rewrite !drop_cat !size_toByte4 /= drop0 cats0.              (* bytes 28 .. 31 start with word 7 ... *)
   rewrite take_oversize ?size_toByte4 //.                      (* ... and are the encoding of word 7 *)
   rewrite toInt_toByte // modz_small //.                       (* toInt undoes toByte, modulo 256^4 ... *)
-  by move: (W32.to_uint_cmp adrs{hr}.[7]) => /= /#.            (* ... and a word is already below 2^32 *)
+  by move: (W32.to_uint_cmp adrs{hr}.[7]) => /=.               (* ... and a word is already below 2^32 *)
 qed.
 
 (* (SHA2-128) Completeness: __adrs_get_tree_index always terminates, with the

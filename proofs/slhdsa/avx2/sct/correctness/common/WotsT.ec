@@ -1230,7 +1230,7 @@ proof.
   - rewrite hs1 Array_spx_n.size_to_list /cdiv => /#.
   have hsz : size (base_2b (to_list m) 4 spx_len1) = spx_len1.          (* there are len_1 message digits *)
   - rewrite /base_2b base_2b_state //.                                  (* the closed form of base_2b *)
-    by rewrite /= size_mkseq /#.                                        (* a sequence of len_1 *)
+    by rewrite /= size_mkseq.                                           (* a sequence of len_1 *)
   rewrite nth_cat hsz.                                                  (* digit c is in one of the two parts *)
   case: (c < spx_len1) => hc1.                                          (* a message digit *)
   - have := base_2b_range (to_list m) 4 spx_len1 c _ _ _ => // /#.      (* is 4 bits *)
@@ -1370,13 +1370,13 @@ proof.
     rewrite hres 1:/#.                                                   (* lane l is F of PK.seed, its ADRS and its seed (HashT) *)
     have hseedl : Hash.lane seeds{hr} l = to_list _sk.                   (* the seed of lane l is SK.seed *)
     - apply (eq_from_nth W8.zero).                                       (* byte by byte *)
-      - by rewrite /Hash.lane size_mkseq Array_spx_n.size_to_list /#.    (* n bytes each *)
+      - by rewrite /Hash.lane size_mkseq Array_spx_n.size_to_list.       (* n bytes each *)
       move=> k.                                                          (* byte k *)
       rewrite /Hash.lane size_mkseq => hk.
       rewrite nth_mkseq 1:/# /= hseeds 1,2:/#.                           (* by the seeds invariant *)
       rewrite -Array_spx_n.get_to_list.                                  (* as a list *)
       apply nth_change_dfl.                                              (* the default does not matter *)
-      by rewrite Array_spx_n.size_to_list /#.                            (* k is in range *)
+      by rewrite Array_spx_n.size_to_list.                               (* k is in range *)
     have hadrs : Hash.lane_adrs _sa w67_0 l = _sa.[6 <- W32.of_int c].[7 <- W32.zero]. (* the ADRS of lane l *)
     - rewrite /Hash.lane_adrs.                                           (* chain and hash words from w67 *)
       have [h0 h1] := hw l _.                                            (* lane l of w67 *)
@@ -1672,7 +1672,7 @@ proof.
         - rewrite /Hash.lane_adrs hodd 1:/# adrs_of_chain_hash.          (* the ADRS of lane l: hash address pos (AdrsProps) *)
           by rewrite hw' 1:// /l /#.                                     (* and chain address 4 batch + l = c *)
         apply (eq_from_nth W8.zero).                                     (* the input of lane l, byte by byte *)
-        - by rewrite /Hash.lane size_mkseq hsize /#.                     (* n bytes each *)
+        - by rewrite /Hash.lane size_mkseq hsize.                        (* n bytes each *)
         move=> k.                                                        (* byte k *)
         rewrite /Hash.lane size_mkseq => hk.
         rewrite nth_mkseq 1:/# /= Array_sk_bytes.initiE /=.              (* byte l n + k of the lanes read *)
@@ -2348,7 +2348,7 @@ proof.
         apply/negP => heq.                                               (* equal? *)
         move: hc1.                                                       (* no: len is not below len *)
         rewrite heq W32.of_uintK modz_small /#.
-      by apply hdist => /#.
+      by apply hdist.
     rewrite (hCk j1 hj1j) (hCk j2 hj2j) => hc1.                          (* neither is lane j *)
     by apply hdist.                                                      (* as before *)
   have hc0b : 0 <= to_uint s.`ls_chain.[j] <= spx_len.                   (* the old chain of lane j *)
@@ -3098,7 +3098,7 @@ proof.
       - move=> k hk.                                                     (* lane k *)
         rewrite /lane_at.                                                (* on the dummy chain *)
         left.
-        apply hidle => /#.
+        apply hidle => //.
       split.                                                             (* no lane stepped yet *)
       - by smt().
       split.                                                             (* all on the dummy chain *)

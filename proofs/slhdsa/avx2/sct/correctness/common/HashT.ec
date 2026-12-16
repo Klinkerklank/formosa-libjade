@@ -1010,7 +1010,7 @@ proof.
   rewrite /truncateu8 in hk.                                     (* the byte |ctx| *)
   rewrite /=.
   apply (eq_from_nth W8.zero).                                   (* compare bytewise *)
-  - by rewrite Array_spx_n.size_to_list size_SQUEEZE1600 /#.     (* n bytes each *)
+  - by rewrite Array_spx_n.size_to_list size_SQUEEZE1600.        (* n bytes each *)
   move=> k.
   rewrite Array_spx_n.size_to_list => hkr.                       (* byte k, below n ... *)
   rewrite squeeze_one_block 1,2:/#.                              (* ... of the output: of the permuted state *)
@@ -1593,7 +1593,7 @@ proof.
   rewrite /truncateu8 in hk.                                         (* the byte |ctx| *)
   rewrite /=.
   apply (eq_from_nth W8.zero).                                       (* compare bytewise *)
-  - by rewrite Array_spx_m.size_to_list size_SQUEEZE1600 /#.         (* m bytes each *)
+  - by rewrite Array_spx_m.size_to_list size_SQUEEZE1600.            (* m bytes each *)
   move=> k.
   rewrite Array_spx_m.size_to_list => hkr.                           (* byte k, below m ... *)
   rewrite squeeze_one_block 1,2:/#.                                  (* ... of the output: of the permuted state *)
@@ -1693,7 +1693,7 @@ proof.
   - by rewrite hstl stavx2INV_from_st25.                   (* ... the state is a well-formed AVX2 state *)
   move=> _ sq ->.                                          (* the squeezed output *)
   rewrite hstl stavx2_from_st25K hsk Array_spx_n.of_listK. (* SQUEEZE1600 of ABSORB1600 of the input ... *)
-  - by rewrite size_SQUEEZE1600 /#.                        (* ... a list of exactly n bytes *)
+  - by rewrite size_SQUEEZE1600.                           (* ... a list of exactly n bytes *)
   by rewrite /PRF p_shake /= -/spx_n shake256_sponge.      (* which is PRF: SHAKE256 of the input, n bytes *)
 qed.
 
@@ -1784,7 +1784,7 @@ proof.
   - by rewrite hstl stavx2INV_from_st25.                  (* ... the state is a well-formed AVX2 state *)
   move=> _ sq ->.                                         (* the squeezed output *)
   rewrite hstl stavx2_from_st25K hm Array_spx_n.of_listK. (* SQUEEZE1600 of ABSORB1600 of the input ... *)
-  - by rewrite size_SQUEEZE1600 /#.                       (* ... a list of exactly n bytes *)
+  - by rewrite size_SQUEEZE1600.                          (* ... a list of exactly n bytes *)
   by rewrite /F p_shake /= -/spx_n shake256_sponge.       (* which is F: SHAKE256 of the input, n bytes *)
 qed.
 
@@ -1883,7 +1883,7 @@ proof.
   - by rewrite hstl stavx2INV_from_st25.                            (* ... the state is a well-formed AVX2 state *)
   move=> _ sq ->.                                                   (* the squeezed output *)
   rewrite hstl stavx2_from_st25K hm2 Array_spx_n.of_listK.          (* SQUEEZE1600 of ABSORB1600 of the input ... *)
-  - by rewrite size_SQUEEZE1600 /#.                                 (* ... a list of exactly n bytes *)
+  - by rewrite size_SQUEEZE1600.                                    (* ... a list of exactly n bytes *)
   by rewrite /H p_shake /= -/spx_n shake256_sponge !catA.           (* which is H: SHAKE256 of the input, n bytes *)
 qed.
 
@@ -1973,7 +1973,7 @@ proof.
   - by rewrite hstl stavx2INV_from_st25.                  (* ... the state is a well-formed AVX2 state *)
   move=> _ sq ->.                                         (* the squeezed output *)
   rewrite hstl stavx2_from_st25K hm Array_spx_n.of_listK. (* SQUEEZE1600 of ABSORB1600 of the input ... *)
-  - by rewrite size_SQUEEZE1600 /#.                       (* ... a list of exactly n bytes *)
+  - by rewrite size_SQUEEZE1600.                          (* ... a list of exactly n bytes *)
   by rewrite /T_l p_shake /= -/spx_n shake256_sponge.     (* which is T_l: SHAKE256 of the input, n bytes *)
 qed.
 
@@ -2061,7 +2061,7 @@ proof.
   - by rewrite hstl stavx2INV_from_st25.                  (* ... the state is a well-formed AVX2 state *)
   move=> _ sq ->.                                         (* the squeezed output *)
   rewrite hstl stavx2_from_st25K hm Array_spx_n.of_listK. (* SQUEEZE1600 of ABSORB1600 of the input ... *)
-  - by rewrite size_SQUEEZE1600 /#.                       (* ... a list of exactly n bytes *)
+  - by rewrite size_SQUEEZE1600.                          (* ... a list of exactly n bytes *)
   by rewrite /T_l p_shake /= -/spx_n shake256_sponge.     (* which is T_l: SHAKE256 of the input, n bytes *)
 qed.
 
@@ -2748,7 +2748,7 @@ proof.
   rewrite /F p_shake /= -/spx_n shake256_sponge.                         (* F is the sponge *)
   rewrite -/(x4_in _ps _a _w _x l1).                                     (* of the lane input *)
   apply (eq_from_nth W8.zero).                                           (* compare bytewise *)
-  - by rewrite /lane size_mkseq size_SQUEEZE1600 /#.                     (* both have n bytes *)
+  - by rewrite /lane size_mkseq size_SQUEEZE1600.                        (* both have n bytes *)
   move=> i.                                                              (* byte i *)
   rewrite /lane size_mkseq => hi.                                        (* of the n bytes *)
   rewrite nth_mkseq 1:/# /= hout 1,2:/#.                                 (* the copied byte *)
