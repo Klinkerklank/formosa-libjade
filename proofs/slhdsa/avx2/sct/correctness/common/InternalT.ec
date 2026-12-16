@@ -202,9 +202,9 @@ proof.
       split.                                                             (* the unchanged invariant parts *)
       - by smt().
       split.
-      - by smt().
+      - by done.
       split.
-      - by smt().
+      - by done.
       have [_ hb8] := W8.to_uint_cmp tmp_idx_tree{hr}.[i{hr}].           (* the byte is below 256 *)
       have -> : 8 * (i{hr} + 1) = 8 * i{hr} + 8.                         (* 8 more bits *)
       - by ring.
@@ -214,7 +214,7 @@ proof.
     auto => &hr [htr hlf] /=.                                            (* the loop entry *)
     split.                                                               (* zero words, no bytes *)
     - rewrite HtT.tree_ofE !Array3.get_setE //= take0 /be_int /=.
-      by smt(ge0_idx_tree_len).
+      by done.
     move=> i0 t0 hi [#] hi0 hi1 _ _ ht hb.                               (* the loop exit *)
     have hs : size (to_list tmp_idx_tree{hr}) = idx_tree_len.            (* the tree bytes *)
     - by rewrite Array_idx_tree_len.size_to_list.
@@ -241,7 +241,7 @@ proof.
     have [h20 h21] := W32.to_uint_cmp idx_tree{hr}.[2].                  (* word 2 is 32 bits *)
     have h64 : 2 ^ (8 * idx_tree_len) <= 18446744073709551616.           (* 8 bytes are at most 64 bits *)
     - rewrite (_ : 18446744073709551616 = 2 ^ 64) 1:// StdOrder.IntOrder.ler_weexpn2l.
-      - by smt(ge0_idx_tree_len).
+      - by done.
       by smt(ge0_idx_tree_len).
     move: hb.                                                            (* the value below 2^64 *)
     rewrite -ht HtT.tree_ofE /= => hb.
@@ -276,11 +276,11 @@ proof.
     split.                                                               (* the unchanged invariant parts *)
     - by smt().
     split.
-    - by smt().
+    - by done.
     split.
-    - by smt().
+    - by done.
     split.
-    - by smt().
+    - by done.
     split.                                                               (* the new bound *)
     - have hT0 : 0 <= to_uint tmp_idx_leaf{hr}.[i{hr}].                  (* the byte is >= 0 *)
       - by smt(W8.to_uint_cmp).
@@ -297,7 +297,7 @@ proof.
   auto => &hr [#] htr hlf ht /=.                                         (* the loop entry and exit *)
   split.                                                                 (* zero, no bytes *)
   - rewrite take0 /be_int /=.
-    by smt(ge0_idx_leaf_len).
+    by done.
   move=> i0 l0 hi [#] hi0 hi1 _ _ _ hl hb.                               (* the loop exit *)
   have hst : size (to_list tmp_idx_tree{hr}) = idx_tree_len.             (* the tree bytes *)
   - by rewrite Array_idx_tree_len.size_to_list.

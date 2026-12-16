@@ -230,7 +230,7 @@ proof.
     - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
     have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
     - by smt().
-    - by smt().
+    - by done.
     move: hdig => /= hdig.
     rewrite hx ht1 hbs hb1 /=.
     split.
@@ -400,7 +400,7 @@ proof.
     - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
     have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
     - by smt().
-    - by smt().
+    - by done.
     move: hdig => /= hdig.
     rewrite hx ht1 hbs hb1 /=.
     split.
@@ -699,7 +699,7 @@ proof.
     - rewrite -hd (nth_map W32.zero) 1:Array_spx_len1.size_to_list 1:/#.
       by rewrite (nth_change_dfl witness) 1:Array_spx_len1.size_to_list 1:/# Array_spx_len1.get_to_list.
     have hri := hr i{hr} _.                                  (* digit i is below 16 *)
-    - by smt().
+    - by done.
     rewrite hd /= csum_specS 1:/#.                           (* the spec's sum gains 15 - digit i *)
     rewrite W32.to_uintB 1:W32.uleE 1:/# hdi hc.             (* csum - digit does not wrap around *)
     by smt().
@@ -856,7 +856,7 @@ proof.
 
   (* a checksum digit: r[j - len_1] *)
   rewrite ifT 1:/# ifF 1:/# nth_mkseq 1:/#.
-  by smt().
+  by done.
 qed.
 
 (* (SHAKE) Completeness: __chain_lengths always terminates, with the result
@@ -1047,7 +1047,7 @@ proof.
     - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
     have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
     - by smt().
-    - by smt().
+    - by done.
     move: hdig => /= hdig.
     rewrite hx ht1 hbs hb1 /=.
     split.
@@ -1217,7 +1217,7 @@ proof.
     - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
     have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
     - by smt().
-    - by smt().
+    - by done.
     move: hdig => /= hdig.
     rewrite hx ht1 hbs hb1 /=.
     split.
@@ -1512,7 +1512,7 @@ proof.
     - rewrite -hd (nth_map W32.zero) 1:Array32.size_to_list 1:/#.
       by rewrite (nth_change_dfl witness) 1:Array32.size_to_list 1:/# Array32.get_to_list.
     have hri := hr i{hr} _.                                  (* digit i is below 16 *)
-    - by smt().
+    - by done.
     rewrite hd /= csum_specS 1:/#.                           (* the spec's sum gains 15 - digit i *)
     rewrite W32.to_uintB 1:W32.uleE 1:/# hdi hc.             (* csum - digit does not wrap around *)
     by smt().
@@ -1665,7 +1665,7 @@ proof.
 
   (* a checksum digit: r[j - len_1] *)
   rewrite ifT 1:/# ifF 1:/# nth_mkseq 1:/#.
-  by smt().
+  by done.
 qed.
 
 (* (SHA2-128) Completeness: __chain_lengths always terminates, with the
@@ -1870,7 +1870,7 @@ proof.
     - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
     have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
     - by smt().
-    - by smt().
+    - by done.
     move: hdig => /= hdig.
     rewrite hx ht1 hbs hb1 /=.
     split.
@@ -2040,7 +2040,7 @@ proof.
     - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
     have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
     - by smt().
-    - by smt().
+    - by done.
     move: hdig => /= hdig.
     rewrite hx ht1 hbs hb1 /=.
     split.
@@ -2339,7 +2339,7 @@ proof.
     - rewrite -hd (nth_map W32.zero) 1:Array_spx_len1.size_to_list 1:/#.
       by rewrite (nth_change_dfl witness) 1:Array_spx_len1.size_to_list 1:/# Array_spx_len1.get_to_list.
     have hri := hr i{hr} _.                                  (* digit i is below 16 *)
-    - by smt().
+    - by done.
     rewrite hd /= csum_specS 1:/#.                           (* the spec's sum gains 15 - digit i *)
     rewrite W32.to_uintB 1:W32.uleE 1:/# hdi hc.             (* csum - digit does not wrap around *)
     by smt().
@@ -2496,7 +2496,7 @@ proof.
 
   (* a checksum digit: r[j - len_1] *)
   rewrite ifT 1:/# ifF 1:/# nth_mkseq 1:/#.
-  by smt().
+  by done.
 qed.
 
 (* (SHA2-192/256) Completeness: __chain_lengths always terminates, with the

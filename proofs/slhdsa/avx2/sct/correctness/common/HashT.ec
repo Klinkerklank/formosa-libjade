@@ -2383,7 +2383,7 @@ proof.
   apply absorb_word.                                                 (* ... bytewise *)
   - rewrite size_x4_in //.                                           (* the input is short *)
     by smt().
-  - smt().                                                           (* a state word *)
+  - done.                                                            (* a state word *)
   move=> b hb.                                                       (* byte b *)
   rewrite size_x4_in // bits64_bits8_256 1,2:// pad80_bits8 1:/# /=. (* the byte of the constant *)
   rewrite (_ : !(128 + b < 2 * spx_n + 32)) 1:/# (_ : 128 + b <> 2 * spx_n + 32) 1:/# /=. (* past the input and the trail byte *)
@@ -2512,7 +2512,7 @@ proof.
       case: (k{hr} <> 136 %/ 8 - 1) => hk16 /=.                          (* not word 16: written *)
       - rewrite hv /=.                                                   (* with zero *)
         split.                                                           (* the bounds ... *)
-        - by smt().
+        - by done.
         split.                                                           (* ... of k *)
         - by smt().
         move=> i hi.                                                     (* a word below k + 1 *)
@@ -2523,7 +2523,7 @@ proof.
           rewrite -(x4_zero _ps _a _w _x k{hr} l) 1..4:/#.               (* ... with the zero word of the absorb *)
           by rewrite zero256_bits64.                                     (* zero *)
         apply x4_ok_set.                                                 (* an old word: kept *)
-        - by smt().                                                      (* another word *)
+        - by done.                                                       (* another word *)
         by smt().                                                        (* which was right *)
       rewrite hv /=.                                                     (* word 16: skipped *)
       do 2! (split; 1: smt()).                                           (* the bounds of k *)
@@ -2539,7 +2539,7 @@ proof.
       move=> &hr [#] hps -> -> hk0 hk1 hok hk /=.                        (* the invariant, k < n/8 *)
       have hn := spx_n_cases.                                            (* n is 16, 24 or 32 *)
       split.                                                             (* the bounds ... *)
-      - by smt().
+      - by done.
       split.                                                             (* ... of k *)
       - by smt().
       move=> i hi.                                                       (* a word below n/8 + 4 + k + 1 *)
@@ -2557,31 +2557,31 @@ proof.
         move=> [|[|[|]]] ->.                                             (* one goal per lane *)
         - rewrite h0.                                                    (* lane 0 *)
           have := x4_msg _ps _a _w _x k{hr} 0 _ _ _.                     (* word k of M_0 *)
-          - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
+          - by done.
           move=> <-.                                                     (* is the loaded word *)
           by rewrite (_ : 0 * spx_n + 8 * k{hr} = 8 * k{hr}) 1:/#.       (* at 8 k *)
         - rewrite h1.                                                    (* lane 1 *)
           have := x4_msg _ps _a _w _x k{hr} 1 _ _ _.                     (* word k of M_1 *)
-          - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
+          - by done.
           by move=> <-.                                                  (* is the loaded word *)
         - rewrite h2.                                                    (* lane 2 *)
           have := x4_msg _ps _a _w _x k{hr} 2 _ _ _.                     (* word k of M_2 *)
-          - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
+          - by done.
           by move=> <-.                                                  (* is the loaded word *)
         rewrite h3.                                                      (* lane 3 *)
         have := x4_msg _ps _a _w _x k{hr} 3 _ _ _.                       (* word k of M_3 *)
-        - by smt().
-        - by smt().
-        - by smt().
+        - by done.
+        - by done.
+        - by done.
         by move=> <-.                                                    (* is the loaded word *)
       apply x4_ok_set.                                                   (* an old word: kept *)
-      - by smt().                                                        (* another word *)
+      - by done.                                                         (* another word *)
       by smt().                                                          (* which was right *)
     wp.                                                                  (* the ADRS words *)
     while (to_list pkseed = _ps /\ adrs = _a /\ w67 = _w /\ in_0 = _x /\ inc = spx_n %/ 8 /\ 0 <= k <= inc
@@ -2590,7 +2590,7 @@ proof.
       move=> &hr [#] hps -> -> -> -> hk0 hk1 hok hk /=.                  (* the invariant, k < n/8 *)
       have hn := spx_n_cases.                                            (* n is 16, 24 or 32 *)
       split.                                                             (* the bounds ... *)
-      - by smt().
+      - by done.
       split.                                                             (* ... of k *)
       - by smt().
       move=> i hi.                                                       (* a word below k + 1 *)
@@ -2599,11 +2599,11 @@ proof.
         - by smt().
         move=> l hl.                                                     (* ... in lane l ... *)
         have := x4_pkseed pkseed{hr} _a _w _x k{hr} l _ _.               (* ... with word k of PK.seed *)
-        - by smt().
-        - by smt().
+        - by done.
+        - by done.
         by rewrite hps => <-.                                            (* the broadcast word *)
       apply x4_ok_set.                                                   (* an old word: kept *)
-      - by smt().                                                        (* another word *)
+      - by done.                                                         (* another word *)
       by smt().                                                          (* which was right *)
     auto.                                                                (* the start, and the straight-line code between the loops *)
     move=> &hr [#] hps -> -> -> /=.                                      (* the inputs *)
@@ -2626,37 +2626,37 @@ proof.
         have := x4_w67 _ps _a _w _x l hsz hl.                            (* ... with ADRS_l words 6, 7 *)
         by move=> <-.                                                    (* the swapped w67 qword l *)
       apply x4_ok_set.                                                   (* other words: kept *)
-      - by smt().
+      - by done.
       case: (i = spx_n %/ 8 + 2) => [->|h2].                             (* word n/8 + 2 ... *)
       - apply x4_ok_setE.                                                (* ... is written ... *)
         - by smt().
         move=> l hl.                                                     (* ... in lane l ... *)
         rewrite VPERMQ_bcast2.                                           (* ... with ADRS qword 2, broadcast *)
         have := x4_adrs _ps _a _w _x 2 l hsz _ hl.                       (* ADRS words 4, 5 *)
-        - by smt().
+        - by done.
         by move=> <-.                                                    (* the same word *)
       apply x4_ok_set.                                                   (* other words: kept *)
-      - by smt().
+      - by done.
       case: (i = spx_n %/ 8 + 1) => [->|h1].                             (* word n/8 + 1 ... *)
       - apply x4_ok_setE.                                                (* ... is written ... *)
         - by smt().
         move=> l hl.                                                     (* ... in lane l ... *)
         rewrite VPERMQ_bcast1.                                           (* ... with ADRS qword 1, broadcast *)
         have := x4_adrs _ps _a _w _x 1 l hsz _ hl.                       (* ADRS words 2, 3 *)
-        - by smt().
+        - by done.
         by move=> <-.                                                    (* the same word *)
       apply x4_ok_set.                                                   (* other words: kept *)
-      - by smt().
+      - by done.
       case: (i = spx_n %/ 8) => [->|h0].                                 (* word n/8 ... *)
       - apply x4_ok_setE.                                                (* ... is written ... *)
         - by smt().
         move=> l hl.                                                     (* ... in lane l ... *)
         rewrite (_ : W8.zero = W8.of_int 0) 1:// VPERMQ_bcast0.          (* ... with ADRS qword 0, broadcast *)
         have := x4_adrs _ps _a _w _x 0 l hsz _ hl.                       (* ADRS words 0, 1 *)
-        - by smt().
+        - by done.
         by [].                                                           (* the same word *)
       apply x4_ok_set.                                                   (* other words: kept *)
-      - by smt().
+      - by done.
       apply hok.                                                         (* a PK.seed word: right *)
       by smt().
     have h80 : W256.of_int 57896044618658097714924043372037294308723028227884584459520880401941320957952
@@ -2670,12 +2670,12 @@ proof.
       move=> i hi.                                                       (* ... with the words up to it and word 16 right *)
       case: (i = 16) => [->|h16].                                        (* word 16 ... *)
       - apply x4_ok_setE.                                                (* ... is written ... *)
-        - by smt().
+        - by done.
         move=> l hl.                                                     (* ... in lane l ... *)
         have := x4_pad80 _ps _a _w _x l hsz hl.                          (* ... with the rate bit *)
         by [].                                                           (* the same word *)
       apply x4_ok_set.                                                   (* other words: kept *)
-      - by smt().
+      - by done.
       case: (i = (spx_n + 32 + spx_n) %/ 8) => [->|hp].                  (* the trail word ... *)
       - apply x4_ok_setE.                                                (* ... is written ... *)
         - by smt().
@@ -2683,7 +2683,7 @@ proof.
         have := x4_pad1F _ps _a _w _x l hsz hl.                          (* ... with the trail byte *)
         by move=> <-.                                                    (* the same word *)
       apply x4_ok_set.                                                   (* other words: kept *)
-      - by smt().
+      - by done.
       apply hok'.                                                        (* a word below: right *)
       by smt().
     move=> k2 st2 hk2 [hk20 hok2] i hi.                                  (* the zero loop ends at k = 25 *)
@@ -2711,12 +2711,12 @@ proof.
     - auto.                                                              (* one word *)
       move=> &hr [#] hl0 hl1 -> hk0 hk1 hst hprev hcur hk.               (* the invariant, k < n/8 *)
       have [hp hc] := squeeze_word (fun l => keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (x4_in _ps _a _w _x l))) st{hr} out{hr} l{hr} k{hr} _ _ hst hprev hcur. (* the store (squeeze_word) *)
-      - by smt().
-      - by smt().
+      - by done.
+      - by done.
       split.                                                             (* 0 <= l *)
-      - by smt().
+      - by done.
       split.                                                             (* l < 4 *)
-      - by smt().
+      - by done.
       split.                                                             (* the word counter *)
       - by smt().
       split.                                                             (* the permuted state *)

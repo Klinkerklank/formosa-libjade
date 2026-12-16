@@ -443,8 +443,8 @@ proof.
   - by apply StdOrder.IntOrder.mulr_ge0 => /#.
   have := StdOrder.IntOrder.ler_pmul (lbl j l + 2) 32768 spx_n 32 _ _ _ _. (* (lbl + 2) n <= 2^20 *)
   - by smt().
-  - by smt().
-  - by smt().
+  - by done.
+  - by done.
   - by smt().
   by rewrite mulrDl /= /#.                             (* below 2^20 *)
 qed.
@@ -855,7 +855,7 @@ proof.
   have h14 : 2 ^ (spx_a - l) <= 2 ^ 14.  (* a <= 14 *)
   - apply StdOrder.IntOrder.ler_weexpn2l => /#.
   have := StdOrder.IntOrder.ler_pmul spx_k 64 (2 ^ (spx_a - l)) (2 ^ 14) _ _ _ _. (* k 2^(a - l) <= 64 2^14 *)
-  - by smt(StdOrder.IntOrder.expr_ge0).
+  - by done.
   - by smt(StdOrder.IntOrder.expr_ge0).
   - by smt(StdOrder.IntOrder.expr_ge0).
   - done.                                (* 2^(a - l) <= 2^14 *)
@@ -910,7 +910,7 @@ proof.
   - by smt(W32.to_uint_cmp).
   - by smt(W32.to_uint_cmp).
   - by smt(W32.to_uint_cmp).
-  by smt(W32.to_uint_cmp).
+  by done.
 qed.
 
 (* The forest of the procedure: after height layer, every node of the
@@ -975,9 +975,9 @@ proof.
           rewrite hL0 /= => hrt hn0 hn1 hcur.
           rewrite W32.ultE in hult.                                      (* node < rightmost *)
           have [hG hG20] := glob_bound _z _i 0 _ _ _.                    (* the leaves fit 2^20 *)
-          - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
+          - by done.
           split.                                                         (* the tree height is 0 *)
           - done.
           move=> _ a1 ha1 a2 ha2.                                        (* the two addresses *)
@@ -989,14 +989,14 @@ proof.
           rewrite ha2 ha1 (Xmss.hash_chain_top _ _a) // /=.              (* the leaf address of the specification *)
           move=> hlb.                                                    (* the label is node mod 2^a *)
           have hm := loc_mod _i _z 0 (to_uint node{hr}) _ _ _ _.         (* which is node - off t 0 *)
-          - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
+          - by done.
           - by smt().
           have [hl1 hl2] := loc_range _i _z 0 (to_uint node{hr}) _ _ _ _. (* within the tree *)
-          - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
+          - by done.
           - by smt().
           rewrite -ht in hm.                                             (* tree t *)
           rewrite -ht in hl1.                                            (* tree t *)
@@ -1007,36 +1007,36 @@ proof.
           move: hl1 hl2 hm hG hG20.                                      (* without the - 0 *)
           rewrite hz0' ha0' => hl1 hl2 hm hG hG20.
           split.                                                         (* the unchanged facts *)
-          - by smt().
+          - by done.
+          split.
+          - by done.
+          split.
+          - by done.
+          split.
+          - by done.
+          split.
+          - by done.
+          split.
+          - by done.
+          split.
+          - by done.
+          split.
+          - by done.
+          split.
+          - by done.
+          split.
+          - by done.
           split.
           - by smt().
           split.
-          - by smt().
-          split.
-          - by smt().
-          split.
-          - by smt().
-          split.
-          - by smt().
-          split.
-          - by smt().
-          split.
-          - by smt().
-          split.
-          - by smt().
-          split.
-          - by smt().
-          split.
-          - by smt().
-          split.
-          - by smt().
+          - by done.
           split.                                                         (* node_addr *)
           - have hlb' : to_uint r = lbl (to_uint node{hr} - off _t 0) 0. (* the local label *)
             - by rewrite hlb hm.
             have hloc := loc_in _i _z 0 (to_uint node{hr}) _ _ _ _.      (* the local index is in the tree *)
-            - by smt().
-            - by smt().
-            - by smt().
+            - by done.
+            - by done.
+            - by done.
             - by smt().
             rewrite -ht in hloc.                                         (* of tree t *)
             rewrite (lbl_addr _ (to_uint node{hr} - off _t 0) 0) //.     (* the label times n does not wrap *)
@@ -1052,7 +1052,7 @@ proof.
           rewrite W32.uleE /= hav in h4.                                 (* node + 4 <= rightmost *)
           split.                                                         (* the precondition *)
           - split.                                                       (* SK.seed *)
-            - by smt(W32.to_uint_cmp).
+            - by done.
             split.                                                       (* PK.seed, ADRS, node *)
             - done.
             split.
@@ -1074,41 +1074,41 @@ proof.
           have htop : slice (adrs_of adrs{hr}) 0 24 = slice _a 0 24.     (* the first 24 bytes are kept *)
           - by rewrite hadn top24_tree.
           have hN4 := node_add node{hr} 4 _ _ _ _ hG hG20.               (* node + 4 does not wrap *)
-          - by smt().
+          - by done.
           - by smt().
           rewrite hL0 hN4 /=.                                            (* height 0, node + 4 *)
           split.                                                         (* the unchanged facts *)
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.                                                         (* the first 24 bytes *)
           - by exact htop.
           split.                                                         (* the bounds *)
-          - by smt().
+          - by done.
           split.
           - by smt().
           split.
-          - by smt().
+          - by done.
           split.
           - by smt().
           split.                                                         (* z = 0 has one leaf, not four *)
           - move=> j0 hj0.                                               (* a leaf left of node + 4 *)
             have hloc := loc_in _i _z 0 j0 _ _ _ _.                      (* the local index is in the tree *)
-            - by smt().
-            - by smt().
-            - by smt().
+            - by done.
+            - by done.
+            - by done.
             - by smt().
             rewrite -ht in hloc.                                         (* of tree t *)
             case: (j0 < to_uint node{hr}) => hjl.                        (* an old leaf, or a new one *)
@@ -1158,10 +1158,10 @@ proof.
         have htop : slice (adrs_of adrs{hr}) 0 24 = slice _a 0 24.       (* the first 24 bytes are kept *)
         - by rewrite hadn top24_tree.
         have hloc := loc_in _i _z 0 (to_uint node{hr}) _ _ _ _.          (* the local index is in the tree *)
-        - by smt().
-        - by smt().
-        - by smt().
-        - by smt().
+        - by done.
+        - by done.
+        - by done.
+        - by done.
         rewrite -ht in hloc.                                             (* of tree t *)
         have [hb0 hb1] := lbl_bound (to_uint node{hr} - off _t 0) 0 _ hloc. (* the node fits the flat tree *)
         - by smt().
@@ -1192,37 +1192,37 @@ proof.
         - apply (node_add _ 1 _ _ _ _ hG hG20) => /#.
         rewrite hL0 hN1 /=.                                              (* height 0, node + 1 *)
         split.                                                           (* the unchanged facts *)
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.                                                           (* the first 24 bytes *)
         - by exact htop.
         split.                                                           (* the bounds *)
-        - by smt().
+        - by done.
         split.
         - by smt().
         split.
-        - by smt().
+        - by done.
         split.
         - by smt().
         split.                                                           (* z = 0: the root address *)
         - move=> j0 hj0.                                                 (* a leaf left of node + 1 *)
           have hlocj := loc_in _i _z 0 j0 _ _ _ _.                       (* the local index is in the tree *)
-          - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
+          - by done.
           - by smt().
           rewrite -ht in hlocj.                                          (* of tree t *)
           case: (j0 < to_uint node{hr}) => hjl.                          (* an old leaf, or the new one *)
@@ -1284,8 +1284,8 @@ proof.
           rewrite W32.ultE hrt in hult.                                  (* node < rightmost *)
           have [hG hG20] := glob_bound _z _i (to_uint layer{hr}) _ _ _.  (* the nodes fit 2^20 *)
           - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
           have h21 : 2 * 1048576 < W32.modulus.                          (* 2^21 < 2^32 *)
           - done.
           have hlz : to_uint (layer{hr} - W32.one) = to_uint layer{hr} - 1. (* layer - 1 does not wrap *)
@@ -1302,22 +1302,22 @@ proof.
           - have := child_rng _z (to_uint layer{hr}) _i (to_uint node{hr}) _ _ => /#.
           have hm := loc_mod _i _z (to_uint layer{hr}) (to_uint node{hr}) _ _ _ _. (* the local index of node *)
           - by smt().
-          - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
+          - by done.
           have hmc := loc_mod _i _z (to_uint layer{hr} - 1) (2 * to_uint node{hr}) _ _ _ hc0. (* and of its left child *)
           - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
           have hloc := loc_in _i _z (to_uint layer{hr}) (to_uint node{hr}) _ _ _ _. (* node is in its tree *)
           - by smt().
-          - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
+          - by done.
           have hlocc := loc_in _i _z (to_uint layer{hr} - 1) (2 * to_uint node{hr}) _ _ _ hc0. (* and so is its left child *)
           - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
           move: hm hmc hloc hlocc.                                       (* in tree t *)
           rewrite -ht off_down 1:/# => hm hmc hloc hlocc.
           have hcl : 2 * to_uint node{hr} - 2 * off _t (to_uint layer{hr}) = 2 * (to_uint node{hr} - off _t (to_uint layer{hr})). (* the child's local index *)
@@ -1335,29 +1335,29 @@ proof.
           - by apply AdrsProps.size_adrs_of.
           rewrite ha2 ha1 (Xmss.hash_chain_top _ _a) //.                 (* the node address of the specification *)
           split.                                                         (* the unchanged facts *)
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.                                                         (* the lower heights *)
           - by exact hlow.
           split.                                                         (* rightmost *)
           - by exact hrt.
           split.                                                         (* node in range *)
-          - by smt().
+          - by done.
           split.                                                         (* the nodes left of node *)
           - by exact hcur.
           split.                                                         (* the address *)
@@ -1480,8 +1480,8 @@ proof.
               - by smt().
               have hloc3 := loc_in _i _z (to_uint layer{hr}) (to_uint node{hr} + 3) _ _ _ _. (* the last parent is in the tree *)
               - by smt().
-              - by smt().
-              - by smt().
+              - by done.
+              - by done.
               - by smt().
               rewrite -ht in hloc3.                                      (* tree t *)
               have hsm := lbl_small (to_uint node{hr} + 3 - off _t (to_uint layer{hr})) (to_uint layer{hr}) _ hloc3. (* and fits 2^20 *)
@@ -1520,41 +1520,41 @@ proof.
           have -> : j0 = 4.                                              (* all four *)
           - by smt().
           have hN4 := node_add node{hr} 4 _ _ _ _ hG hG20.               (* node + 4 does not wrap *)
-          - by smt().
+          - by done.
           - by smt().
           have hlocn := loc_in _i _z (to_uint layer{hr}) (to_uint node{hr}) _ _ _ _. (* node is in its tree *)
           - by smt().
-          - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
+          - by done.
           rewrite -ht in hlocn.                                          (* tree t *)
           rewrite hN4.                                                   (* node + 4 *)
           split.                                                         (* the unchanged facts *)
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.                                                         (* the first 24 bytes *)
           - by rewrite hadn top24_tree.
           split.                                                         (* layer <= z *)
-          - by smt().
+          - by done.
           split.                                                         (* the lower heights *)
           - move=> l j1 hl hj1.                                          (* a node below *)
             have hloc1 := loc_in _i _z l j1 _ _ _ hj1.                   (* in its tree *)
             - by smt().
-            - by smt().
-            - by smt().
+            - by done.
+            - by done.
             rewrite -ht in hloc1.                                        (* tree t *)
             have hlt := lbl_lt (j1 - off _t l) l (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr}) _ hloc1 _. (* it is stored before node *)
             - by smt().
@@ -1577,8 +1577,8 @@ proof.
           - move=> j1 hj1.                                               (* a node left of node + 4 *)
             have hloc1 := loc_in _i _z (to_uint layer{hr}) j1 _ _ _ _.   (* in its tree *)
             - by smt().
-            - by smt().
-            - by smt().
+            - by done.
+            - by done.
             - by smt().
             rewrite -ht in hloc1.                                        (* tree t *)
             case: (j1 < to_uint node{hr}) => hjn.                        (* an older node, or a new one *)
@@ -1634,13 +1634,13 @@ proof.
         - have := child_rng _z (to_uint layer{hr}) _i (to_uint node{hr}) _ _ => /#.
         have hlocn := loc_in _i _z (to_uint layer{hr}) (to_uint node{hr}) _ _ _ _. (* node is in its tree *)
         - by smt().
-        - by smt().
-        - by smt().
-        - by smt().
+        - by done.
+        - by done.
+        - by done.
         have hlocc := loc_in _i _z (to_uint layer{hr} - 1) (2 * to_uint node{hr}) _ _ _ hc0. (* and so is its left child *)
         - by smt().
-        - by smt().
-        - by smt().
+        - by done.
+        - by done.
         move: hlocn hlocc.                                               (* in tree t *)
         rewrite -ht off_down 1:/# => hlocn hlocc.
         have hcl : 2 * to_uint node{hr} - 2 * off _t (to_uint layer{hr}) = 2 * (to_uint node{hr} - off _t (to_uint layer{hr})). (* the child's local index *)
@@ -1673,29 +1673,29 @@ proof.
           by rewrite hr hc1 hc2 hadn.                                    (* the same hash *)
         rewrite hN1 /=.                                                  (* node + 1 *)
         split.                                                           (* the unchanged facts *)
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.                                                           (* the first 24 bytes *)
         - by rewrite hadn top24_tree.
         split.                                                           (* layer <= z *)
-        - by smt().
+        - by done.
         split.                                                           (* the lower heights *)
         - move=> l j0 hl hj.                                             (* a node below *)
           have hloc1 := loc_in _i _z l j0 _ _ _ hj.                      (* in its tree *)
           - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
           rewrite -ht in hloc1.                                          (* tree t *)
           have hlt := lbl_lt (j0 - off _t l) l (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr}) _ hloc1 _. (* it is stored before node *)
           - by smt().
@@ -1718,8 +1718,8 @@ proof.
         - move=> j0 hj.                                                  (* a node left of node + 1 *)
           have hloc1 := loc_in _i _z (to_uint layer{hr}) j0 _ _ _ _.     (* in its tree *)
           - by smt().
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
           - by smt().
           rewrite -ht in hloc1.                                          (* tree t *)
           case: (j0 < to_uint node{hr}) => hjn.                          (* an older node, or node itself *)
@@ -1760,9 +1760,9 @@ proof.
       move=> _.
       apply StdOrder.IntOrder.ler_weexpn2l => /#.
     have [hG hG20] := glob_bound _z _i L _ _ _.                          (* the nodes fit 2^20 *)
-    - by smt().
-    - by smt().
-    - by smt().
+    - by done.
+    - by done.
+    - by done.
     have hpw : to_uint (truncateu32 (SHL_64 W64.one (truncateu8 (z{hr} - layer{hr}))).`6) = 2 ^ (_z - L). (* pow = 2^(z - layer) *)
     - rewrite W2u32.to_uint_truncateu32 XmssT.shl1 he 1:/# modz_small //. (* the shift (XmssT.shl1) *)
       have h14 : 2 ^ 14 < W32.modulus.                                   (* and it fits 32 bits *)
@@ -1808,23 +1808,23 @@ proof.
     - rewrite W32.to_uintD_small /= /#.
     rewrite hL1 /=.                                                      (* the next height *)
     split.                                                               (* the unchanged facts *)
-    - by smt().
+    - by done.
+    split.
+    - by done.
+    split.
+    - by done.
+    split.
+    - by done.
+    split.
+    - by done.
     split.
     - by smt().
     split.
-    - by smt().
+    - by done.
     split.
-    - by smt().
+    - by done.
     split.
-    - by smt().
-    split.
-    - by smt().
-    split.
-    - by smt().
-    split.
-    - by smt().
-    split.
-    - by smt().
+    - by done.
     split.                                                               (* layer + 1 <= z + 1 *)
     - by smt().
     split.                                                               (* the heights up to layer, and the root address *)
@@ -2081,7 +2081,7 @@ proof.
   have ht : to_uint (truncateu8 e) = to_uint e.           (* e fits a byte *)
   - rewrite W4u8.to_uint_truncateu8 modz_small.
     - by smt(W32.to_uint_cmp).
-    by smt(W32.to_uint_cmp).
+    by done.
   rewrite ht (modz_small (to_uint e)).                    (* the count is e *)
   - by smt(W32.to_uint_cmp).
   case: (to_uint e = 0) => h0.                            (* no shift, or a shift *)
@@ -2117,7 +2117,7 @@ proof.
   have hti : to_uint (truncateu32 i) = to_uint i.                        (* i fits 32 bits *)
   - rewrite W2u32.to_uint_truncateu32 modz_small.
     - by smt(W64.to_uint_cmp).
-    by smt(W64.to_uint_cmp).
+    by done.
   have hb : to_uint i * 2 ^ spx_a + to_uint x < 2 ^ 20.                  (* the index is below 2^20 *)
   - have h0 : 0 <= 2 ^ spx_a.                                            (* 2^a >= 0 *)
     - by apply StdOrder.IntOrder.expr_ge0.
@@ -2341,9 +2341,9 @@ proof.
   split.                               (* its start *)
   - apply StdOrder.IntOrder.mulr_ge0.
     - apply StdOrder.IntOrder.mulr_ge0 => /#.
-    by smt().
+    by done.
   apply StdOrder.IntOrder.ler_wpmul2r. (* its end *)
-  - by smt().
+  - by done.
   apply StdOrder.IntOrder.ler_wpmul2r => /#.
 qed.
 
@@ -2389,9 +2389,9 @@ proof.
       have hjS : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1.          (* j + 1 does not wrap *)
       - apply WotsT.w32_incS => /#.
       have hfx := fidx_range _md (to_uint i{hr}) hmd _.                  (* the leaf index is below 2^a *)
-      - by smt().
+      - by done.
       have hsb := sib_bound (fidx _md (to_uint i{hr})) (to_uint j{hr}) _ hfx. (* so the sibling is below 2^(a - j) *)
-      - by smt().
+      - by done.
       have hsib := sib_idx i{hr} j{hr} s{hr} hi1 hjl _.                  (* idx_sib = i 2^(a - j) + s *)
       - rewrite hs => /#.
       rewrite hsib hs.                                                   (* as integers *)
@@ -2446,7 +2446,7 @@ proof.
       split.
       - done.
       split.                                                             (* i < k *)
-      - by smt().
+      - by done.
       split.                                                             (* j + 1 <= a *)
       - by smt().
       split.                                                             (* the next sibling *)
@@ -2467,9 +2467,9 @@ proof.
     - move: hlt.
       rewrite W64.ultE W64.of_uintK modz_small /#.
     have hfx := fidx_range _md (to_uint i{hr}) hmd _.                    (* the leaf index is below 2^a *)
-    - by smt().
+    - by done.
     have hiw := idx_word indices{hr} _md (to_uint i{hr}) hind _.         (* indices[i] is it *)
-    - by smt().
+    - by done.
     have hiS : to_uint (i{hr} + W64.one) = to_uint i{hr} + 1.            (* i + 1 does not wrap *)
     - rewrite W64.to_uintD_small /#.
     rewrite hsk hps /= leaf_idx // hiw //.                               (* idx_leaf = i 2^a + indices[i] *)
@@ -2501,7 +2501,7 @@ proof.
       split.
       - done.
       split.                                                             (* i < k *)
-      - by smt().
+      - by done.
       split.                                                             (* 0 <= a *)
       - by smt().
       split.                                                             (* s = sibling (indices[i]) *)
@@ -2925,7 +2925,7 @@ proof.
     - by smt().
     by rewrite e1 e2 e3 h1 map_rcons.                                (* adds g m *)
   move=> /(_ n _) /=.                                                (* after n steps *)
-  - by smt().
+  - by done.
   by rewrite h.                                                      (* roots and a0 *)
 qed.
 
@@ -2944,7 +2944,7 @@ proof.
   - by case: st.
   rewrite hst /=.                                                      (* its two parts *)
   have [hr [hs ht]] := outer_fold _ (fun i => fnode sig md ps a i spx_a) a spx_k st.`1 st.`2 _ ha _ hst. (* the roots, and the last address *)
-  - by smt().
+  - by done.
   - move=> [rs a1] i hi hs1 ht1 /=.                                    (* tree i *)
     rewrite (ftree_gen _ sig md ps a a1 i) //.                         (* its fold (ftree) *)
     move: hs1 ht1 => /= hs1 ht1.                                       (* the address before it *)
@@ -3202,10 +3202,10 @@ proof.
   elim: k hk => [|k hk ih].
   - rewrite /fnode range_geq // /= /F Xmss.Hash.p_shake /= FIPS202_Bytes.size_shake256. (* the leaf: SHAKE256 to n bytes *)
     - by smt(Xmss.Wots.p_n Xmss.Hash.spx_n_bounds).
-    by smt(Xmss.Wots.p_n Xmss.Hash.spx_n_bounds).
+    by done.
   rewrite fnodeS // /fstep /H Xmss.Hash.p_shake /= FIPS202_Bytes.size_shake256. (* a parent: also *)
   - by smt(Xmss.Wots.p_n Xmss.Hash.spx_n_bounds).
-  by smt(Xmss.Wots.p_n Xmss.Hash.spx_n_bounds).
+  by done.
 qed.
 
 (* Byte k of the nodes of height j of batch b: byte k mod n of the node of
@@ -3295,7 +3295,7 @@ proof.
             case: (l{hr} * spx_n + 8 * w{hr} <= k < l{hr} * spx_n + 8 * w{hr} + 8) => hin. (* inside the word or not *)
             - have [hs hse] := fors_sig_small.                           (* the signature size *)
               have [hpos hfit] := tree_fit (to_uint t{hr}) _.            (* tree to_uint t{hr} is inside the signature *)
-              - by smt().
+              - by done.
               rewrite hoff off_leaf.                                     (* the offset value *)
               - by smt().
               - by smt().
@@ -3316,8 +3316,8 @@ proof.
           - by smt().
           rewrite tl_word //.                                            (* simplify *)
           have htl := tl_range (to_uint bt) l{hr} _ _.                   (* the tree index is in range *)
-          - by smt().
-          - by smt().
+          - by done.
+          - by done.
           pose T := if W64.of_int (spx_k - 1) \ult bt * W64.of_int 4 + W64.of_int l{hr} then W64.of_int (spx_k - 1) else bt * W64.of_int 4 + W64.of_int l{hr}. (* an abbreviation *)
           pose G := (truncateu32 T `<<` W8.of_int spx_a) + indices{hr}.[tl (to_uint bt) l{hr}]. (* the leaf index word *)
           have hT : to_uint T = tl (to_uint bt) l{hr}.                   (* the tree index word *)
@@ -3347,7 +3347,7 @@ proof.
           split.
           - done.
           split.                                                         (* the easy part *)
-          - by smt().
+          - by done.
           split.                                                         (* the invariant parts *)
           - by exact hroot.
           split.                                                         (* the invariant parts *)
@@ -3376,21 +3376,21 @@ proof.
         - by smt().
         move=> gi l0 li w6 hl0 [#] _ _ _ _ _ _ _ _ _ _ hl4 hgi hli.      (* introduce *)
         split.                                                           (* the unchanged invariant parts *)
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
         - by smt().
         move=> k hk.                                                     (* by the invariant *)
@@ -3427,11 +3427,11 @@ proof.
         - by rewrite -hsig Array_fors_sig.size_to_list.
         have [hs hse] := fors_sig_small.                                 (* the signature size *)
         have htk := tl_range (to_uint bt) (k %/ spx_n) _ _.              (* the tree index is in range *)
-        - by smt().
+        - by done.
         - by smt().
         pose tt := tl (to_uint bt) (k %/ spx_n).                         (* an abbreviation *)
         have [hpos hfit] := tree_fit (tt) _.                             (* tree tt is inside the signature *)
-        - by smt().
+        - by done.
         apply (eq_from_nth W8.zero).                                     (* bytewise *)
         - rewrite /Xmss.Hash.lane size_mkseq /fsk /slice size_take 1:/# size_drop 1:/# => /#. (* the sizes *)
         move=> i.                                                        (* the sizes *)
@@ -3579,52 +3579,52 @@ proof.
                   congr.
                   by ring.
                 split.                                                   (* the unchanged invariant parts *)
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.                                                   (* two parts *)
                 - move=> c hc.                                           (* unfold both stores *)
                   rewrite hC2 1:/# hC1 1:/# => /#.
                 split.                                                   (* the unchanged invariant parts *)
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
                 - by smt().
                 move=> q hq.                                             (* the invariant at q *)
@@ -3666,7 +3666,7 @@ proof.
                 - by smt().
                 have [hs hse] := fors_sig_small.                         (* the signature size *)
                 have [hpos hfit] := tree_fit (to_uint t{hr}) _.          (* tree to_uint t{hr} is inside the signature *)
-                - by smt().
+                - by done.
                 have hjn : (to_uint jj + 2) * spx_n <= (spx_a + 1) * spx_n. (* auth node jj fits the tree *)
                 - apply StdOrder.IntOrder.ler_wpmul2r => /#.
                 have hj0 := W32.to_uint_cmp jj.                          (* jj is a word *)
@@ -3683,7 +3683,7 @@ proof.
                   by rewrite -hsig /Array_fors_sig.to_list nth_mkseq.
                 rewrite hoff off_auth.                                   (* the offset value *)
                 - by smt().
-                - by smt().
+                - by done.
                 - by smt().
                 pose D1 := Array_lanes2_bytes.init (WArray_lanes2_bytes.get8 (WArray_lanes2_bytes.set64_direct (WArray_lanes2_bytes.init8 (Array_lanes2_bytes."_.[_]" children{hr})) (2 * l{hr} * spx_n + 8 * w{hr}) _)). (* the first store *)
                 pose D2 := Array_lanes2_bytes.init (WArray_lanes2_bytes.get8 (WArray_lanes2_bytes.set64_direct (WArray_lanes2_bytes.init8 (Array_lanes2_bytes."_.[_]" D1)) ((2 * l{hr} + 1) * spx_n + 8 * w{hr}) _)). (* the second store *)
@@ -3699,52 +3699,52 @@ proof.
                   rewrite (rd_sig sig_fors{hr}) 1..3:/# hsg //.          (* the read bytes *)
                   smt().                                                 (* arithmetic *)
                 split.                                                   (* the unchanged invariant parts *)
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.                                                   (* two parts *)
                 - move=> c hc.                                           (* unfold both stores *)
                   rewrite hD2 1:/# hD1 1:/# => /#.
                 split.                                                   (* the unchanged invariant parts *)
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
                 - by smt().
                 move=> q hq.                                             (* a byte q *)
@@ -3762,7 +3762,7 @@ proof.
               have hj0 := W32.to_uint_cmp jj.                            (* jj is a word *)
               have hT := tl_word batch{hr} l{hr} _ _.                    (* the tree index word *)
               - by smt().
-              - by smt().
+              - by done.
               have hB : to_uint ((SHR_32 gidx{hr}.[l{hr}] (truncateu8 jj)).`6 `&` W32.one) = fidx _md (tl (to_uint bt) l{hr}) %/ 2 ^ to_uint jj %% 2. (* the path bit *)
               - have := bit_word gidx{hr}.[l{hr}] jj _.                  (* the shift *)
                 - by smt().
@@ -3781,47 +3781,47 @@ proof.
               - by smt().
               split.                                                     (* two parts *)
               - split.                                                   (* the unchanged invariant parts *)
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.
-                - by smt().
+                - by done.
                 split.                                                   (* the easy part *)
                 - by smt().
                 move=> q hq.                                             (* nothing selected yet *)
@@ -3830,33 +3830,33 @@ proof.
                 apply hcw0 => /#.                                        (* by the invariant *)
               move=> ch1 w1 hnw1 [#] _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hch1 _ _ _ _ _ _ hw1 hcw1. (* the loop exit *)
               split.                                                     (* the unchanged invariant parts *)
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
-              - by smt().
+              - by done.
               split.
               - by smt().
               pose TT := tl (to_uint bt) l{hr}.                          (* an abbreviation *)
@@ -3866,7 +3866,7 @@ proof.
               - by rewrite -hsig Array_fors_sig.size_to_list.
               have [hs hse] := fors_sig_small.                           (* the signature size *)
               have [hpos hfit] := tree_fit (TT) _.                       (* tree TT is inside the signature *)
-              - by smt().
+              - by done.
               have hjn : (to_uint jj + 2) * spx_n <= (spx_a + 1) * spx_n. (* auth node jj fits the tree *)
               - apply StdOrder.IntOrder.ler_wpmul2r => /#.
               have hj1n : 0 <= (to_uint jj + 1) * spx_n.                 (* its offset is >= 0 *)
@@ -3967,29 +3967,29 @@ proof.
             have hl4 : l0 = 4.                                           (* the loop ran to the end *)
             - by smt().
             split.                                                       (* the unchanged invariant parts *)
-            - by smt().
+            - by done.
             split.
-            - by smt().
+            - by done.
             split.
-            - by smt().
+            - by done.
             split.
-            - by smt().
+            - by done.
             split.
-            - by smt().
+            - by done.
             split.
-            - by smt().
+            - by done.
             split.
-            - by smt().
+            - by done.
             split.
-            - by smt().
+            - by done.
             split.
-            - by smt().
+            - by done.
             split.
-            - by smt().
+            - by done.
             split.
-            - by smt().
+            - by done.
             split.
-            - by smt().
+            - by done.
             split.                                                       (* two parts *)
             - move=> c hc.                                               (* by the invariant *)
               apply hch => /#.
@@ -4005,21 +4005,21 @@ proof.
           rewrite hj1.                                                   (* simplify *)
           have hj0 := W32.to_uint_cmp jj.                                (* jj is a word *)
           split.                                                         (* the unchanged invariant parts *)
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
           - by smt().
           move=> k hk.                                                   (* a byte k *)
@@ -4040,13 +4040,13 @@ proof.
           congr.
           pose l0 := k %/ spx_n.                                         (* an abbreviation *)
           have htk := tl_range (to_uint bt) l0 _ _.                      (* the tree index is in range *)
-          - by smt().
+          - by done.
           - by smt().
           have hss : size _sig = fors_sig.                               (* the signature length *)
           - by rewrite -hsig Array_fors_sig.size_to_list.
           have [hs hse] := fors_sig_small.                               (* the signature size *)
           have [hpos hfit] := tree_fit (tl (to_uint bt) l0) _.           (* tree tl (to_uint bt) l0 is inside the signature *)
-          - by smt().
+          - by done.
           have hjn : (to_uint jj + 2) * spx_n <= (spx_a + 1) * spx_n.    (* auth node jj fits the tree *)
           - apply StdOrder.IntOrder.ler_wpmul2r => /#.
           have hsa : size (fauth _sig (tl (to_uint bt) l0) (to_uint jj)) = spx_n. (* an auth node has n bytes *)
@@ -4135,23 +4135,23 @@ proof.
             - by smt().
             by ring.
           split.                                                         (* the unchanged invariant parts *)
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           have htl : tl (to_uint bt) l{hr} = tl 0 (4 * to_uint bt + l{hr}). (* the tree index is in range *)
           - by rewrite /tl.
           have hl4n : (l{hr} + 1) * spx_n <= 4 * spx_n.                  (* a bound *)
@@ -4173,9 +4173,9 @@ proof.
             rewrite ifF 1:/#.                                            (* simplify *)
             by apply hroot.                                              (* by the invariant *)
           split.                                                         (* the unchanged invariant parts *)
-          - by smt().
+          - by done.
           split.
-          - by smt().
+          - by done.
           split.
           - by smt().
           move=> q hq.                                                   (* a byte q *)
@@ -4194,21 +4194,21 @@ proof.
         - by smt().
         move=> rr w0 hw [#] _ _ _ _ _ _ _ _ _ _ _ hrr _ _ hw1 hcur.      (* the loop exit *)
         split.                                                           (* the unchanged invariant parts *)
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
-        - by smt().
+        - by done.
         split.
         - by smt().
         split.                                                           (* the invariant parts *)

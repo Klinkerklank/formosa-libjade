@@ -526,7 +526,7 @@ proof.
   - rewrite /hts_st range_geq //= W64.of_uintK modz_small.            (* the state before the fold *)
     - by smt(pow2_64).
     have := take_write sig_ht{hr} s 0 _ _.                            (* the first signature *)
-    - by smt().
+    - by done.
     - by smt().
     rewrite /= take0 /= => ->.                                        (* is written at 0 *)
     rewrite hr hs hm hsk hps hl hA /=.                                (* in terms of the arguments *)
@@ -779,7 +779,7 @@ proof.
     - by smt(pow2_64).
     rewrite hr hm hps hl hA hsg ht /=.                                   (* in terms of the arguments *)
     have := slice_read sig_ht{hr} 0 _ _.                                 (* the first signature *)
-    - by smt().
+    - by done.
     - by smt().
     rewrite /= => ->.                                                    (* is the slice at 0 *)
     rewrite xmss_sig_lengthE hsg /=.                                     (* of length xmss_sig *)

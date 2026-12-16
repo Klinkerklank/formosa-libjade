@@ -232,7 +232,7 @@ proof.
   rewrite /slice /flatten /=.                                     (* slice as take and drop, flatten as ++ *)
   rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.           (* slice a 0 16 keeps words 0 to 3 *)
   rewrite W32.of_uintK (modz_small t{hr}).                        (* the type fits in a word: to_uint (of_int t) = t ... *)
-  - by smt().                                                     (* ... as 0 <= t < 2^32 *)
+  - by done.                                                      (* ... as 0 <= t < 2^32 *)
   rewrite !toByte0 //.                                            (* toByte 0 n is n zero bytes, on both sides *)
   by rewrite !cat_nseq // cats0 -!catA.                           (* three times four zero bytes are twelve *)
 qed.
@@ -552,7 +552,7 @@ proof.
   (* while: code in the copy loop *)
   - auto. move=> &hr [[[hi0 hi4] hprev] hlt] /=.
     rewrite (copy64 adrs{hr} adrs_new{hr} i{hr}). (* one 64-bit copy sets words 2i and 2i + 1 ... *)
-    - by smt().                                   (* ... as 0 <= i < 4 *)
+    - by done.                                    (* ... as 0 <= i < 4 *)
     split.
     - by smt().                                   (* the counter stays in range *)
     move=> j hj.                                  (* word j below 2(i + 1) ... *)
@@ -778,7 +778,7 @@ proof.
   rewrite /slice /flatten /=.                                     (* slice as take and drop, flatten as ++ *)
   rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.           (* slice a 0 16 keeps words 0 to 3 *)
   rewrite W32.of_uintK (modz_small t{hr}).                        (* the type fits in a word: to_uint (of_int t) = t ... *)
-  - by smt().                                                     (* ... as 0 <= t < 2^32 *)
+  - by done.                                                      (* ... as 0 <= t < 2^32 *)
   rewrite !toByte0 //.                                            (* toByte 0 n is n zero bytes, on both sides *)
   by rewrite !cat_nseq // cats0 -!catA.                           (* three times four zero bytes are twelve *)
 qed.
@@ -1094,7 +1094,7 @@ proof.
   (* while: code in the copy loop *)
   - auto. move=> &hr [[[hi0 hi4] hprev] hlt] /=.
     rewrite (copy64 adrs{hr} adrs_new{hr} i{hr}). (* one 64-bit copy sets words 2i and 2i + 1 ... *)
-    - by smt().                                   (* ... as 0 <= i < 4 *)
+    - by done.                                    (* ... as 0 <= i < 4 *)
     split.
     - by smt().                                   (* the counter stays in range *)
     move=> j hj.                                  (* word j below 2(i + 1) ... *)
@@ -1385,7 +1385,7 @@ proof.
   rewrite /slice /flatten /=.                                     (* slice as take and drop, flatten as ++ *)
   rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.           (* slice a 0 16 keeps words 0 to 3 *)
   rewrite W32.of_uintK (modz_small t{hr}).                        (* the type fits in a word: to_uint (of_int t) = t ... *)
-  - by smt().                                                     (* ... as 0 <= t < 2^32 *)
+  - by done.                                                      (* ... as 0 <= t < 2^32 *)
   rewrite !toByte0 //.                                            (* toByte 0 n is n zero bytes, on both sides *)
   by rewrite !cat_nseq // cats0 -!catA.                           (* three times four zero bytes are twelve *)
 qed.
@@ -1701,7 +1701,7 @@ proof.
   (* while: code in the copy loop *)
   - auto. move=> &hr [[[hi0 hi4] hprev] hlt] /=.
     rewrite (copy64 adrs{hr} adrs_new{hr} i{hr}). (* one 64-bit copy sets words 2i and 2i + 1 ... *)
-    - by smt().                                   (* ... as 0 <= i < 4 *)
+    - by done.                                    (* ... as 0 <= i < 4 *)
     split.
     - by smt().                                   (* the counter stays in range *)
     move=> j hj.                                  (* word j below 2(i + 1) ... *)
