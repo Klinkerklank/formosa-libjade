@@ -1054,221 +1054,221 @@ lemma thash_x4_2n_body_correct (_ps : bytes) (_a _w : W32.t Array8.t) (_x : W8.t
     to_list pkseed = _ps /\ adrs = _a /\ w67 = _w /\ in_0 = _x ==>
     forall l, 0 <= l < 4 => Hash.lane res l = H R.p _ps (adrs_of (Hash.lane_adrs _a _w l)) (lane2 _x l) ].
 proof.
-  proc.                                                            (* replace the procedure by its body *)
+  proc.                                                          (* replace the procedure by its body *)
   seq 23 : (forall l, 0 <= l < 4 =>
              Keccak1600_avx2x4.st4x_get st l = ABSORB1600 (W8.of_int 31) 136 (x42_in _ps _a _w _x l)). (* lane l of the built state is the absorb of its input *)
   - conseq (_ : _ ==> forall i, 0 <= i < 25 => x42_ok _ps _a _w _x st i). (* word by word *)
-    - move=> &hr _ st' hst l hl.                                   (* lane l *)
-      apply Array25.tP => i hi.                                    (* word i *)
-      by rewrite Keccak1600_avx2x4.st4x_getiE 1,2:// hst.          (* is right *)
+    - move=> &hr _ st' hst l hl.                                 (* lane l *)
+      apply Array25.tP => i hi.                                  (* word i *)
+      by rewrite Keccak1600_avx2x4.st4x_getiE 1,2:// hst.        (* is right *)
     while (size _ps = spx_n /\ (spx_n + 32 + 2 * spx_n) %/ 8 + 1 <= k <= 25
            /\ v = W256.of_int 0
            /\ forall i, 0 <= i < k \/ i = 16 => x42_ok _ps _a _w _x st i). (* the zero words: words below k and 16 are right *)
-    - wp.                                                          (* one word, written unless it is word 16 *)
-      skip.                                                        (* nothing before it *)
-      move=> &hr [#] hps hk0 hk1 hv hok hk.                        (* the invariant, k < 25 *)
-      have hn := Hash.spx_n_cases.                                 (* n is 16, 24 or 32 *)
-      case: (k{hr} <> 136 %/ 8 - 1) => hk16 /=.                    (* not word 16: written *)
-      - rewrite hv /=.                                             (* with zero *)
-        split.                                                     (* the bounds ... *)
+    - wp.                                                        (* one word, written unless it is word 16 *)
+      skip.                                                      (* nothing before it *)
+      move=> &hr [#] hps hk0 hk1 hv hok hk.                      (* the invariant, k < 25 *)
+      have hn := Hash.spx_n_cases.                               (* n is 16, 24 or 32 *)
+      case: (k{hr} <> 136 %/ 8 - 1) => hk16 /=.                  (* not word 16: written *)
+      - rewrite hv /=.                                           (* with zero *)
+        split.                                                   (* the bounds ... *)
         - by smt().
-        split.                                                     (* ... of k *)
+        split.                                                   (* ... of k *)
         - by smt().
-        move=> i hi.                                               (* a word below k + 1 *)
-        case: (i = k{hr}) => [->|hik].                             (* the new word ... *)
-        - apply st_ok_setE.                                        (* ... is written ... *)
+        move=> i hi.                                             (* a word below k + 1 *)
+        case: (i = k{hr}) => [->|hik].                           (* the new word ... *)
+        - apply st_ok_setE.                                      (* ... is written ... *)
           - by smt().
-          move=> l hl.                                             (* ... in lane l ... *)
-          rewrite -(x42_zero _ps _a _w _x k{hr} l) 1..4:/#.        (* ... with the zero word of the absorb *)
-          by rewrite zero256_bits64.                               (* zero *)
-        apply st_ok_set => /#.                                     (* an old word: kept *)
-      rewrite hv /=.                                               (* word 16: skipped *)
-      split.                                                       (* the bounds of k *)
+          move=> l hl.                                           (* ... in lane l ... *)
+          rewrite -(x42_zero _ps _a _w _x k{hr} l) 1..4:/#.      (* ... with the zero word of the absorb *)
+          by rewrite zero256_bits64.                             (* zero *)
+        apply st_ok_set => /#.                                   (* an old word: kept *)
+      rewrite hv /=.                                             (* word 16: skipped *)
+      split.                                                     (* the bounds of k *)
       - by smt().
       split.
       - by smt().
-      move=> i hi.                                                 (* a word below k + 1 *)
-      case: (i = k{hr}) => [->|hik].                               (* word 16 ... *)
-      - smt().                                                     (* ... was right *)
-      apply hok => /#.                                             (* an old word *)
-    wp.                                                            (* the padding *)
+      move=> i hi.                                               (* a word below k + 1 *)
+      case: (i = k{hr}) => [->|hik].                             (* word 16 ... *)
+      - smt().                                                   (* ... was right *)
+      apply hok => /#.                                           (* an old word *)
+    wp.                                                          (* the padding *)
     while (size _ps = spx_n /\ in_0 = _x /\ inc = 2 * spx_n %/ 8 /\ 0 <= k <= inc
            /\ forall i, 0 <= i < spx_n %/ 8 + 4 + k => x42_ok _ps _a _w _x st i). (* the message words: words below n/8 + 4 + k are right *)
-    - auto.                                                        (* one word *)
-      move=> &hr [#] hps -> -> hk0 hk1 hok hk /=.                  (* the invariant, k < 2 n/8 *)
-      have hn := Hash.spx_n_cases.                                 (* n is 16, 24 or 32 *)
-      split.                                                       (* the bounds ... *)
+    - auto.                                                      (* one word *)
+      move=> &hr [#] hps -> -> hk0 hk1 hok hk /=.                (* the invariant, k < 2 n/8 *)
+      have hn := Hash.spx_n_cases.                               (* n is 16, 24 or 32 *)
+      split.                                                     (* the bounds ... *)
       - by smt().
-      split.                                                       (* ... of k *)
+      split.                                                     (* ... of k *)
       - by smt().
-      move=> i hi.                                                 (* a word below n/8 + 4 + k + 1 *)
-      case: (i = spx_n %/ 8 + 4 + k{hr}) => [->|hik].              (* the new word ... *)
-      - apply st_ok_setE.                                          (* ... is written ... *)
+      move=> i hi.                                               (* a word below n/8 + 4 + k + 1 *)
+      case: (i = spx_n %/ 8 + 4 + k{hr}) => [->|hik].            (* the new word ... *)
+      - apply st_ok_setE.                                        (* ... is written ... *)
         - by smt().
-        move=> l hl.                                               (* ... in lane l ... *)
+        move=> l hl.                                             (* ... in lane l ... *)
         have [h0 [h1 [h2 h3]]] := u256_insert4
           (WArray_lanes2_bytes.get64_direct (WArray_lanes2_bytes.init8 ("_.[_]" _x)) (0 * (2 * spx_n) + 8 * k{hr}))
           (WArray_lanes2_bytes.get64_direct (WArray_lanes2_bytes.init8 ("_.[_]" _x)) (1 * (2 * spx_n) + 8 * k{hr}))
           (WArray_lanes2_bytes.get64_direct (WArray_lanes2_bytes.init8 ("_.[_]" _x)) (2 * (2 * spx_n) + 8 * k{hr}))
           (WArray_lanes2_bytes.get64_direct (WArray_lanes2_bytes.init8 ("_.[_]" _x)) (3 * (2 * spx_n) + 8 * k{hr})). (* ... with word k of lane l's input *)
-        have : l = 0 \/ l = 1 \/ l = 2 \/ l = 3.                   (* lane by lane *)
+        have : l = 0 \/ l = 1 \/ l = 2 \/ l = 3.                 (* lane by lane *)
         - by smt().
-        move=> [|[|[|]]] ->.                                       (* one goal per lane *)
-        - rewrite h0.                                              (* lane 0 *)
-          have := x42_msg _ps _a _w _x k{hr} 0 _ _ _.              (* word k of M_0 is the loaded word *)
+        move=> [|[|[|]]] ->.                                     (* one goal per lane *)
+        - rewrite h0.                                            (* lane 0 *)
+          have := x42_msg _ps _a _w _x k{hr} 0 _ _ _.            (* word k of M_0 is the loaded word *)
           - by smt().
           - by smt().
           - by smt().
           done.
-        - rewrite h1.                                              (* lane 1 *)
-          have := x42_msg _ps _a _w _x k{hr} 1 _ _ _.              (* word k of M_1 is the loaded word *)
+        - rewrite h1.                                            (* lane 1 *)
+          have := x42_msg _ps _a _w _x k{hr} 1 _ _ _.            (* word k of M_1 is the loaded word *)
           - by smt().
           - by smt().
           - by smt().
           done.
-        - rewrite h2.                                              (* lane 2 *)
-          have := x42_msg _ps _a _w _x k{hr} 2 _ _ _.              (* word k of M_2 is the loaded word *)
+        - rewrite h2.                                            (* lane 2 *)
+          have := x42_msg _ps _a _w _x k{hr} 2 _ _ _.            (* word k of M_2 is the loaded word *)
           - by smt().
           - by smt().
           - by smt().
           done.
-        rewrite h3.                                                (* lane 3 *)
-        have := x42_msg _ps _a _w _x k{hr} 3 _ _ _.                (* word k of M_3 is the loaded word *)
+        rewrite h3.                                              (* lane 3 *)
+        have := x42_msg _ps _a _w _x k{hr} 3 _ _ _.              (* word k of M_3 is the loaded word *)
         - by smt().
         - by smt().
         - by smt().
         done.
-      apply st_ok_set => /#.                                       (* an old word: kept *)
-    wp.                                                            (* the ADRS words *)
+      apply st_ok_set => /#.                                     (* an old word: kept *)
+    wp.                                                          (* the ADRS words *)
     while (to_list pkseed = _ps /\ adrs = _a /\ w67 = _w /\ in_0 = _x /\ inc = spx_n %/ 8 /\ 0 <= k <= inc
-           /\ forall i, 0 <= i < k => x42_ok _ps _a _w _x st i).   (* the PK.seed words: words below k are right *)
-    - auto.                                                        (* one word *)
-      move=> &hr [#] hps -> -> -> -> hk0 hk1 hok hk /=.            (* the invariant, k < n/8 *)
-      have hn := Hash.spx_n_cases.                                 (* n is 16, 24 or 32 *)
-      split.                                                       (* the bounds ... *)
+           /\ forall i, 0 <= i < k => x42_ok _ps _a _w _x st i). (* the PK.seed words: words below k are right *)
+    - auto.                                                      (* one word *)
+      move=> &hr [#] hps -> -> -> -> hk0 hk1 hok hk /=.          (* the invariant, k < n/8 *)
+      have hn := Hash.spx_n_cases.                               (* n is 16, 24 or 32 *)
+      split.                                                     (* the bounds ... *)
       - by smt().
-      split.                                                       (* ... of k *)
+      split.                                                     (* ... of k *)
       - by smt().
-      move=> i hi.                                                 (* a word below k + 1 *)
-      case: (i = k{hr}) => [->|hik].                               (* the new word ... *)
-      - apply st_ok_setE.                                          (* ... is written ... *)
+      move=> i hi.                                               (* a word below k + 1 *)
+      case: (i = k{hr}) => [->|hik].                             (* the new word ... *)
+      - apply st_ok_setE.                                        (* ... is written ... *)
         - by smt().
-        move=> l hl.                                               (* ... in lane l ... *)
-        have := x42_pkseed pkseed{hr} _a _w _x k{hr} l _ _.        (* ... with word k of PK.seed *)
+        move=> l hl.                                             (* ... in lane l ... *)
+        have := x42_pkseed pkseed{hr} _a _w _x k{hr} l _ _.      (* ... with word k of PK.seed *)
         - by smt().
         - by smt().
-        by rewrite hps => <-.                                      (* the broadcast word *)
-      apply st_ok_set => /#.                                       (* an old word: kept *)
-    auto.                                                          (* the start, and the straight-line code between the loops *)
-    move=> &hr [#] hps -> -> -> /=.                                (* the inputs *)
-    have hn := Hash.spx_n_cases.                                   (* n is 16, 24 or 32 *)
-    have hsz : size _ps = spx_n.                                   (* PK.seed has n bytes *)
+        by rewrite hps => <-.                                    (* the broadcast word *)
+      apply st_ok_set => /#.                                     (* an old word: kept *)
+    auto.                                                        (* the start, and the straight-line code between the loops *)
+    move=> &hr [#] hps -> -> -> /=.                              (* the inputs *)
+    have hn := Hash.spx_n_cases.                                 (* n is 16, 24 or 32 *)
+    have hsz : size _ps = spx_n.                                 (* PK.seed has n bytes *)
     - by rewrite -hps Array_spx_n.size_to_list.
-    split.                                                         (* the PK.seed loop starts *)
+    split.                                                       (* the PK.seed loop starts *)
     - by smt().
-    move=> k0 st0 hk [#] _ hk0 hk1 hok.                            (* it ends: PK.seed words right *)
-    rewrite hsz /=.                                                (* PK.seed has n bytes *)
-    split.                                                         (* the message loop starts ... *)
-    - split.                                                       (* ... at k = 0 ... *)
+    move=> k0 st0 hk [#] _ hk0 hk1 hok.                          (* it ends: PK.seed words right *)
+    rewrite hsz /=.                                              (* PK.seed has n bytes *)
+    split.                                                       (* the message loop starts ... *)
+    - split.                                                     (* ... at k = 0 ... *)
       - by smt().
-      move=> i hi.                                                 (* ... with the words below n/8 + 4 right *)
-      case: (i = spx_n %/ 8 + 3) => [->|h3].                       (* word n/8 + 3 ... *)
-      - apply st_ok_setE.                                          (* ... is written ... *)
+      move=> i hi.                                               (* ... with the words below n/8 + 4 right *)
+      case: (i = spx_n %/ 8 + 3) => [->|h3].                     (* word n/8 + 3 ... *)
+      - apply st_ok_setE.                                        (* ... is written ... *)
         - by smt().
-        move=> l hl.                                               (* ... in lane l ... *)
-        have := x42_w67 _ps _a _w _x l hsz hl.                     (* ... with ADRS_l words 6, 7 *)
-        by move=> <-.                                              (* the swapped w67 qword l *)
-      apply st_ok_set.                                             (* other words: kept *)
+        move=> l hl.                                             (* ... in lane l ... *)
+        have := x42_w67 _ps _a _w _x l hsz hl.                   (* ... with ADRS_l words 6, 7 *)
+        by move=> <-.                                            (* the swapped w67 qword l *)
+      apply st_ok_set.                                           (* other words: kept *)
       - by smt().
-      case: (i = spx_n %/ 8 + 2) => [->|h2].                       (* word n/8 + 2 ... *)
-      - apply st_ok_setE.                                          (* ... is written ... *)
+      case: (i = spx_n %/ 8 + 2) => [->|h2].                     (* word n/8 + 2 ... *)
+      - apply st_ok_setE.                                        (* ... is written ... *)
         - by smt().
-        move=> l hl.                                               (* ... in lane l ... *)
-        rewrite VPERMQ_bcast2.                                     (* ... with ADRS qword 2, broadcast *)
-        have := x42_adrs _ps _a _w _x 2 l hsz _ hl.                (* ADRS words 4, 5 *)
+        move=> l hl.                                             (* ... in lane l ... *)
+        rewrite VPERMQ_bcast2.                                   (* ... with ADRS qword 2, broadcast *)
+        have := x42_adrs _ps _a _w _x 2 l hsz _ hl.              (* ADRS words 4, 5 *)
         - by smt().
-        by move=> <-.                                              (* the same word *)
-      apply st_ok_set.                                             (* other words: kept *)
+        by move=> <-.                                            (* the same word *)
+      apply st_ok_set.                                           (* other words: kept *)
       - by smt().
-      case: (i = spx_n %/ 8 + 1) => [->|h1].                       (* word n/8 + 1 ... *)
-      - apply st_ok_setE.                                          (* ... is written ... *)
+      case: (i = spx_n %/ 8 + 1) => [->|h1].                     (* word n/8 + 1 ... *)
+      - apply st_ok_setE.                                        (* ... is written ... *)
         - by smt().
-        move=> l hl.                                               (* ... in lane l ... *)
-        rewrite VPERMQ_bcast1.                                     (* ... with ADRS qword 1, broadcast *)
-        have := x42_adrs _ps _a _w _x 1 l hsz _ hl.                (* ADRS words 2, 3 *)
+        move=> l hl.                                             (* ... in lane l ... *)
+        rewrite VPERMQ_bcast1.                                   (* ... with ADRS qword 1, broadcast *)
+        have := x42_adrs _ps _a _w _x 1 l hsz _ hl.              (* ADRS words 2, 3 *)
         - by smt().
-        by move=> <-.                                              (* the same word *)
-      apply st_ok_set.                                             (* other words: kept *)
+        by move=> <-.                                            (* the same word *)
+      apply st_ok_set.                                           (* other words: kept *)
       - by smt().
-      case: (i = spx_n %/ 8) => [->|h0].                           (* word n/8 ... *)
-      - apply st_ok_setE.                                          (* ... is written ... *)
+      case: (i = spx_n %/ 8) => [->|h0].                         (* word n/8 ... *)
+      - apply st_ok_setE.                                        (* ... is written ... *)
         - by smt().
-        move=> l hl.                                               (* ... in lane l ... *)
-        rewrite (_ : W8.zero = W8.of_int 0) 1:// VPERMQ_bcast0.    (* ... with ADRS qword 0, broadcast *)
-        have := x42_adrs _ps _a _w _x 0 l hsz _ hl.                (* ADRS words 0, 1 *)
+        move=> l hl.                                             (* ... in lane l ... *)
+        rewrite (_ : W8.zero = W8.of_int 0) 1:// VPERMQ_bcast0.  (* ... with ADRS qword 0, broadcast *)
+        have := x42_adrs _ps _a _w _x 0 l hsz _ hl.              (* ADRS words 0, 1 *)
         - by smt().
-        by [].                                                     (* the same word *)
-      apply st_ok_set.                                             (* other words: kept *)
+        by [].                                                   (* the same word *)
+      apply st_ok_set.                                           (* other words: kept *)
       - by smt().
-      apply hok => /#.                                             (* a PK.seed word: right *)
+      apply hok => /#.                                           (* a PK.seed word: right *)
     have h80 : W256.of_int 57896044618658097714924043372037294308723028227884584459520880401941320957952
              = W256.of_int (-57896044618658097708646941636650613544546956437755979579936703605971808681984). (* PAD_80, as simplified *)
     - by rewrite -(W256.of_int_mod (-57896044618658097708646941636650613544546956437755979579936703605971808681984)). (* modulo 2^256 *)
     have h9F : W256.of_int 57896044618658097909514197169024397998181253721871335726630361076996201512991
              = W256.of_int (-57896044618658097514056787839663509855088730943769228312827222930916928126945). (* PAD_9F, as simplified *)
     - by rewrite -(W256.of_int_mod (-57896044618658097514056787839663509855088730943769228312827222930916928126945)). (* modulo 2^256 *)
-    move=> k1 st1 hk' [hk0' hok'].                                 (* the message loop ends: words below 3 n/8 + 4 right *)
-    case: ((spx_n + 32 + 2 * spx_n) %/ 8 = 16) => hp /=.           (* the input ends at word 16 (n = 32) or before *)
-    - rewrite h9F.                                                 (* n = 32: PAD_9F *)
-      split.                                                       (* the zero loop starts ... *)
-      - split.                                                     (* ... after the trail word ... *)
+    move=> k1 st1 hk' [hk0' hok'].                               (* the message loop ends: words below 3 n/8 + 4 right *)
+    case: ((spx_n + 32 + 2 * spx_n) %/ 8 = 16) => hp /=.         (* the input ends at word 16 (n = 32) or before *)
+    - rewrite h9F.                                               (* n = 32: PAD_9F *)
+      split.                                                     (* the zero loop starts ... *)
+      - split.                                                   (* ... after the trail word ... *)
         - by smt().
-        move=> i hi.                                               (* ... with the words up to it and word 16 right *)
-        case: (i = (spx_n + 32 + 2 * spx_n) %/ 8) => [->|hpi].     (* the trail word ... *)
-        - apply st_ok_setE.                                        (* ... is written ... *)
+        move=> i hi.                                             (* ... with the words up to it and word 16 right *)
+        case: (i = (spx_n + 32 + 2 * spx_n) %/ 8) => [->|hpi].   (* the trail word ... *)
+        - apply st_ok_setE.                                      (* ... is written ... *)
           - by smt().
-          move=> l hl.                                             (* ... in lane l ... *)
-          by have := x42_pad9F _ps _a _w _x l hsz hl hp.           (* ... with trail byte and rate bit at once *)
-        apply st_ok_set.                                           (* other words: kept *)
+          move=> l hl.                                           (* ... in lane l ... *)
+          by have := x42_pad9F _ps _a _w _x l hsz hl hp.         (* ... with trail byte and rate bit at once *)
+        apply st_ok_set.                                         (* other words: kept *)
         - by smt().
-        apply hok' => /#.                                          (* a word below: right *)
-      move=> k2 st2 hk2 [hk20 hok2] i hi.                          (* the zero loop ends at k = 25 *)
-      apply hok2 => /#.                                            (* all 25 words are right *)
-    rewrite h80.                                                   (* n < 32: PAD_80 *)
-    split.                                                         (* the zero loop starts ... *)
-    - split.                                                       (* ... after the trail word ... *)
+        apply hok' => /#.                                        (* a word below: right *)
+      move=> k2 st2 hk2 [hk20 hok2] i hi.                        (* the zero loop ends at k = 25 *)
+      apply hok2 => /#.                                          (* all 25 words are right *)
+    rewrite h80.                                                 (* n < 32: PAD_80 *)
+    split.                                                       (* the zero loop starts ... *)
+    - split.                                                     (* ... after the trail word ... *)
       - by smt().
-      move=> i hi.                                                 (* ... with the words up to it and word 16 right *)
-      case: (i = 16) => [->|h16].                                  (* word 16 ... *)
-      - apply st_ok_setE.                                          (* ... is written ... *)
+      move=> i hi.                                               (* ... with the words up to it and word 16 right *)
+      case: (i = 16) => [->|h16].                                (* word 16 ... *)
+      - apply st_ok_setE.                                        (* ... is written ... *)
         - by smt().
-        move=> l hl.                                               (* ... in lane l ... *)
-        by have := x42_pad80 _ps _a _w _x l hsz hl hp.             (* ... with the rate bit *)
-      apply st_ok_set.                                             (* other words: kept *)
+        move=> l hl.                                             (* ... in lane l ... *)
+        by have := x42_pad80 _ps _a _w _x l hsz hl hp.           (* ... with the rate bit *)
+      apply st_ok_set.                                           (* other words: kept *)
       - by smt().
-      case: (i = (spx_n + 32 + 2 * spx_n) %/ 8) => [->|hpi].       (* the trail word ... *)
-      - apply st_ok_setE.                                          (* ... is written ... *)
+      case: (i = (spx_n + 32 + 2 * spx_n) %/ 8) => [->|hpi].     (* the trail word ... *)
+      - apply st_ok_setE.                                        (* ... is written ... *)
         - by smt().
-        move=> l hl.                                               (* ... in lane l ... *)
-        have := x42_pad1F _ps _a _w _x l hsz hl hp.                (* ... with the trail byte *)
-        by move=> <-.                                              (* the same word *)
-      apply st_ok_set.                                             (* other words: kept *)
+        move=> l hl.                                             (* ... in lane l ... *)
+        have := x42_pad1F _ps _a _w _x l hsz hl hp.              (* ... with the trail byte *)
+        by move=> <-.                                            (* the same word *)
+      apply st_ok_set.                                           (* other words: kept *)
       - by smt().
-      apply hok' => /#.                                            (* a word below: right *)
-    move=> k2 st2 hk2 [hk20 hok2] i hi.                            (* the zero loop ends at k = 25 *)
-    apply hok2 => /#.                                              (* all 25 words are right *)
+      apply hok' => /#.                                          (* a word below: right *)
+    move=> k2 st2 hk2 [hk20 hok2] i hi.                          (* the zero loop ends at k = 25 *)
+    apply hok2 => /#.                                            (* all 25 words are right *)
   seq 1 : (forall l, 0 <= l < 4 =>
              Keccak1600_avx2x4.st4x_get st l = keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (x42_in _ps _a _w _x l))).
-  - ecall (Hash.keccakf1600_avx2x4_h st).                          (* the 4-way permutation (fips202) *)
-    skip.                                                          (* nothing before it *)
-    move=> &hr hst st' -> l hl.                                    (* the permuted state, lane l *)
-    by rewrite Keccak1600_avx2x4.st4x_get_map 1:// hst.            (* is the permuted absorb of lane l *)
+  - ecall (Hash.keccakf1600_avx2x4_h st).                        (* the 4-way permutation (fips202) *)
+    skip.                                                        (* nothing before it *)
+    move=> &hr hst st' -> l hl.                                  (* the permuted state, lane l *)
+    by rewrite Keccak1600_avx2x4.st4x_get_map 1:// hst.          (* is the permuted absorb of lane l *)
   while (0 <= l <= 4
     /\ (forall l, 0 <= l < 4 =>
           Keccak1600_avx2x4.st4x_get st l = keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (x42_in _ps _a _w _x l)))
     /\ (forall l' i, 0 <= l' < l => 0 <= i < spx_n =>
           out.[l' * spx_n + i] = (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (x42_in _ps _a _w _x l'))).[i %/ 8] \bits8 (i %% 8))). (* lanes l' < l are copied out *)
-  - wp.                                                            (* the lane counter *)
+  - wp.                                                          (* the lane counter *)
     while (0 <= l < 4 /\ inc = spx_n %/ 8 /\ 0 <= k <= inc
       /\ (forall l, 0 <= l < 4 =>
             Keccak1600_avx2x4.st4x_get st l = keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (x42_in _ps _a _w _x l)))
@@ -1276,87 +1276,52 @@ proof.
             out.[l' * spx_n + i] = (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (x42_in _ps _a _w _x l'))).[i %/ 8] \bits8 (i %% 8))
       /\ (forall i, 0 <= i < 8 * k =>
             out.[l * spx_n + i] = (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (x42_in _ps _a _w _x l))).[i %/ 8] \bits8 (i %% 8))). (* and words k' < k of lane l *)
-    - auto.                                                        (* one word *)
-      move=> &hr [#] hl0 hl1 -> hk0 hk1 hst hprev hcur hk.         (* the invariant, k < n/8 *)
-      have hn := Hash.spx_n_cases.                                 (* n is 16, 24 or 32 *)
-      have ht : WArray800.get64_direct (WArray800.init256 (fun i => st{hr}.[i])) (8 * (4 * k{hr} + l{hr}))
-                = (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (x42_in _ps _a _w _x l{hr}))).[k{hr}]. (* the word read *)
-      - rewrite (Keccak1600_avx2x4.get64_init256 st{hr} (4 * k{hr} + l{hr})) 1:/#. (* is lane l of word k *)
-        rewrite (_ : (4 * k{hr} + l{hr}) %/ 4 = k{hr}) 1:/# (_ : (4 * k{hr} + l{hr}) %% 4 = l{hr}) 1:/#. (* of the state *)
-        by rewrite -Keccak1600_avx2x4.st4x_getiE 1,2:/# hst.       (* word k of the permuted lane l *)
-      rewrite ht /=.                                               (* the stored word *)
-      have hout : forall j, 0 <= j < 4 * spx_n =>
-        (Array_sk_bytes.init (WArray_sk_bytes.get8 (WArray_sk_bytes.set64_direct (WArray_sk_bytes.init8 (fun i => out{hr}.[i])) (l{hr} * spx_n + 8 * k{hr})
-           (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (x42_in _ps _a _w _x l{hr}))).[k{hr}]))).[j]
-        = if l{hr} * spx_n + 8 * k{hr} <= j < l{hr} * spx_n + 8 * k{hr} + 8
-          then (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (x42_in _ps _a _w _x l{hr}))).[k{hr}] \bits8 (j - (l{hr} * spx_n + 8 * k{hr}))
-          else out{hr}.[j].                                        (* the store, bytewise *)
-      - move=> j hj.                                               (* byte j *)
-        rewrite Array_sk_bytes.initiE 1:/# /= WArray_sk_bytes.get8_set64_directE 1:/#. (* of the store *)
-        - rewrite /sk_bytes.                                       (* it fits in the buffer ... *)
-          have : l{hr} = 0 \/ l{hr} = 1 \/ l{hr} = 2 \/ l{hr} = 3. (* ... for each lane *)
-          - by smt().
-          move=> [|[|[|]]] -> /= /#.                               (* lane by lane *)
-        case: (l{hr} * spx_n + 8 * k{hr} <= j < l{hr} * spx_n + 8 * k{hr} + 8) => // _. (* outside the word ... *)
-        by rewrite /get8 WArray_sk_bytes.initiE 1:/#.              (* ... the old byte *)
-      split.                                                       (* the lane bound *)
+    - auto.                                                      (* one word *)
+      move=> &hr [#] hl0 hl1 -> hk0 hk1 hst hprev hcur hk.       (* the invariant, k < n/8 *)
+      have [hp hc] := Hash.squeeze_word (fun l => keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (x42_in _ps _a _w _x l))) st{hr} out{hr} l{hr} k{hr} _ _ hst hprev hcur. (* the store (squeeze_word) *)
       - by smt().
-      split.                                                       (* the word counter *)
       - by smt().
-      split.                                                       (* the permuted state *)
+      split.                                                     (* 0 <= l *)
+      - by smt().
+      split.                                                     (* l < 4 *)
+      - by smt().
+      split.                                                     (* the word counter *)
+      - by smt().
+      split.                                                     (* the permuted state *)
       - by [].
-      split.                                                       (* the lanes before ... *)
-      - move=> l' i hl' hi.                                        (* byte i of lane l' < l *)
-        have hle : (l' + 1) * spx_n <= l{hr} * spx_n.              (* lies before lane l *)
-        - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-        have hl4 : (l{hr} + 1) * spx_n <= 4 * spx_n.               (* lane l fits *)
-        - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-        have h0 : 0 <= l' * spx_n.                                 (* lane l' starts at 0 or later *)
-        - apply StdOrder.IntOrder.mulr_ge0 => /#.
-        rewrite hout 1:/#.                                         (* the store ... *)
-        rewrite (_ : !(l{hr} * spx_n + 8 * k{hr} <= l' * spx_n + i < l{hr} * spx_n + 8 * k{hr} + 8)) 1:/# /=. (* ... misses it *)
-        by rewrite hprev.                                          (* as before *)
-      move=> i hi.                                                 (* byte i of lane l *)
-      have hl4 : (l{hr} + 1) * spx_n <= 4 * spx_n.                 (* lane l fits *)
-      - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-      have h0 : 0 <= l{hr} * spx_n.                                (* lane l starts at 0 or later *)
-      - apply StdOrder.IntOrder.mulr_ge0 => /#.
-      rewrite hout 1:/#.                                           (* the store *)
-      case: (8 * k{hr} <= i) => hik.                               (* the new word or an old one *)
-      - rewrite (_ : l{hr} * spx_n + 8 * k{hr} <= l{hr} * spx_n + i < l{hr} * spx_n + 8 * k{hr} + 8) 1:/# /=. (* new: inside the store *)
-        by rewrite (_ : i %/ 8 = k{hr}) 1:/# (_ : i %% 8 = l{hr} * spx_n + i - (l{hr} * spx_n + 8 * k{hr})) 1:/#. (* byte i mod 8 of word k *)
-      rewrite (_ : !(l{hr} * spx_n + 8 * k{hr} <= l{hr} * spx_n + i < l{hr} * spx_n + 8 * k{hr} + 8)) 1:/# /=. (* old: outside the store *)
-      by rewrite hcur 1:/#.                                        (* as before *)
-    auto.                                                          (* the word counter starts at 0 *)
-    move=> &hr [#] hl0 hl1 hst hprev hl4 /=.                       (* the invariant, l < 4 *)
-    have hn := Hash.spx_n_cases.                                   (* n is 16, 24 or 32 *)
-    split.                                                         (* the inner invariant holds at k = 0 *)
+      split.                                                     (* the lanes before, and word k *)
+      - exact hp.
+      exact hc.
+    auto.                                                        (* the word counter starts at 0 *)
+    move=> &hr [#] hl0 hl1 hst hprev hl4 /=.                     (* the invariant, l < 4 *)
+    have hn := Hash.spx_n_cases.                                 (* n is 16, 24 or 32 *)
+    split.                                                       (* the inner invariant holds at k = 0 *)
     - by smt().
-    move=> k0 out0 hk [#] _ _ _ hk1 _ hprev' hcur'.                (* the inner loop ends *)
-    split.                                                         (* the lane bound *)
+    move=> k0 out0 hk [#] _ _ _ hk1 _ hprev' hcur'.              (* the inner loop ends *)
+    split.                                                       (* the lane bound *)
     - by smt().
-    split.                                                         (* the permuted state *)
+    split.                                                       (* the permuted state *)
     - by [].
-    move=> l' i hl' hi.                                            (* byte i of lane l' <= l *)
-    case: (l' < l{hr}) => hll.                                     (* an earlier lane ... *)
-    - by rewrite hprev' 1:/#.                                      (* ... as before *)
-    rewrite (_ : l' = l{hr}) 1:/#.                                 (* ... or lane l *)
-    by rewrite hcur' 1:/#.                                         (* all its n bytes *)
-  auto.                                                            (* the lane counter starts at 0 *)
-  move=> &hr hst /=.                                               (* the permuted state *)
-  have hn := Hash.spx_n_cases.                                     (* n is 16, 24 or 32 *)
-  split.                                                           (* the invariant holds at l = 0 *)
+    move=> l' i hl' hi.                                          (* byte i of lane l' <= l *)
+    case: (l' < l{hr}) => hll.                                   (* an earlier lane ... *)
+    - by rewrite hprev' 1:/#.                                    (* ... as before *)
+    rewrite (_ : l' = l{hr}) 1:/#.                               (* ... or lane l *)
+    by rewrite hcur' 1:/#.                                       (* all its n bytes *)
+  auto.                                                          (* the lane counter starts at 0 *)
+  move=> &hr hst /=.                                             (* the permuted state *)
+  have hn := Hash.spx_n_cases.                                   (* n is 16, 24 or 32 *)
+  split.                                                         (* the invariant holds at l = 0 *)
   - by smt().
-  move=> l0 out0 hl0 [#] _ hl4 _ hout l1 hl1.                      (* the loop ends; lane l1 *)
-  rewrite /H Hash.p_shake /= -/spx_n shake256_sponge.              (* F is the sponge *)
-  rewrite -/(x42_in _ps _a _w _x l1).                              (* of the lane input *)
-  apply (eq_from_nth W8.zero).                                     (* compare bytewise *)
-  - by rewrite /Hash.lane size_mkseq size_SQUEEZE1600 /#.          (* both have n bytes *)
-  move=> i.                                                        (* byte i *)
-  rewrite /Hash.lane size_mkseq => hi.                             (* of the n bytes *)
-  rewrite nth_mkseq 1:/# /= hout 1,2:/#.                           (* the copied byte *)
-  rewrite squeeze_one_block 1,2:/#.                                (* the squeezed byte *)
-  by rewrite Keccak1600_updstate.stbytes_get 1:/#.                 (* the same state byte *)
+  move=> l0 out0 hl0 [#] _ hl4 _ hout l1 hl1.                    (* the loop ends; lane l1 *)
+  rewrite /H Hash.p_shake /= -/spx_n shake256_sponge.            (* F is the sponge *)
+  rewrite -/(x42_in _ps _a _w _x l1).                            (* of the lane input *)
+  apply (eq_from_nth W8.zero).                                   (* compare bytewise *)
+  - by rewrite /Hash.lane size_mkseq size_SQUEEZE1600 /#.        (* both have n bytes *)
+  move=> i.                                                      (* byte i *)
+  rewrite /Hash.lane size_mkseq => hi.                           (* of the n bytes *)
+  rewrite nth_mkseq 1:/# /= hout 1,2:/#.                         (* the copied byte *)
+  rewrite squeeze_one_block 1,2:/#.                              (* the squeezed byte *)
+  by rewrite Keccak1600_updstate.stbytes_get 1:/#.               (* the same state byte *)
 qed.
 
 (* thash_x4 on four node pairs: lane l of the output is H of lane l. *)
@@ -1750,55 +1715,20 @@ proof.
             out.[l * spx_n + i] = (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (xk_in _ps _a _w _x l))).[i %/ 8] \bits8 (i %% 8))). (* and words k' < k of lane l *)
     - auto.                                                              (* one word *)
       move=> &hr [#] hl0 hl1 -> hk0 hk1 hst hprev hcur hk.               (* the invariant, k < n/8 *)
-      have hn := Hash.spx_n_cases.                                       (* n is 16, 24 or 32 *)
-      have ht : WArray800.get64_direct (WArray800.init256 (fun i => st{hr}.[i])) (8 * (4 * k{hr} + l{hr}))
-                = (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (xk_in _ps _a _w _x l{hr}))).[k{hr}]. (* the word read *)
-      - rewrite (Keccak1600_avx2x4.get64_init256 st{hr} (4 * k{hr} + l{hr})) 1:/#. (* is lane l of word k *)
-        rewrite (_ : (4 * k{hr} + l{hr}) %/ 4 = k{hr}) 1:/# (_ : (4 * k{hr} + l{hr}) %% 4 = l{hr}) 1:/#. (* of the state *)
-        by rewrite -Keccak1600_avx2x4.st4x_getiE 1,2:/# hst.             (* word k of the permuted lane l *)
-      rewrite ht /=.                                                     (* the stored word *)
-      have hout : forall j, 0 <= j < 4 * spx_n =>
-        (Array_sk_bytes.init (WArray_sk_bytes.get8 (WArray_sk_bytes.set64_direct (WArray_sk_bytes.init8 (fun i => out{hr}.[i])) (l{hr} * spx_n + 8 * k{hr})
-           (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (xk_in _ps _a _w _x l{hr}))).[k{hr}]))).[j]
-        = if l{hr} * spx_n + 8 * k{hr} <= j < l{hr} * spx_n + 8 * k{hr} + 8
-          then (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (xk_in _ps _a _w _x l{hr}))).[k{hr}] \bits8 (j - (l{hr} * spx_n + 8 * k{hr}))
-          else out{hr}.[j].                                              (* the store, bytewise *)
-      - move=> j hj.                                                     (* byte j *)
-        rewrite Array_sk_bytes.initiE 1:/# /= WArray_sk_bytes.get8_set64_directE 1:/#. (* of the store *)
-        - rewrite /sk_bytes.                                             (* it fits in the buffer ... *)
-          have : l{hr} = 0 \/ l{hr} = 1 \/ l{hr} = 2 \/ l{hr} = 3.       (* ... for each lane *)
-          - by smt().
-          move=> [|[|[|]]] -> /= /#.                                     (* lane by lane *)
-        case: (l{hr} * spx_n + 8 * k{hr} <= j < l{hr} * spx_n + 8 * k{hr} + 8) => // _. (* outside the word ... *)
-        by rewrite /get8 WArray_sk_bytes.initiE 1:/#.                    (* ... the old byte *)
-      split.                                                             (* the lane bound *)
+      have [hp hc] := Hash.squeeze_word (fun l => keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (xk_in _ps _a _w _x l))) st{hr} out{hr} l{hr} k{hr} _ _ hst hprev hcur. (* the store (squeeze_word) *)
+      - by smt().
+      - by smt().
+      split.                                                             (* 0 <= l *)
+      - by smt().
+      split.                                                             (* l < 4 *)
       - by smt().
       split.                                                             (* the word counter *)
       - by smt().
       split.                                                             (* the permuted state *)
       - by [].
-      split.                                                             (* the lanes before ... *)
-      - move=> l' i hl' hi.                                              (* byte i of lane l' < l *)
-        have hle : (l' + 1) * spx_n <= l{hr} * spx_n.                    (* lies before lane l *)
-        - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-        have hl4 : (l{hr} + 1) * spx_n <= 4 * spx_n.                     (* lane l fits *)
-        - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-        have h0 : 0 <= l' * spx_n.                                       (* lane l' starts at 0 or later *)
-        - apply StdOrder.IntOrder.mulr_ge0 => /#.
-        rewrite hout 1:/#.                                               (* the store ... *)
-        rewrite (_ : !(l{hr} * spx_n + 8 * k{hr} <= l' * spx_n + i < l{hr} * spx_n + 8 * k{hr} + 8)) 1:/# /=. (* ... misses it *)
-        by rewrite hprev.                                                (* as before *)
-      move=> i hi.                                                       (* byte i of lane l *)
-      have hl4 : (l{hr} + 1) * spx_n <= 4 * spx_n.                       (* lane l fits *)
-      - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-      have h0 : 0 <= l{hr} * spx_n.                                      (* lane l starts at 0 or later *)
-      - apply StdOrder.IntOrder.mulr_ge0 => /#.
-      rewrite hout 1:/#.                                                 (* the store *)
-      case: (8 * k{hr} <= i) => hik.                                     (* the new word or an old one *)
-      - rewrite (_ : l{hr} * spx_n + 8 * k{hr} <= l{hr} * spx_n + i < l{hr} * spx_n + 8 * k{hr} + 8) 1:/# /=. (* new: inside the store *)
-        by rewrite (_ : i %/ 8 = k{hr}) 1:/# (_ : i %% 8 = l{hr} * spx_n + i - (l{hr} * spx_n + 8 * k{hr})) 1:/#. (* byte i mod 8 of word k *)
-      rewrite (_ : !(l{hr} * spx_n + 8 * k{hr} <= l{hr} * spx_n + i < l{hr} * spx_n + 8 * k{hr} + 8)) 1:/# /=. (* old: outside the store *)
-      by rewrite hcur 1:/#.                                              (* as before *)
+      split.                                                             (* the lanes before, and word k *)
+      - exact hp.
+      exact hc.
     auto.                                                                (* the word counter starts at 0 *)
     move=> &hr [#] hl0 hl1 hst hprev hl4 /=.                             (* the invariant, l < 4 *)
     have hn := Hash.spx_n_cases.                                         (* n is 16, 24 or 32 *)
@@ -2821,55 +2751,20 @@ proof.
             out.[l * spx_n + i] = (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (tl_in _ps (tl_adrs _a _kp l) _x l))).[i %/ 8] \bits8 (i %% 8))). (* and words k' < k of lane l *)
     - auto.                                                              (* one word *)
       move=> &hr [#] hl0 hl1 -> hk0 hk1 hst hprev hcur hk.               (* the invariant, k < n/8 *)
-      have hn := Hash.spx_n_cases.                                       (* n is 16, 24 or 32 *)
-      have ht : WArray800.get64_direct (WArray800.init256 (fun i => st{hr}.[i])) (8 * (4 * k{hr} + l{hr}))
-                = (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (tl_in _ps (tl_adrs _a _kp l{hr}) _x l{hr}))).[k{hr}]. (* the word read *)
-      - rewrite (Keccak1600_avx2x4.get64_init256 st{hr} (4 * k{hr} + l{hr})) 1:/#. (* is lane l of word k *)
-        rewrite (_ : (4 * k{hr} + l{hr}) %/ 4 = k{hr}) 1:/# (_ : (4 * k{hr} + l{hr}) %% 4 = l{hr}) 1:/#. (* of the state *)
-        by rewrite -Keccak1600_avx2x4.st4x_getiE 1,2:/# hst.             (* word k of the permuted lane l *)
-      rewrite ht /=.                                                     (* the stored word *)
-      have hout : forall j, 0 <= j < 4 * spx_n =>
-        (Array_sk_bytes.init (WArray_sk_bytes.get8 (WArray_sk_bytes.set64_direct (WArray_sk_bytes.init8 (fun i => out{hr}.[i])) (l{hr} * spx_n + 8 * k{hr})
-           (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (tl_in _ps (tl_adrs _a _kp l{hr}) _x l{hr}))).[k{hr}]))).[j]
-        = if l{hr} * spx_n + 8 * k{hr} <= j < l{hr} * spx_n + 8 * k{hr} + 8
-          then (keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (tl_in _ps (tl_adrs _a _kp l{hr}) _x l{hr}))).[k{hr}] \bits8 (j - (l{hr} * spx_n + 8 * k{hr}))
-          else out{hr}.[j].                                              (* the store, bytewise *)
-      - move=> j hj.                                                     (* byte j *)
-        rewrite Array_sk_bytes.initiE 1:/# /= WArray_sk_bytes.get8_set64_directE 1:/#. (* of the store *)
-        - rewrite /sk_bytes.                                             (* it fits in the buffer ... *)
-          have : l{hr} = 0 \/ l{hr} = 1 \/ l{hr} = 2 \/ l{hr} = 3.       (* ... for each lane *)
-          - by smt().
-          move=> [|[|[|]]] -> /= /#.                                     (* lane by lane *)
-        case: (l{hr} * spx_n + 8 * k{hr} <= j < l{hr} * spx_n + 8 * k{hr} + 8) => // _. (* outside the word ... *)
-        by rewrite /get8 WArray_sk_bytes.initiE 1:/#.                    (* ... the old byte *)
-      split.                                                             (* the lane bound *)
+      have [hp hc] := Hash.squeeze_word (fun l => keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (tl_in _ps (tl_adrs _a _kp l) _x l))) st{hr} out{hr} l{hr} k{hr} _ _ hst hprev hcur. (* the store (squeeze_word) *)
+      - by smt().
+      - by smt().
+      split.                                                             (* 0 <= l *)
+      - by smt().
+      split.                                                             (* l < 4 *)
       - by smt().
       split.                                                             (* the word counter *)
       - by smt().
       split.                                                             (* the permuted state *)
       - by [].
-      split.                                                             (* the lanes before ... *)
-      - move=> l' i hl' hi.                                              (* byte i of lane l' < l *)
-        have hle : (l' + 1) * spx_n <= l{hr} * spx_n.                    (* lies before lane l *)
-        - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-        have hl4 : (l{hr} + 1) * spx_n <= 4 * spx_n.                     (* lane l fits *)
-        - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-        have h0 : 0 <= l' * spx_n.                                       (* lane l' starts at 0 or later *)
-        - apply StdOrder.IntOrder.mulr_ge0 => /#.
-        rewrite hout 1:/#.                                               (* the store ... *)
-        rewrite (_ : !(l{hr} * spx_n + 8 * k{hr} <= l' * spx_n + i < l{hr} * spx_n + 8 * k{hr} + 8)) 1:/# /=. (* ... misses it *)
-        by rewrite hprev.                                                (* as before *)
-      move=> i hi.                                                       (* byte i of lane l *)
-      have hl4 : (l{hr} + 1) * spx_n <= 4 * spx_n.                       (* lane l fits *)
-      - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-      have h0 : 0 <= l{hr} * spx_n.                                      (* lane l starts at 0 or later *)
-      - apply StdOrder.IntOrder.mulr_ge0 => /#.
-      rewrite hout 1:/#.                                                 (* the store *)
-      case: (8 * k{hr} <= i) => hik.                                     (* the new word or an old one *)
-      - rewrite (_ : l{hr} * spx_n + 8 * k{hr} <= l{hr} * spx_n + i < l{hr} * spx_n + 8 * k{hr} + 8) 1:/# /=. (* new: inside the store *)
-        by rewrite (_ : i %/ 8 = k{hr}) 1:/# (_ : i %% 8 = l{hr} * spx_n + i - (l{hr} * spx_n + 8 * k{hr})) 1:/#. (* byte i mod 8 of word k *)
-      rewrite (_ : !(l{hr} * spx_n + 8 * k{hr} <= l{hr} * spx_n + i < l{hr} * spx_n + 8 * k{hr} + 8)) 1:/# /=. (* old: outside the store *)
-      by rewrite hcur 1:/#.                                              (* as before *)
+      split.                                                             (* the lanes before, and word k *)
+      - exact hp.
+      exact hc.
     auto.                                                                (* the word counter starts at 0 *)
     move=> &hr [#] hl0 hl1 hst hprev hl4 /=.                             (* the invariant, l < 4 *)
     have hn := Hash.spx_n_cases.                                         (* n is 16, 24 or 32 *)
