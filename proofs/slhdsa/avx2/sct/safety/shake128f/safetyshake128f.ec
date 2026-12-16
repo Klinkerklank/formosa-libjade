@@ -2323,7 +2323,195 @@ qed.
 lemma wots_leaves_x4_proof _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
   wots_leaves_x4_spec _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
 proof.
-admit.
+hint +safety.
+rewrite /wots_leaves_x4_spec.
+proc.
+
+(* the closing t_len_x4 call needs all of pks *)
+wp.
+ecall (t_len_x4_proof param_39 b_param_1 param_38 b_param_0 param_37 (BArray16.init_arr (W8.of_int 255)) param_36 (BArray32.init_arr (W8.of_int 255)) param_35 b_param).
+
+(* the 35 chains: each fills 16 more bytes of the four 560-byte rows of pks *)
+wp.
+while (to_uint chain <= 35 /\ BArray48.is_init b_wh 32 16 /\ BArray16.is_init b_kp 0 16
+       /\ BArray64.is_init b_seeds 0 64
+       /\ BArray2240.is_init b_pks 0 (16 * to_uint chain)
+       /\ BArray2240.is_init b_pks 560 (16 * to_uint chain)
+       /\ BArray2240.is_init b_pks 1120 (16 * to_uint chain)
+       /\ BArray2240.is_init b_pks 1680 (16 * to_uint chain)
+       /\ valid trace_wots_leaves_x4).
+- wp.
+  unroll for 36.
+  unroll for 42.
+  unroll for 40.
+  unroll for 38.
+  unroll for 36.
+  wp.
+  ecall (thash_x4_n_kp__thash_x4_proof param_34 b_param_3 param_33 (BArray64.init_arr (W8.of_int 255)) param_32 (BArray16.init_arr (W8.of_int 255)) param_31 (BArray32.init_arr (W8.of_int 255)) param_30 b_param_2).
+  unroll for 19.
+  wp.
+
+  (* the 14 double steps of the chain: all of wh stays initialised *)
+  while (to_uint chain < 35 /\ BArray48.is_init b_wh 0 48 /\ BArray16.is_init b_kp 0 16
+         /\ BArray64.is_init b_seeds 0 64
+         /\ BArray2240.is_init b_pks 0 (16 * to_uint chain)
+         /\ BArray2240.is_init b_pks 560 (16 * to_uint chain)
+         /\ BArray2240.is_init b_pks 1120 (16 * to_uint chain)
+         /\ BArray2240.is_init b_pks 1680 (16 * to_uint chain)
+         /\ valid trace_wots_leaves_x4).
+  - unroll for 18.
+    wp.
+    ecall (thash_x4_n_kp__thash_x4_proof param_29 (BArray64.init_arr (W8.of_int 255)) param_28 (BArray64.init_arr (W8.of_int 255)) param_27 (BArray16.init_arr (W8.of_int 255)) param_26 (BArray32.init_arr (W8.of_int 255)) param_25 b_param_4).
+    wp.
+    ecall (thash_x4_n_kp__thash_x4_proof param_24 b_param_6 param_23 (BArray64.init_arr (W8.of_int 255)) param_22 (BArray16.init_arr (W8.of_int 255)) param_21 (BArray32.init_arr (W8.of_int 255)) param_20 b_param_5).
+    unroll for 2.
+    auto => &hr [[hc [hw [hk [hs [h0 [h1 [h2 [h3 hv]]]]]]]] _] /=.
+    have hwe : (((BArray48.is_init b_wh{hr} 0 4 /\ BArray48.is_init b_wh{hr} 8 4)
+                 /\ BArray48.is_init b_wh{hr} 16 4) /\ BArray48.is_init b_wh{hr} 24 4)
+               /\ BArray48.is_init b_wh{hr} 32 16.
+    - by do !split; apply (BI48.is_init_sub _ 0 48 _ _ hw).
+    rewrite hwe hk hs h0 h1 h2 h3 hv hc /=.
+    move=> r0 [hr0 hr0v].
+    rewrite hr0 hr0v /=.
+    move=> r1 [hr1 hr1v].
+    by rewrite hr1 hr1v.
+
+  (* the first hash of the chain, after all 8 words of wh are written *)
+  wp.
+  ecall (thash_x4_n_kp__thash_x4_proof param_19 b_param_9 param_18 b_param_8 param_17 (BArray16.init_arr (W8.of_int 255)) param_16 (BArray32.init_arr (W8.of_int 255)) param_15 b_param_7).
+  unroll for 2.
+  auto => &hr [[hc [hw [hk [hs [h0 [h1 [h2 [h3 hv]]]]]]]] hlt] /=.
+  rewrite W32.ultE /= in hlt.
+  have [hc0 _] := W32.to_uint_cmp chain{hr}.
+  have ho : to_uint (zeroextu64 chain{hr} * W64.of_int 16) = 16 * to_uint chain{hr}.
+  - by rewrite W64.to_uintM_small W2u32.to_uint_zeroextu64 /= /#.
+  have ho8 : to_uint (zeroextu64 chain{hr} * W64.of_int 16 + W64.of_int 8)
+             = 16 * to_uint chain{hr} + 8.
+  - by rewrite W64.to_uintD_small ho /= /#.
+  have h560 : to_uint (W64.of_int 560 + zeroextu64 chain{hr} * W64.of_int 16)
+              = 560 + 16 * to_uint chain{hr}.
+  - by rewrite W64.to_uintD_small ho /= /#.
+  have h568 : to_uint (W64.of_int 560 + zeroextu64 chain{hr} * W64.of_int 16 + W64.of_int 8)
+              = 560 + 16 * to_uint chain{hr} + 8.
+  - by rewrite W64.to_uintD_small h560 /= /#.
+  have h1120 : to_uint (W64.of_int 1120 + zeroextu64 chain{hr} * W64.of_int 16)
+               = 1120 + 16 * to_uint chain{hr}.
+  - by rewrite W64.to_uintD_small ho /= /#.
+  have h1128 : to_uint (W64.of_int 1120 + zeroextu64 chain{hr} * W64.of_int 16 + W64.of_int 8)
+               = 1120 + 16 * to_uint chain{hr} + 8.
+  - by rewrite W64.to_uintD_small h1120 /= /#.
+  have h1680 : to_uint (W64.of_int 1680 + zeroextu64 chain{hr} * W64.of_int 16)
+               = 1680 + 16 * to_uint chain{hr}.
+  - by rewrite W64.to_uintD_small ho /= /#.
+  have h1688 : to_uint (W64.of_int 1680 + zeroextu64 chain{hr} * W64.of_int 16 + W64.of_int 8)
+               = 1680 + 16 * to_uint chain{hr} + 8.
+  - by rewrite W64.to_uintD_small h1680 /= /#.
+  have hc1 : to_uint (chain{hr} + W32.one) = to_uint chain{hr} + 1.
+  - by rewrite W32.to_uintD_small /= /#.
+  rewrite ho ho8 h560 h568 h1120 h1128 h1680 h1688 hc1 hs hw hk hv h0 h1 h2 h3 hlt /=.
+  move=> r0 [hr0 hr0v].
+  rewrite hr0 hr0v /=.
+  move=> w0 p0 t0 _ [hw0 ht0].
+  have hwe : (((BArray48.is_init w0 0 4 /\ BArray48.is_init w0 8 4)
+               /\ BArray48.is_init w0 16 4) /\ BArray48.is_init w0 24 4)
+             /\ BArray48.is_init w0 32 16.
+  - by do !split; apply (BI48.is_init_sub _ 0 48 _ _ hw0).
+  rewrite hwe /=.
+  move=> r1 [hr1 hr1v].
+  rewrite hr1 hr1v ht0 /=.
+  have hw32 : BArray48.is_init w0 32 16 by smt().
+  rewrite hw32 /=.
+  split.
+  - by smt().
+
+  (* each row grows by its own two writes; the other six writes keep it *)
+  split.
+  - do 6! apply BI2240.is_init_set64d_mono.
+    apply BI2240.is_init_set64d_grow.
+    - apply BI2240.is_init_set64d_grow.
+      - by smt().
+      by smt().
+    by smt().
+  split.
+  - do 4! apply BI2240.is_init_set64d_mono.
+    apply BI2240.is_init_set64d_grow.
+    - apply BI2240.is_init_set64d_grow.
+      - do 2! apply BI2240.is_init_set64d_mono.
+        by smt().
+      by smt().
+    by smt().
+  split.
+  - do 2! apply BI2240.is_init_set64d_mono.
+    apply BI2240.is_init_set64d_grow.
+    - apply BI2240.is_init_set64d_grow.
+      - do 4! apply BI2240.is_init_set64d_mono.
+        by smt().
+      by smt().
+    by smt().
+  split.
+  - apply BI2240.is_init_set64d_grow.
+    - apply BI2240.is_init_set64d_grow.
+      - do 6! apply BI2240.is_init_set64d_mono.
+        by smt().
+      by smt().
+    by smt().
+  by smt().
+
+(* key pair words of wh and kp, then the three addresses *)
+wp.
+unroll for 174.
+wp.
+ecall (__adrs_set_type_and_clear_proof param_14 (BArray32.init_arr (W8.of_int 255)) param_13).
+wp.
+ecall (__adrs_clone_proof param_12 b_param_10 param_11 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_10 (BArray32.init_arr (W8.of_int 255)) param_9).
+wp.
+ecall (__adrs_clone_proof param_8 b_param_11 param_7 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_6 (BArray32.init_arr (W8.of_int 255)) param_5).
+wp.
+ecall (__adrs_clone_proof param_4 b_param_12 param_3 (BArray32.init_arr (W8.of_int 255))).
+
+(* the 4 copies of the secret seed *)
+wp.
+while (0 <= l <= 4 /\ BArray64.is_init b_seeds 0 (16 * l) /\ valid trace_wots_leaves_x4).
+- wp.
+  ecall (__copy_nbytes_proof param_2 b_param_13 param_1 (BArray16.init_arr (W8.of_int 255))).
+  auto => &hr [[[hj0 hj1] [hs hv]] hc] /=.
+  rewrite hv /=.
+  move=> r [hr2 hr3].
+  rewrite hr2 hr3 /=.
+  split.
+  - by smt().
+  rewrite SBI64_16.is_init_set_sub_in //=.
+  - by smt().
+  - by smt().
+  - by smt().
+  - by smt().
+  have hz : 16 * (l{hr} + 1) - (l{hr} * 16 + 16) = 0 by ring.
+  have hjc : l{hr} * 16 = 16 * l{hr} by ring.
+  rewrite hz (BI64.is_init_le0 _ _ 0) // hjc hs /=.
+  by smt().
+
+(* the public seed *)
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_14 param (BArray16.init_arr (W8.of_int 255))).
+auto => />.
+move=> _ _ _ _ _ _ s0 l0 _ hl0 _ hl1 hs0 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _.
+have hl4 : l0 = 4 by smt().
+split.
+- move: hs0.
+  rewrite hl4.
+  by done.
+move=> p0 _ c0 _ hc0 hc1 _ _ hp0 hp1 hp2 hp3 _.
+rewrite W32.ultE /= in hc0.
+have hc35 : to_uint c0 = 35 by smt().
+move: hp0 hp1 hp2 hp3.
+rewrite hc35 /=.
+rewrite /is_init.
+move=> hp0 hp1 hp2 hp3 j hj hj1.
+by smt().
 qed.
 
 lemma __wots_leaves_x4_proof _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
