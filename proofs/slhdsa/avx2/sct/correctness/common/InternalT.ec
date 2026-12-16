@@ -177,103 +177,110 @@ lemma split_digest_correct (_dg : bytes) :
        tree_of res.`1 = (split_digest R.p _dg).`2
     /\ to_uint res.`2 = (split_digest R.p _dg).`3 ].
 proof.
-  have [hmd [htb [hlb [hhd [hk [htl hll]]]]]] := digest_params.          (* the digest fields and the parameters *)
-  proc.                                                                  (* replace the procedure by its body *)
+  have [hmd [htb [hlb [hhd [hk [htl hll]]]]]] := digest_params.   (* the digest fields and the parameters *)
+  proc.                                                           (* replace the procedure by its body *)
   seq 6 : (to_list tmp_idx_tree = slice _dg (md_bytes p) (md_bytes p + tree_bytes p)
       /\ to_list tmp_idx_leaf = slice _dg (md_bytes p + tree_bytes p) (md_bytes p + tree_bytes p + leaf_bytes p)
       /\ tree_of idx_tree = be_int (to_list tmp_idx_tree)
-      /\ be_int (to_list tmp_idx_tree) < 2 ^ (8 * idx_tree_len)).        (* the tree bytes as one number *)
+      /\ be_int (to_list tmp_idx_tree) < 2 ^ (8 * idx_tree_len)). (* the tree bytes as one number *)
   - while (0 <= i <= idx_tree_len
       /\ to_list tmp_idx_tree = slice _dg (md_bytes p) (md_bytes p + tree_bytes p)
       /\ to_list tmp_idx_leaf = slice _dg (md_bytes p + tree_bytes p) (md_bytes p + tree_bytes p + leaf_bytes p)
       /\ tree_of idx_tree = be_int (take i (to_list tmp_idx_tree))
-      /\ be_int (take i (to_list tmp_idx_tree)) < 2 ^ (8 * i)).          (* the first i tree bytes as one number *)
-    - auto => &hr [#] hi0 _ htr hlf ht hb hi /=.                         (* one byte *)
-      have hs : size (to_list tmp_idx_tree{hr}) = idx_tree_len.          (* the tree bytes *)
+      /\ be_int (take i (to_list tmp_idx_tree)) < 2 ^ (8 * i)).   (* the first i tree bytes as one number *)
+
+    (* while: code in the byte loop *)
+    - auto => &hr [#] hi0 _ htr hlf ht hb hi /=.                (* one byte *)
+      have hs : size (to_list tmp_idx_tree{hr}) = idx_tree_len. (* the tree bytes *)
       - by rewrite Array_idx_tree_len.size_to_list.
-      rewrite be_int_take_succ 1:/#.                                     (* one more byte of the value *)
+      rewrite be_int_take_succ 1:/#.                            (* one more byte of the value *)
       have -> : nth W8.zero (to_list tmp_idx_tree{hr}) i{hr} = tmp_idx_tree{hr}.[i{hr}]. (* byte i of the list *)
       - rewrite /to_list nth_mkseq // => /#.
-      rewrite HtT.tree_ofE !Array3.get_setE //= tree_step.               (* the new words: tree_step *)
-      - rewrite -HtT.tree_ofE ht.                                        (* the value is below 2^(8i) ... *)
+      rewrite HtT.tree_ofE !Array3.get_setE //= tree_step.      (* the new words: tree_step *)
+      - rewrite -HtT.tree_ofE ht.                               (* the value is below 2^(8i) ... *)
         apply (StdOrder.IntOrder.ltr_le_trans (2 ^ (8 * i{hr}))) => //.
-        by apply StdOrder.IntOrder.ler_weexpn2l => /#.                   (* the old value is below 2^56 *)
-      rewrite -HtT.tree_ofE ht /=.                                       (* the old value *)
-      split.                                                             (* the unchanged invariant parts *)
+        by apply StdOrder.IntOrder.ler_weexpn2l => /#.          (* the old value is below 2^56 *)
+      rewrite -HtT.tree_ofE ht /=.                              (* the old value *)
+      split.                                                    (* the unchanged invariant parts *)
       - by smt().
       split.
       - by done.
       split.
       - by done.
-      have [_ hb8] := W8.to_uint_cmp tmp_idx_tree{hr}.[i{hr}].           (* the byte is below 256 *)
-      have -> : 8 * (i{hr} + 1) = 8 * i{hr} + 8.                         (* 8 more bits *)
+      have [_ hb8] := W8.to_uint_cmp tmp_idx_tree{hr}.[i{hr}].  (* the byte is below 256 *)
+      have -> : 8 * (i{hr} + 1) = 8 * i{hr} + 8.                (* 8 more bits *)
       - by ring.
-      rewrite exprD_nneg 1,2:/# /=.                                      (* 2^(8i + 8) *)
-      move: hb8 => /= hb8.                                               (* as a number *)
-      smt().                                                             (* the new bound *)
-    auto => &hr [htr hlf] /=.                                            (* the loop entry *)
-    split.                                                               (* zero words, no bytes *)
+      rewrite exprD_nneg 1,2:/# /=.                             (* 2^(8i + 8) *)
+      move: hb8 => /= hb8.                                      (* as a number *)
+      smt().                                                    (* the new bound *)
+
+    (* while: code before the byte loop *)
+    auto => &hr [htr hlf] /=.                                  (* the loop entry *)
+    split.                                                     (* zero words, no bytes *)
     - rewrite HtT.tree_ofE !Array3.get_setE //= take0 /be_int /=.
       by done.
-    move=> i0 t0 hi [#] hi0 hi1 _ _ ht hb.                               (* the loop exit *)
-    have hs : size (to_list tmp_idx_tree{hr}) = idx_tree_len.            (* the tree bytes *)
+    move=> i0 t0 hi [#] hi0 hi1 _ _ ht hb.                     (* the loop exit *)
+    have hs : size (to_list tmp_idx_tree{hr}) = idx_tree_len.  (* the tree bytes *)
     - by rewrite Array_idx_tree_len.size_to_list.
-    have hie : i0 = idx_tree_len.                                        (* all bytes read *)
+    have hie : i0 = idx_tree_len.                              (* all bytes read *)
     - by smt().
-    move: ht hb.                                                         (* the whole list *)
+    move: ht hb.                                               (* the whole list *)
     by rewrite hie -hs take_size hs.
-  rcondf 1.                                                              (* h - h' is above 32 *)
+  rcondf 1.                                                    (* h - h' is above 32 *)
   - by auto => /#.
-  rcondt 1.                                                              (* and at most 64 *)
+  rcondt 1.                                                    (* and at most 64 *)
   - by auto => /#.
   seq 2 : (to_list tmp_idx_tree = slice _dg (md_bytes p) (md_bytes p + tree_bytes p)
       /\ to_list tmp_idx_leaf = slice _dg (md_bytes p + tree_bytes p) (md_bytes p + tree_bytes p + leaf_bytes p)
       /\ tree_of idx_tree = be_int (to_list tmp_idx_tree) %% 2 ^ (spx_h - spx_hp)). (* the tree index, masked *)
-  - auto => &hr [#] htr hlf ht hb /=.                                    (* the masking *)
-    split.                                                               (* the byte lists are unchanged *)
+  - auto => &hr [#] htr hlf ht hb /=.                          (* the masking *)
+    split.                                                     (* the byte lists are unchanged *)
     - done.
     split.
     - done.
-    rewrite -ht !HtT.tree_ofE !Array3.get_setE //=.                      (* the masked words *)
-    rewrite /(`<<`) ifT 1:/# /= W32.to_uint_and_mod 1:/#.                (* the mask: 2^(h - h' - 32) - 1 *)
-    have [h00 h01] := W32.to_uint_cmp idx_tree{hr}.[0].                  (* word 0 is 32 bits *)
-    have [h10 h11] := W32.to_uint_cmp idx_tree{hr}.[1].                  (* word 1 is 32 bits *)
-    have [h20 h21] := W32.to_uint_cmp idx_tree{hr}.[2].                  (* word 2 is 32 bits *)
-    have h64 : 2 ^ (8 * idx_tree_len) <= 18446744073709551616.           (* 8 bytes are at most 64 bits *)
+    rewrite -ht !HtT.tree_ofE !Array3.get_setE //=.            (* the masked words *)
+    rewrite /(`<<`) ifT 1:/# /= W32.to_uint_and_mod 1:/#.      (* the mask: 2^(h - h' - 32) - 1 *)
+    have [h00 h01] := W32.to_uint_cmp idx_tree{hr}.[0].        (* word 0 is 32 bits *)
+    have [h10 h11] := W32.to_uint_cmp idx_tree{hr}.[1].        (* word 1 is 32 bits *)
+    have [h20 h21] := W32.to_uint_cmp idx_tree{hr}.[2].        (* word 2 is 32 bits *)
+    have h64 : 2 ^ (8 * idx_tree_len) <= 18446744073709551616. (* 8 bytes are at most 64 bits *)
     - rewrite (_ : 18446744073709551616 = 2 ^ 64) 1:// StdOrder.IntOrder.ler_weexpn2l.
       - by done.
       by smt(ge0_idx_tree_len).
-    move: hb.                                                            (* the value below 2^64 *)
+    move: hb.                                                  (* the value below 2^64 *)
     rewrite -ht HtT.tree_ofE /= => hb.
-    have -> : to_uint idx_tree{hr}.[0] = 0.                              (* so word 0 is 0 *)
+    have -> : to_uint idx_tree{hr}.[0] = 0.                    (* so word 0 is 0 *)
     - move: h01 => /= /#.
     have -> : 2 ^ (spx_h - spx_hp) = 4294967296 * 2 ^ (spx_h - spx_hp - 32). (* 2^(h - h') = 2^32 2^(h - h' - 32) *)
     - rewrite (_ : 4294967296 = 2 ^ 32) 1:// -exprD_nneg 1,2:/#.
       congr.
       by ring.
-    rewrite modz_mul_split //.                                           (* split the modulus *)
+    rewrite modz_mul_split //.                                 (* split the modulus *)
     - by apply StdOrder.IntOrder.expr_gt0.
-    move: h11 h21 => /= h11 h21.                                         (* the word bounds as numbers *)
+    move: h11 h21 => /= h11 h21.                               (* the word bounds as numbers *)
     rewrite divzMDl // (divz_small (to_uint idx_tree{hr}.[2])) 1:/# modzMDl. (* the high part is word 1 *)
-    rewrite (modz_small (to_uint idx_tree{hr}.[2])) 1:/# /=.             (* the low part is word 2 *)
+    rewrite (modz_small (to_uint idx_tree{hr}.[2])) 1:/# /=.   (* the low part is word 2 *)
     by ring.
-  wp.                                                                    (* the first i leaf bytes as one number *)
-  while (0 <= i <= idx_leaf_len /\ to_list tmp_idx_tree = slice _dg (md_bytes p) (md_bytes p + tree_bytes p) /\ to_list tmp_idx_leaf = slice _dg (md_bytes p + tree_bytes p) (md_bytes p + tree_bytes p + leaf_bytes p) /\ tree_of idx_tree = be_int (to_list tmp_idx_tree) %% 2 ^ (spx_h - spx_hp) /\ to_uint idx_leaf = be_int (take i (to_list tmp_idx_leaf)) /\ be_int (take i (to_list tmp_idx_leaf)) < 2 ^ (8 * i)).
-  - auto => &hr [#] hi0 _ htr hlf ht hl hb hi /=.                        (* one byte *)
-    have hs : size (to_list tmp_idx_leaf{hr}) = idx_leaf_len.            (* the leaf bytes *)
+  wp.                                                          (* the first i leaf bytes as one number *)
+
+  while (0 <= i <= idx_leaf_len /\ to_list tmp_idx_tree = slice _dg (md_bytes p) (md_bytes p + tree_bytes p) /\ to_list tmp_idx_leaf = slice _dg (md_bytes p + tree_bytes p) (md_bytes p + tree_bytes p + leaf_bytes p) /\ tree_of idx_tree = be_int (to_list tmp_idx_tree) %% 2 ^ (spx_h - spx_hp) /\ to_uint idx_leaf = be_int (take i (to_list tmp_idx_leaf)) /\ be_int (take i (to_list tmp_idx_leaf)) < 2 ^ (8 * i)). (* the first i leaf bytes as one number *)
+
+  (* while: code in the byte loop *)
+  - auto => &hr [#] hi0 _ htr hlf ht hl hb hi /=.                  (* one byte *)
+    have hs : size (to_list tmp_idx_leaf{hr}) = idx_leaf_len.      (* the leaf bytes *)
     - by rewrite Array_idx_leaf_len.size_to_list.
-    rewrite EncodingProps.to_uint_acc8 be_int_take_succ 1:/#.            (* the new word, one more byte *)
+    rewrite EncodingProps.to_uint_acc8 be_int_take_succ 1:/#.      (* the new word, one more byte *)
     have -> : nth W8.zero (to_list tmp_idx_leaf{hr}) i{hr} = tmp_idx_leaf{hr}.[i{hr}]. (* byte i of the list *)
     - rewrite /to_list nth_mkseq // => /#.
-    have [_ hb8] := W8.to_uint_cmp tmp_idx_leaf{hr}.[i{hr}].             (* the byte is below 256 *)
-    move: hb8 => /= hb8.                                                 (* as a number *)
-    have hb16 : 2 ^ (8 * i{hr}) <= 256.                                  (* at most one byte so far *)
+    have [_ hb8] := W8.to_uint_cmp tmp_idx_leaf{hr}.[i{hr}].       (* the byte is below 256 *)
+    move: hb8 => /= hb8.                                           (* as a number *)
+    have hb16 : 2 ^ (8 * i{hr}) <= 256.                            (* at most one byte so far *)
     - rewrite (_ : 256 = 2 ^ 8) 1:// StdOrder.IntOrder.ler_weexpn2l => /#.
-    have -> : 8 * (i{hr} + 1) = 8 * i{hr} + 8.                           (* 8 more bits *)
+    have -> : 8 * (i{hr} + 1) = 8 * i{hr} + 8.                     (* 8 more bits *)
     - by ring.
-    rewrite (Ring.IntID.exprD_nneg 2 (8 * i{hr}) 8) 1,2:/# /= hl.        (* 2^(8i + 8) *)
-    have h0 := be_int_ge0 (take i{hr} (to_list tmp_idx_leaf{hr})).       (* the value is >= 0 *)
-    split.                                                               (* the unchanged invariant parts *)
+    rewrite (Ring.IntID.exprD_nneg 2 (8 * i{hr}) 8) 1,2:/# /= hl.  (* 2^(8i + 8) *)
+    have h0 := be_int_ge0 (take i{hr} (to_list tmp_idx_leaf{hr})). (* the value is >= 0 *)
+    split.                                                         (* the unchanged invariant parts *)
     - by smt().
     split.
     - by done.
@@ -281,19 +288,21 @@ proof.
     - by done.
     split.
     - by done.
-    split.                                                               (* the new bound *)
-    - have hT0 : 0 <= to_uint tmp_idx_leaf{hr}.[i{hr}].                  (* the byte is >= 0 *)
+    split.                                                         (* the new bound *)
+    - have hT0 : 0 <= to_uint tmp_idx_leaf{hr}.[i{hr}].            (* the byte is >= 0 *)
       - by smt(W8.to_uint_cmp).
       rewrite (modz_small (be_int (take i{hr} (to_list tmp_idx_leaf{hr})) * 256 + to_uint tmp_idx_leaf{hr}.[i{hr}])). (* no wrap ... *)
-      - apply bound_abs.                                                 (* ... below 2^32 *)
+      - apply bound_abs.                                           (* ... below 2^32 *)
         split.
         - by smt().
-        move=> _.                                                        (* below 2^16 *)
+        move=> _.                                                  (* below 2^16 *)
         apply (StdOrder.IntOrder.ltr_le_trans 65536).
-        - smt().                                                         (* two bytes at most *)
+        - smt().                                                   (* two bytes at most *)
         done.
       by ring.
     by smt().
+
+  (* while: code before the byte loop *)
   auto => &hr [#] htr hlf ht /=.                                         (* the loop entry and exit *)
   split.                                                                 (* zero, no bytes *)
   - rewrite take0 /be_int /=.
@@ -993,35 +1002,40 @@ lemma slh_sign_correct (_mem : global_mem_t) (_msg _ctx _sk _addrnd : bytes) :
     /\ (if res.`2 = W64.zero then Some (to_list res.`1) else None)
        = slh_sign R.p _msg _ctx _sk (Some _addrnd) ].
 proof.
-  proc.                                                     (* the wrapper and the internal call *)
+  proc. (* the wrapper and the internal call *)
   inline M.__slh_sign_internal.
-  sp.                                                       (* the context length check *)
-  if.
-  - wp.                                                     (* at most 255 bytes: slh_sign_internal_correct *)
+  sp.   (* the context length check *)
+
+  if. (* the context length check *)
+
+  (* if: ctx_len <= 255 *)
+  - wp.                                                    (* at most 255 bytes: slh_sign_internal_correct *)
     ecall (slh_sign_internal_correct _mem (pure_message _ctx _msg) _sk _addrnd).
     auto => &hr [#] hg hsk ha hc hm hc0 hp0 hs0 hps hcl hml hcb hmp hms hmb hle /=. (* the pointers and lengths *)
-    have hl : to_uint ctx_len{hr} <= 255.                   (* the check *)
+    have hl : to_uint ctx_len{hr} <= 255.                  (* the check *)
     - move: hle.
       by rewrite W64.uleE.
-    have hmp' : to_uint msg_ptr{hr} = message_pointer{hr}.  (* the message pointer as a word *)
+    have hmp' : to_uint msg_ptr{hr} = message_pointer{hr}. (* the message pointer as a word *)
     - rewrite hc W64.of_uintK modz_small /#.
-    have hms' : to_uint msg_len{hr} = message_size{hr}.     (* the message length as a word *)
+    have hms' : to_uint msg_len{hr} = message_size{hr}.    (* the message length as a word *)
     - rewrite hm W64.of_uintK modz_small /#.
-    have hsz : size _ctx = to_uint ctx_len{hr}.             (* |ctx| *)
+    have hsz : size _ctx = to_uint ctx_len{hr}.            (* |ctx| *)
     - rewrite -hcl ha size_memread //.
       by smt(W64.to_uint_cmp).
-    split.                                                  (* the internal precondition, then its result *)
-    - split.                                                (* memory, SK and addrnd *)
+    split.                                                 (* the internal precondition, then its result *)
+    - split.                                               (* memory, SK and addrnd *)
       - done.
       split.
       - done.
       split.
       - done.
-      split.                                                (* M' = pure_message ctx M (Algorithm 22 line 8) *)
+      split.                                               (* M' = pure_message ctx M (Algorithm 22 line 8) *)
       - by rewrite /ctx_msg hmp' hms' hsk ha hcl hml.
-      rewrite hmp' hms' hsk => /#.                          (* the bounds *)
-    move=> _ [sg r] /= [_ [hsg ->]] /=.                     (* the signature, and 0 *)
-    by rewrite hp0 /slh_sign hsz ifF 1:/# hsg.              (* Some SIG *)
+      rewrite hmp' hms' hsk => /#.                         (* the bounds *)
+    move=> _ [sg r] /= [_ [hsg ->]] /=.                    (* the signature, and 0 *)
+    by rewrite hp0 /slh_sign hsz ifF 1:/# hsg.             (* Some SIG *)
+
+  (* if: 255 < ctx_len *)
   auto => &hr [#] _ _ ha _ _ _ hg _ _ hcl _ _ _ _ _ hle /=. (* more than 255 bytes: -1 *)
   have hsz : size _ctx = to_uint context{hr}.[1].           (* |ctx| *)
   - rewrite -hcl size_memread //.
@@ -1100,35 +1114,40 @@ lemma slh_verify_correct (_mem : global_mem_t) (_msg _ctx _sig _pk : bytes) :
        Glob.mem = _mem
     /\ (res = W64.zero) = slh_verify R.p _msg _sig _ctx _pk ].
 proof.
-  proc.                                                     (* the wrapper and the internal call *)
+  proc. (* the wrapper and the internal call *)
   inline M.__slh_verify_internal.
-  sp.                                                       (* the context length check *)
-  if.
-  - wp.                                                     (* at most 255 bytes: slh_verify_internal_correct *)
+  sp.   (* the context length check *)
+
+  if. (* the context length check *)
+
+  (* if: ctx_len <= 255 *)
+  - wp.                                                    (* at most 255 bytes: slh_verify_internal_correct *)
     ecall (slh_verify_internal_correct _mem (pure_message _ctx _msg) _sig _pk).
     auto => &hr [#] _ hsk ha hc hm _ hp0 hs0 hps hcl hml hcb hmp hms hmb hle /=. (* the pointers and lengths *)
-    have hl : to_uint ctx_len{hr} <= 255.                   (* the check *)
+    have hl : to_uint ctx_len{hr} <= 255.                  (* the check *)
     - move: hle.
       by rewrite W64.uleE.
-    have hmp' : to_uint msg_ptr{hr} = message_pointer{hr}.  (* the message pointer as a word *)
+    have hmp' : to_uint msg_ptr{hr} = message_pointer{hr}. (* the message pointer as a word *)
     - rewrite hc W64.of_uintK modz_small /#.
-    have hms' : to_uint msg_len{hr} = message_size{hr}.     (* the message length as a word *)
+    have hms' : to_uint msg_len{hr} = message_size{hr}.    (* the message length as a word *)
     - rewrite hm W64.of_uintK modz_small /#.
-    have hsz : size _ctx = to_uint ctx_len{hr}.             (* |ctx| *)
+    have hsz : size _ctx = to_uint ctx_len{hr}.            (* |ctx| *)
     - rewrite -hcl ha size_memread //.
       by smt(W64.to_uint_cmp).
-    split.                                                  (* the internal precondition, then its result *)
-    - split.                                                (* memory, SIG and PK *)
+    split.                                                 (* the internal precondition, then its result *)
+    - split.                                               (* memory, SIG and PK *)
       - done.
       split.
       - done.
       split.
       - done.
-      split.                                                (* M' = pure_message ctx M (Algorithm 24 line 4) *)
+      split.                                               (* M' = pure_message ctx M (Algorithm 24 line 4) *)
       - by rewrite /ctx_msg hmp' hms' hsk ha hcl hml.
-      rewrite hmp' hms' hsk => /#.                          (* the bounds *)
-    move=> _ r /= [_ ->].                                   (* the internal result *)
-    by rewrite hp0 /slh_verify hsz ifF 1:/#.                (* is the spec's *)
+      rewrite hmp' hms' hsk => /#.                         (* the bounds *)
+    move=> _ r /= [_ ->].                                  (* the internal result *)
+    by rewrite hp0 /slh_verify hsz ifF 1:/#.               (* is the spec's *)
+
+  (* if: 255 < ctx_len *)
   auto => &hr [#] _ _ ha _ _ _ hg _ _ hcl _ _ _ _ _ hle /=. (* more than 255 bytes: -1 *)
   have hsz : size _ctx = to_uint context{hr}.[1].           (* |ctx| *)
   - rewrite -hcl size_memread //.

@@ -354,16 +354,19 @@ lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : in
     ==>
        to_list res = ht_sign R.p _msg _sk_seed _pk_seed _idx_tree _idx_leaf ].
 proof.
-  proc.                                                               (* the body of ht_sign *)
+  proc. (* the body of ht_sign *)
   inline M.ht_sign.
   wp.
+
   while (1 <= to_uint j <= spx_d
       /\ to_uint offset = to_uint j * xmss_sig
       /\ take (to_uint offset) (to_list sig_ht0) = (hts_st _msg _sk_seed _pk_seed _idx_tree _idx_leaf (to_uint j)).`1
       /\ to_list root = (hts_st _msg _sk_seed _pk_seed _idx_tree _idx_leaf (to_uint j)).`2
       /\ tree_of idx_tree = (hts_st _msg _sk_seed _pk_seed _idx_tree _idx_leaf (to_uint j)).`3
       /\ size (hts_st _msg _sk_seed _pk_seed _idx_tree _idx_leaf (to_uint j)).`4 = 32
-      /\ to_list skseed0 = _sk_seed /\ to_list pkseed0 = _pk_seed).   (* layers 1 .. d-1: the spec state before layer j *)
+      /\ to_list skseed0 = _sk_seed /\ to_list pkseed0 = _pk_seed). (* layers 1 .. d-1: the spec state before layer j *)
+
+  (* while: code in the layer loop *)
   - seq 8 : (1 <= to_uint j < spx_d
         /\ to_uint offset = to_uint j * xmss_sig
         /\ take (to_uint offset + xmss_sig) (to_list sig_ht0) = (hts_st _msg _sk_seed _pk_seed _idx_tree _idx_leaf (to_uint j + 1)).`1
@@ -423,124 +426,136 @@ proof.
         by rewrite hs hsig hl'.                                       (* SIG_HT ++ sig_tmp *)
       by rewrite hr hsig hl' ht2 ha3 htop size_layer_tree.            (* the rest of the state *)
     wp.                                                               (* line 13: below the top layer? *)
-    if.
-    - wp.                                                             (* line 14: the root (XmssT) *)
+
+    if. (* the top layer or below *)
+
+    (* if: j < d - 1 *)
+    - wp.                                                       (* line 14: the root (XmssT) *)
       ecall (Xmss.xmss_pkFromSig_correct (to_uint idx_leaf) (to_list sig_xmss) (to_list root_prev) (to_list pkseed0) (adrs_of adrs)).
       skip => &hr [[hj [ho [hs [hrp [hr [hsx [hl [ht [ha [hsz [hsk hps]]]]]]]]]]] hif] /=. (* the state after the signature *)
-      have hd := spx_d_bounds.                                        (* the bounds *)
+      have hd := spx_d_bounds.                                  (* the bounds *)
       have hx := ge0_xmss_sig.
       have hb := ht_sig_bounds.
-      have hj1 : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1.       (* j + 1 does not wrap *)
+      have hj1 : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1. (* j + 1 does not wrap *)
       - rewrite W32.to_uintD_small /= /#.
-      have hjx : (to_uint j{hr} + 1) * xmss_sig <= ht_sig.            (* layer j fits *)
+      have hjx : (to_uint j{hr} + 1) * xmss_sig <= ht_sig.      (* layer j fits *)
       - rewrite /ht_sig.
         apply StdOrder.IntOrder.ler_wpmul2r => /#.
       have ho1 : to_uint (offset{hr} + W64.of_int xmss_sig) = to_uint offset{hr} + xmss_sig. (* nor does the offset *)
-      - rewrite W64.to_uintD_small W64.of_uintK modz_small //.        (* below 2^64 *)
+      - rewrite W64.to_uintD_small W64.of_uintK modz_small //.  (* below 2^64 *)
         - by smt(pow2_64).
         - by smt(pow2_64).
         by smt(pow2_64).
-      move: hif.                                                      (* j < d - 1 *)
+      move: hif.                                                (* j < d - 1 *)
       rewrite W32.ultE W32.of_uintK modz_small 1:/# => hif.
-      split.                                                          (* the leaf is below 2^h' *)
+      split.                                                    (* the leaf is below 2^h' *)
       - rewrite hl.
         by smt(StdOrder.IntOrder.expr_gt0).
-      move=> _ [r a] /= hr'.                                          (* the root *)
-      rewrite hj1 ho1 hs.                                             (* the next state *)
-      split.                                                          (* 1 <= j + 1 <= d *)
+      move=> _ [r a] /= hr'.                                    (* the root *)
+      rewrite hj1 ho1 hs.                                       (* the next state *)
+      split.                                                    (* 1 <= j + 1 <= d *)
       - by smt().
-      split.                                                          (* the offset *)
+      split.                                                    (* the offset *)
       - rewrite ho.
         by ring.
-      move: hsx hl ht hsz.                                            (* the spec step *)
+      move: hsx hl ht hsz.                                      (* the spec step *)
       rewrite hts_stS 1:/# /hts_step /= => hsx hl ht hsz.
-      rewrite ht hsz /= hsk hps /=.                                   (* the tree index and ADRS *)
-      move: ha.                                                       (* the code ADRS *)
+      rewrite ht hsz /= hsk hps /=.                             (* the tree index and ADRS *)
+      move: ha.                                                 (* the code ADRS *)
       rewrite hts_stS 1:/# /hts_step /= => ha.
-      rewrite ifT.                                                    (* the spec recomputes root *)
+      rewrite ifT.                                              (* the spec recomputes root *)
       - move: hif.
         by rewrite /spx_d.
-      rewrite hr' hsx hrp hps hl.                                     (* with the same first 16 bytes *)
+      rewrite hr' hsx hrp hps hl.                               (* with the same first 16 bytes *)
       by apply xmss_pkFromSig_top.
+
+    (* if: d - 1 <= j *)
     skip => &hr [[hj [ho [hs [hrp [hr [hsx [hl [ht [ha [hsz [hsk hps]]]]]]]]]]] hif] /=. (* the top layer: root is kept *)
-    have hd := spx_d_bounds.                                          (* the bounds *)
+    have hd := spx_d_bounds.                                  (* the bounds *)
     have hx := ge0_xmss_sig.
     have hb := ht_sig_bounds.
-    have hj1 : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1.         (* j + 1 does not wrap *)
+    have hj1 : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1. (* j + 1 does not wrap *)
     - rewrite W32.to_uintD_small /= /#.
-    have hjx : (to_uint j{hr} + 1) * xmss_sig <= ht_sig.              (* layer j fits *)
+    have hjx : (to_uint j{hr} + 1) * xmss_sig <= ht_sig.      (* layer j fits *)
     - rewrite /ht_sig.
       apply StdOrder.IntOrder.ler_wpmul2r => /#.
     have ho1 : to_uint (offset{hr} + W64.of_int xmss_sig) = to_uint offset{hr} + xmss_sig. (* nor does the offset *)
-    - rewrite W64.to_uintD_small W64.of_uintK modz_small //.          (* below 2^64 *)
+    - rewrite W64.to_uintD_small W64.of_uintK modz_small //.  (* below 2^64 *)
       - by smt(pow2_64).
       - by smt(pow2_64).
       by smt(pow2_64).
-    move: hif.                                                        (* j >= d - 1 *)
+    move: hif.                                                (* j >= d - 1 *)
     rewrite W32.ultE W32.of_uintK modz_small 1:/# => hif.
-    rewrite hj1 ho1 hs.                                               (* the next state *)
-    split.                                                            (* 1 <= j + 1 <= d *)
+    rewrite hj1 ho1 hs.                                       (* the next state *)
+    split.                                                    (* 1 <= j + 1 <= d *)
     - by smt().
-    split.                                                            (* the offset *)
+    split.                                                    (* the offset *)
     - rewrite ho.
       by ring.
-    move: ht hsz.                                                     (* the spec step *)
+    move: ht hsz.                                             (* the spec step *)
     rewrite hts_stS 1:/# /hts_step /= => ht hsz.
-    rewrite ht hsz /= hsk hps /=.                                     (* the tree index and ADRS *)
-    rewrite ifF.                                                      (* the spec keeps root *)
+    rewrite ht hsz /= hsk hps /=.                             (* the tree index and ADRS *)
+    rewrite ifF.                                              (* the spec keeps root *)
     - move: hif.
       rewrite /spx_d => /#.
     by rewrite hr.
-  wp.                                                                 (* layer 0 *)
+
+  (* while: code before the layer loop *)
+  wp.                             (* layer 0 *)
   ecall (Xmss.xmss_pkFromSig_correct (to_uint idx_leaf) (to_list sig_xmss) (to_list pk_fors0) (to_list pkseed0) (adrs_of adrs)). (* line 5: its root (XmssT) *)
-  wp.                                                                 (* the signature is written *)
+  wp.                             (* the signature is written *)
   ecall (Xmss.xmss_sign_top_correct (to_list pk_fors0) (to_list skseed0) (to_list pkseed0) (to_uint idx_leaf) (adrs_of adrs)). (* line 3: its signature (XmssT) *)
-  wp.                                                                 (* the signature slice *)
+  wp.                             (* the signature slice *)
   ecall (Adrs.adrs_set_tree_addr_correct (adrs_of adrs) (tree_of idx_tree)). (* line 2: the tree address *)
-  ecall (Adrs.adrs_init_correct).                                     (* line 1: ADRS = 0 *)
+  ecall (Adrs.adrs_init_correct). (* line 1: ADRS = 0 *)
+
   while (0 <= i <= 3 /\ forall k, 0 <= k < i => idx_tree.[k] = tree0.[k]). (* the copy of the tree index *)
-  - auto => &hr [[hi hk] hlt] /=.                                     (* word i *)
+
+  (* while: code in the copy loop *)
+  - auto => &hr [[hi hk] hlt] /=. (* word i *)
     by smt(Array3.get_setE).
-  wp.                                                                 (* the arguments *)
+
+  (* while: code before the copy loop *)
+  wp.                                                            (* the arguments *)
   skip => &hr [hm [hsk [hps [ht [hl [_ hlr]]]]]] /=.
-  split.                                                              (* the copy starts *)
+  split.                                                         (* the copy starts *)
   - by smt().
-  move=> i0 it hi0 [hge hk] a0 ha0 a1 ha1.                            (* after the copy *)
-  have heq : it = tree{hr}.                                           (* the tree index is copied *)
+  move=> i0 it hi0 [hge hk] a0 ha0 a1 ha1.                       (* after the copy *)
+  have heq : it = tree{hr}.                                      (* the tree index is copied *)
   - apply Array3.ext_eq => k hk'.
     apply hk => /#.
-  move: hm hsk hps ht hl ha1.                                         (* in terms of the arguments *)
+  move: hm hsk hps ht hl ha1.                                    (* in terms of the arguments *)
   rewrite /= heq => hm hsk hps ht hl ha1.
-  have hA : adrs_of a1 = setTreeAddress (toByte 0 32) _idx_tree.      (* lines 1-2 *)
+  have hA : adrs_of a1 = setTreeAddress (toByte 0 32) _idx_tree. (* lines 1-2 *)
   - by rewrite ha1 ha0 ht.
-  split.                                                              (* the leaf is below 2^h' *)
+  split.                                                         (* the leaf is below 2^h' *)
   - by rewrite hl.
-  move=> _ [s a2] /= [hs ha2].                                        (* the signature *)
-  split.                                                              (* the leaf again *)
+  move=> _ [s a2] /= [hs ha2].                                   (* the signature *)
+  split.                                                         (* the leaf again *)
   - by rewrite hl.
-  move=> _ [r a3] /= hr.                                              (* the root *)
-  have hd := spx_d_bounds.                                            (* the bounds *)
+  move=> _ [r a3] /= hr.                                         (* the root *)
+  have hd := spx_d_bounds.                                       (* the bounds *)
   have hx := ge0_xmss_sig.
   have hb := ht_sig_bounds.
-  split.                                                              (* the invariant holds at j = 1 *)
-  - rewrite /hts_st range_geq //= W64.of_uintK modz_small.            (* the state before the fold *)
+  split.                                                         (* the invariant holds at j = 1 *)
+  - rewrite /hts_st range_geq //= W64.of_uintK modz_small.       (* the state before the fold *)
     - by smt(pow2_64).
-    have := take_write sig_ht{hr} s 0 _ _.                            (* the first signature *)
+    have := take_write sig_ht{hr} s 0 _ _.                       (* the first signature *)
     - by done.
     - by smt().
-    rewrite /= take0 /= => ->.                                        (* is written at 0 *)
-    rewrite hr hs hm hsk hps hl hA /=.                                (* in terms of the arguments *)
-    split.                                                            (* d >= 1 *)
+    rewrite /= take0 /= => ->.                                   (* is written at 0 *)
+    rewrite hr hs hm hsk hps hl hA /=.                           (* in terms of the arguments *)
+    split.                                                       (* d >= 1 *)
     - by smt().
-    split.                                                            (* the root, with the same first 16 bytes *)
+    split.                                                       (* the root, with the same first 16 bytes *)
     - apply xmss_pkFromSig_top.
       by rewrite ha2 hA.
-    split.                                                            (* the tree index *)
+    split.                                                       (* the tree index *)
     - done.
     by rewrite /setTreeAddress /slice !size_cat !size_take // !size_drop // !size_toByte. (* ADRS has 32 bytes *)
-  move=> it' j0 o0 r0 sh.                                             (* after the loop *)
+  move=> it' j0 o0 r0 sh.                                        (* after the loop *)
   rewrite ult_d => hj0 [hj [ho [hsh _]]].
-  have hjd : to_uint j0 = spx_d.                                      (* j = d *)
+  have hjd : to_uint j0 = spx_d.                                 (* j = d *)
   - by smt().
   rewrite ht_signE -hjd -hsh ho hjd take_oversize // Array_ht_sig.size_to_list /ht_sig /#. (* all d signatures *)
 qed.
@@ -685,17 +700,20 @@ lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int)
     ==>
        (res = W64.zero) = ht_verify R.p _msg _sig _pk_seed _idx_tree _idx_leaf _pk_root ].
 proof.
-  proc.                                                                  (* the body of ht_verify *)
+  proc.                           (* the body of ht_verify *)
   inline M.ht_verify.
   wp.
-  ecall (memcmp_eq pkroot0 root).                                        (* lines 13-17: the compare *)
-  wp.                                                                    (* the loop result *)
+  ecall (memcmp_eq pkroot0 root). (* lines 13-17: the compare *)
+  wp.                             (* the loop result *)
+
   while (1 <= to_uint j <= spx_d
       /\ to_uint offset = to_uint j * xmss_sig
       /\ to_list root = (htv_st _msg _sig _pk_seed _idx_tree _idx_leaf (to_uint j)).`1
       /\ tree_of idx_tree = (htv_st _msg _sig _pk_seed _idx_tree _idx_leaf (to_uint j)).`2
       /\ size (htv_st _msg _sig _pk_seed _idx_tree _idx_leaf (to_uint j)).`3 = 32
-      /\ to_list sig_ht0 = _sig /\ to_list pkseed0 = _pk_seed).          (* layers 1 .. d-1: the spec state before layer j *)
+      /\ to_list sig_ht0 = _sig /\ to_list pkseed0 = _pk_seed). (* layers 1 .. d-1: the spec state before layer j *)
+
+  (* while: code in the layer loop *)
   - wp.                                                                  (* the counters *)
     ecall (Xmss.xmss_pkFromSig_correct (to_uint idx_leaf) (to_list sig_xmss) (to_list root_prev) (to_list pkseed0) (adrs_of adrs)). (* line 11: the root (XmssT) *)
     wp.                                                                  (* line 10: the signature slice *)
@@ -748,61 +766,68 @@ proof.
         by rewrite ho mulzDl /=.
       by rewrite hsg ho mulzDl.                                          (* bytes j L .. (j + 1) L *)
     by rewrite ht2 size_layer_tree.
-  wp.                                                                    (* layer 0 *)
+
+  (* while: code before the layer loop *)
+  wp.                             (* layer 0 *)
   ecall (Xmss.xmss_pkFromSig_correct (to_uint idx_leaf) (to_list sig_xmss) (to_list pk_fors0) (to_list pkseed0) (adrs_of adrs)). (* line 4: its root (XmssT) *)
-  wp.                                                                    (* line 3: the signature slice *)
+  wp.                             (* line 3: the signature slice *)
   ecall (Adrs.adrs_set_tree_addr_correct (adrs_of adrs) (tree_of idx_tree)). (* line 2: the tree address *)
-  ecall (Adrs.adrs_init_correct).                                        (* line 1: ADRS = 0 *)
+  ecall (Adrs.adrs_init_correct). (* line 1: ADRS = 0 *)
+
   while (0 <= i <= 3 /\ forall k, 0 <= k < i => idx_tree.[k] = tree0.[k]). (* the copy of the tree index *)
-  - auto => &hr [[hi hk] hlt] /=.                                        (* word i *)
+
+  (* while: code in the copy loop *)
+  - auto => &hr [[hi hk] hlt] /=. (* word i *)
     by smt(Array3.get_setE).
-  wp.                                                                    (* the arguments *)
+
+  (* while: code before the copy loop *)
+  wp.                                                            (* the arguments *)
   skip => &hr [hm [hsg [hps [ht [hl [hpr [_ hlr]]]]]]] /=.
-  split.                                                                 (* the copy starts *)
+  split.                                                         (* the copy starts *)
   - by smt().
-  move=> i0 it hi0 [hge hk] a0 ha0 a1 ha1.                               (* after the copy *)
-  have heq : it = tree{hr}.                                              (* the tree index is copied *)
+  move=> i0 it hi0 [hge hk] a0 ha0 a1 ha1.                       (* after the copy *)
+  have heq : it = tree{hr}.                                      (* the tree index is copied *)
   - apply Array3.ext_eq => k hk'.
     apply hk => /#.
-  move: hm hsg hps ht hl hpr ha1.                                        (* in terms of the arguments *)
+  move: hm hsg hps ht hl hpr ha1.                                (* in terms of the arguments *)
   rewrite /= heq => hm hsg hps ht hl hpr ha1.
-  have hA : adrs_of a1 = setTreeAddress (toByte 0 32) _idx_tree.         (* lines 1-2 *)
+  have hA : adrs_of a1 = setTreeAddress (toByte 0 32) _idx_tree. (* lines 1-2 *)
   - by rewrite ha1 ha0 ht.
-  split.                                                                 (* the leaf is below 2^h' *)
+  split.                                                         (* the leaf is below 2^h' *)
   - by rewrite hl.
-  move=> _ [r a3] /= hr.                                                 (* the root *)
-  have hd := spx_d_bounds.                                               (* the bounds *)
+  move=> _ [r a3] /= hr.                                         (* the root *)
+  have hd := spx_d_bounds.                                       (* the bounds *)
   have hx := ge0_xmss_sig.
   have hb := ht_sig_bounds.
-  split.                                                                 (* the invariant holds at j = 1 *)
-  - rewrite /htv_st range_geq //= W64.of_uintK modz_small.               (* the state before the fold *)
+  split.                                                         (* the invariant holds at j = 1 *)
+  - rewrite /htv_st range_geq //= W64.of_uintK modz_small.       (* the state before the fold *)
     - by smt(pow2_64).
-    rewrite hr hm hps hl hA hsg ht /=.                                   (* in terms of the arguments *)
-    have := slice_read sig_ht{hr} 0 _ _.                                 (* the first signature *)
+    rewrite hr hm hps hl hA hsg ht /=.                           (* in terms of the arguments *)
+    have := slice_read sig_ht{hr} 0 _ _.                         (* the first signature *)
     - by done.
     - by smt().
-    rewrite /= => ->.                                                    (* is the slice at 0 *)
-    rewrite xmss_sig_lengthE hsg /=.                                     (* of length xmss_sig *)
-    split.                                                               (* d >= 1 *)
+    rewrite /= => ->.                                            (* is the slice at 0 *)
+    rewrite xmss_sig_lengthE hsg /=.                             (* of length xmss_sig *)
+    split.                                                       (* d >= 1 *)
     - by smt().
     by rewrite /setTreeAddress /slice !size_cat !size_take // !size_drop // !size_toByte. (* ADRS has 32 bytes *)
-  move=> it' j0 o0 r0.                                                   (* after the loop *)
+  move=> it' j0 o0 r0.                                           (* after the loop *)
   rewrite ult_d => hj0 [hj [ho [hr0 _]]].
-  have hjd : to_uint j0 = spx_d.                                         (* j = d *)
+  have hjd : to_uint j0 = spx_d.                                 (* j = d *)
   - by smt().
-  move=> rr hres.                                                        (* the compare *)
-  rewrite ht_verifyE -hjd -hr0 -hpr.                                     (* node = PK.root *)
-  have -> : (zeroextu64 rr = W64.zero) = (rr = W8.zero).                 (* the result is 0 iff the byte is *)
-  - rewrite /zeroextu64 eq_iff.                                          (* a zero byte gives 0 *)
+  move=> rr hres.                                                (* the compare *)
+  rewrite ht_verifyE -hjd -hr0 -hpr.                             (* node = PK.root *)
+  have -> : (zeroextu64 rr = W64.zero) = (rr = W8.zero).         (* the result is 0 iff the byte is *)
+  - rewrite /zeroextu64 eq_iff.                                  (* a zero byte gives 0 *)
     split => [hz|->//].
-    apply W8.to_uint_eq.                                                 (* as integers *)
+    apply W8.to_uint_eq.                                         (* as integers *)
     move: (congr1 W64.to_uint _ _ hz).
     rewrite W64.of_uintK /=.
-    have := W8.to_uint_cmp rr.                                           (* a byte fits *)
+    have := W8.to_uint_cmp rr.                                   (* a byte fits *)
     by smt(modz_small).
-  rewrite hres eq_iff.                                                   (* memcmp *)
+  rewrite hres eq_iff.                                           (* memcmp *)
   split => [->//|hz].
-  apply (Array_spx_n.to_list_inj).                                       (* equal lists, equal arrays *)
+  apply (Array_spx_n.to_list_inj).                               (* equal lists, equal arrays *)
   by rewrite hz.
 qed.
 
