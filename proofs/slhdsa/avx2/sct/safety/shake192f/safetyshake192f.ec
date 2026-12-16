@@ -78,6 +78,22 @@ clone SubByteArrayInit as SBI35664_24 with theory SB <- SBArray35664_24.
 clone SubByteArrayInit as SBI35664_7128 with theory SB <- SBArray35664_7128.
 clone SubByteArrayInit as SBI35664_28512 with theory SB <- SBArray35664_28512.
 
+
+(* ---- the Keccak procedures, from the safety proofs of fips202 ---- *)
+require Keccak1600_Jazz_safety Keccak1600_common_safety Keccakf1600_safety Keccak1600_safety
+  Keccak1600_avx2_safety Keccakf1600x4_safety.
+clone Keccak1600_avx2_safety.KeccakArrayAvx2Safety as KA_32
+  with op _ASIZE <- 32, theory A <- BArray32
+  proof _ASIZE_ge0 by done, _ASIZE_u64 by done.
+clone Keccak1600_avx2_safety.KeccakArrayAvx2Safety as KA_N
+  with op _ASIZE <- 24, theory A <- BArray24
+  proof _ASIZE_ge0 by done, _ASIZE_u64 by done.
+clone Keccak1600_avx2_safety.KeccakArrayAvx2Safety as KA_LENN
+  with op _ASIZE <- 1224, theory A <- BArray1224
+  proof _ASIZE_ge0 by done, _ASIZE_u64 by done.
+clone Keccak1600_avx2_safety.KeccakArrayAvx2Safety as KA_KN
+  with op _ASIZE <- 792, theory A <- BArray792
+  proof _ASIZE_ge0 by done, _ASIZE_u64 by done.
 (* ---- slhdsa/avx2/sct/common/adrs/adrs.jinc ---- *)
 
 lemma __adrs_to_bytes_proof _bytes _b_bytes _adrs _b_adrs :
@@ -151,25 +167,45 @@ qed.
 lemma __HAS_FEATURE_proof _sELECTION _fEATURES :
   __HAS_FEATURE_spec _sELECTION _fEATURES.
 proof.
-admit.
+have h := Keccak1600_common_safety.__HAS_FEATURE_proof _sELECTION _fEATURES.
+have e : equiv [Jslhdsashake192f_safety.M.__HAS_FEATURE ~ Keccak1600_Jazz_safety.M.__HAS_FEATURE :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__HAS_FEATURE_spec.
+rewrite /Keccak1600_Jazz_safety.__HAS_FEATURE_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __SHLQ_proof _x _shbytes :
   __SHLQ_spec _x _shbytes.
 proof.
-admit.
+have h := Keccak1600_common_safety.__SHLQ_proof _x _shbytes.
+have e : equiv [Jslhdsashake192f_safety.M.__SHLQ ~ Keccak1600_Jazz_safety.M.__SHLQ :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__SHLQ_spec.
+rewrite /Keccak1600_Jazz_safety.__SHLQ_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __SHLDQ_proof _x _shbytes :
   __SHLDQ_spec _x _shbytes.
 proof.
-admit.
+have h := Keccak1600_common_safety.__SHLDQ_proof _x _shbytes.
+have e : equiv [Jslhdsashake192f_safety.M.__SHLDQ ~ Keccak1600_Jazz_safety.M.__SHLDQ :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__SHLDQ_spec.
+rewrite /Keccak1600_Jazz_safety.__SHLDQ_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __SHLQ_256_proof _x _shbytes :
   __SHLQ_256_spec _x _shbytes.
 proof.
-admit.
+have h := Keccak1600_common_safety.__SHLQ_256_proof _x _shbytes.
+have e : equiv [Jslhdsashake192f_safety.M.__SHLQ_256 ~ Keccak1600_Jazz_safety.M.__SHLQ_256 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__SHLQ_256_spec.
+rewrite /Keccak1600_Jazz_safety.__SHLQ_256_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/common/keccakf1600_generic.jinc ---- *)
@@ -177,31 +213,56 @@ qed.
 lemma __KECCAK_F_proof _pERMUTATION :
   __KECCAK_F_spec _pERMUTATION.
 proof.
-admit.
+have h := Keccak1600_common_safety.__KECCAK_F_proof _pERMUTATION.
+have e : equiv [Jslhdsashake192f_safety.M.__KECCAK_F ~ Keccak1600_Jazz_safety.M.__KECCAK_F :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__KECCAK_F_spec.
+rewrite /Keccak1600_Jazz_safety.__KECCAK_F_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __KECCAK_Fx4_proof _pERMUTATION :
   __KECCAK_Fx4_spec _pERMUTATION.
 proof.
-admit.
+have h := Keccak1600_common_safety.__KECCAK_Fx4_proof _pERMUTATION.
+have e : equiv [Jslhdsashake192f_safety.M.__KECCAK_Fx4 ~ Keccak1600_Jazz_safety.M.__KECCAK_Fx4 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__KECCAK_Fx4_spec.
+rewrite /Keccak1600_Jazz_safety.__KECCAK_Fx4_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma keccakf1600_index_proof _x _y :
   keccakf1600_index_spec _x _y.
 proof.
-admit.
+have h := Keccak1600_common_safety.keccakf1600_index_proof _x _y.
+have e : equiv [Jslhdsashake192f_safety.M.keccakf1600_index ~ Keccak1600_Jazz_safety.M.keccakf1600_index :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /keccakf1600_index_spec.
+rewrite /Keccak1600_Jazz_safety.keccakf1600_index_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma keccakf1600_rho_offsets_proof _i :
   keccakf1600_rho_offsets_spec _i.
 proof.
-admit.
+have h := Keccak1600_common_safety.keccakf1600_rho_offsets_proof _i.
+have e : equiv [Jslhdsashake192f_safety.M.keccakf1600_rho_offsets ~ Keccak1600_Jazz_safety.M.keccakf1600_rho_offsets :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /keccakf1600_rho_offsets_spec.
+rewrite /Keccak1600_Jazz_safety.keccakf1600_rho_offsets_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma keccakf1600_rhotates_proof _x _y :
   keccakf1600_rhotates_spec _x _y.
 proof.
-admit.
+have h := Keccak1600_common_safety.keccakf1600_rhotates_proof _x _y.
+have e : equiv [Jslhdsashake192f_safety.M.keccakf1600_rhotates ~ Keccak1600_Jazz_safety.M.keccakf1600_rhotates :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /keccakf1600_rhotates_spec.
+rewrite /Keccak1600_Jazz_safety.keccakf1600_rhotates_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/ref/common/keccakf1600_ref.jinc ---- *)
@@ -209,55 +270,100 @@ qed.
 lemma __andn_u64_ref_proof _a _b :
   __andn_u64_ref_spec _a _b.
 proof.
-admit.
+have h := Keccakf1600_safety.__andn_u64_ref_proof _a _b.
+have e : equiv [Jslhdsashake192f_safety.M.__andn_u64_ref ~ Keccak1600_Jazz_safety.M.__andn_u64_ref :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__andn_u64_ref_spec.
+rewrite /Keccak1600_Jazz_safety.__andn_u64_ref_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __rol_u64_ref_proof _x _i :
   __rol_u64_ref_spec _x _i.
 proof.
-admit.
+have h := Keccakf1600_safety.__rol_u64_ref_proof _x _i.
+have e : equiv [Jslhdsashake192f_safety.M.__rol_u64_ref ~ Keccak1600_Jazz_safety.M.__rol_u64_ref :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__rol_u64_ref_spec.
+rewrite /Keccak1600_Jazz_safety.__rol_u64_ref_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __theta_sum_ref_proof _a _b_a :
   __theta_sum_ref_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600_safety.__theta_sum_ref_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M.__theta_sum_ref ~ Keccak1600_Jazz_safety.M.__theta_sum_ref :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__theta_sum_ref_spec.
+rewrite /Keccak1600_Jazz_safety.__theta_sum_ref_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __theta_rol_ref_proof _c _b_c :
   __theta_rol_ref_spec _c _b_c.
 proof.
-admit.
+have h := Keccakf1600_safety.__theta_rol_ref_proof _c _b_c.
+have e : equiv [Jslhdsashake192f_safety.M.__theta_rol_ref ~ Keccak1600_Jazz_safety.M.__theta_rol_ref :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__theta_rol_ref_spec.
+rewrite /Keccak1600_Jazz_safety.__theta_rol_ref_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __rol_sum_ref_proof _a _b_a _d _b_d _y :
   __rol_sum_ref_spec _a _b_a _d _b_d _y.
 proof.
-admit.
+have h := Keccakf1600_safety.__rol_sum_ref_proof _a _b_a _d _b_d _y.
+have e : equiv [Jslhdsashake192f_safety.M.__rol_sum_ref ~ Keccak1600_Jazz_safety.M.__rol_sum_ref :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__rol_sum_ref_spec.
+rewrite /Keccak1600_Jazz_safety.__rol_sum_ref_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __set_row_ref_proof _e _b_e _b _b_b _y :
   __set_row_ref_spec _e _b_e _b _b_b _y.
 proof.
-admit.
+have h := Keccakf1600_safety.__set_row_ref_proof _e _b_e _b _b_b _y.
+have e : equiv [Jslhdsashake192f_safety.M.__set_row_ref ~ Keccak1600_Jazz_safety.M.__set_row_ref :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__set_row_ref_spec.
+rewrite /Keccak1600_Jazz_safety.__set_row_ref_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma _pround_ref_proof _e _b_e _a _b_a :
   _pround_ref_spec _e _b_e _a _b_a.
 proof.
-admit.
+have h := Keccakf1600_safety._pround_ref_proof _e _b_e _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M._pround_ref ~ Keccak1600_Jazz_safety.M._pround_ref :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_pround_ref_spec.
+rewrite /Keccak1600_Jazz_safety._pround_ref_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __keccakf1600_ref_proof _a _b_a :
   __keccakf1600_ref_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600_safety.__keccakf1600_ref_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M.__keccakf1600_ref ~ Keccak1600_Jazz_safety.M.__keccakf1600_ref :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__keccakf1600_ref_spec.
+rewrite /Keccak1600_Jazz_safety.__keccakf1600_ref_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma _keccakf1600_ref_proof _a _b_a :
   _keccakf1600_ref_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600_safety._keccakf1600_ref_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M._keccakf1600_ref ~ Keccak1600_Jazz_safety.M._keccakf1600_ref :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_keccakf1600_ref_spec.
+rewrite /Keccak1600_Jazz_safety._keccakf1600_ref_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/ref/common/keccakf1600_pround_basic_inlined.jinc ---- *)
@@ -265,7 +371,12 @@ qed.
 lemma __pround_basic_inlined_proof _e _b_e _a _b_a :
   __pround_basic_inlined_spec _e _b_e _a _b_a.
 proof.
-admit.
+have h := Keccakf1600_safety.__pround_basic_inlined_proof _e _b_e _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M.__pround_basic_inlined ~ Keccak1600_Jazz_safety.M.__pround_basic_inlined :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__pround_basic_inlined_spec.
+rewrite /Keccak1600_Jazz_safety.__pround_basic_inlined_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/ref/common/keccakf1600_basic.jinc ---- *)
@@ -273,25 +384,45 @@ qed.
 lemma __not_lane_basic_proof _st _b_st _idx :
   __not_lane_basic_spec _st _b_st _idx.
 proof.
-admit.
+have h := Keccakf1600_safety.__not_lane_basic_proof _st _b_st _idx.
+have e : equiv [Jslhdsashake192f_safety.M.__not_lane_basic ~ Keccak1600_Jazz_safety.M.__not_lane_basic :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__not_lane_basic_spec.
+rewrite /Keccak1600_Jazz_safety.__not_lane_basic_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __complement_lanes_basic_proof _st _b_st :
   __complement_lanes_basic_spec _st _b_st.
 proof.
-admit.
+have h := Keccakf1600_safety.__complement_lanes_basic_proof _st _b_st.
+have e : equiv [Jslhdsashake192f_safety.M.__complement_lanes_basic ~ Keccak1600_Jazz_safety.M.__complement_lanes_basic :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__complement_lanes_basic_spec.
+rewrite /Keccak1600_Jazz_safety.__complement_lanes_basic_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __keccakf1600_basic_proof _a _b_a :
   __keccakf1600_basic_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600_safety.__keccakf1600_basic_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M.__keccakf1600_basic ~ Keccak1600_Jazz_safety.M.__keccakf1600_basic :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__keccakf1600_basic_spec.
+rewrite /Keccak1600_Jazz_safety.__keccakf1600_basic_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma _keccakf1600_basic_proof _a _b_a :
   _keccakf1600_basic_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600_safety._keccakf1600_basic_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M._keccakf1600_basic ~ Keccak1600_Jazz_safety.M._keccakf1600_basic :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_keccakf1600_basic_spec.
+rewrite /Keccak1600_Jazz_safety._keccakf1600_basic_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/ref/common/keccakf1600_opt.jinc ---- *)
@@ -299,31 +430,56 @@ qed.
 lemma keccakf1600_opt_loop_body_proof _rax _rbp _rdi _r13 _r10 _r11 _r8 _rsi _r15 _rbx _a _b_a _e _b_e :
   keccakf1600_opt_loop_body_spec _rax _rbp _rdi _r13 _r10 _r11 _r8 _rsi _r15 _rbx _a _b_a _e _b_e.
 proof.
-admit.
+have h := Keccakf1600_safety.keccakf1600_opt_loop_body_proof _rax _rbp _rdi _r13 _r10 _r11 _r8 _rsi _r15 _rbx _a _b_a _e _b_e.
+have e : equiv [Jslhdsashake192f_safety.M.keccakf1600_opt_loop_body ~ Keccak1600_Jazz_safety.M.keccakf1600_opt_loop_body :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /keccakf1600_opt_loop_body_spec.
+rewrite /Keccak1600_Jazz_safety.keccakf1600_opt_loop_body_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma read_regs_opt_proof _a _b_a :
   read_regs_opt_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600_safety.read_regs_opt_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M.read_regs_opt ~ Keccak1600_Jazz_safety.M.read_regs_opt :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /read_regs_opt_spec.
+rewrite /Keccak1600_Jazz_safety.read_regs_opt_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma store_regs_opt_proof _a _b_a _rbp _rdi _r13 _r10 _r11 _r8 _rsi _r15 _rbx :
   store_regs_opt_spec _a _b_a _rbp _rdi _r13 _r10 _r11 _r8 _rsi _r15 _rbx.
 proof.
-admit.
+have h := Keccakf1600_safety.store_regs_opt_proof _a _b_a _rbp _rdi _r13 _r10 _r11 _r8 _rsi _r15 _rbx.
+have e : equiv [Jslhdsashake192f_safety.M.store_regs_opt ~ Keccak1600_Jazz_safety.M.store_regs_opt :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /store_regs_opt_spec.
+rewrite /Keccak1600_Jazz_safety.store_regs_opt_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __keccakf1600_opt_proof _a _b_a :
   __keccakf1600_opt_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600_safety.__keccakf1600_opt_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M.__keccakf1600_opt ~ Keccak1600_Jazz_safety.M.__keccakf1600_opt :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__keccakf1600_opt_spec.
+rewrite /Keccak1600_Jazz_safety.__keccakf1600_opt_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma _keccakf1600_opt_proof _a _b_a :
   _keccakf1600_opt_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600_safety._keccakf1600_opt_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M._keccakf1600_opt ~ Keccak1600_Jazz_safety.M._keccakf1600_opt :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_keccakf1600_opt_spec.
+rewrite /Keccak1600_Jazz_safety._keccakf1600_opt_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/avx2/common/keccakf1600.jinc ---- *)
@@ -331,37 +487,67 @@ qed.
 lemma __keccakf1600_pround_avx2_proof _state _b_state :
   __keccakf1600_pround_avx2_spec _state _b_state.
 proof.
-admit.
+have h := Keccakf1600_safety.__keccakf1600_pround_avx2_proof _state _b_state.
+have e : equiv [Jslhdsashake192f_safety.M.__keccakf1600_pround_avx2 ~ Keccak1600_Jazz_safety.M.__keccakf1600_pround_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__keccakf1600_pround_avx2_spec.
+rewrite /Keccak1600_Jazz_safety.__keccakf1600_pround_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __keccakf1600_avx2_proof _state _b_state :
   __keccakf1600_avx2_spec _state _b_state.
 proof.
-admit.
+have h := Keccakf1600_safety.__keccakf1600_avx2_proof _state _b_state.
+have e : equiv [Jslhdsashake192f_safety.M.__keccakf1600_avx2 ~ Keccak1600_Jazz_safety.M.__keccakf1600_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__keccakf1600_avx2_spec.
+rewrite /Keccak1600_Jazz_safety.__keccakf1600_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma _keccakf1600_avx2_proof _state _b_state :
   _keccakf1600_avx2_spec _state _b_state.
 proof.
-admit.
+have h := Keccakf1600_safety._keccakf1600_avx2_proof _state _b_state.
+have e : equiv [Jslhdsashake192f_safety.M._keccakf1600_avx2 ~ Keccak1600_Jazz_safety.M._keccakf1600_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_keccakf1600_avx2_spec.
+rewrite /Keccak1600_Jazz_safety._keccakf1600_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __stavx2_pack_proof _st _b_st :
   __stavx2_pack_spec _st _b_st.
 proof.
-admit.
+have h := Keccakf1600_safety.__stavx2_pack_proof _st _b_st.
+have e : equiv [Jslhdsashake192f_safety.M.__stavx2_pack ~ Keccak1600_Jazz_safety.M.__stavx2_pack :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__stavx2_pack_spec.
+rewrite /Keccak1600_Jazz_safety.__stavx2_pack_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __stavx2_unpack_proof _st _b_st _state _b_state :
   __stavx2_unpack_spec _st _b_st _state _b_state.
 proof.
-admit.
+have h := Keccakf1600_safety.__stavx2_unpack_proof _st _b_st _state _b_state.
+have e : equiv [Jslhdsashake192f_safety.M.__stavx2_unpack ~ Keccak1600_Jazz_safety.M.__stavx2_unpack :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__stavx2_unpack_spec.
+rewrite /Keccak1600_Jazz_safety.__stavx2_unpack_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma _keccakf1600_st25_avx2_proof _st25 _b_st25 :
   _keccakf1600_st25_avx2_spec _st25 _b_st25.
 proof.
-admit.
+have h := Keccakf1600_safety._keccakf1600_st25_avx2_proof _st25 _b_st25.
+have e : equiv [Jslhdsashake192f_safety.M._keccakf1600_st25_avx2 ~ Keccak1600_Jazz_safety.M._keccakf1600_st25_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_keccakf1600_st25_avx2_spec.
+rewrite /Keccak1600_Jazz_safety._keccakf1600_st25_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/ref/common/keccakf1600.jinc ---- *)
@@ -369,7 +555,12 @@ qed.
 lemma _keccakf1600_proof _a _b_a :
   _keccakf1600_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600_safety._keccakf1600_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M._keccakf1600 ~ Keccak1600_Jazz_safety.M._keccakf1600 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_keccakf1600_spec.
+rewrite /Keccak1600_Jazz_safety._keccakf1600_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/ref/common/keccak1600.jinc ---- *)
@@ -377,7 +568,12 @@ qed.
 lemma __state_init_proof _st _b_st :
   __state_init_spec _st _b_st.
 proof.
-admit.
+have h := Keccak1600_safety.__state_init_proof _st _b_st.
+have e : equiv [Jslhdsashake192f_safety.M.__state_init ~ Keccak1600_Jazz_safety.M.__state_init :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__state_init_spec.
+rewrite /Keccak1600_Jazz_safety.__state_init_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/avx2/common/keccak1600.jinc ---- *)
@@ -385,37 +581,67 @@ qed.
 lemma __u64_to_u256_proof _x _l :
   __u64_to_u256_spec _x _l.
 proof.
-admit.
+have h := Keccak1600_avx2_safety.__u64_to_u256_proof _x _l.
+have e : equiv [Jslhdsashake192f_safety.M.__u64_to_u256 ~ Keccak1600_Jazz_safety.M.__u64_to_u256 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__u64_to_u256_spec.
+rewrite /Keccak1600_Jazz_safety.__u64_to_u256_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __state_init_avx2_proof :
   __state_init_avx2_spec.
 proof.
-admit.
+have h := Keccak1600_avx2_safety.__state_init_avx2_proof.
+have e : equiv [Jslhdsashake192f_safety.M.__state_init_avx2 ~ Keccak1600_Jazz_safety.M.__state_init_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__state_init_avx2_spec.
+rewrite /Keccak1600_Jazz_safety.__state_init_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __perm_reg3456_avx2_proof _r3 _r4 _r5 _r6 :
   __perm_reg3456_avx2_spec _r3 _r4 _r5 _r6.
 proof.
-admit.
+have h := Keccak1600_avx2_safety.__perm_reg3456_avx2_proof _r3 _r4 _r5 _r6.
+have e : equiv [Jslhdsashake192f_safety.M.__perm_reg3456_avx2 ~ Keccak1600_Jazz_safety.M.__perm_reg3456_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__perm_reg3456_avx2_spec.
+rewrite /Keccak1600_Jazz_safety.__perm_reg3456_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __addstate_r3456_avx2_proof _st _b_st _r3 _r4 _r5 _r6 :
   __addstate_r3456_avx2_spec _st _b_st _r3 _r4 _r5 _r6.
 proof.
-admit.
+have h := Keccak1600_avx2_safety.__addstate_r3456_avx2_proof _st _b_st _r3 _r4 _r5 _r6.
+have e : equiv [Jslhdsashake192f_safety.M.__addstate_r3456_avx2 ~ Keccak1600_Jazz_safety.M.__addstate_r3456_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__addstate_r3456_avx2_spec.
+rewrite /Keccak1600_Jazz_safety.__addstate_r3456_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __stavx2_pos_avx2_proof _pOS :
   __stavx2_pos_avx2_spec _pOS.
 proof.
-admit.
+have h := Keccak1600_avx2_safety.__stavx2_pos_avx2_proof _pOS.
+have e : equiv [Jslhdsashake192f_safety.M.__stavx2_pos_avx2 ~ Keccak1600_Jazz_safety.M.__stavx2_pos_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__stavx2_pos_avx2_spec.
+rewrite /Keccak1600_Jazz_safety.__stavx2_pos_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __addratebit_avx2_proof _st _b_st _rATE_8 :
   __addratebit_avx2_spec _st _b_st _rATE_8.
 proof.
-admit.
+have h := Keccak1600_avx2_safety.__addratebit_avx2_proof _st _b_st _rATE_8.
+have e : equiv [Jslhdsashake192f_safety.M.__addratebit_avx2 ~ Keccak1600_Jazz_safety.M.__addratebit_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__addratebit_avx2_spec.
+rewrite /Keccak1600_Jazz_safety.__addratebit_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/avx2/common/keccakf1600x4_pround_ref_inlined.jinc ---- *)
@@ -423,7 +649,12 @@ qed.
 lemma _keccakf1600_4x_pround_ref_proof _e _b_e _a _b_a _r8 _r56 :
   _keccakf1600_4x_pround_ref_spec _e _b_e _a _b_a _r8 _r56.
 proof.
-admit.
+have h := Keccakf1600x4_safety._keccakf1600_4x_pround_ref_proof _e _b_e _a _b_a _r8 _r56.
+have e : equiv [Jslhdsashake192f_safety.M._keccakf1600_4x_pround_ref ~ Keccak1600_Jazz_safety.M._keccakf1600_4x_pround_ref :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_keccakf1600_4x_pround_ref_spec.
+rewrite /Keccak1600_Jazz_safety._keccakf1600_4x_pround_ref_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/avx2/common/keccakf1600x4_ref.jinc ---- *)
@@ -431,13 +662,23 @@ qed.
 lemma __keccakf1600_avx2x4_ref_proof _a _b_a :
   __keccakf1600_avx2x4_ref_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__keccakf1600_avx2x4_ref_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M.__keccakf1600_avx2x4_ref ~ Keccak1600_Jazz_safety.M.__keccakf1600_avx2x4_ref :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__keccakf1600_avx2x4_ref_spec.
+rewrite /Keccak1600_Jazz_safety.__keccakf1600_avx2x4_ref_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma _keccakf1600_avx2x4_ref_proof _a _b_a :
   _keccakf1600_avx2x4_ref_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600x4_safety._keccakf1600_avx2x4_ref_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M._keccakf1600_avx2x4_ref ~ Keccak1600_Jazz_safety.M._keccakf1600_avx2x4_ref :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_keccakf1600_avx2x4_ref_spec.
+rewrite /Keccak1600_Jazz_safety._keccakf1600_avx2x4_ref_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/avx2/common/keccakf1600x4_alt.jinc ---- *)
@@ -445,151 +686,276 @@ qed.
 lemma __rol_4u64_rho56_proof _a :
   __rol_4u64_rho56_spec _a.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__rol_4u64_rho56_proof _a.
+have e : equiv [Jslhdsashake192f_safety.M.__rol_4u64_rho56 ~ Keccak1600_Jazz_safety.M.__rol_4u64_rho56 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__rol_4u64_rho56_spec.
+rewrite /Keccak1600_Jazz_safety.__rol_4u64_rho56_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __rol_4u64_rho8_proof _a :
   __rol_4u64_rho8_spec _a.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__rol_4u64_rho8_proof _a.
+have e : equiv [Jslhdsashake192f_safety.M.__rol_4u64_rho8 ~ Keccak1600_Jazz_safety.M.__rol_4u64_rho8 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__rol_4u64_rho8_spec.
+rewrite /Keccak1600_Jazz_safety.__rol_4u64_rho8_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __rol_4u64_proof _a _o :
   __rol_4u64_spec _a _o.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__rol_4u64_proof _a _o.
+have e : equiv [Jslhdsashake192f_safety.M.__rol_4u64 ~ Keccak1600_Jazz_safety.M.__rol_4u64 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__rol_4u64_spec.
+rewrite /Keccak1600_Jazz_safety.__rol_4u64_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __prepare_theta_proof _a_4x _b_A_4x :
   __prepare_theta_spec _a_4x _b_A_4x.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__prepare_theta_proof _a_4x _b_A_4x.
+have e : equiv [Jslhdsashake192f_safety.M.__prepare_theta ~ Keccak1600_Jazz_safety.M.__prepare_theta :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__prepare_theta_spec.
+rewrite /Keccak1600_Jazz_safety.__prepare_theta_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __first_proof _ca _ce _ci _co _cu :
   __first_spec _ca _ce _ci _co _cu.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__first_proof _ca _ce _ci _co _cu.
+have e : equiv [Jslhdsashake192f_safety.M.__first ~ Keccak1600_Jazz_safety.M.__first :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__first_spec.
+rewrite /Keccak1600_Jazz_safety.__first_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __second_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu _da _de _di _do _du :
   __second_even_spec _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__second_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__second_even ~ Keccak1600_Jazz_safety.M.__second_even :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__second_even_spec.
+rewrite /Keccak1600_Jazz_safety.__second_even_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __third_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
   __third_even_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__third_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__third_even ~ Keccak1600_Jazz_safety.M.__third_even :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__third_even_spec.
+rewrite /Keccak1600_Jazz_safety.__third_even_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __fourth_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
   __fourth_even_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__fourth_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__fourth_even ~ Keccak1600_Jazz_safety.M.__fourth_even :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__fourth_even_spec.
+rewrite /Keccak1600_Jazz_safety.__fourth_even_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __fifth_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
   __fifth_even_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__fifth_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__fifth_even ~ Keccak1600_Jazz_safety.M.__fifth_even :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__fifth_even_spec.
+rewrite /Keccak1600_Jazz_safety.__fifth_even_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __sixth_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
   __sixth_even_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__sixth_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__sixth_even ~ Keccak1600_Jazz_safety.M.__sixth_even :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__sixth_even_spec.
+rewrite /Keccak1600_Jazz_safety.__sixth_even_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __second_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu _da _de _di _do _du :
   __second_odd_spec _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__second_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__second_odd ~ Keccak1600_Jazz_safety.M.__second_odd :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__second_odd_spec.
+rewrite /Keccak1600_Jazz_safety.__second_odd_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __third_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
   __third_odd_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__third_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__third_odd ~ Keccak1600_Jazz_safety.M.__third_odd :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__third_odd_spec.
+rewrite /Keccak1600_Jazz_safety.__third_odd_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __fourth_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
   __fourth_odd_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__fourth_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__fourth_odd ~ Keccak1600_Jazz_safety.M.__fourth_odd :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__fourth_odd_spec.
+rewrite /Keccak1600_Jazz_safety.__fourth_odd_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __fifth_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
   __fifth_odd_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__fifth_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__fifth_odd ~ Keccak1600_Jazz_safety.M.__fifth_odd :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__fifth_odd_spec.
+rewrite /Keccak1600_Jazz_safety.__fifth_odd_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __sixth_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du :
   __sixth_odd_spec _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__sixth_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _ca _ce _ci _co _cu _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__sixth_odd ~ Keccak1600_Jazz_safety.M.__sixth_odd :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__sixth_odd_spec.
+rewrite /Keccak1600_Jazz_safety.__sixth_odd_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __second_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _da _de _di _do _du :
   __second_last_spec _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__second_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__second_last ~ Keccak1600_Jazz_safety.M.__second_last :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__second_last_spec.
+rewrite /Keccak1600_Jazz_safety.__second_last_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __third_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du :
   __third_last_spec _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__third_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__third_last ~ Keccak1600_Jazz_safety.M.__third_last :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__third_last_spec.
+rewrite /Keccak1600_Jazz_safety.__third_last_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __fourth_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du :
   __fourth_last_spec _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__fourth_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__fourth_last ~ Keccak1600_Jazz_safety.M.__fourth_last :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__fourth_last_spec.
+rewrite /Keccak1600_Jazz_safety.__fourth_last_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __fifth_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du :
   __fifth_last_spec _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__fifth_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__fifth_last ~ Keccak1600_Jazz_safety.M.__fifth_last :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__fifth_last_spec.
+rewrite /Keccak1600_Jazz_safety.__fifth_last_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __sixth_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du :
   __sixth_last_spec _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__sixth_last_proof _a_4x _b_A_4x _e_4x _b_E_4x _da _de _di _do _du.
+have e : equiv [Jslhdsashake192f_safety.M.__sixth_last ~ Keccak1600_Jazz_safety.M.__sixth_last :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__sixth_last_spec.
+rewrite /Keccak1600_Jazz_safety.__sixth_last_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma _theta_rho_pi_chi_iota_prepare_theta_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu :
   _theta_rho_pi_chi_iota_prepare_theta_even_spec _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu.
 proof.
-admit.
+have h := Keccakf1600x4_safety._theta_rho_pi_chi_iota_prepare_theta_even_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu.
+have e : equiv [Jslhdsashake192f_safety.M._theta_rho_pi_chi_iota_prepare_theta_even ~ Keccak1600_Jazz_safety.M._theta_rho_pi_chi_iota_prepare_theta_even :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_theta_rho_pi_chi_iota_prepare_theta_even_spec.
+rewrite /Keccak1600_Jazz_safety._theta_rho_pi_chi_iota_prepare_theta_even_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma _theta_rho_pi_chi_iota_prepare_theta_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu :
   _theta_rho_pi_chi_iota_prepare_theta_odd_spec _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu.
 proof.
-admit.
+have h := Keccakf1600x4_safety._theta_rho_pi_chi_iota_prepare_theta_odd_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu.
+have e : equiv [Jslhdsashake192f_safety.M._theta_rho_pi_chi_iota_prepare_theta_odd ~ Keccak1600_Jazz_safety.M._theta_rho_pi_chi_iota_prepare_theta_odd :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_theta_rho_pi_chi_iota_prepare_theta_odd_spec.
+rewrite /Keccak1600_Jazz_safety._theta_rho_pi_chi_iota_prepare_theta_odd_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __theta_rho_pi_chi_iota_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu :
   __theta_rho_pi_chi_iota_spec _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__theta_rho_pi_chi_iota_proof _a_4x _b_A_4x _e_4x _b_E_4x _rc_index _ca _ce _ci _co _cu.
+have e : equiv [Jslhdsashake192f_safety.M.__theta_rho_pi_chi_iota ~ Keccak1600_Jazz_safety.M.__theta_rho_pi_chi_iota :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__theta_rho_pi_chi_iota_spec.
+rewrite /Keccak1600_Jazz_safety.__theta_rho_pi_chi_iota_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __keccakf1600_avx2x4_alt_proof _a_4x _b_A_4x :
   __keccakf1600_avx2x4_alt_spec _a_4x _b_A_4x.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__keccakf1600_avx2x4_alt_proof _a_4x _b_A_4x.
+have e : equiv [Jslhdsashake192f_safety.M.__keccakf1600_avx2x4_alt ~ Keccak1600_Jazz_safety.M.__keccakf1600_avx2x4_alt :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__keccakf1600_avx2x4_alt_spec.
+rewrite /Keccak1600_Jazz_safety.__keccakf1600_avx2x4_alt_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma _keccakf1600_avx2x4_alt_proof _a _b_a :
   _keccakf1600_avx2x4_alt_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600x4_safety._keccakf1600_avx2x4_alt_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M._keccakf1600_avx2x4_alt ~ Keccak1600_Jazz_safety.M._keccakf1600_avx2x4_alt :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_keccakf1600_avx2x4_alt_spec.
+rewrite /Keccak1600_Jazz_safety._keccakf1600_avx2x4_alt_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/avx2/common/keccakf1600x4_nat.jinc ---- *)
@@ -597,31 +963,56 @@ qed.
 lemma __f1600_loopbody_native_proof _st _b_st _rol8 _b_rol8 _rol56 _b_rol56 _rC _b_RC _i _y10 _y14 _y8 _y15 _y9 _y13 _y3 _y7 _y2 :
   __f1600_loopbody_native_spec _st _b_st _rol8 _b_rol8 _rol56 _b_rol56 _rC _b_RC _i _y10 _y14 _y8 _y15 _y9 _y13 _y3 _y7 _y2.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__f1600_loopbody_native_proof _st _b_st _rol8 _b_rol8 _rol56 _b_rol56 _rC _b_RC _i _y10 _y14 _y8 _y15 _y9 _y13 _y3 _y7 _y2.
+have e : equiv [Jslhdsashake192f_safety.M.__f1600_loopbody_native ~ Keccak1600_Jazz_safety.M.__f1600_loopbody_native :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__f1600_loopbody_native_spec.
+rewrite /Keccak1600_Jazz_safety.__f1600_loopbody_native_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __regs_fetch_proof _st _b_st :
   __regs_fetch_spec _st _b_st.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__regs_fetch_proof _st _b_st.
+have e : equiv [Jslhdsashake192f_safety.M.__regs_fetch ~ Keccak1600_Jazz_safety.M.__regs_fetch :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__regs_fetch_spec.
+rewrite /Keccak1600_Jazz_safety.__regs_fetch_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __regs_unfetch_proof _st _b_st _y10 _y14 _y8 _y15 _y9 _y13 _y3 _y7 _y2 :
   __regs_unfetch_spec _st _b_st _y10 _y14 _y8 _y15 _y9 _y13 _y3 _y7 _y2.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__regs_unfetch_proof _st _b_st _y10 _y14 _y8 _y15 _y9 _y13 _y3 _y7 _y2.
+have e : equiv [Jslhdsashake192f_safety.M.__regs_unfetch ~ Keccak1600_Jazz_safety.M.__regs_unfetch :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__regs_unfetch_spec.
+rewrite /Keccak1600_Jazz_safety.__regs_unfetch_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma __keccakf1600_avx2x4_nat_proof _st _b_st :
   __keccakf1600_avx2x4_nat_spec _st _b_st.
 proof.
-admit.
+have h := Keccakf1600x4_safety.__keccakf1600_avx2x4_nat_proof _st _b_st.
+have e : equiv [Jslhdsashake192f_safety.M.__keccakf1600_avx2x4_nat ~ Keccak1600_Jazz_safety.M.__keccakf1600_avx2x4_nat :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /__keccakf1600_avx2x4_nat_spec.
+rewrite /Keccak1600_Jazz_safety.__keccakf1600_avx2x4_nat_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma _keccakf1600_avx2x4_nat_proof _st _b_st :
   _keccakf1600_avx2x4_nat_spec _st _b_st.
 proof.
-admit.
+have h := Keccakf1600x4_safety._keccakf1600_avx2x4_nat_proof _st _b_st.
+have e : equiv [Jslhdsashake192f_safety.M._keccakf1600_avx2x4_nat ~ Keccak1600_Jazz_safety.M._keccakf1600_avx2x4_nat :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_keccakf1600_avx2x4_nat_spec.
+rewrite /Keccak1600_Jazz_safety._keccakf1600_avx2x4_nat_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/avx2/common/keccakf1600x4.jinc ---- *)
@@ -629,7 +1020,12 @@ qed.
 lemma _keccakf1600_avx2x4_proof _a _b_a :
   _keccakf1600_avx2x4_spec _a _b_a.
 proof.
-admit.
+have h := Keccakf1600x4_safety._keccakf1600_avx2x4_proof _a _b_a.
+have e : equiv [Jslhdsashake192f_safety.M._keccakf1600_avx2x4 ~ Keccak1600_Jazz_safety.M._keccakf1600_avx2x4 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /_keccakf1600_avx2x4_spec.
+rewrite /Keccak1600_Jazz_safety._keccakf1600_avx2x4_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/hash/shake256_x4/thash_x4.jinc (namespace thash_x4_n) ---- *)
@@ -693,25 +1089,45 @@ qed.
 lemma a_32____a_ilen_read_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_32____a_ilen_read_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_32.RW.__a_ilen_read_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_32____a_ilen_read_upto8_at ~ KA_32.RW.MM.__a_ilen_read_upto8_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_32____a_ilen_read_upto8_at_spec.
+rewrite /KA_32.RW.__a_ilen_read_upto8_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_32____a_ilen_read_upto16_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_32____a_ilen_read_upto16_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_32.RW.__a_ilen_read_upto16_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_32____a_ilen_read_upto16_at ~ KA_32.RW.MM.__a_ilen_read_upto16_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_32____a_ilen_read_upto16_at_spec.
+rewrite /KA_32.RW.__a_ilen_read_upto16_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_32____a_ilen_read_upto32_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_32____a_ilen_read_upto32_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_32.RW.__a_ilen_read_upto32_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_32____a_ilen_read_upto32_at ~ KA_32.RW.MM.__a_ilen_read_upto32_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_32____a_ilen_read_upto32_at_spec.
+rewrite /KA_32.RW.__a_ilen_read_upto32_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_32____a_ilen_read_bcast_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_32____a_ilen_read_bcast_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_32.RW.__a_ilen_read_bcast_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_32____a_ilen_read_bcast_upto8_at ~ KA_32.RW.MM.__a_ilen_read_bcast_upto8_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_32____a_ilen_read_bcast_upto8_at_spec.
+rewrite /KA_32.RW.__a_ilen_read_bcast_upto8_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/avx2/common/keccak1600_fixedsizes_ASIZE.jinc (namespace A_1) ---- *)
@@ -719,13 +1135,23 @@ qed.
 lemma a_32____addstate_avx2_proof _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB :
   a_32____addstate_avx2_spec _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB.
 proof.
-admit.
+have h := KA_32.__addstate_avx2_proof _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB.
+have e : equiv [Jslhdsashake192f_safety.M.a_32____addstate_avx2 ~ KA_32.MM.__addstate_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_32____addstate_avx2_spec.
+rewrite /KA_32.__addstate_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_32____absorb_avx2_proof _st _b_st _aT _buf _b_buf __TRAILB __RATE8 :
   a_32____absorb_avx2_spec _st _b_st _aT _buf _b_buf __TRAILB __RATE8.
 proof.
-admit.
+have h := KA_32.__absorb_avx2_proof _st _b_st _aT _buf _b_buf __TRAILB __RATE8.
+have e : equiv [Jslhdsashake192f_safety.M.a_32____absorb_avx2 ~ KA_32.MM.__absorb_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_32____absorb_avx2_spec.
+rewrite /KA_32.__absorb_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/common/subreadwrite_ASIZE.jinc (namespace A_1) ---- *)
@@ -733,43 +1159,78 @@ qed.
 lemma a_N____a_ilen_read_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_N____a_ilen_read_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_N.RW.__a_ilen_read_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_N____a_ilen_read_upto8_at ~ KA_N.RW.MM.__a_ilen_read_upto8_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_N____a_ilen_read_upto8_at_spec.
+rewrite /KA_N.RW.__a_ilen_read_upto8_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_N____a_ilen_read_upto16_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_N____a_ilen_read_upto16_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_N.RW.__a_ilen_read_upto16_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_N____a_ilen_read_upto16_at ~ KA_N.RW.MM.__a_ilen_read_upto16_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_N____a_ilen_read_upto16_at_spec.
+rewrite /KA_N.RW.__a_ilen_read_upto16_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_N____a_ilen_read_upto32_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_N____a_ilen_read_upto32_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_N.RW.__a_ilen_read_upto32_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_N____a_ilen_read_upto32_at ~ KA_N.RW.MM.__a_ilen_read_upto32_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_N____a_ilen_read_upto32_at_spec.
+rewrite /KA_N.RW.__a_ilen_read_upto32_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_N____a_ilen_read_bcast_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_N____a_ilen_read_bcast_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_N.RW.__a_ilen_read_bcast_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_N____a_ilen_read_bcast_upto8_at ~ KA_N.RW.MM.__a_ilen_read_bcast_upto8_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_N____a_ilen_read_bcast_upto8_at_spec.
+rewrite /KA_N.RW.__a_ilen_read_bcast_upto8_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_N____a_ilen_write_upto8_proof _buf _b_buf _offset _dELTA _lEN _w :
   a_N____a_ilen_write_upto8_spec _buf _b_buf _offset _dELTA _lEN _w.
 proof.
-admit.
+have h := KA_N.RW.__a_ilen_write_upto8_proof _buf _b_buf _offset _dELTA _lEN _w.
+have e : equiv [Jslhdsashake192f_safety.M.a_N____a_ilen_write_upto8 ~ KA_N.RW.MM.__a_ilen_write_upto8 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_N____a_ilen_write_upto8_spec.
+rewrite /KA_N.RW.__a_ilen_write_upto8_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_N____a_ilen_write_upto16_proof _buf _b_buf _offset _dELTA _lEN _w :
   a_N____a_ilen_write_upto16_spec _buf _b_buf _offset _dELTA _lEN _w.
 proof.
-admit.
+have h := KA_N.RW.__a_ilen_write_upto16_proof _buf _b_buf _offset _dELTA _lEN _w.
+have e : equiv [Jslhdsashake192f_safety.M.a_N____a_ilen_write_upto16 ~ KA_N.RW.MM.__a_ilen_write_upto16 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_N____a_ilen_write_upto16_spec.
+rewrite /KA_N.RW.__a_ilen_write_upto16_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_N____a_ilen_write_upto32_proof _buf _b_buf _offset _dELTA _lEN _w :
   a_N____a_ilen_write_upto32_spec _buf _b_buf _offset _dELTA _lEN _w.
 proof.
-admit.
+have h := KA_N.RW.__a_ilen_write_upto32_proof _buf _b_buf _offset _dELTA _lEN _w.
+have e : equiv [Jslhdsashake192f_safety.M.a_N____a_ilen_write_upto32 ~ KA_N.RW.MM.__a_ilen_write_upto32 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_N____a_ilen_write_upto32_spec.
+rewrite /KA_N.RW.__a_ilen_write_upto32_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/avx2/common/keccak1600_fixedsizes_ASIZE.jinc (namespace A_1) ---- *)
@@ -777,25 +1238,45 @@ qed.
 lemma a_N____addstate_avx2_proof _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB :
   a_N____addstate_avx2_spec _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB.
 proof.
-admit.
+have h := KA_N.__addstate_avx2_proof _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB.
+have e : equiv [Jslhdsashake192f_safety.M.a_N____addstate_avx2 ~ KA_N.MM.__addstate_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_N____addstate_avx2_spec.
+rewrite /KA_N.__addstate_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_N____absorb_avx2_proof _st _b_st _aT _buf _b_buf __TRAILB __RATE8 :
   a_N____absorb_avx2_spec _st _b_st _aT _buf _b_buf __TRAILB __RATE8.
 proof.
-admit.
+have h := KA_N.__absorb_avx2_proof _st _b_st _aT _buf _b_buf __TRAILB __RATE8.
+have e : equiv [Jslhdsashake192f_safety.M.a_N____absorb_avx2 ~ KA_N.MM.__absorb_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_N____absorb_avx2_spec.
+rewrite /KA_N.__absorb_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_N____dumpstate_avx2_proof _buf _b_buf _offset __LEN _st _b_st :
   a_N____dumpstate_avx2_spec _buf _b_buf _offset __LEN _st _b_st.
 proof.
-admit.
+have h := KA_N.__dumpstate_avx2_proof _buf _b_buf _offset __LEN _st _b_st.
+have e : equiv [Jslhdsashake192f_safety.M.a_N____dumpstate_avx2 ~ KA_N.MM.__dumpstate_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_N____dumpstate_avx2_spec.
+rewrite /KA_N.__dumpstate_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_N____squeeze_avx2_proof _st _b_st _buf _b_buf __RATE8 :
   a_N____squeeze_avx2_spec _st _b_st _buf _b_buf __RATE8.
 proof.
-admit.
+have h := KA_N.__squeeze_avx2_proof _st _b_st _buf _b_buf __RATE8.
+have e : equiv [Jslhdsashake192f_safety.M.a_N____squeeze_avx2 ~ KA_N.MM.__squeeze_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_N____squeeze_avx2_spec.
+rewrite /KA_N.__squeeze_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/common/subreadwrite_ASIZE.jinc (namespace A_1) ---- *)
@@ -803,25 +1284,45 @@ qed.
 lemma a_LENN____a_ilen_read_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_LENN____a_ilen_read_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_LENN.RW.__a_ilen_read_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_LENN____a_ilen_read_upto8_at ~ KA_LENN.RW.MM.__a_ilen_read_upto8_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_LENN____a_ilen_read_upto8_at_spec.
+rewrite /KA_LENN.RW.__a_ilen_read_upto8_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_LENN____a_ilen_read_upto16_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_LENN____a_ilen_read_upto16_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_LENN.RW.__a_ilen_read_upto16_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_LENN____a_ilen_read_upto16_at ~ KA_LENN.RW.MM.__a_ilen_read_upto16_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_LENN____a_ilen_read_upto16_at_spec.
+rewrite /KA_LENN.RW.__a_ilen_read_upto16_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_LENN____a_ilen_read_upto32_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_LENN____a_ilen_read_upto32_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_LENN.RW.__a_ilen_read_upto32_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_LENN____a_ilen_read_upto32_at ~ KA_LENN.RW.MM.__a_ilen_read_upto32_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_LENN____a_ilen_read_upto32_at_spec.
+rewrite /KA_LENN.RW.__a_ilen_read_upto32_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_LENN____a_ilen_read_bcast_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_LENN____a_ilen_read_bcast_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_LENN.RW.__a_ilen_read_bcast_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_LENN____a_ilen_read_bcast_upto8_at ~ KA_LENN.RW.MM.__a_ilen_read_bcast_upto8_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_LENN____a_ilen_read_bcast_upto8_at_spec.
+rewrite /KA_LENN.RW.__a_ilen_read_bcast_upto8_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/avx2/common/keccak1600_fixedsizes_ASIZE.jinc (namespace A_1) ---- *)
@@ -829,13 +1330,23 @@ qed.
 lemma a_LENN____addstate_avx2_proof _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB :
   a_LENN____addstate_avx2_spec _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB.
 proof.
-admit.
+have h := KA_LENN.__addstate_avx2_proof _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB.
+have e : equiv [Jslhdsashake192f_safety.M.a_LENN____addstate_avx2 ~ KA_LENN.MM.__addstate_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_LENN____addstate_avx2_spec.
+rewrite /KA_LENN.__addstate_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_LENN____absorb_avx2_proof _st _b_st _aT _buf _b_buf __TRAILB __RATE8 :
   a_LENN____absorb_avx2_spec _st _b_st _aT _buf _b_buf __TRAILB __RATE8.
 proof.
-admit.
+have h := KA_LENN.__absorb_avx2_proof _st _b_st _aT _buf _b_buf __TRAILB __RATE8.
+have e : equiv [Jslhdsashake192f_safety.M.a_LENN____absorb_avx2 ~ KA_LENN.MM.__absorb_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_LENN____absorb_avx2_spec.
+rewrite /KA_LENN.__absorb_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/common/subreadwrite_ASIZE.jinc (namespace A_1) ---- *)
@@ -843,25 +1354,45 @@ qed.
 lemma a_KN____a_ilen_read_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_KN____a_ilen_read_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_KN.RW.__a_ilen_read_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_KN____a_ilen_read_upto8_at ~ KA_KN.RW.MM.__a_ilen_read_upto8_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_KN____a_ilen_read_upto8_at_spec.
+rewrite /KA_KN.RW.__a_ilen_read_upto8_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_KN____a_ilen_read_upto16_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_KN____a_ilen_read_upto16_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_KN.RW.__a_ilen_read_upto16_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_KN____a_ilen_read_upto16_at ~ KA_KN.RW.MM.__a_ilen_read_upto16_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_KN____a_ilen_read_upto16_at_spec.
+rewrite /KA_KN.RW.__a_ilen_read_upto16_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_KN____a_ilen_read_upto32_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_KN____a_ilen_read_upto32_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_KN.RW.__a_ilen_read_upto32_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_KN____a_ilen_read_upto32_at ~ KA_KN.RW.MM.__a_ilen_read_upto32_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_KN____a_ilen_read_upto32_at_spec.
+rewrite /KA_KN.RW.__a_ilen_read_upto32_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_KN____a_ilen_read_bcast_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT :
   a_KN____a_ilen_read_bcast_upto8_at_spec _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
 proof.
-admit.
+have h := KA_KN.RW.__a_ilen_read_bcast_upto8_at_proof _buf _b_buf _offset _dELTA _lEN _tRAIL _cUR _aT.
+have e : equiv [Jslhdsashake192f_safety.M.a_KN____a_ilen_read_bcast_upto8_at ~ KA_KN.RW.MM.__a_ilen_read_bcast_upto8_at :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_KN____a_ilen_read_bcast_upto8_at_spec.
+rewrite /KA_KN.RW.__a_ilen_read_bcast_upto8_at_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- fips202/avx2/common/keccak1600_fixedsizes_ASIZE.jinc (namespace A_1) ---- *)
@@ -869,13 +1400,23 @@ qed.
 lemma a_KN____addstate_avx2_proof _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB :
   a_KN____addstate_avx2_spec _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB.
 proof.
-admit.
+have h := KA_KN.__addstate_avx2_proof _st _b_st _aT _buf _b_buf _offset __LEN __TRAILB.
+have e : equiv [Jslhdsashake192f_safety.M.a_KN____addstate_avx2 ~ KA_KN.MM.__addstate_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_KN____addstate_avx2_spec.
+rewrite /KA_KN.__addstate_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 lemma a_KN____absorb_avx2_proof _st _b_st _aT _buf _b_buf __TRAILB __RATE8 :
   a_KN____absorb_avx2_spec _st _b_st _aT _buf _b_buf __TRAILB __RATE8.
 proof.
-admit.
+have h := KA_KN.__absorb_avx2_proof _st _b_st _aT _buf _b_buf __TRAILB __RATE8.
+have e : equiv [Jslhdsashake192f_safety.M.a_KN____absorb_avx2 ~ KA_KN.MM.__absorb_avx2 :
+  ={arg, Glob.mem, Glob.mem_v} ==> ={res}] by sim.
+rewrite /a_KN____absorb_avx2_spec.
+rewrite /KA_KN.__absorb_avx2_spec in h.
+by conseq e h => /> /#.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/hash/hash_shake256.jinc ---- *)
