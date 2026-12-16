@@ -1920,7 +1920,61 @@ qed.
 lemma baseb_wots_m____base_b_proof _baseb _b_baseb _input _b_input :
   baseb_wots_m____base_b_spec _baseb _b_baseb _input _b_input.
 proof.
-admit.
+hint +safety.
+rewrite /baseb_wots_m____base_b_spec.
+proc.
+
+(* invariant: 8 bits per byte read = 4 bits per digit written + the bits
+   left in total *)
+while (0 <= out <= 32 /\ to_uint in_0 * 8 = out * 4 + to_uint bits /\ to_uint bits < 8
+       /\ BArray128.is_init b_baseb 0 (out * 4) /\ valid trace_baseb_wots_m____base_b).
+- wp.
+
+  (* refill: a byte is read only while fewer than 4 bits are left *)
+  while (0 <= out < 32 /\ to_uint in_0 * 8 = out * 4 + to_uint bits /\ to_uint bits < 12
+         /\ BArray128.is_init b_baseb 0 (out * 4) /\ valid trace_baseb_wots_m____base_b).
+  - auto => &hr [[[ho0 ho1] [he [hb [hi hv]]]] hc] /=.
+    rewrite W32.ultE /= in hc.
+    have hin : to_uint in_0{hr} <= 15 by smt().
+    have e1 : to_uint (in_0{hr} + W64.one) = to_uint in_0{hr} + 1.
+    - by rewrite W64.to_uintD_small /= /#.
+    have e2 : to_uint (bits{hr} + W32.of_int 8) = to_uint bits{hr} + 8.
+    - by rewrite W32.to_uintD_small /= /#.
+    have [hi0 _] := W64.to_uint_cmp in_0{hr}.
+    rewrite e1 e2 hi hv /=.
+    by smt().
+
+  (* take one digit *)
+  auto => &hr [[[ho0 ho1] [he [hb [hi hv]]]] hc] /=.
+  split.
+  - by smt().
+  move=> b i t hc2 [[_ _] [he2 [hb2 [_ hv2]]]].
+  have h4 : W32.of_int 4 \ule b by rewrite W32.uleNgt.
+  have e : to_uint (b - W32.of_int 4) = to_uint b - 4 by rewrite W32.to_uintB.
+  rewrite W32.uleE /= in h4.
+  rewrite e hv2 /=.
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - apply BI128.is_init_set32d_grow.
+    - by rewrite /= hi.
+    by smt().
+  by smt().
+
+(* all 32 digits written *)
+auto => &hr [[-> _] hin] /=.
+split.
+- by exact hin.
+move=> bb bits in0 o t ho [[_ ho1] [_ [_ [hi hv]]]].
+have ho32 : o = 32 by smt().
+rewrite hv /=.
+move: hi.
+rewrite ho32.
+by done.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/misc/baseb.jinc (namespace baseb_wots_c) ---- *)
@@ -1928,7 +1982,61 @@ qed.
 lemma baseb_wots_c____base_b_proof _baseb _b_baseb _input _b_input :
   baseb_wots_c____base_b_spec _baseb _b_baseb _input _b_input.
 proof.
-admit.
+hint +safety.
+rewrite /baseb_wots_c____base_b_spec.
+proc.
+
+(* invariant: 8 bits per byte read = 4 bits per digit written + the bits
+   left in total *)
+while (0 <= out <= 3 /\ to_uint in_0 * 8 = out * 4 + to_uint bits /\ to_uint bits < 8
+       /\ BArray12.is_init b_baseb 0 (out * 4) /\ valid trace_baseb_wots_c____base_b).
+- wp.
+
+  (* refill: a byte is read only while fewer than 4 bits are left *)
+  while (0 <= out < 3 /\ to_uint in_0 * 8 = out * 4 + to_uint bits /\ to_uint bits < 12
+         /\ BArray12.is_init b_baseb 0 (out * 4) /\ valid trace_baseb_wots_c____base_b).
+  - auto => &hr [[[ho0 ho1] [he [hb [hi hv]]]] hc] /=.
+    rewrite W32.ultE /= in hc.
+    have hin : to_uint in_0{hr} <= 1 by smt().
+    have e1 : to_uint (in_0{hr} + W64.one) = to_uint in_0{hr} + 1.
+    - by rewrite W64.to_uintD_small /= /#.
+    have e2 : to_uint (bits{hr} + W32.of_int 8) = to_uint bits{hr} + 8.
+    - by rewrite W32.to_uintD_small /= /#.
+    have [hi0 _] := W64.to_uint_cmp in_0{hr}.
+    rewrite e1 e2 hi hv /=.
+    by smt().
+
+  (* take one digit *)
+  auto => &hr [[[ho0 ho1] [he [hb [hi hv]]]] hc] /=.
+  split.
+  - by smt().
+  move=> b i t hc2 [[_ _] [he2 [hb2 [_ hv2]]]].
+  have h4 : W32.of_int 4 \ule b by rewrite W32.uleNgt.
+  have e : to_uint (b - W32.of_int 4) = to_uint b - 4 by rewrite W32.to_uintB.
+  rewrite W32.uleE /= in h4.
+  rewrite e hv2 /=.
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - apply BI12.is_init_set32d_grow.
+    - by rewrite /= hi.
+    by smt().
+  by smt().
+
+(* all 3 digits written *)
+auto => &hr [[-> _] hin] /=.
+split.
+- by exact hin.
+move=> bb bits in0 o t ho [[_ ho1] [_ [_ [hi hv]]]].
+have ho3 : o = 3 by smt().
+rewrite hv /=.
+move: hi.
+rewrite ho3.
+by done.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/wots/wots_shake.jinc ---- *)
@@ -1962,7 +2070,116 @@ qed.
 lemma wots_chains_x4_proof _chains _b_chains _pkseed _b_pkseed _adrs _b_adrs :
   wots_chains_x4_spec _chains _b_chains _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /wots_chains_x4_spec.
+proc.
+
+(* copy the 70 chain words back from work *)
+wp.
+while (0 <= i <= 70 /\ BArray576.is_init b_work 0 576 /\ valid trace_wots_chains_x4).
+- auto => &hr [[[hi0 hi1] [hw hv]] hc] /=.
+  rewrite hw hv /=.
+  have := BI576.is_init_sub _ 0 576 (8 * i{hr}) 8 hw.
+  by smt().
+
+(* the 9 batches of 4 chains: work stays initialised *)
+wp.
+while (to_uint batch <= 9 /\ BArray576.is_init b_work 0 576 /\ valid trace_wots_chains_x4).
+- wp.
+
+  (* the 15 positions: the even words of w67 (the chain indices) stay
+     initialised, the odd ones (the position) are written each time *)
+  while (to_uint pos <= 15 /\ to_uint boff = to_uint batch * 64 /\ to_uint batch < 9
+         /\ BArray576.is_init b_work 0 576
+         /\ BArray32.is_init b_w67 0 4 /\ BArray32.is_init b_w67 8 4
+         /\ BArray32.is_init b_w67 16 4 /\ BArray32.is_init b_w67 24 4
+         /\ valid trace_wots_chains_x4).
+  - unroll for ^while.
+    wp.
+    ecall (thash_x4_n__thash_x4_io_proof param_6 b_param_0 param_5 (BArray16.init_arr (W8.of_int 255)) param_4 (BArray32.init_arr (W8.of_int 255)) param_3 b_param).
+    auto => &hr [[hp [hb [hb9 [hw [h0 [h8 [h16 [h24 hv]]]]]]]] hc] /=.
+    rewrite W32.ultE /= in hc.
+    have [hba0 _] := W64.to_uint_cmp batch{hr}.
+    have hbo0 : 0 <= to_uint boff{hr} by smt().
+    have hbo1 : to_uint boff{hr} + 64 <= 576 by smt().
+    have hp1 : to_uint (pos{hr} + W32.one) = to_uint pos{hr} + 1.
+    - by rewrite W32.to_uintD_small /= /#.
+    rewrite h0 h8 h16 h24 hv hbo0 hbo1 hp1 /=.
+    split.
+    - rewrite SBI576_64.is_init_get_sub //=.
+      by smt().
+    move=> _ r [hr2 hr3].
+    rewrite hr2 hr3 /=.
+    split.
+    - by smt().
+    rewrite SBI576_64.is_init_set_sub_in //=.
+    split.
+    - by exact hb.
+    split.
+    - by exact hb9.
+    split.
+    - by apply (BI576.is_init_sub _ 0 576 _ _ hw) => /#.
+    by apply (BI576.is_init_sub _ 0 576 _ _ hw) => /#.
+
+  (* the chain indices into the even words of w67 *)
+  unroll for ^while.
+  auto => &hr [[hb [hw hv]] hc] /=.
+  rewrite W64.ultE /= in hc.
+  have [hba0 _] := W64.to_uint_cmp batch{hr}.
+  have hm : to_uint (batch{hr} * W64.of_int 64) = to_uint batch{hr} * 64.
+  - by rewrite W64.to_uintM_small /= /#.
+  have hb1 : to_uint (batch{hr} + W64.one) = to_uint batch{hr} + 1.
+  - by rewrite W64.to_uintD_small /= /#.
+  rewrite hm hb1 hw hv /=.
+  split.
+  - by smt().
+  move=> b w p t _ [_ [_ [hw2 [_ [_ [_ [_ hv2]]]]]]].
+  rewrite hw2 hv2 /=.
+  by smt().
+
+(* the seed and address copies *)
+wp.
+ecall (__adrs_clone_proof param_2 b_param_1 param_1 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_2 param (BArray16.init_arr (W8.of_int 255))).
+
+(* the two padding words of work *)
+wp.
+while (70 <= i <= 72 /\ BArray576.is_init b_work 0 (8 * i) /\ valid trace_wots_chains_x4).
+- auto => &hr [[[hi0 hi1] [hw hv]] hc] /=.
+  rewrite hv /=.
+  split.
+  - by smt().
+  split.
+  - apply BI576.is_init_set64d_grow.
+    - by rewrite /= hw.
+    by smt().
+  by smt().
+
+(* the 70 chain words into work *)
+wp.
+while (0 <= i <= 70 /\ BArray576.is_init b_work 0 (8 * i) /\ valid trace_wots_chains_x4).
+- auto => &hr [[[hi0 hi1] [hw hv]] hc] /=.
+  rewrite hv /=.
+  split.
+  - by smt().
+  split.
+  - apply BI576.is_init_set64d_grow.
+    - by rewrite /= hw.
+    by smt().
+  by smt().
+auto => />.
+move=> _ _ _ w0 i0 t0 hc0 _ hi0 hw0 _.
+have hi70 : i0 = 70 by smt().
+split.
+- move: hw0.
+  rewrite hi70.
+  by done.
+move=> w1 i1 t1 hc1 _ hi1 hw1 _ _ _ _ _ _ _.
+have hi72 : i1 = 72 by smt().
+move: hw1.
+rewrite hi72.
+by done.
 qed.
 
 lemma __wots_chains_x4_proof _chains _b_chains _pkseed _b_pkseed _adrs _b_adrs :
@@ -2253,7 +2470,61 @@ qed.
 lemma baseb_fors____base_b_proof _baseb _b_baseb _input _b_input :
   baseb_fors____base_b_spec _baseb _b_baseb _input _b_input.
 proof.
-admit.
+hint +safety.
+rewrite /baseb_fors____base_b_spec.
+proc.
+
+(* invariant: 8 bits per byte read = 6 bits per digit written + the bits
+   left in total *)
+while (0 <= out <= 33 /\ to_uint in_0 * 8 = out * 6 + to_uint bits /\ to_uint bits < 8
+       /\ BArray132.is_init b_baseb 0 (out * 4) /\ valid trace_baseb_fors____base_b).
+- wp.
+
+  (* refill: a byte is read only while fewer than 6 bits are left *)
+  while (0 <= out < 33 /\ to_uint in_0 * 8 = out * 6 + to_uint bits /\ to_uint bits < 14
+         /\ BArray132.is_init b_baseb 0 (out * 4) /\ valid trace_baseb_fors____base_b).
+  - auto => &hr [[[ho0 ho1] [he [hb [hi hv]]]] hc] /=.
+    rewrite W32.ultE /= in hc.
+    have hin : to_uint in_0{hr} <= 24 by smt().
+    have e1 : to_uint (in_0{hr} + W64.one) = to_uint in_0{hr} + 1.
+    - by rewrite W64.to_uintD_small /= /#.
+    have e2 : to_uint (bits{hr} + W32.of_int 8) = to_uint bits{hr} + 8.
+    - by rewrite W32.to_uintD_small /= /#.
+    have [hi0 _] := W64.to_uint_cmp in_0{hr}.
+    rewrite e1 e2 hi hv /=.
+    by smt().
+
+  (* take one digit *)
+  auto => &hr [[[ho0 ho1] [he [hb [hi hv]]]] hc] /=.
+  split.
+  - by smt().
+  move=> b i t hc2 [[_ _] [he2 [hb2 [_ hv2]]]].
+  have h4 : W32.of_int 6 \ule b by rewrite W32.uleNgt.
+  have e : to_uint (b - W32.of_int 6) = to_uint b - 6 by rewrite W32.to_uintB.
+  rewrite W32.uleE /= in h4.
+  rewrite e hv2 /=.
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - apply BI132.is_init_set32d_grow.
+    - by rewrite /= hi.
+    by smt().
+  by smt().
+
+(* all 33 digits written *)
+auto => &hr [[-> _] hin] /=.
+split.
+- by exact hin.
+move=> bb bits in0 o t ho [[_ ho1] [_ [_ [hi hv]]]].
+have ho33 : o = 33 by smt().
+rewrite hv /=.
+move: hi.
+rewrite ho33.
+by done.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/fors/fors_shake.jinc ---- *)
