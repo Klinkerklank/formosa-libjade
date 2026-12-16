@@ -1155,12 +1155,6 @@ qed.
 (* The parameters of the specification as the model's constants, and the
    facts shared by the proofs of Algorithms 6 to 8. *)
 
-(* lg w = 4 in every parameter set. *)
-lemma p_lgw : R.p.`lgw = 4.
-proof.
-  by smt(p_family). (* every family has lg w = 4 *)
-qed.
-
 (* n is the model's spx_n. *)
 lemma p_n : R.p.`n = spx_n.
 proof.
@@ -1171,27 +1165,13 @@ qed.
 (* w - 1 = 15. *)
 lemma p_w1 : w R.p - 1 = 15.
 proof.
-  by rewrite /w p_lgw. (* 2^4 - 1 *)
-qed.
-
-(* len_1 = 2n. *)
-lemma p_len1 : len1 R.p = spx_len1.
-proof.
-  rewrite /len1 /spx_len1 /spx_n /cdiv p_lgw. (* 8n / 4 per family *)
-  by smt(p_family).
-qed.
-
-(* len_2 = 3. *)
-lemma p_len2 : len2 R.p = 3.
-proof.
-  rewrite /len2. (* per family (Validate_Params) *)
-  by smt(p_family Validate_Params.gen_len2_16 Validate_Params.gen_len2_24 Validate_Params.gen_len2_32).
+  by rewrite /w Encoding.p_lgw. (* 2^4 - 1 *)
 qed.
 
 (* len = len_1 + len_2 is the model's spx_len. *)
 lemma p_len : len R.p = spx_len.
 proof.
-  by rewrite /len /spx_len p_len1 p_len2. (* 2n + 3 *)
+  by rewrite /len /spx_len Encoding.len1E Encoding.len2E. (* 2n + 3 *)
 qed.
 
 (* A WOTS+ signature is len blocks of n bytes. *)
@@ -1235,23 +1215,23 @@ qed.
 lemma wots_digits_range (m : W8.t Array_spx_n.t) (c : int) :
   0 <= c < spx_len => 0 <= nth 0 (wots_digits R.p (to_list m)) c < 16.
 proof.
-  move=> hc.                                                       (* a chain index *)
-  have hn := Hash.spx_n_cases.                                     (* n is 16, 24 or 32 *)
-  have hs1 : spx_len1 = 2 * spx_n.                                 (* 2n digits of 4 bits *)
+  move=> hc.                                                            (* a chain index *)
+  have hn := Hash.spx_n_cases.                                          (* n is 16, 24 or 32 *)
+  have hs1 : spx_len1 = 2 * spx_n.                                      (* 2n digits of 4 bits *)
   - rewrite /spx_len1 => /#.
-  rewrite /wots_digits /= p_lgw p_len1 p_len2.                     (* message digits, then checksum digits *)
-  have hm1 : cdiv (spx_len1 * 4) 8 <= size (to_list m).            (* the message has the bytes for them *)
+  rewrite /wots_digits /= Encoding.p_lgw Encoding.len1E Encoding.len2E. (* message digits, then checksum digits *)
+  have hm1 : cdiv (spx_len1 * 4) 8 <= size (to_list m).                 (* the message has the bytes for them *)
   - rewrite hs1 Array_spx_n.size_to_list /cdiv => /#.
-  have hsz : size (base_2b (to_list m) 4 spx_len1) = spx_len1.     (* there are len_1 message digits *)
-  - rewrite /base_2b base_2b_state //.                             (* the closed form of base_2b *)
-    by rewrite /= size_mkseq /#.                                   (* a sequence of len_1 *)
-  rewrite nth_cat hsz.                                             (* digit c is in one of the two parts *)
-  case: (c < spx_len1) => hc1.                                     (* a message digit *)
-  - have := base_2b_range (to_list m) 4 spx_len1 c _ _ _ => // /#. (* is 4 bits *)
-  pose cs := toByte _ _.                                           (* or a checksum digit *)
-  have := base_2b_range cs 4 3 (c - spx_len1) _ _ _ => //.         (* also 4 bits *)
-  - smt(spx_len_bounds).                                           (* one of the 3 *)
-  - by rewrite /cs size_toByte.                                    (* of the 2 checksum bytes *)
+  have hsz : size (base_2b (to_list m) 4 spx_len1) = spx_len1.          (* there are len_1 message digits *)
+  - rewrite /base_2b base_2b_state //.                                  (* the closed form of base_2b *)
+    by rewrite /= size_mkseq /#.                                        (* a sequence of len_1 *)
+  rewrite nth_cat hsz.                                                  (* digit c is in one of the two parts *)
+  case: (c < spx_len1) => hc1.                                          (* a message digit *)
+  - have := base_2b_range (to_list m) 4 spx_len1 c _ _ _ => // /#.      (* is 4 bits *)
+  pose cs := toByte _ _.                                                (* or a checksum digit *)
+  have := base_2b_range cs 4 3 (c - spx_len1) _ _ _ => //.              (* also 4 bits *)
+  - smt(spx_len_bounds).                                                (* one of the 3 *)
+  - by rewrite /cs size_toByte.                                         (* of the 2 checksum bytes *)
 qed.
 
 (* The len secret values (wots_sk_x4): chain c of the result is

@@ -125,7 +125,7 @@ qed.
 lemma shl8_or (x y : W32.t) :
   to_uint ((x `<<` W8.of_int 8) `|` (y `>>` W8.of_int 24)) = to_uint x %% 2 ^ 24 * 2 ^ 8 + to_uint y %/ 2 ^ 24.
 proof.
-  have /= := Ht.shr_or y x 24 _. (* shr_or with the operands swapped *)
+  have /= := HtT.shr_or y x 24 _. (* shr_or with the operands swapped *)
   - done.
   rewrite W32.orwC => ->.
   by ring.
@@ -194,11 +194,11 @@ proof.
       rewrite be_int_take_succ 1:/#.                                     (* one more byte of the value *)
       have -> : nth W8.zero (to_list tmp_idx_tree{hr}) i{hr} = tmp_idx_tree{hr}.[i{hr}]. (* byte i of the list *)
       - rewrite /to_list nth_mkseq // => /#.
-      rewrite Ht.tree_ofE !Array3.get_setE //= tree_step.                (* the new words: tree_step *)
-      - rewrite -Ht.tree_ofE ht.                                         (* the value is below 2^(8i) ... *)
+      rewrite HtT.tree_ofE !Array3.get_setE //= tree_step.               (* the new words: tree_step *)
+      - rewrite -HtT.tree_ofE ht.                                        (* the value is below 2^(8i) ... *)
         apply (StdOrder.IntOrder.ltr_le_trans (2 ^ (8 * i{hr}))) => //.
         by apply StdOrder.IntOrder.ler_weexpn2l => /#.                   (* the old value is below 2^56 *)
-      rewrite -Ht.tree_ofE ht /=.                                        (* the old value *)
+      rewrite -HtT.tree_ofE ht /=.                                       (* the old value *)
       split.                                                             (* the unchanged invariant parts *)
       - by smt().
       split.
@@ -213,7 +213,7 @@ proof.
       smt().                                                             (* the new bound *)
     auto => &hr [htr hlf] /=.                                            (* the loop entry *)
     split.                                                               (* zero words, no bytes *)
-    - rewrite Ht.tree_ofE !Array3.get_setE //= take0 /be_int /=.
+    - rewrite HtT.tree_ofE !Array3.get_setE //= take0 /be_int /=.
       by smt(ge0_idx_tree_len).
     move=> i0 t0 hi [#] hi0 hi1 _ _ ht hb.                               (* the loop exit *)
     have hs : size (to_list tmp_idx_tree{hr}) = idx_tree_len.            (* the tree bytes *)
@@ -234,7 +234,7 @@ proof.
     - done.
     split.
     - done.
-    rewrite -ht !Ht.tree_ofE !Array3.get_setE //=.                       (* the masked words *)
+    rewrite -ht !HtT.tree_ofE !Array3.get_setE //=.                      (* the masked words *)
     rewrite /(`<<`) ifT 1:/# /= W32.to_uint_and_mod 1:/#.                (* the mask: 2^(h - h' - 32) - 1 *)
     have [h00 h01] := W32.to_uint_cmp idx_tree{hr}.[0].                  (* word 0 is 32 bits *)
     have [h10 h11] := W32.to_uint_cmp idx_tree{hr}.[1].                  (* word 1 is 32 bits *)
@@ -244,7 +244,7 @@ proof.
       - by smt(ge0_idx_tree_len).
       by smt(ge0_idx_tree_len).
     move: hb.                                                            (* the value below 2^64 *)
-    rewrite -ht Ht.tree_ofE /= => hb.
+    rewrite -ht HtT.tree_ofE /= => hb.
     have -> : to_uint idx_tree{hr}.[0] = 0.                              (* so word 0 is 0 *)
     - move: h01 => /= /#.
     have -> : 2 ^ (spx_h - spx_hp) = 4294967296 * 2 ^ (spx_h - spx_hp - 32). (* 2^(h - h') = 2^32 2^(h - h' - 32) *)

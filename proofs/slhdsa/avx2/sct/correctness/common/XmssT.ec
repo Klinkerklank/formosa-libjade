@@ -35,6 +35,38 @@ from JazzEC require import Keccak1600_Jazz.
 from Keccak require import Keccak1600_fixedsizes_avx2.
 from Keccak require Keccakf1600 Keccak1600_ref Keccakf1600_avx2x4.
 
+(* ------------------------------------------------------------------ *)
+(* Family-independent word facts. *)
+
+(* 1 shifted left by e. *)
+lemma shl1 (e : W32.t) : to_uint e < 64 =>
+  to_uint (SHL_64 W64.one (truncateu8 e)).`6 = 2 ^ to_uint e.
+proof.
+  move=> he.                                    (* a shift below 64 *)
+  rewrite /SHL_64 /shift_mask /=.               (* the x86 semantics *)
+  have ht : to_uint (truncateu8 e) = to_uint e. (* e fits a byte *)
+  - rewrite W4u8.to_uint_truncateu8 modz_small.
+    - by smt(W32.to_uint_cmp).
+    by smt(W32.to_uint_cmp).
+  rewrite ht (modz_small (to_uint e)).          (* the count is e *)
+  - by smt(W32.to_uint_cmp).
+  case: (to_uint e = 0) => h0.                  (* no shift, or a shift *)
+  - rewrite h0 expr0 /=.                        (* 2^0 *)
+    by rewrite /flags_w /rflags_undefined /=.   (* 1 is unchanged *)
+  rewrite /rflags_OF /=.                        (* the result word *)
+  rewrite W64.to_uint_shl.                      (* 1 * 2^e ... *)
+  - by smt(W32.to_uint_cmp).
+  rewrite W64.to_uint1 /= modz_small //.        (* ... does not wrap *)
+  split.                                        (* 2^e >= 0 *)
+  - by smt(StdOrder.IntOrder.expr_ge0).
+  move=> _.                                     (* e <= 63 *)
+  have : 2 ^ to_uint e <= 2 ^ 63.
+  - apply StdOrder.IntOrder.ler_weexpn2l.
+    - by smt(W32.to_uint_cmp).
+    by smt(W32.to_uint_cmp).
+  smt().                                        (* below 2^64 *)
+qed.
+
 (* ==================================================================== *)
 (* Xmss, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
    -256s/f). *)
@@ -64,9 +96,9 @@ import Keccak1600_avx2 Keccak1600_Spec.
    the leaves of the tree (wots_leaves_x4). They are supporting lemmas
    only: no specification function. *)
 
-(* hp is at most 9 (the largest h' of FIPS 205, Table 2), for every
-   parameter set of the family. *)
-lemma le9_spx_hp : spx_hp <= 9.
+(* h' is between 3 and 9 (FIPS 205, Table 2), for every parameter set of
+   the family, so the tree heights fit in any word. *)
+lemma spx_hp_bounds : 3 <= spx_hp <= 9.
 proof.
   rewrite /spx_hp.                      (* unfold spx_hp to a field of p *)
   case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
@@ -309,11 +341,11 @@ proof.
 
     (* while: code before the node loop: the node loop stops, and the layer variant shrinks *)
     - auto. move=> &hr [[hz hle] <-] /= node0. split.
-      - exact ult_stop32.                  (* the node loop stops once its variant is <= 0 *)
+      - exact ult_stop32.                     (* the node loop stops once its variant is <= 0 *)
       move=> _. split.
-      - exact hz.                          (* z is not written, so z <= h' still holds *)
-      apply (ule_incr32 _ _ hle).          (* layer grows by one, so the variant shrinks ... *)
-      move: hz le9_spx_hp => /=. by smt(). (* ... as z <= h' <= 9 < 2^32 - 1, so layer + 1 does not wrap *)
+      - exact hz.                             (* z is not written, so z <= h' still holds *)
+      apply (ule_incr32 _ _ hle).             (* layer grows by one, so the variant shrinks ... *)
+      move: hz spx_hp_bounds => /=. by smt(). (* ... as z <= h' <= 9 < 2^32 - 1, so layer + 1 does not wrap *)
 
   (* while: code before the layer loop *)
   - auto. move=> &hr /= hz. split.
@@ -327,19 +359,6 @@ proof.
   proc.                                (* replace M.__xmss_node by its body *)
   wp. call xmss_node_inner_terminates. (* XMSS: xmss_node always terminates, for z <= h' *)
   by auto.                             (* z is passed unchanged, so z <= h' still holds *)
-qed.
-
-(* h' is between 3 and 9, so the tree heights fit in any word. *)
-lemma spx_hp_bounds : 3 <= spx_hp <= 9.
-proof.
-  rewrite /spx_hp.                      (* unfold h' to a field of p *)
-  case: p_family => [|[|[|[|[|]]]]] ->. (* one goal per parameter set *)
-  - by rewrite /slh_dsa_shake_128s.     (* shake128s: compute *)
-  - by rewrite /slh_dsa_shake_128f.     (* shake128f: compute *)
-  - by rewrite /slh_dsa_shake_192s.     (* shake192s: compute *)
-  - by rewrite /slh_dsa_shake_192f.     (* shake192f: compute *)
-  - by rewrite /slh_dsa_shake_256s.     (* shake256s: compute *)
-  - by rewrite /slh_dsa_shake_256f.     (* shake256f: compute *)
 qed.
 
 (* h' as a 32-bit word. *)
@@ -699,35 +718,6 @@ proof.
   - done.
   rewrite W64.to_uintM_small hn64 hr //.          (* no wrap ... *)
   smt().                                          (* ... below 2^64 *)
-qed.
-
-(* 1 shifted left by e. *)
-lemma shl1 (e : W32.t) : to_uint e < 64 =>
-  to_uint (SHL_64 W64.one (truncateu8 e)).`6 = 2 ^ to_uint e.
-proof.
-  move=> he.                                    (* a shift below 64 *)
-  rewrite /SHL_64 /shift_mask /=.               (* the x86 semantics *)
-  have ht : to_uint (truncateu8 e) = to_uint e. (* e fits a byte *)
-  - rewrite W4u8.to_uint_truncateu8 modz_small.
-    - by smt(W32.to_uint_cmp).
-    by smt(W32.to_uint_cmp).
-  rewrite ht (modz_small (to_uint e)).          (* the count is e *)
-  - by smt(W32.to_uint_cmp).
-  case: (to_uint e = 0) => h0.                  (* no shift, or a shift *)
-  - rewrite h0 expr0 /=.                        (* 2^0 *)
-    by rewrite /flags_w /rflags_undefined /=.   (* 1 is unchanged *)
-  rewrite /rflags_OF /=.                        (* the result word *)
-  rewrite W64.to_uint_shl.                      (* 1 * 2^e ... *)
-  - by smt(W32.to_uint_cmp).
-  rewrite W64.to_uint1 /= modz_small //.        (* ... does not wrap *)
-  split.                                        (* 2^e >= 0 *)
-  - by smt(StdOrder.IntOrder.expr_ge0).
-  move=> _.                                     (* e <= 63 *)
-  have : 2 ^ to_uint e <= 2 ^ 63.
-  - apply StdOrder.IntOrder.ler_weexpn2l.
-    - by smt(W32.to_uint_cmp).
-    by smt(W32.to_uint_cmp).
-  smt().                                        (* below 2^64 *)
 qed.
 
 (* The label of a node (tree_label). *)
@@ -5173,9 +5163,9 @@ clone WotsT.WotsSha2sT as Wots with theory B <- B.
    the leaves of the tree (wots_leaves_x8). They are supporting lemmas
    only: no specification function. *)
 
-(* hp is at most 9 (the largest h' of FIPS 205, Table 2), for every
-   parameter set of the family. *)
-lemma le9_spx_hp : spx_hp <= 9.
+(* h' is between 3 and 9 (FIPS 205, Table 2), for every parameter set of
+   the family, so the tree heights fit in any word. *)
+lemma spx_hp_bounds : 3 <= spx_hp <= 9.
 proof.
   rewrite /spx_hp.                 (* unfold spx_hp to a field of p *)
   case: p_family => [|] ->.        (* one goal per parameter set *)
@@ -5394,11 +5384,11 @@ proof.
 
     (* while: code before the node loop: the node loop stops, and the layer variant shrinks *)
     auto. move=> &hr [[hz hle] <-] /= node0. split.
-    - exact ult_stop32.                  (* the node loop stops once its variant is <= 0 *)
+    - exact ult_stop32.                     (* the node loop stops once its variant is <= 0 *)
     move=> _. split.
-    - exact hz.                          (* z is not written, so z <= h' still holds *)
-    apply (ule_incr32 _ _ hle).          (* layer grows by one, so the variant shrinks ... *)
-    move: hz le9_spx_hp => /=. by smt(). (* ... as z <= h' <= 9 < 2^32 - 1, so layer + 1 does not wrap *)
+    - exact hz.                             (* z is not written, so z <= h' still holds *)
+    apply (ule_incr32 _ _ hle).             (* layer grows by one, so the variant shrinks ... *)
+    move: hz spx_hp_bounds => /=. by smt(). (* ... as z <= h' <= 9 < 2^32 - 1, so layer + 1 does not wrap *)
 
   (* while: code before the layer loop *)
   wp.
@@ -5496,12 +5486,12 @@ proof.
     move=> &hr [_ <-] /=. exact lt_incr. (* w grows by one, so the variant shrinks *)
 
   (* while: code before the copy loop *)
-  wp. call xmss_node_terminates.           (* XMSS: xmss_node (the whole tree, z = h') always terminates *)
+  wp. call xmss_node_terminates.              (* XMSS: xmss_node (the whole tree, z = h') always terminates *)
   auto. split.
-  - rewrite W32.of_uintK.                  (* h' fits in 32 bits ... *)
-    move: ge0_spx_hp le9_spx_hp. by smt(). (* ... as 0 <= h' <= 9, so z = h' <= h' *)
+  - rewrite W32.of_uintK.                     (* h' fits in 32 bits ... *)
+    move: ge0_spx_hp spx_hp_bounds. by smt(). (* ... as 0 <= h' <= 9, so z = h' <= h' *)
   move=> _ w0.
-  exact lt_stop.                           (* the copy loop stops once its variant is <= 0 *)
+  exact lt_stop.                              (* the copy loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-128) Termination: __xmss_sign always terminates. *)
@@ -5677,9 +5667,9 @@ clone WotsT.WotsSha2lT as Wots with theory B <- B.
    the leaves of the tree (wots_leaves_x8). They are supporting lemmas
    only: no specification function. *)
 
-(* hp is at most 9 (the largest h' of FIPS 205, Table 2), for every
-   parameter set of the family. *)
-lemma le9_spx_hp : spx_hp <= 9.
+(* h' is between 3 and 9 (FIPS 205, Table 2), for every parameter set of
+   the family, so the tree heights fit in any word. *)
+lemma spx_hp_bounds : 3 <= spx_hp <= 9.
 proof.
   rewrite /spx_hp.                 (* unfold spx_hp to a field of p *)
   case: p_family => [|[|[|]]] ->.  (* one goal per parameter set *)
@@ -5900,11 +5890,11 @@ proof.
 
     (* while: code before the node loop: the node loop stops, and the layer variant shrinks *)
     auto. move=> &hr [[hz hle] <-] /= node0. split.
-    - exact ult_stop32.                  (* the node loop stops once its variant is <= 0 *)
+    - exact ult_stop32.                     (* the node loop stops once its variant is <= 0 *)
     move=> _. split.
-    - exact hz.                          (* z is not written, so z <= h' still holds *)
-    apply (ule_incr32 _ _ hle).          (* layer grows by one, so the variant shrinks ... *)
-    move: hz le9_spx_hp => /=. by smt(). (* ... as z <= h' <= 9 < 2^32 - 1, so layer + 1 does not wrap *)
+    - exact hz.                             (* z is not written, so z <= h' still holds *)
+    apply (ule_incr32 _ _ hle).             (* layer grows by one, so the variant shrinks ... *)
+    move: hz spx_hp_bounds => /=. by smt(). (* ... as z <= h' <= 9 < 2^32 - 1, so layer + 1 does not wrap *)
 
   (* while: code before the layer loop *)
   wp.
@@ -6002,12 +5992,12 @@ proof.
     move=> &hr [_ <-] /=. exact lt_incr. (* w grows by one, so the variant shrinks *)
 
   (* while: code before the copy loop *)
-  wp. call xmss_node_terminates.           (* XMSS: xmss_node (the whole tree, z = h') always terminates *)
+  wp. call xmss_node_terminates.              (* XMSS: xmss_node (the whole tree, z = h') always terminates *)
   auto. split.
-  - rewrite W32.of_uintK.                  (* h' fits in 32 bits ... *)
-    move: ge0_spx_hp le9_spx_hp. by smt(). (* ... as 0 <= h' <= 9, so z = h' <= h' *)
+  - rewrite W32.of_uintK.                     (* h' fits in 32 bits ... *)
+    move: ge0_spx_hp spx_hp_bounds. by smt(). (* ... as 0 <= h' <= 9, so z = h' <= h' *)
   move=> _ w0.
-  exact lt_stop.                           (* the copy loop stops once its variant is <= 0 *)
+  exact lt_stop.                              (* the copy loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-192/256) Termination: __xmss_sign always terminates. *)

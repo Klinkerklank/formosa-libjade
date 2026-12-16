@@ -110,3 +110,17 @@ proof.
   congr.
   by smt().                   (* min (32 - s) b = b *)
 qed.
+
+(* The checksum of Algorithm 7, lines 1 to 5, after the first i digits of
+   d: the sum of w - 1 - d[j], for j < i (w = 16). *)
+op csum_spec (d : int list) (i : int) : int =
+  foldl (fun (c j : int) => c + 16 - 1 - nth 0 d j) 0 (range 0 i).
+
+
+(* One more digit adds w - 1 - d[i]. *)
+lemma csum_specS (d : int list) (i : int) :
+  0 <= i => csum_spec d (i + 1) = csum_spec d i + 15 - nth 0 d i.
+proof.
+  move=> hi.
+  by rewrite /csum_spec rangeSr // -cats1 foldl_cat. (* the last step of the fold *)
+qed.

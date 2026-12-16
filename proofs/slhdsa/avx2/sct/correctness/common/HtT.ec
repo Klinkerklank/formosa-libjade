@@ -34,6 +34,36 @@ require import FIPS205_WOTS FIPS205_XMSS FIPS205_Hypertree FIPS205_FORS FIPS205_
 require import FIPS205_Address_Props SlhdsaRepr SlhdsaSupport AdrsProps.
 require BaseShakeT BaseSha2sT BaseSha2lT AdrsT XmssT MiscT.
 
+(* ------------------------------------------------------------------ *)
+(* Family-independent word facts. *)
+
+(* The tree index as an integer: three words, most significant first. *)
+lemma tree_ofE (t : W32.t Array3.t) :
+  tree_of t = to_uint t.[0] * 2 ^ 64 + to_uint t.[1] * 2 ^ 32 + to_uint t.[2].
+proof.
+  rewrite /tree_of /to_list /mkseq -iotaredE /=. (* the fold over three words *)
+  by ring.
+qed.
+
+(* One step of the 96-bit shift: the low part of x shifted right by k, with
+   the k low bits of y above it. *)
+lemma shr_or (x y : W32.t) (k : int) : 0 < k < 32 =>
+  to_uint ((x `>>` W8.of_int k) `|` (y `<<` W8.of_int (32 - k)))
+  = to_uint x %/ 2 ^ k + to_uint y %% 2 ^ k * 2 ^ (32 - k).
+proof.
+  move=> hk.                                                            (* a shift between 1 and 31 *)
+  rewrite /(`>>`) /(`<<`) !W8.of_uintK (modz_small k) 1:/# (modz_small (32 - k)) 1:/#. (* the shift amounts *)
+  rewrite W32.to_uint_orw_disjoint.                                     (* the two parts have no common bit ... *)
+  - apply W32.wordP => i hi.                                            (* ... bit i *)
+    rewrite W32.andwE W32.shrwE W32.shlwE W32.zerowE /=.                (* of both parts *)
+    case: (i < 32 - k) => hik.                                          (* below 32 - k or not *)
+    - by rewrite (W32.get_out y) 1:/#.                                  (* y << (32 - k) has no bit there *)
+    by rewrite (W32.get_out x) 1:/#.                                    (* x >> k has no bit there *)
+  rewrite W32.to_uint_shr 1:/# W32.to_uint_shl 1:/#.                    (* ... so or is + *)
+  rewrite mulz_modl 1:StdOrder.IntOrder.expr_gt0 // -exprD_nneg 1,2:/#. (* y 2^(32-k) mod 2^32 *)
+  by rewrite (_ : k + (32 - k) = 32) 1:/#.                              (* = (y mod 2^k) 2^(32-k) *)
+qed.
+
 (* ==================================================================== *)
 (* Ht, for the SHAKE parameter sets (SLH-DSA-SHAKE-128s/f, -192s/f,
    -256s/f). *)
@@ -86,33 +116,6 @@ lemma ult_d (k : W32.t) : (k \ult W32.of_int spx_d) = (to_uint k < spx_d).
 proof.
   have hd := spx_d_bounds.                           (* d is 7 .. 22 *)
   rewrite W32.ultE W32.of_uintK modz_small // => /#. (* d fits in 32 bits *)
-qed.
-
-(* The tree index as an integer: three words, most significant first. *)
-lemma tree_ofE (t : W32.t Array3.t) :
-  tree_of t = to_uint t.[0] * 2 ^ 64 + to_uint t.[1] * 2 ^ 32 + to_uint t.[2].
-proof.
-  rewrite /tree_of /to_list /mkseq -iotaredE /=. (* the fold over three words *)
-  by ring.
-qed.
-
-(* One step of the 96-bit shift: the low part of x shifted right by k, with
-   the k low bits of y above it. *)
-lemma shr_or (x y : W32.t) (k : int) : 0 < k < 32 =>
-  to_uint ((x `>>` W8.of_int k) `|` (y `<<` W8.of_int (32 - k)))
-  = to_uint x %/ 2 ^ k + to_uint y %% 2 ^ k * 2 ^ (32 - k).
-proof.
-  move=> hk.                                                            (* a shift between 1 and 31 *)
-  rewrite /(`>>`) /(`<<`) !W8.of_uintK (modz_small k) 1:/# (modz_small (32 - k)) 1:/#. (* the shift amounts *)
-  rewrite W32.to_uint_orw_disjoint.                                     (* the two parts have no common bit ... *)
-  - apply W32.wordP => i hi.                                            (* ... bit i *)
-    rewrite W32.andwE W32.shrwE W32.shlwE W32.zerowE /=.                (* of both parts *)
-    case: (i < 32 - k) => hik.                                          (* below 32 - k or not *)
-    - by rewrite (W32.get_out y) 1:/#.                                  (* y << (32 - k) has no bit there *)
-    by rewrite (W32.get_out x) 1:/#.                                    (* x >> k has no bit there *)
-  rewrite W32.to_uint_shr 1:/# W32.to_uint_shl 1:/#.                    (* ... so or is + *)
-  rewrite mulz_modl 1:StdOrder.IntOrder.expr_gt0 // -exprD_nneg 1,2:/#. (* y 2^(32-k) mod 2^32 *)
-  by rewrite (_ : k + (32 - k) = 32) 1:/#.                              (* = (y mod 2^k) 2^(32-k) *)
 qed.
 
 (* (SHAKE) Correctness: if __ht_update_idx terminates, its results are the
@@ -855,42 +858,6 @@ proof.
   by auto. (* only simple statements remain *)
 qed.
 
-(* h' is between 3 and 9, so the shifts are below 32. *)
-lemma spx_hp_bounds : 3 <= spx_hp <= 9.
-proof.
-  rewrite /spx_hp.                 (* unfold hp to a field of p *)
-  case: p_family => [|] ->.        (* one goal per parameter set *)
-  - by rewrite /slh_dsa_sha2_128s. (* sha2128s: compute *)
-  - by rewrite /slh_dsa_sha2_128f. (* sha2128f: compute *)
-qed.
-
-(* The tree index as an integer: three words, most significant first. *)
-lemma tree_ofE (t : W32.t Array3.t) :
-  tree_of t = to_uint t.[0] * 2 ^ 64 + to_uint t.[1] * 2 ^ 32 + to_uint t.[2].
-proof.
-  rewrite /tree_of /to_list /mkseq -iotaredE /=. (* the fold over three words *)
-  by ring.
-qed.
-
-(* One step of the 96-bit shift: the low part of x shifted right by k, with
-   the k low bits of y above it. *)
-lemma shr_or (x y : W32.t) (k : int) : 0 < k < 32 =>
-  to_uint ((x `>>` W8.of_int k) `|` (y `<<` W8.of_int (32 - k)))
-  = to_uint x %/ 2 ^ k + to_uint y %% 2 ^ k * 2 ^ (32 - k).
-proof.
-  move=> hk.                                                            (* a shift between 1 and 31 *)
-  rewrite /(`>>`) /(`<<`) !W8.of_uintK (modz_small k) 1:/# (modz_small (32 - k)) 1:/#. (* the shift amounts *)
-  rewrite W32.to_uint_orw_disjoint.                                     (* the two parts have no common bit ... *)
-  - apply W32.wordP => i hi.                                            (* ... bit i *)
-    rewrite W32.andwE W32.shrwE W32.shlwE W32.zerowE /=.                (* of both parts *)
-    case: (i < 32 - k) => hik.                                          (* below 32 - k or not *)
-    - by rewrite (W32.get_out y) 1:/#.                                  (* y << (32 - k) has no bit there *)
-    by rewrite (W32.get_out x) 1:/#.                                    (* x >> k has no bit there *)
-  rewrite W32.to_uint_shr 1:/# W32.to_uint_shl 1:/#.                    (* ... so or is + *)
-  rewrite mulz_modl 1:StdOrder.IntOrder.expr_gt0 // -exprD_nneg 1,2:/#. (* y 2^(32-k) mod 2^32 *)
-  by rewrite (_ : k + (32 - k) = 32) 1:/#.                              (* = (y mod 2^k) 2^(32-k) *)
-qed.
-
 (* (SHA2-128) Correctness: if __ht_update_idx terminates, its results are the
    low h' bits of the tree index and the tree index shifted right by h'
    (partial correctness). *)
@@ -903,7 +870,7 @@ lemma ht_update_idx_correct (_idx_tree : int) :
 proof.
   proc.                                                             (* replace the procedure by its body *)
   auto => &hr <- /=.                                                (* the final words *)
-  have hH := spx_hp_bounds.                                         (* h' is 3 .. 9 *)
+  have hH := Xmss.spx_hp_bounds.                                    (* h' is 3 .. 9 *)
   rewrite !tree_ofE !Array3.get_setE //=.                           (* the tree index as words *)
   rewrite !shr_or 1,2:/#.                                           (* the two shifted words *)
   rewrite /(`>>`) W8.of_uintK (modz_small spx_hp) 1:/# W32.to_uint_shr 1:/#. (* the top word *)
@@ -1131,44 +1098,6 @@ proof.
   by auto. (* only simple statements remain *)
 qed.
 
-(* h' is between 3 and 9, so the shifts are below 32. *)
-lemma spx_hp_bounds : 3 <= spx_hp <= 9.
-proof.
-  rewrite /spx_hp.                 (* unfold hp to a field of p *)
-  case: p_family => [|[|[|]]] ->.  (* one goal per parameter set *)
-  - by rewrite /slh_dsa_sha2_192s. (* sha2192s: compute *)
-  - by rewrite /slh_dsa_sha2_192f. (* sha2192f: compute *)
-  - by rewrite /slh_dsa_sha2_256s. (* sha2256s: compute *)
-  - by rewrite /slh_dsa_sha2_256f. (* sha2256f: compute *)
-qed.
-
-(* The tree index as an integer: three words, most significant first. *)
-lemma tree_ofE (t : W32.t Array3.t) :
-  tree_of t = to_uint t.[0] * 2 ^ 64 + to_uint t.[1] * 2 ^ 32 + to_uint t.[2].
-proof.
-  rewrite /tree_of /to_list /mkseq -iotaredE /=. (* the fold over three words *)
-  by ring.
-qed.
-
-(* One step of the 96-bit shift: the low part of x shifted right by k, with
-   the k low bits of y above it. *)
-lemma shr_or (x y : W32.t) (k : int) : 0 < k < 32 =>
-  to_uint ((x `>>` W8.of_int k) `|` (y `<<` W8.of_int (32 - k)))
-  = to_uint x %/ 2 ^ k + to_uint y %% 2 ^ k * 2 ^ (32 - k).
-proof.
-  move=> hk.                                                            (* a shift between 1 and 31 *)
-  rewrite /(`>>`) /(`<<`) !W8.of_uintK (modz_small k) 1:/# (modz_small (32 - k)) 1:/#. (* the shift amounts *)
-  rewrite W32.to_uint_orw_disjoint.                                     (* the two parts have no common bit ... *)
-  - apply W32.wordP => i hi.                                            (* ... bit i *)
-    rewrite W32.andwE W32.shrwE W32.shlwE W32.zerowE /=.                (* of both parts *)
-    case: (i < 32 - k) => hik.                                          (* below 32 - k or not *)
-    - by rewrite (W32.get_out y) 1:/#.                                  (* y << (32 - k) has no bit there *)
-    by rewrite (W32.get_out x) 1:/#.                                    (* x >> k has no bit there *)
-  rewrite W32.to_uint_shr 1:/# W32.to_uint_shl 1:/#.                    (* ... so or is + *)
-  rewrite mulz_modl 1:StdOrder.IntOrder.expr_gt0 // -exprD_nneg 1,2:/#. (* y 2^(32-k) mod 2^32 *)
-  by rewrite (_ : k + (32 - k) = 32) 1:/#.                              (* = (y mod 2^k) 2^(32-k) *)
-qed.
-
 (* (SHA2-192/256) Correctness: if __ht_update_idx terminates, its results are the
    low h' bits of the tree index and the tree index shifted right by h'
    (partial correctness). *)
@@ -1181,7 +1110,7 @@ lemma ht_update_idx_correct (_idx_tree : int) :
 proof.
   proc.                                                             (* replace the procedure by its body *)
   auto => &hr <- /=.                                                (* the final words *)
-  have hH := spx_hp_bounds.                                         (* h' is 3 .. 9 *)
+  have hH := Xmss.spx_hp_bounds.                                    (* h' is 3 .. 9 *)
   rewrite !tree_ofE !Array3.get_setE //=.                           (* the tree index as words *)
   rewrite !shr_or 1,2:/#.                                           (* the two shifted words *)
   rewrite /(`>>`) W8.of_uintK (modz_small spx_hp) 1:/# W32.to_uint_shr 1:/#. (* the top word *)
