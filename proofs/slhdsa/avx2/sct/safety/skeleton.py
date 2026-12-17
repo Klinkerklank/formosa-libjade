@@ -108,11 +108,12 @@ def skeleton(s, files):
    (callees first) and grouped by source file, and admitted. *)
 require import AllCore IntDiv CoreMap List Distr.
 from Jasmin require import JModel_x86 Jcheck JSafety.
-require import Jslhdsa{s}_safety ByteArrayInit SlhdsaSafetyLib.
+from JazzEC require import Jslhdsa{s}_safety.
+require import ByteArrayInit SlhdsaSafetyLib.
 """)
-    out.append(wrap("require import", barrays))
+    out.append(wrap("from JazzEC require import", barrays))
     if sbarrays:
-        out.append(wrap("require import", sbarrays))
+        out.append(wrap("from JazzEC require import", sbarrays))
     for b in barrays:
         out.append(f"clone ByteArrayInit as BI{b[6:]} with theory A <- {b}.")
     for b in sbarrays:

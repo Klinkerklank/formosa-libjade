@@ -103,7 +103,8 @@ def fill(s):
     header = "(* ---- the Keccak procedures, from the safety proofs of fips202 ---- *)"
     if header not in text:
         block = "\n".join([header,
-                           "require Keccak1600_Jazz_safety Keccak1600_common_safety Keccakf1600_safety Keccak1600_safety",
+                           "from JazzEC require Keccak1600_Jazz_safety.",
+                           "require Keccak1600_common_safety Keccakf1600_safety Keccak1600_safety",
                            "  Keccak1600_avx2_safety Keccakf1600x4_safety."] + clones(model_text))
         i = text.index("\n(* ---- ")
         text = text[:i] + "\n\n" + block + text[i:]

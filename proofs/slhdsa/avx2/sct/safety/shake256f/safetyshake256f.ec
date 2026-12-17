@@ -9,13 +9,14 @@
    (callees first) and grouped by source file, and admitted. *)
 require import AllCore IntDiv CoreMap List Distr.
 from Jasmin require import JModel_x86 Jcheck JSafety.
-require import Jslhdsashake256f_safety ByteArrayInit SlhdsaSafetyLib.
+from JazzEC require import Jslhdsashake256f_safety.
+require import ByteArrayInit SlhdsaSafetyLib.
 
-require import BArray1 BArray2 BArray8 BArray12 BArray16 BArray32 BArray40 BArray48
+from JazzEC require import BArray1 BArray2 BArray8 BArray12 BArray16 BArray32 BArray40 BArray48
   BArray49 BArray64 BArray96 BArray128 BArray140 BArray160 BArray192 BArray200 BArray224
   BArray256 BArray268 BArray272 BArray800 BArray992 BArray1120 BArray1152 BArray2144
   BArray2176 BArray2272 BArray8576 BArray11200 BArray32736 BArray38624 BArray49856.
-require import SBArray32_32 SBArray49_1 SBArray49_8 SBArray49_40 SBArray64_32 SBArray96_32
+from JazzEC require import SBArray32_32 SBArray49_1 SBArray49_8 SBArray49_40 SBArray64_32 SBArray96_32
   SBArray128_32 SBArray128_128 SBArray268_12 SBArray268_256 SBArray992_32 SBArray992_128
   SBArray992_256 SBArray1152_1120 SBArray2176_128 SBArray2272_32 SBArray2272_2144
   SBArray11200_32 SBArray32736_32 SBArray32736_128 SBArray32736_256 SBArray38624_2272
@@ -80,7 +81,8 @@ clone SubByteArrayInit as SBI49856_38624 with theory SB <- SBArray49856_38624.
 
 
 (* ---- the Keccak procedures, from the safety proofs of fips202 ---- *)
-require Keccak1600_Jazz_safety Keccak1600_common_safety Keccakf1600_safety Keccak1600_safety
+from JazzEC require Keccak1600_Jazz_safety.
+require Keccak1600_common_safety Keccakf1600_safety Keccak1600_safety
   Keccak1600_avx2_safety Keccakf1600x4_safety.
 clone Keccak1600_avx2_safety.KeccakArrayAvx2Safety as KA_32
   with op _ASIZE <- 32, theory A <- BArray32

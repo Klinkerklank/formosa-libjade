@@ -9,14 +9,15 @@
    (callees first) and grouped by source file, and admitted. *)
 require import AllCore IntDiv CoreMap List Distr.
 from Jasmin require import JModel_x86 Jcheck JSafety.
-require import Jslhdsasha2128s_safety ByteArrayInit SlhdsaSafetyLib.
+from JazzEC require import Jslhdsasha2128s_safety.
+require import ByteArrayInit SlhdsaSafetyLib.
 
-require import BArray2 BArray7 BArray12 BArray16 BArray21 BArray22 BArray30 BArray32
+from JazzEC require import BArray2 BArray7 BArray12 BArray16 BArray21 BArray22 BArray30 BArray32
   BArray38 BArray48 BArray54 BArray56 BArray64 BArray68 BArray80 BArray96 BArray128
   BArray140 BArray144 BArray160 BArray176 BArray224 BArray246 BArray256 BArray512
   BArray560 BArray576 BArray582 BArray640 BArray704 BArray2048 BArray2912 BArray4480
   BArray4928 BArray7856 BArray16368 BArray131056.
-require import SBArray16_16 SBArray30_2 SBArray30_7 SBArray30_21 SBArray32_16 SBArray32_32
+from JazzEC require import SBArray16_16 SBArray30_2 SBArray30_7 SBArray30_21 SBArray32_16 SBArray32_32
   SBArray38_16 SBArray38_22 SBArray48_16 SBArray54_16 SBArray54_22 SBArray64_16
   SBArray68_16 SBArray68_32 SBArray68_64 SBArray68_128 SBArray80_16 SBArray96_32
   SBArray96_64 SBArray96_128 SBArray128_16 SBArray140_12 SBArray140_128 SBArray160_16
