@@ -26193,6 +26193,8 @@ module M = {
     var  _9:bool;
     var trace___forest_label:trace;
     trace___forest_label <- [];
+    trace___forest_label <-
+    (trace___forest_label ++ [(Assert, ((W32.to_uint z) <= 14))]);
     exp <- (W32.of_int 15);
     pow <- (W64.of_int 1);
     ( _0,  _1,  _2,  _3,  _4, pow) <- (SHL_64 pow (truncateu8 exp));
@@ -27153,6 +27155,35 @@ module M = {
           param_9 <- layer;
           (result_4, tmp__trace) <@ __forest_label (param_10, param_9);
           trace_fors_node <- (trace_fors_node ++ tmp__trace);
+          trace_fors_node <-
+          (trace_fors_node ++
+          [(Assert,
+           (((0 <= (15 - (W64.to_uint (zeroextu64 param_9)))) /\
+            ((15 - (W64.to_uint (zeroextu64 param_9))) <=
+            18446744073709551615)) /\
+           (((0 <=
+             (32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_9)))))) /\
+            ((32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_9))))) <=
+            18446744073709551615)) /\
+           (((0 <= (14 - (W64.to_uint (zeroextu64 param_9)))) /\
+            ((14 - (W64.to_uint (zeroextu64 param_9))) <=
+            18446744073709551615)) /\
+           (((0 <= (1 `<<` (14 - (W64.to_uint (zeroextu64 param_9))))) /\
+            ((1 `<<` (14 - (W64.to_uint (zeroextu64 param_9)))) <=
+            18446744073709551615)) /\
+           (((1 `<<` (14 - (W64.to_uint (zeroextu64 param_9)))) <> 0) /\
+           (((0 <=
+             ((32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_9))))) +
+             ((W64.to_uint (zeroextu64 param_10)) %%
+             (1 `<<` (14 - (W64.to_uint (zeroextu64 param_9))))))) /\
+            (((32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_9))))) +
+             ((W64.to_uint (zeroextu64 param_10)) %%
+             (1 `<<` (14 - (W64.to_uint (zeroextu64 param_9)))))) <=
+            18446744073709551615)) /\
+           ((W64.to_uint result_4) =
+           ((32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_9))))) +
+           ((W64.to_uint (zeroextu64 param_10)) %%
+           (1 `<<` (14 - (W64.to_uint (zeroextu64 param_9))))))))))))))]);
           label <- result_4;
           node_addr <- label;
           node_addr <- (node_addr * (W64.of_int 24));
@@ -27282,6 +27313,35 @@ module M = {
           param_24 <- lnode_z;
           (result_8, tmp__trace) <@ __forest_label (param_25, param_24);
           trace_fors_node <- (trace_fors_node ++ tmp__trace);
+          trace_fors_node <-
+          (trace_fors_node ++
+          [(Assert,
+           (((0 <= (15 - (W64.to_uint (zeroextu64 param_24)))) /\
+            ((15 - (W64.to_uint (zeroextu64 param_24))) <=
+            18446744073709551615)) /\
+           (((0 <=
+             (32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_24)))))) /\
+            ((32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_24))))) <=
+            18446744073709551615)) /\
+           (((0 <= (14 - (W64.to_uint (zeroextu64 param_24)))) /\
+            ((14 - (W64.to_uint (zeroextu64 param_24))) <=
+            18446744073709551615)) /\
+           (((0 <= (1 `<<` (14 - (W64.to_uint (zeroextu64 param_24))))) /\
+            ((1 `<<` (14 - (W64.to_uint (zeroextu64 param_24)))) <=
+            18446744073709551615)) /\
+           (((1 `<<` (14 - (W64.to_uint (zeroextu64 param_24)))) <> 0) /\
+           (((0 <=
+             ((32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_24))))) +
+             ((W64.to_uint (zeroextu64 param_25)) %%
+             (1 `<<` (14 - (W64.to_uint (zeroextu64 param_24))))))) /\
+            (((32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_24))))) +
+             ((W64.to_uint (zeroextu64 param_25)) %%
+             (1 `<<` (14 - (W64.to_uint (zeroextu64 param_24)))))) <=
+            18446744073709551615)) /\
+           ((W64.to_uint result_8) =
+           ((32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_24))))) +
+           ((W64.to_uint (zeroextu64 param_25)) %%
+           (1 `<<` (14 - (W64.to_uint (zeroextu64 param_24))))))))))))))]);
           label <- result_8;
           lnode <- label;
           lnode <- (lnode * (W64.of_int 24));
@@ -27311,6 +27371,35 @@ module M = {
           param_30 <- layer;
           (result_11, tmp__trace) <@ __forest_label (param_31, param_30);
           trace_fors_node <- (trace_fors_node ++ tmp__trace);
+          trace_fors_node <-
+          (trace_fors_node ++
+          [(Assert,
+           (((0 <= (15 - (W64.to_uint (zeroextu64 param_30)))) /\
+            ((15 - (W64.to_uint (zeroextu64 param_30))) <=
+            18446744073709551615)) /\
+           (((0 <=
+             (32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_30)))))) /\
+            ((32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_30))))) <=
+            18446744073709551615)) /\
+           (((0 <= (14 - (W64.to_uint (zeroextu64 param_30)))) /\
+            ((14 - (W64.to_uint (zeroextu64 param_30))) <=
+            18446744073709551615)) /\
+           (((0 <= (1 `<<` (14 - (W64.to_uint (zeroextu64 param_30))))) /\
+            ((1 `<<` (14 - (W64.to_uint (zeroextu64 param_30)))) <=
+            18446744073709551615)) /\
+           (((1 `<<` (14 - (W64.to_uint (zeroextu64 param_30)))) <> 0) /\
+           (((0 <=
+             ((32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_30))))) +
+             ((W64.to_uint (zeroextu64 param_31)) %%
+             (1 `<<` (14 - (W64.to_uint (zeroextu64 param_30))))))) /\
+            (((32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_30))))) +
+             ((W64.to_uint (zeroextu64 param_31)) %%
+             (1 `<<` (14 - (W64.to_uint (zeroextu64 param_30)))))) <=
+            18446744073709551615)) /\
+           ((W64.to_uint result_11) =
+           ((32768 - (1 `<<` (15 - (W64.to_uint (zeroextu64 param_30))))) +
+           ((W64.to_uint (zeroextu64 param_31)) %%
+           (1 `<<` (14 - (W64.to_uint (zeroextu64 param_30))))))))))))))]);
           label <- result_11;
           node_addr <- label;
           node_addr <- (node_addr * (W64.of_int 24));
@@ -33032,7 +33121,58 @@ op baseb_fors____base_b_spec _baseb _b_baseb _input _b_input =
 
 op __forest_label_spec _i _z =
    hoare [M.__forest_label :
-   (((_z = z) /\ (_i = i)) /\ true) ==> (true /\ (valid res.`2))].
+   (((_z = z) /\ (_i = i)) /\
+   (true /\ (((0 <= 14) /\ (14 <= 4294967295)) /\ ((W32.to_uint _z) <= 14)))) ==>
+   ((true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (true /\
+    (((0 <= (14 + 1)) /\ ((14 + 1) <= 18446744073709551615)) /\
+    (((0 <= ((14 + 1) - (W64.to_uint (zeroextu64 _z)))) /\
+     (((14 + 1) - (W64.to_uint (zeroextu64 _z))) <= 18446744073709551615)) /\
+    (((0 <=
+      ((1 `<<` (14 + 1)) -
+      (1 `<<` ((14 + 1) - (W64.to_uint (zeroextu64 _z)))))) /\
+     (((1 `<<` (14 + 1)) -
+      (1 `<<` ((14 + 1) - (W64.to_uint (zeroextu64 _z))))) <=
+     18446744073709551615)) /\
+    (((0 <= 14) /\ (14 <= 18446744073709551615)) /\
+    (((0 <= (14 - (W64.to_uint (zeroextu64 _z)))) /\
+     ((14 - (W64.to_uint (zeroextu64 _z))) <= 18446744073709551615)) /\
+    (((0 <= (1 `<<` (14 - (W64.to_uint (zeroextu64 _z))))) /\
+     ((1 `<<` (14 - (W64.to_uint (zeroextu64 _z)))) <= 18446744073709551615)) /\
+    (((1 `<<` (14 - (W64.to_uint (zeroextu64 _z)))) <> 0) /\
+    (((0 <=
+      (((1 `<<` (14 + 1)) -
+       (1 `<<` ((14 + 1) - (W64.to_uint (zeroextu64 _z))))) +
+      ((W64.to_uint (zeroextu64 _i)) %%
+      (1 `<<` (14 - (W64.to_uint (zeroextu64 _z))))))) /\
+     ((((1 `<<` (14 + 1)) -
+       (1 `<<` ((14 + 1) - (W64.to_uint (zeroextu64 _z))))) +
+      ((W64.to_uint (zeroextu64 _i)) %%
+      (1 `<<` (14 - (W64.to_uint (zeroextu64 _z)))))) <=
+     18446744073709551615)) /\
+    ((W64.to_uint res.`1) =
+    (((1 `<<` (14 + 1)) -
+     (1 `<<` ((14 + 1) - (W64.to_uint (zeroextu64 _z))))) +
+    ((W64.to_uint (zeroextu64 _i)) %%
+    (1 `<<` (14 - (W64.to_uint (zeroextu64 _z)))))))))))))))))))))))))))))))))) /\
+   (valid res.`2))].
 
 op fors_skgen_spec _sk _b_sk _skseed _b_skseed _adrs _b_adrs _idx _sha2_state_caches _b_sha2_state_caches =
    hoare [M.fors_skgen :

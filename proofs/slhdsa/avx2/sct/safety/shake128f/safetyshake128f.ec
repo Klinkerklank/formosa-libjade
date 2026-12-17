@@ -3773,8 +3773,59 @@ proof.
 hint +safety.
 rewrite /__forest_label_spec.
 proc.
-auto => /> h.
-by apply shl1_shr1_nz => /#.
+auto => &hr [[-> ->] hpre] /=.
+rewrite !W2u32.to_uint_zeroextu64.
+have [hz0 _] := W32.to_uint_cmp z{hr}.
+have [hi0 hi1] := W32.to_uint_cmp i{hr}.
+
+(* the powers of 2: 2^(a + 1) = 128, 2^(a + 1 - z) and 2^(a - z) *)
+have he2 : to_uint (W32.of_int 7 - z{hr}) = 7 - to_uint z{hr}.
+- rewrite W32.to_uintB.
+  - by rewrite W32.uleE /= /#.
+  by done.
+have hp1 := shl1_64 (W32.of_int 7) _.
+- by done.
+have hp2 := shl1_64 (W32.of_int 7 - z{hr}) _.
+- by rewrite he2 /#.
+rewrite /= in hp1.
+rewrite he2 in hp2.
+rewrite (shl1E 7) 1:// (shl1E (7 - to_uint z{hr})) 1:/# (shl1E (6 - to_uint z{hr})) 1:/#.
+have hx : 2 ^ (7 - to_uint z{hr}) = 2 * 2 ^ (6 - to_uint z{hr}).
+- rewrite (_ : 7 - to_uint z{hr} = (6 - to_uint z{hr}) + 1) 1:/# exprS 1:/#.
+  by ring.
+have h64 : 2 ^ (6 - to_uint z{hr}) <= 64.
+- have h : 2 ^ (6 - to_uint z{hr}) <= 2 ^ 6.
+  - apply StdOrder.IntOrder.ler_weexpn2l => /#.
+  move: h.
+  by rewrite (_ : 2 ^ 6 = 64) 1://.
+have h1 : 1 <= 2 ^ (6 - to_uint z{hr}).
+- by apply StdOrder.IntOrder.exprn_ege1 => /#.
+have hsh : to_uint ((SHL_64 W64.one (truncateu8 (W32.of_int 7 - z{hr}))).`6 `>>` W8.one)
+           = 2 ^ (6 - to_uint z{hr}).
+- rewrite /(`>>`) W64.to_uint_shr /=.
+  - by done.
+  rewrite hp2 hx.
+  by smt().
+
+(* i mod 2^(a - z), and the difference does not wrap, nor does the sum *)
+have hmod : to_uint (zeroextu64 i{hr} \umod
+                     ((SHL_64 W64.one (truncateu8 (W32.of_int 7 - z{hr}))).`6 `>>` W8.one))
+            = to_uint i{hr} %% 2 ^ (6 - to_uint z{hr}).
+- rewrite W64.umodE /ulift2 hsh W2u32.to_uint_zeroextu64 W64.of_uintK.
+  rewrite modz_small.
+  - by smt(modz_ge0 ltz_pmod).
+  by done.
+have hsub : to_uint ((SHL_64 W64.one (truncateu8 (W32.of_int 7))).`6
+                     - (SHL_64 W64.one (truncateu8 (W32.of_int 7 - z{hr}))).`6)
+            = 128 - 2 ^ (7 - to_uint z{hr}).
+- rewrite W64.to_uintB.
+  - rewrite W64.uleE hp1 hp2.
+    by smt().
+  by rewrite hp1 hp2.
+rewrite W64.to_uintD_small hsub hmod.
+- by smt(modz_ge0 ltz_pmod).
+rewrite hsh.
+by smt(modz_ge0 ltz_pmod).
 qed.
 
 lemma fors_skgen_proof _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :

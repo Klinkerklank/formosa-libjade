@@ -15,6 +15,7 @@ namespace baseb_fors {
 // (z <= a: the modulus 2^(a-z) is not 0)
 #[safety =
    { requires = (32ui) z <= SPX_A
+   , ensures = (64ui) label == (1 << (SPX_A + 1)) - (1 << (SPX_A + 1 - (64ui) ((64u) z))) + (64ui) ((64u) i) % (1 << (SPX_A - (64ui) ((64u) z)))
    }
  ]
 inline
