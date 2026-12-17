@@ -62,7 +62,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_init terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__adrs_init (Jasmin).
+   Specification:  toByte (FIPS205_Encoding). *)
 lemma adrs_init_correct :
   hoare [ M.__adrs_init :
        true
@@ -107,7 +110,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_layer_addr terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_layer_addr (Jasmin).
+   Specification:  setLayerAddress (FIPS205_Address). *)
 lemma adrs_set_layer_addr_correct (_a : adrs) (_l : int) :
   hoare [ M.__adrs_set_layer_addr :
        adrs_of adrs = _a
@@ -151,7 +157,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_tree_addr terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_addr (Jasmin).
+   Specification:  setTreeAddress (FIPS205_Address). *)
 lemma adrs_set_tree_addr_correct (_a : adrs) (_t : int) :
   hoare [ M.__adrs_set_tree_addr :
        adrs_of adrs = _a
@@ -199,7 +208,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_type_and_clear terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_type_and_clear (Jasmin).
+   Specification:  setTypeAndClear (FIPS205_Address). *)
 lemma adrs_set_type_and_clear_correct (_a : adrs) (_y : int) :
   hoare [ M.__adrs_set_type_and_clear :
        adrs_of adrs = _a
@@ -250,7 +262,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_key_pair_addr terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_key_pair_addr (Jasmin).
+   Specification:  setKeyPairAddress (FIPS205_Address). *)
 lemma adrs_set_key_pair_addr_correct (_a : adrs) (_i : int) :
   hoare [ M.__adrs_set_key_pair_addr :
        adrs_of adrs = _a
@@ -296,7 +311,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_tree_height terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_height (Jasmin).
+   Specification:  setTreeHeight (FIPS205_Address). *)
 lemma adrs_set_tree_height_correct (_a : adrs) (_z : int) :
   hoare [ M.__adrs_set_tree_height :
        adrs_of adrs = _a
@@ -340,7 +358,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_tree_index terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_index (Jasmin).
+   Specification:  setTreeIndex (FIPS205_Address). *)
 lemma adrs_set_tree_index_correct (_a : adrs) (_i : int) :
   hoare [ M.__adrs_set_tree_index :
        adrs_of adrs = _a
@@ -383,7 +404,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_get_key_pair_addr terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_get_key_pair_addr (Jasmin).
+   Specification:  getKeyPairAddress (FIPS205_Address). *)
 lemma adrs_get_key_pair_addr_correct (_a : adrs) :
   hoare [ M.__adrs_get_key_pair_addr :
        adrs_of adrs = _a
@@ -424,7 +448,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_get_tree_index terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_get_tree_index (Jasmin).
+   Specification:  getTreeIndex (FIPS205_Address). *)
 lemma adrs_get_tree_index_correct (_a : adrs) :
   hoare [ M.__adrs_get_tree_index :
        adrs_of adrs = _a
@@ -468,7 +495,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_to_bytes terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__adrs_to_bytes (Jasmin).
+   Specification:  none: FIPS205_Address keeps ADRS as its 32 bytes already. *)
 lemma adrs_to_bytes_correct (_a : adrs) :
   hoare [ M.__adrs_to_bytes :
        adrs_of adrs = _a
@@ -512,7 +542,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_clone terminates, its result is the same
-   address as its argument (partial correctness). *)
+   address as its argument (partial correctness).
+
+   Implementation: M.__adrs_clone (Jasmin).
+   Specification:  none: the result is the argument address. *)
 lemma adrs_clone_correct (_a : adrs) :
   hoare [ M.__adrs_clone :
        adrs_of adrs = _a
@@ -582,7 +615,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_init terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__adrs_init (Jasmin).
+   Specification:  toByte (FIPS205_Encoding). *)
 lemma adrs_init_correct :
   hoare [ M.__adrs_init :
        true
@@ -627,7 +663,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_layer_addr terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_layer_addr (Jasmin).
+   Specification:  setLayerAddress (FIPS205_Address). *)
 lemma adrs_set_layer_addr_correct (_a : adrs) (_l : int) :
   hoare [ M.__adrs_set_layer_addr :
        adrs_of adrs = _a
@@ -671,7 +710,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_tree_addr terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_addr (Jasmin).
+   Specification:  setTreeAddress (FIPS205_Address). *)
 lemma adrs_set_tree_addr_correct (_a : adrs) (_t : int) :
   hoare [ M.__adrs_set_tree_addr :
        adrs_of adrs = _a
@@ -719,7 +761,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_type_and_clear terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_type_and_clear (Jasmin).
+   Specification:  setTypeAndClear (FIPS205_Address). *)
 lemma adrs_set_type_and_clear_correct (_a : adrs) (_y : int) :
   hoare [ M.__adrs_set_type_and_clear :
        adrs_of adrs = _a
@@ -770,7 +815,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_key_pair_addr terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_key_pair_addr (Jasmin).
+   Specification:  setKeyPairAddress (FIPS205_Address). *)
 lemma adrs_set_key_pair_addr_correct (_a : adrs) (_i : int) :
   hoare [ M.__adrs_set_key_pair_addr :
        adrs_of adrs = _a
@@ -816,7 +864,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_tree_height terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_height (Jasmin).
+   Specification:  setTreeHeight (FIPS205_Address). *)
 lemma adrs_set_tree_height_correct (_a : adrs) (_z : int) :
   hoare [ M.__adrs_set_tree_height :
        adrs_of adrs = _a
@@ -860,7 +911,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_tree_index terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_index (Jasmin).
+   Specification:  setTreeIndex (FIPS205_Address). *)
 lemma adrs_set_tree_index_correct (_a : adrs) (_i : int) :
   hoare [ M.__adrs_set_tree_index :
        adrs_of adrs = _a
@@ -903,7 +957,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_get_key_pair_addr terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_get_key_pair_addr (Jasmin).
+   Specification:  getKeyPairAddress (FIPS205_Address). *)
 lemma adrs_get_key_pair_addr_correct (_a : adrs) :
   hoare [ M.__adrs_get_key_pair_addr :
        adrs_of adrs = _a
@@ -944,7 +1001,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_get_tree_index terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_get_tree_index (Jasmin).
+   Specification:  getTreeIndex (FIPS205_Address). *)
 lemma adrs_get_tree_index_correct (_a : adrs) :
   hoare [ M.__adrs_get_tree_index :
        adrs_of adrs = _a
@@ -987,7 +1047,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_compress terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__adrs_compress (Jasmin).
+   Specification:  compress (FIPS205_Address). *)
 lemma adrs_compress_correct (_a : adrs) :
   hoare [ M.__adrs_compress :
        adrs_of adrs = _a
@@ -1030,7 +1093,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_clone terminates, its result is the same
-   address as its argument (partial correctness). *)
+   address as its argument (partial correctness).
+
+   Implementation: M.__adrs_clone (Jasmin).
+   Specification:  none: the result is the argument address. *)
 lemma adrs_clone_correct (_a : adrs) :
   hoare [ M.__adrs_clone :
        adrs_of adrs = _a
@@ -1165,7 +1231,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_init terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__adrs_init (Jasmin).
+   Specification:  toByte (FIPS205_Encoding). *)
 lemma adrs_init_correct :
   hoare [ M.__adrs_init :
        true
@@ -1210,7 +1279,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_layer_addr terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_layer_addr (Jasmin).
+   Specification:  setLayerAddress (FIPS205_Address). *)
 lemma adrs_set_layer_addr_correct (_a : adrs) (_l : int) :
   hoare [ M.__adrs_set_layer_addr :
        adrs_of adrs = _a
@@ -1254,7 +1326,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_tree_addr terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_addr (Jasmin).
+   Specification:  setTreeAddress (FIPS205_Address). *)
 lemma adrs_set_tree_addr_correct (_a : adrs) (_t : int) :
   hoare [ M.__adrs_set_tree_addr :
        adrs_of adrs = _a
@@ -1302,7 +1377,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_type_and_clear terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_type_and_clear (Jasmin).
+   Specification:  setTypeAndClear (FIPS205_Address). *)
 lemma adrs_set_type_and_clear_correct (_a : adrs) (_y : int) :
   hoare [ M.__adrs_set_type_and_clear :
        adrs_of adrs = _a
@@ -1353,7 +1431,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_key_pair_addr terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_key_pair_addr (Jasmin).
+   Specification:  setKeyPairAddress (FIPS205_Address). *)
 lemma adrs_set_key_pair_addr_correct (_a : adrs) (_i : int) :
   hoare [ M.__adrs_set_key_pair_addr :
        adrs_of adrs = _a
@@ -1399,7 +1480,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_tree_height terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_height (Jasmin).
+   Specification:  setTreeHeight (FIPS205_Address). *)
 lemma adrs_set_tree_height_correct (_a : adrs) (_z : int) :
   hoare [ M.__adrs_set_tree_height :
        adrs_of adrs = _a
@@ -1443,7 +1527,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_tree_index terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_index (Jasmin).
+   Specification:  setTreeIndex (FIPS205_Address). *)
 lemma adrs_set_tree_index_correct (_a : adrs) (_i : int) :
   hoare [ M.__adrs_set_tree_index :
        adrs_of adrs = _a
@@ -1486,7 +1573,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_get_key_pair_addr terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_get_key_pair_addr (Jasmin).
+   Specification:  getKeyPairAddress (FIPS205_Address). *)
 lemma adrs_get_key_pair_addr_correct (_a : adrs) :
   hoare [ M.__adrs_get_key_pair_addr :
        adrs_of adrs = _a
@@ -1527,7 +1617,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_get_tree_index terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_get_tree_index (Jasmin).
+   Specification:  getTreeIndex (FIPS205_Address). *)
 lemma adrs_get_tree_index_correct (_a : adrs) :
   hoare [ M.__adrs_get_tree_index :
        adrs_of adrs = _a
@@ -1570,7 +1663,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_compress terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_compress (Jasmin).
+   Specification:  compress (FIPS205_Address). *)
 lemma adrs_compress_correct (_a : adrs) :
   hoare [ M.__adrs_compress :
        adrs_of adrs = _a
@@ -1613,7 +1709,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_clone terminates, its result is the same
-   address as its argument (partial correctness). *)
+   address as its argument (partial correctness).
+
+   Implementation: M.__adrs_clone (Jasmin).
+   Specification:  none: the result is the argument address. *)
 lemma adrs_clone_correct (_a : adrs) :
   hoare [ M.__adrs_clone :
        adrs_of adrs = _a

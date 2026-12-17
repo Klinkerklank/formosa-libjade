@@ -104,7 +104,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __fors_skgen terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__fors_skgen (Jasmin).
+   Specification:  fors_skGen (FIPS205_FORS). *)
 lemma fors_skgen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   hoare [ M.__fors_skgen :
        to_list skseed = _sk_seed
@@ -299,7 +302,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __fors_leaves_x4 terminates, its result is the
-   four leaves idx .. idx + 3 of the specification (partial correctness). *)
+   four leaves idx .. idx + 3 of the specification (partial correctness).
+
+   Implementation: M.__fors_leaves_x4 (Jasmin).
+   Specification:  fors_node (FIPS205_FORS). *)
 lemma fors_leaves_x4_correct (_sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
   hoare [ M.__fors_leaves_x4 :
        to_list skseed = _sk_seed
@@ -670,7 +676,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __forest_label terminates, its result is the
-   position of node (i, z) (partial correctness). *)
+   position of node (i, z) (partial correctness).
+
+   Implementation: M.__forest_label (Jasmin).
+   Specification:  none: the position of node (i, z) in the flat forest array. *)
 lemma forest_label_correct (_i _z : int) :
   hoare [ M.__forest_label :
        to_uint i = _i
@@ -916,7 +925,10 @@ qed.
 
 (* The forest of the procedure: after height layer, every node of the
    subtree of node i at the heights below layer is in the flat tree, at
-   the place of its local index in tree t = i / 2^(a - z). *)
+   the place of its local index in tree t = i / 2^(a - z).
+
+   Implementation: M.fors_node (Jasmin).
+   Specification:  fors_node (FIPS205_FORS). *)
 lemma fors_node_body_correct (_sk _ps : bytes) (_i _z _t : int) (_a : adrs) :
   hoare [ M.fors_node :
        to_list skseed = _sk /\ to_list pkseed = _ps /\ to_uint i = _i /\ to_uint z = _z
@@ -1902,7 +1914,10 @@ proof.
 qed.
 
 (* __fors_node computes the node of the specification, and keeps the first
-   24 bytes of ADRS (the layer, tree and key pair addresses). *)
+   24 bytes of ADRS (the layer, tree and key pair addresses).
+
+   Implementation: M.__fors_node (Jasmin).
+   Specification:  fors_node (FIPS205_FORS). *)
 lemma fors_node_top_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__fors_node :
        to_list skseed = _sk_seed
@@ -1923,7 +1938,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __fors_node terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__fors_node (Jasmin).
+   Specification:  fors_node (FIPS205_FORS). *)
 lemma fors_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__fors_node :
        to_list skseed = _sk_seed
@@ -2378,7 +2396,10 @@ proof.
 qed.
 
 (* The loops of fors_sign: tree i of the k trees, then height j of its
-   path; block c of the signature is fpiece c. *)
+   path; block c of the signature is fpiece c.
+
+   Implementation: M.fors_sign (Jasmin).
+   Specification:  fors_sign (FIPS205_FORS). *)
 lemma fors_sign_body_correct (_md _sk _ps : bytes) (_a : adrs) :
   hoare [ M.fors_sign :
        to_list md = _md
@@ -2595,7 +2616,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __fors_sign terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__fors_sign (Jasmin).
+   Specification:  fors_sign (FIPS205_FORS). *)
 lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__fors_sign :
        to_list md = _md
@@ -3253,7 +3277,10 @@ op chl (sig md ps : bytes) (a : adrs) (b j l : int) : bytes =
 op lf (sig : bytes) (b k : int) : W8.t = nth W8.zero sig (tl b (k %/ spx_n) * (spx_a + 1) * spx_n + k %% spx_n).
 
 (* The batches of fors_pkfromsig: four trees at a time, a 4-way hash for the
-   leaves, then one for each height. Lane l of batch b is tree tl b l. *)
+   leaves, then one for each height. Lane l of batch b is tree tl b l.
+
+   Implementation: M.fors_pkfromsig (Jasmin).
+   Specification:  fors_pkFromSig (FIPS205_FORS). *)
 lemma fors_pkfromsig_body_correct (_sig _md _ps : bytes) (_A : W32.t Array8.t) :
   hoare [ M.fors_pkfromsig :
        to_list sig_fors = _sig
@@ -4397,7 +4424,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __fors_pkfromsig terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__fors_pkfromsig (Jasmin).
+   Specification:  fors_pkFromSig (FIPS205_FORS). *)
 lemma fors_pkFromSig_correct (_sig _md _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__fors_pkfromsig :
        to_list sig_fors = _sig
@@ -4475,7 +4505,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __fors_skgen terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__fors_skgen (Jasmin).
+   Specification:  fors_skGen (FIPS205_FORS). *)
 lemma fors_skgen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   hoare [ M.__fors_skgen :
        to_list skseed = _sk_seed
@@ -4626,7 +4659,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __forest_label terminates, its result is the
-   position of node (i, z) (partial correctness). *)
+   position of node (i, z) (partial correctness).
+
+   Implementation: M.__forest_label (Jasmin).
+   Specification:  none: the position of node (i, z) in the flat forest array. *)
 lemma forest_label_correct (_i _z : int) :
   hoare [ M.__forest_label :
        to_uint i = _i
@@ -4773,7 +4809,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __fors_node terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__fors_node (Jasmin).
+   Specification:  fors_node (FIPS205_FORS). *)
 lemma fors_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__fors_node :
        to_list skseed = _sk_seed
@@ -4849,7 +4888,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __fors_sign terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__fors_sign (Jasmin).
+   Specification:  fors_sign (FIPS205_FORS). *)
 lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__fors_sign :
        to_list md = _md
@@ -5022,7 +5064,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __fors_pkfromsig terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__fors_pkfromsig (Jasmin).
+   Specification:  fors_pkFromSig (FIPS205_FORS). *)
 lemma fors_pkFromSig_correct (_sig _md _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__fors_pkfromsig :
        to_list sig_fors = _sig
@@ -5101,7 +5146,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __fors_skgen terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__fors_skgen (Jasmin).
+   Specification:  fors_skGen (FIPS205_FORS). *)
 lemma fors_skgen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) (_idx : int) :
   hoare [ M.__fors_skgen :
        to_list skseed = _sk_seed
@@ -5254,7 +5302,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __forest_label terminates, its result is the
-   position of node (i, z) (partial correctness). *)
+   position of node (i, z) (partial correctness).
+
+   Implementation: M.__forest_label (Jasmin).
+   Specification:  none: the position of node (i, z) in the flat forest array. *)
 lemma forest_label_correct (_i _z : int) :
   hoare [ M.__forest_label :
        to_uint i = _i
@@ -5401,7 +5452,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __fors_node terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__fors_node (Jasmin).
+   Specification:  fors_node (FIPS205_FORS). *)
 lemma fors_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__fors_node :
        to_list skseed = _sk_seed
@@ -5477,7 +5531,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __fors_sign terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__fors_sign (Jasmin).
+   Specification:  fors_sign (FIPS205_FORS). *)
 lemma fors_sign_correct (_md _sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__fors_sign :
        to_list md = _md
@@ -5650,7 +5707,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __fors_pkfromsig terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__fors_pkfromsig (Jasmin).
+   Specification:  fors_pkFromSig (FIPS205_FORS). *)
 lemma fors_pkFromSig_correct (_sig _md _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__fors_pkfromsig :
        to_list sig_fors = _sig

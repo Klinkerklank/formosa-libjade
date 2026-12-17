@@ -120,7 +120,10 @@ qed.
 
 (* (SHAKE) Correctness: if __ht_update_idx terminates, its results are the
    low h' bits of the tree index and the tree index shifted right by h'
-   (partial correctness). *)
+   (partial correctness).
+
+   Implementation: M.__ht_update_idx (Jasmin).
+   Specification:  none: the idx_tree / idx_leaf update of Algorithms 12 and 13. *)
 lemma ht_update_idx_correct (_idx_tree : int) :
   hoare [ M.__ht_update_idx :
        tree_of idx_tree = _idx_tree
@@ -333,7 +336,10 @@ qed.
    to the top one (each signing the root of the tree below). *)
 
 (* (SHAKE) Correctness: if __ht_sign terminates, its result is the one of the
-   specification (partial correctness). *)
+   specification (partial correctness).
+
+   Implementation: M.__ht_sign (Jasmin).
+   Specification:  ht_sign (FIPS205_Hypertree). *)
 lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
   hoare [ M.__ht_sign :
        to_list pk_fors = _msg
@@ -672,7 +678,10 @@ qed.
    exactly when they do. *)
 
 (* (SHAKE) Correctness: if __ht_verify terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__ht_verify (Jasmin).
+   Specification:  ht_verify (FIPS205_Hypertree). *)
 lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
   hoare [ M.__ht_verify :
        to_list pk_fors = _msg
@@ -871,7 +880,10 @@ qed.
 
 (* (SHA2-128) Correctness: if __ht_update_idx terminates, its results are the
    low h' bits of the tree index and the tree index shifted right by h'
-   (partial correctness). *)
+   (partial correctness).
+
+   Implementation: M.__ht_update_idx (Jasmin).
+   Specification:  none: the idx_tree / idx_leaf update of Algorithms 12 and 13. *)
 lemma ht_update_idx_correct (_idx_tree : int) :
   hoare [ M.__ht_update_idx :
        tree_of idx_tree = _idx_tree
@@ -958,7 +970,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __ht_sign terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__ht_sign (Jasmin).
+   Specification:  ht_sign (FIPS205_Hypertree). *)
 lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
   hoare [ M.__ht_sign :
        to_list pk_fors = _msg
@@ -1027,7 +1042,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __ht_verify terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__ht_verify (Jasmin).
+   Specification:  ht_verify (FIPS205_Hypertree). *)
 lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
   hoare [ M.__ht_verify :
        to_list pk_fors = _msg
@@ -1104,7 +1122,10 @@ qed.
 
 (* (SHA2-192/256) Correctness: if __ht_update_idx terminates, its results are the
    low h' bits of the tree index and the tree index shifted right by h'
-   (partial correctness). *)
+   (partial correctness).
+
+   Implementation: M.__ht_update_idx (Jasmin).
+   Specification:  none: the idx_tree / idx_leaf update of Algorithms 12 and 13. *)
 lemma ht_update_idx_correct (_idx_tree : int) :
   hoare [ M.__ht_update_idx :
        tree_of idx_tree = _idx_tree
@@ -1191,7 +1212,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __ht_sign terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__ht_sign (Jasmin).
+   Specification:  ht_sign (FIPS205_Hypertree). *)
 lemma ht_sign_correct (_msg _sk_seed _pk_seed : bytes) (_idx_tree _idx_leaf : int) :
   hoare [ M.__ht_sign :
        to_list pk_fors = _msg
@@ -1260,7 +1284,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __ht_verify terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__ht_verify (Jasmin).
+   Specification:  ht_verify (FIPS205_Hypertree). *)
 lemma ht_verify_correct (_msg _sig _pk_seed : bytes) (_idx_tree _idx_leaf : int) (_pk_root : bytes) :
   hoare [ M.__ht_verify :
        to_list pk_fors = _msg

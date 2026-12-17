@@ -163,7 +163,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __indices_to_regs terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__indices_to_regs (Jasmin).
+   Specification:  split_digest (FIPS205_Internal). *)
 lemma split_digest_correct (_dg : bytes) :
   hoare [ M.__indices_to_regs :
        to_list tmp_idx_tree = slice _dg (md_bytes R.p) (md_bytes R.p + tree_bytes R.p)
@@ -357,7 +360,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if slh_keygen_internal_ terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.slh_keygen_internal_ (Jasmin).
+   Specification:  slh_keygen_internal (FIPS205_Internal). *)
 lemma slh_keygen_internal_correct (_sk_seed _sk_prf _pk_seed : bytes) :
   hoare [ M.slh_keygen_internal_ :
        to_list keyrnd = _sk_seed ++ _sk_prf ++ _pk_seed
@@ -610,7 +616,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if slh_sign_internal_ terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.slh_sign_internal_ (Jasmin).
+   Specification:  slh_sign_internal (FIPS205_Internal). *)
 lemma slh_sign_internal_correct (_mem : global_mem_t) (_msg _sk _addrnd : bytes) :
   hoare [ M.slh_sign_internal_ :
        Glob.mem = _mem
@@ -801,7 +810,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if slh_verify_internal_ terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.slh_verify_internal_ (Jasmin).
+   Specification:  slh_verify_internal (FIPS205_Internal). *)
 lemma slh_verify_internal_correct (_mem : global_mem_t) (_msg _sig _pk : bytes) :
   hoare [ M.slh_verify_internal_ :
        Glob.mem = _mem
@@ -907,7 +919,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __slh_dsa_keygen terminates, it returns (PK, SK)
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__slh_dsa_keygen (Jasmin).
+   Specification:  slh_keygen (FIPS205_External). *)
 lemma slh_keygen_correct (_sk_seed _sk_prf _pk_seed : bytes) :
   hoare [ M.__slh_dsa_keygen :
        to_list randomness = _sk_seed ++ _sk_prf ++ _pk_seed
@@ -967,7 +982,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __slh_dsa_sign terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__slh_dsa_sign (Jasmin).
+   Specification:  slh_sign (FIPS205_External). *)
 lemma slh_sign_correct (_mem : global_mem_t) (_msg _ctx _sk _addrnd : bytes) :
   hoare [ M.__slh_dsa_sign :
        Glob.mem = _mem
@@ -1078,7 +1096,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __slh_dsa_verify terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__slh_dsa_verify (Jasmin).
+   Specification:  slh_verify (FIPS205_External). *)
 lemma slh_verify_correct (_mem : global_mem_t) (_msg _ctx _sig _pk : bytes) :
   hoare [ M.__slh_dsa_verify :
        Glob.mem = _mem
@@ -1214,7 +1235,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __indices_to_regs terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__indices_to_regs (Jasmin).
+   Specification:  split_digest (FIPS205_Internal). *)
 lemma split_digest_correct (_dg : bytes) :
   hoare [ M.__indices_to_regs :
        to_list tmp_idx_tree = slice _dg (md_bytes R.p) (md_bytes R.p + tree_bytes R.p)
@@ -1265,7 +1289,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if slh_keygen_internal_ terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.slh_keygen_internal_ (Jasmin).
+   Specification:  slh_keygen_internal (FIPS205_Internal). *)
 lemma slh_keygen_internal_correct (_sk_seed _sk_prf _pk_seed : bytes) :
   hoare [ M.slh_keygen_internal_ :
        to_list keyrnd = _sk_seed ++ _sk_prf ++ _pk_seed
@@ -1317,7 +1344,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if slh_sign_internal_ terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.slh_sign_internal_ (Jasmin).
+   Specification:  slh_sign_internal (FIPS205_Internal). *)
 lemma slh_sign_internal_correct (_mem : global_mem_t) (_msg _sk _addrnd : bytes) :
   hoare [ M.slh_sign_internal_ :
        Glob.mem = _mem
@@ -1375,7 +1405,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if slh_verify_internal_ terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.slh_verify_internal_ (Jasmin).
+   Specification:  slh_verify_internal (FIPS205_Internal). *)
 lemma slh_verify_internal_correct (_mem : global_mem_t) (_msg _sig _pk : bytes) :
   hoare [ M.slh_verify_internal_ :
        Glob.mem = _mem
@@ -1470,7 +1503,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __indices_to_regs terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__indices_to_regs (Jasmin).
+   Specification:  split_digest (FIPS205_Internal). *)
 lemma split_digest_correct (_dg : bytes) :
   hoare [ M.__indices_to_regs :
        to_list tmp_idx_tree = slice _dg (md_bytes R.p) (md_bytes R.p + tree_bytes R.p)
@@ -1521,7 +1557,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if slh_keygen_internal_ terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.slh_keygen_internal_ (Jasmin).
+   Specification:  slh_keygen_internal (FIPS205_Internal). *)
 lemma slh_keygen_internal_correct (_sk_seed _sk_prf _pk_seed : bytes) :
   hoare [ M.slh_keygen_internal_ :
        to_list keyrnd = _sk_seed ++ _sk_prf ++ _pk_seed
@@ -1573,7 +1612,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if slh_sign_internal_ terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.slh_sign_internal_ (Jasmin).
+   Specification:  slh_sign_internal (FIPS205_Internal). *)
 lemma slh_sign_internal_correct (_mem : global_mem_t) (_msg _sk _addrnd : bytes) :
   hoare [ M.slh_sign_internal_ :
        Glob.mem = _mem
@@ -1631,7 +1673,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if slh_verify_internal_ terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.slh_verify_internal_ (Jasmin).
+   Specification:  slh_verify_internal (FIPS205_Internal). *)
 lemma slh_verify_internal_correct (_mem : global_mem_t) (_msg _sig _pk : bytes) :
   hoare [ M.slh_verify_internal_ :
        Glob.mem = _mem

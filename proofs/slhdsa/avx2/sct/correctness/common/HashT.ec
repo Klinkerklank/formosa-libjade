@@ -588,7 +588,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __PRF_msg terminates, its result is the one of the
-   specification (partial correctness). *)
+   specification (partial correctness).
+
+   Implementation: M.__PRF_msg (Jasmin).
+   Specification:  PRF_msg (FIPS205_Hash). *)
 lemma PRF_msg_correct (_sk_prf _opt_rand _msg : bytes) :
   hoare [ M.__PRF_msg :
        to_list skprf = _sk_prf
@@ -1163,7 +1166,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __H_msg terminates, its result is the one of the
-   specification (partial correctness). *)
+   specification (partial correctness).
+
+   Implementation: M.__H_msg (Jasmin).
+   Specification:  H_msg (FIPS205_Hash). *)
 lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
   hoare [ M.__H_msg :
        to_list r = _r
@@ -1644,7 +1650,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __PRF terminates, its result is the one of the
-   specification (partial correctness). *)
+   specification (partial correctness).
+
+   Implementation: M.__PRF (Jasmin).
+   Specification:  PRF (FIPS205_Hash). *)
 lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
   hoare [ M.__PRF :
        to_list pkseed = _pk_seed
@@ -1731,7 +1740,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __F terminates, its result is the one of the
-   specification (partial correctness). *)
+   specification (partial correctness).
+
+   Implementation: M.__F (Jasmin).
+   Specification:  F (FIPS205_Hash). *)
 lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
   hoare [ M.__F :
        to_list pkseed = _pk_seed
@@ -1817,7 +1829,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __H terminates, its result is the one of the
-   specification (partial correctness). *)
+   specification (partial correctness).
+
+   Implementation: M.__H (Jasmin).
+   Specification:  H (FIPS205_Hash). *)
 lemma H_correct (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
   hoare [ M.__H :
        to_list pkseed = _pk_seed
@@ -1913,7 +1928,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __T_len terminates, its result is the one of the
-   specification (partial correctness). *)
+   specification (partial correctness).
+
+   Implementation: M.__T_len (Jasmin).
+   Specification:  T_l (FIPS205_Hash). *)
 lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   hoare [ M.__T_len :
        to_list pkseed = _pk_seed
@@ -1999,7 +2017,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __T_k terminates, its result is the one of the
-   specification (partial correctness). *)
+   specification (partial correctness).
+
+   Implementation: M.__T_k (Jasmin).
+   Specification:  T_l (FIPS205_Hash). *)
 lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   hoare [ M.__T_k :
        to_list pkseed = _pk_seed
@@ -2468,7 +2489,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if thash_x4 on n bytes per lane terminates, lane l
-   of its result is F(PK.seed, ADRS_l, M_l), for each of the 4 lanes. *)
+   of its result is F(PK.seed, ADRS_l, M_l), for each of the 4 lanes.
+
+   Implementation: M.thash_x4_n____thash_x4 (Jasmin).
+   Specification:  F (FIPS205_Hash). *)
 lemma thash_x4_n_inner_correct (_ps : bytes) (_a _w : W32.t Array8.t) (_x : W8.t Array_sk_bytes.t) :
   hoare [ M.thash_x4_n____thash_x4 :
     to_list pkseed = _ps /\ adrs = _a /\ w67 = _w /\ in_0 = _x ==>
@@ -2763,7 +2787,10 @@ proof.
   by rewrite Keccak1600_updstate.stbytes_get 1:/#. (* the same state byte *)
 qed.
 
-(* (SHAKE) Correctness: the same for its out-of-place wrapper ... *)
+(* (SHAKE) Correctness: the same for its out-of-place wrapper ...
+
+   Implementation: M.thash_x4_n__thash_x4 (Jasmin).
+   Specification:  F (FIPS205_Hash). *)
 lemma thash_x4_n_correct (_ps : bytes) (_a _w : W32.t Array8.t) (_x : W8.t Array_sk_bytes.t) :
   hoare [ M.thash_x4_n__thash_x4 :
     to_list pkseed = _ps /\ adrs = _a /\ w67 = _w /\ in_0 = _x ==>
@@ -2774,7 +2801,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: ... and for its in-place wrapper: the four lanes
-   of io are hashed. *)
+   of io are hashed.
+
+   Implementation: M.thash_x4_n__thash_x4_io (Jasmin).
+   Specification:  F (FIPS205_Hash). *)
 lemma thash_x4_n_io_correct (_ps : bytes) (_a _w : W32.t Array8.t) (_x : W8.t Array_sk_bytes.t) :
   hoare [ M.thash_x4_n__thash_x4_io :
     to_list pkseed = _ps /\ adrs = _a /\ w67 = _w /\ io = _x ==>
@@ -5707,7 +5737,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __PRF_msg terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__PRF_msg (Jasmin).
+   Specification:  PRF_msg (FIPS205_Hash). *)
 lemma PRF_msg_correct (_sk_prf _opt_rand _msg : bytes) :
   hoare [ M.__PRF_msg :
        to_list skprf = _sk_prf
@@ -5798,7 +5831,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __H_msg terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__H_msg (Jasmin).
+   Specification:  H_msg (FIPS205_Hash). *)
 lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
   hoare [ M.__H_msg :
        to_list r = _r
@@ -5855,7 +5891,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __PRF terminates, its result is the one of the
-   specification (partial correctness). *)
+   specification (partial correctness).
+
+   Implementation: M.__PRF (Jasmin).
+   Specification:  PRF (FIPS205_Hash). *)
 lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
   hoare [ M.__PRF :
        cache_ok _pk_seed h_cache
@@ -5905,7 +5944,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __F terminates, its result is the one of the
-   specification (partial correctness). *)
+   specification (partial correctness).
+
+   Implementation: M.__F (Jasmin).
+   Specification:  F (FIPS205_Hash). *)
 lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
   hoare [ M.__F :
        cache_ok _pk_seed h_cache
@@ -5954,7 +5996,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __H terminates, its result is the one of the
-   specification (partial correctness). *)
+   specification (partial correctness).
+
+   Implementation: M.__H (Jasmin).
+   Specification:  H (FIPS205_Hash). *)
 lemma H_correct (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
   hoare [ M.__H :
        cache_ok _pk_seed h_cache
@@ -6015,7 +6060,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __T_len terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__T_len (Jasmin).
+   Specification:  T_l (FIPS205_Hash). *)
 lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   hoare [ M.__T_len :
        cache_ok _pk_seed h_cache
@@ -6074,7 +6122,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __T_k terminates, its result is the one of the
-   specification (partial correctness). *)
+   specification (partial correctness).
+
+   Implementation: M.__T_k (Jasmin).
+   Specification:  T_l (FIPS205_Hash). *)
 lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   hoare [ M.__T_k :
        cache_ok _pk_seed h_cache
@@ -10265,7 +10316,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __PRF_msg terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__PRF_msg (Jasmin).
+   Specification:  PRF_msg (FIPS205_Hash). *)
 lemma PRF_msg_correct (_sk_prf _opt_rand _msg : bytes) :
   hoare [ M.__PRF_msg :
        to_list skprf = _sk_prf
@@ -10356,7 +10410,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __H_msg terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__H_msg (Jasmin).
+   Specification:  H_msg (FIPS205_Hash). *)
 lemma H_msg_correct (_r _pk_seed _pk_root _msg : bytes) :
   hoare [ M.__H_msg :
        to_list r = _r
@@ -10413,7 +10470,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __PRF terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__PRF (Jasmin).
+   Specification:  PRF (FIPS205_Hash). *)
 lemma PRF_correct (_pk_seed _sk_seed : bytes) (_a : adrs) :
   hoare [ M.__PRF :
        cache_ok _pk_seed h_cache
@@ -10463,7 +10523,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __F terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__F (Jasmin).
+   Specification:  F (FIPS205_Hash). *)
 lemma F_correct (_pk_seed : bytes) (_a : adrs) (_m1 : bytes) :
   hoare [ M.__F :
        cache_ok _pk_seed h_cache
@@ -10512,7 +10575,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __H terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__H (Jasmin).
+   Specification:  H (FIPS205_Hash). *)
 lemma H_correct (_pk_seed : bytes) (_a : adrs) (_m1 _m2 : bytes) :
   hoare [ M.__H :
        cache_ok _pk_seed h_cache
@@ -10573,7 +10639,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __T_len terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__T_len (Jasmin).
+   Specification:  T_l (FIPS205_Hash). *)
 lemma T_len_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   hoare [ M.__T_len :
        cache_ok _pk_seed h_cache
@@ -10632,7 +10701,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __T_k terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__T_k (Jasmin).
+   Specification:  T_l (FIPS205_Hash). *)
 lemma T_k_correct (_pk_seed : bytes) (_a : adrs) (_ml : bytes) :
   hoare [ M.__T_k :
        cache_ok _pk_seed h_cache

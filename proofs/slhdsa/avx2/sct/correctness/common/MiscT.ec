@@ -118,7 +118,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __copy_nbytes terminates, its result is a copy of
-   in (partial correctness). *)
+   in (partial correctness).
+
+   Implementation: M.__copy_nbytes (Jasmin).
+   Specification:  none: a byte copy. *)
 lemma copy_nbytes_correct (_in : W8.t list) :
   hoare [ M.__copy_nbytes :
        to_list in_0 = _in
@@ -196,7 +199,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __memcmp terminates, its result is zero exactly
-   when a and b are equal (partial correctness). *)
+   when a and b are equal (partial correctness).
+
+   Implementation: M.__memcmp (Jasmin).
+   Specification:  none: the equality of the two byte lists. *)
 lemma memcmp_correct (_a _b : W8.t list) :
   hoare [ M.__memcmp :
        to_list a = _a
@@ -302,7 +308,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __copy_nbytes terminates, its result is a copy of
-   in (partial correctness). *)
+   in (partial correctness).
+
+   Implementation: M.__copy_nbytes (Jasmin).
+   Specification:  none: a byte copy. *)
 lemma copy_nbytes_correct (_in : W8.t list) :
   hoare [ M.__copy_nbytes :
        to_list in_0 = _in
@@ -370,7 +379,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __memcmp terminates, its result is zero exactly
-   when a and b are equal (partial correctness). *)
+   when a and b are equal (partial correctness).
+
+   Implementation: M.__memcmp (Jasmin).
+   Specification:  none: the equality of the two byte lists. *)
 lemma memcmp_correct (_a _b : W8.t list) :
   hoare [ M.__memcmp :
        to_list a = _a
@@ -494,7 +506,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __copy_nbytes terminates, its result is a copy of
-   in (partial correctness). *)
+   in (partial correctness).
+
+   Implementation: M.__copy_nbytes (Jasmin).
+   Specification:  none: a byte copy. *)
 lemma copy_nbytes_correct (_in : W8.t list) :
   hoare [ M.__copy_nbytes :
        to_list in_0 = _in
@@ -572,7 +587,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __memcmp terminates, its result is zero exactly
-   when a and b are equal (partial correctness). *)
+   when a and b are equal (partial correctness).
+
+   Implementation: M.__memcmp (Jasmin).
+   Specification:  none: the equality of the two byte lists. *)
 lemma memcmp_correct (_a _b : W8.t list) :
   hoare [ M.__memcmp :
        to_list a = _a

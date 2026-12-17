@@ -143,7 +143,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if baseb_wots_m____base_b terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.baseb_wots_m____base_b (Jasmin).
+   Specification:  base_2b (FIPS205_Encoding). *)
 lemma base_2b_wots_msg_correct (_x : bytes) :
   hoare [ M.baseb_wots_m____base_b :
        to_list input = _x
@@ -312,7 +315,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if baseb_wots_c____base_b terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.baseb_wots_c____base_b (Jasmin).
+   Specification:  base_2b (FIPS205_Encoding). *)
 lemma base_2b_wots_csum_correct (_x : bytes) :
   hoare [ M.baseb_wots_c____base_b :
        to_list input = _x
@@ -486,7 +492,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if baseb_fors____base_b terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.baseb_fors____base_b (Jasmin).
+   Specification:  base_2b (FIPS205_Encoding). *)
 lemma base_2b_fors_correct (_x : bytes) :
   hoare [ M.baseb_fors____base_b :
        to_list input = _x
@@ -656,7 +665,10 @@ qed.
 (* (SHAKE) Correctness: if __csum terminates, its result is the checksum of
    the len_1 digits, shifted left by 4 bits (Algorithm 7, line 6). A
    supporting lemma only: the checksum has no specification function of
-   its own. *)
+   its own.
+
+   Implementation: M.__csum (Jasmin).
+   Specification:  none: csum_spec (EncodingProps) is the checksum of Algorithm 7, line 6. *)
 lemma csum_correct (_d : int list) :
   hoare [ M.__csum :
        map W32.to_uint (to_list msg) = _d
@@ -724,7 +736,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __chain_lengths terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__chain_lengths (Jasmin).
+   Specification:  wots_digits (FIPS205_WOTS). *)
 lemma wots_digits_correct (_msg : bytes) :
   hoare [ M.__chain_lengths :
        to_list msg = _msg
@@ -948,7 +963,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if baseb_wots_m____base_b terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.baseb_wots_m____base_b (Jasmin).
+   Specification:  base_2b (FIPS205_Encoding). *)
 lemma base_2b_wots_msg_correct (_x : bytes) :
   hoare [ M.baseb_wots_m____base_b :
        to_list input = _x
@@ -1116,7 +1134,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if baseb_wots_c____base_b terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.baseb_wots_c____base_b (Jasmin).
+   Specification:  base_2b (FIPS205_Encoding). *)
 lemma base_2b_wots_csum_correct (_x : bytes) :
   hoare [ M.baseb_wots_c____base_b :
        to_list input = _x
@@ -1290,7 +1311,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if baseb_fors____base_b terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.baseb_fors____base_b (Jasmin).
+   Specification:  base_2b (FIPS205_Encoding). *)
 lemma base_2b_fors_correct (_x : bytes) :
   hoare [ M.baseb_fors____base_b :
        to_list input = _x
@@ -1460,7 +1484,10 @@ qed.
 (* (SHA2-128) Correctness: if __csum terminates, its result is the checksum of
    the len_1 digits, shifted left by 4 bits (Algorithm 7, line 6). A
    supporting lemma only: the checksum has no specification function of
-   its own. *)
+   its own.
+
+   Implementation: M.__csum (Jasmin).
+   Specification:  none: csum_spec (EncodingProps) is the checksum of Algorithm 7, line 6. *)
 lemma csum_correct (_d : int list) :
   hoare [ M.__csum :
        map W32.to_uint (to_list msg) = _d
@@ -1523,7 +1550,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __chain_lengths terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__chain_lengths (Jasmin).
+   Specification:  wots_digits (FIPS205_WOTS). *)
 lemma wots_digits_correct (_msg : bytes) :
   hoare [ M.__chain_lengths :
        to_list msg = _msg
@@ -1757,7 +1787,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if baseb_wots_m____base_b terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.baseb_wots_m____base_b (Jasmin).
+   Specification:  base_2b (FIPS205_Encoding). *)
 lemma base_2b_wots_msg_correct (_x : bytes) :
   hoare [ M.baseb_wots_m____base_b :
        to_list input = _x
@@ -1926,7 +1959,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if baseb_wots_c____base_b terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.baseb_wots_c____base_b (Jasmin).
+   Specification:  base_2b (FIPS205_Encoding). *)
 lemma base_2b_wots_csum_correct (_x : bytes) :
   hoare [ M.baseb_wots_c____base_b :
        to_list input = _x
@@ -2100,7 +2136,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if baseb_fors____base_b terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.baseb_fors____base_b (Jasmin).
+   Specification:  base_2b (FIPS205_Encoding). *)
 lemma base_2b_fors_correct (_x : bytes) :
   hoare [ M.baseb_fors____base_b :
        to_list input = _x
@@ -2270,7 +2309,10 @@ qed.
 (* (SHA2-192/256) Correctness: if __csum terminates, its result is the checksum of
    the len_1 digits, shifted left by 4 bits (Algorithm 7, line 6). A
    supporting lemma only: the checksum has no specification function of
-   its own. *)
+   its own.
+
+   Implementation: M.__csum (Jasmin).
+   Specification:  none: csum_spec (EncodingProps) is the checksum of Algorithm 7, line 6. *)
 lemma csum_correct (_d : int list) :
   hoare [ M.__csum :
        map W32.to_uint (to_list msg) = _d
@@ -2338,7 +2380,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __chain_lengths terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__chain_lengths (Jasmin).
+   Specification:  wots_digits (FIPS205_WOTS). *)
 lemma wots_digits_correct (_msg : bytes) :
   hoare [ M.__chain_lengths :
        to_list msg = _msg

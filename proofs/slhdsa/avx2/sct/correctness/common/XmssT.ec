@@ -714,7 +714,10 @@ proof.
   smt().                                          (* ... below 2^64 *)
 qed.
 
-(* The label of a node (tree_label). *)
+(* The label of a node (tree_label).
+
+   Implementation: M.__tree_label (Jasmin).
+   Specification:  none: the position of node (j, l) in the flat tree array (lbl). *)
 lemma tree_label_correct (_j _l : int) :
   hoare [ M.__tree_label :
     to_uint i = _j /\ to_uint z = _l /\ 0 <= _l <= spx_hp /\ 0 <= _j < 2 ^ (spx_hp - _l) ==>
@@ -1042,7 +1045,10 @@ abbrev x42_ok ps a w x = st_ok (x42_in ps a w x).
 
 (* The 4-way hash of four node pairs: the state is built word by word
    (PK.seed, ADRS, the 2 n message bytes, the padding), permuted once,
-   and the first n bytes of each lane are copied out. *)
+   and the first n bytes of each lane are copied out.
+
+   Implementation: M.thash_x4_2n____thash_x4 (Jasmin).
+   Specification:  H (FIPS205_Hash). *)
 lemma thash_x4_2n_body_correct (_ps : bytes) (_a _w : W32.t Array8.t) (_x : W8.t Array_lanes2_bytes.t) :
   hoare [ M.thash_x4_2n____thash_x4 :
     to_list pkseed = _ps /\ adrs = _a /\ w67 = _w /\ in_0 = _x ==>
@@ -1343,7 +1349,10 @@ proof.
   by rewrite Keccak1600_updstate.stbytes_get 1:/#.     (* the same state byte *)
 qed.
 
-(* thash_x4 on four node pairs: lane l of the output is H of lane l. *)
+(* thash_x4 on four node pairs: lane l of the output is H of lane l.
+
+   Implementation: M.thash_x4_2n__thash_x4 (Jasmin).
+   Specification:  H (FIPS205_Hash). *)
 lemma thash_x4_2n_correct (_ps : bytes) (_a _w : W32.t Array8.t) (_x : W8.t Array_lanes2_bytes.t) :
   hoare [ M.thash_x4_2n__thash_x4 :
     to_list pkseed = _ps /\ adrs = _a /\ w67 = _w /\ in_0 = _x ==>
@@ -1521,7 +1530,10 @@ qed.
 abbrev xk_ok ps a w x = st_ok (xk_in ps a w x).
 
 (* Correctness: lane l of the output is F(PK.seed, ADRS_l, M_l), with the
-   key pair of lane l in ADRS_l. *)
+   key pair of lane l in ADRS_l.
+
+   Implementation: M.thash_x4_n_kp____thash_x4 (Jasmin).
+   Specification:  F (FIPS205_Hash). *)
 lemma thash_x4_kp_body_correct (_ps : bytes) (_a : W32.t Array8.t) (_w : W32.t Array12.t) (_x : W8.t Array_sk_bytes.t) :
   hoare [ M.thash_x4_n_kp____thash_x4 :
     to_list pkseed = _ps /\ adrs = _a /\ w67 = _w /\ in_0 = _x ==>
@@ -1805,7 +1817,10 @@ proof.
   by rewrite Keccak1600_updstate.stbytes_get 1:/#.     (* the same state byte *)
 qed.
 
-(* Its wrapper. *)
+(* Its wrapper.
+
+   Implementation: M.thash_x4_n_kp__thash_x4 (Jasmin).
+   Specification:  F (FIPS205_Hash). *)
 lemma thash_x4_kp_correct (_ps : bytes) (_a : W32.t Array8.t) (_w : W32.t Array12.t) (_x : W8.t Array_sk_bytes.t) :
   hoare [ M.thash_x4_n_kp__thash_x4 :
     to_list pkseed = _ps /\ adrs = _a /\ w67 = _w /\ in_0 = _x ==>
@@ -2359,7 +2374,10 @@ proof.
   rewrite W8u8.get_zero nth_default // => /#. (* past the list *)
 qed.
 
-(* Correctness: lane l of the output is T_l(PK.seed, ADRS_l, M_l). *)
+(* Correctness: lane l of the output is T_l(PK.seed, ADRS_l, M_l).
+
+   Implementation: M.t_len_x4 (Jasmin).
+   Specification:  T_l (FIPS205_Hash). *)
 lemma t_len_x4_correct (_ps : bytes) (_a : W32.t Array8.t) (_kp : W32.t Array4.t) (_x : W8.t Array_wots_sig4.t) :
   hoare [ M.t_len_x4 :
     to_list pkseed = _ps /\ adrs = _a /\ kp = _kp /\ in_0 = _x ==>
@@ -3015,7 +3033,10 @@ proof.
   by rewrite -hx // addzA.                   (* by hx *)
 qed.
 
-(* The four leaves of key pairs idx .. idx + 3. *)
+(* The four leaves of key pairs idx .. idx + 3.
+
+   Implementation: M.__wots_leaves_x4 (Jasmin).
+   Specification:  wots_pkGen (FIPS205_WOTS). *)
 lemma wots_leaves_x4_correct (_sk _ps : bytes) (_a : adrs) (_k : int) :
   hoare [ M.__wots_leaves_x4 :
     to_list skseed = _sk /\ to_list pkseed = _ps /\ adrs_of adrs = _a /\ to_uint idx = _k
@@ -3606,7 +3627,10 @@ proof.
 qed.
 
 (* The tree of the procedure: after height layer, every node of the
-   subtree of node i at the heights below layer is in the flat tree. *)
+   subtree of node i at the heights below layer is in the flat tree.
+
+   Implementation: M.xmss_node (Jasmin).
+   Specification:  xmss_node (FIPS205_XMSS). *)
 lemma xmss_node_body_correct (_sk _ps : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.xmss_node :
        to_list skseed = _sk /\ to_list pkseed = _ps /\ to_uint i = _i /\ to_uint z = _z
@@ -4422,7 +4446,10 @@ proof.
   by exact hsl.
 qed.
 
-(* __xmss_node also keeps the first 16 bytes of ADRS. *)
+(* __xmss_node also keeps the first 16 bytes of ADRS.
+
+   Implementation: M.__xmss_node (Jasmin).
+   Specification:  xmss_node (FIPS205_XMSS). *)
 lemma xmss_node_top_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__xmss_node :
        to_list skseed = _sk_seed
@@ -4443,7 +4470,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __xmss_node terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__xmss_node (Jasmin).
+   Specification:  xmss_node (FIPS205_XMSS). *)
 lemma xmss_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__xmss_node :
        to_list skseed = _sk_seed
@@ -4613,7 +4643,10 @@ proof.
 qed.
 
 (* Correctness, with what __xmss_sign leaves in ADRS: its first 16 bytes
-   (layer and tree address) are kept. *)
+   (layer and tree address) are kept.
+
+   Implementation: M.__xmss_sign (Jasmin).
+   Specification:  xmss_sign (FIPS205_XMSS). *)
 lemma xmss_sign_top_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
   hoare [ M.__xmss_sign :
        to_list m = _m
@@ -4783,7 +4816,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __xmss_sign terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__xmss_sign (Jasmin).
+   Specification:  xmss_sign (FIPS205_XMSS). *)
 lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
   hoare [ M.__xmss_sign :
        to_list m = _m
@@ -5034,7 +5070,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __xmss_pkfromsig terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__xmss_pkfromsig (Jasmin).
+   Specification:  xmss_pkFromSig (FIPS205_XMSS). *)
 lemma xmss_pkFromSig_correct (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__xmss_pkfromsig :
        to_uint idx = _idx
@@ -5535,7 +5574,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __xmss_node terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__xmss_node (Jasmin).
+   Specification:  xmss_node (FIPS205_XMSS). *)
 lemma xmss_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__xmss_node :
        to_list skseed = _sk_seed
@@ -5610,7 +5652,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __xmss_sign terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__xmss_sign (Jasmin).
+   Specification:  xmss_sign (FIPS205_XMSS). *)
 lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
   hoare [ M.__xmss_sign :
        to_list m = _m
@@ -5705,7 +5750,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __xmss_pkfromsig terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__xmss_pkfromsig (Jasmin).
+   Specification:  xmss_pkFromSig (FIPS205_XMSS). *)
 lemma xmss_pkFromSig_correct (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__xmss_pkfromsig :
        to_uint idx = _idx
@@ -6029,7 +6077,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __xmss_node terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__xmss_node (Jasmin).
+   Specification:  xmss_node (FIPS205_XMSS). *)
 lemma xmss_node_correct (_sk_seed _pk_seed : bytes) (_i _z : int) (_a : adrs) :
   hoare [ M.__xmss_node :
        to_list skseed = _sk_seed
@@ -6104,7 +6155,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __xmss_sign terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__xmss_sign (Jasmin).
+   Specification:  xmss_sign (FIPS205_XMSS). *)
 lemma xmss_sign_correct (_m _sk_seed _pk_seed : bytes) (_idx : int) (_a : adrs) :
   hoare [ M.__xmss_sign :
        to_list m = _m
@@ -6199,7 +6253,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __xmss_pkfromsig terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__xmss_pkfromsig (Jasmin).
+   Specification:  xmss_pkFromSig (FIPS205_XMSS). *)
 lemma xmss_pkFromSig_correct (_idx : int) (_sig _m _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__xmss_pkfromsig :
        to_uint idx = _idx

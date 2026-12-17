@@ -1233,7 +1233,10 @@ qed.
    PRF(PK.seed, SK.seed, ADRS) with the chain address c and hash address 0
    in the secret-key ADRS (Algorithm 6, line 5). Four lanes per batch,
    each a thash_x4 lane (HashT): for SHAKE, PRF is F with SK.seed as the
-   message. *)
+   message.
+
+   Implementation: M.wots_sk_x4 (Jasmin).
+   Specification:  PRF (FIPS205_Hash). *)
 lemma wots_sk_x4_correct (_sk _ps : W8.t Array_spx_n.t) (_sa : W32.t Array8.t) :
   hoare [ M.wots_sk_x4 :
        skseed = _sk /\ pkseed = _ps /\ skadrs = _sa
@@ -1455,7 +1458,10 @@ proof.
   by apply hwork' => /#.                              (* where it is the PRF byte *)
 qed.
 
-(* The same for the wrapper __wots_sk_x4. *)
+(* The same for the wrapper __wots_sk_x4.
+
+   Implementation: M.__wots_sk_x4 (Jasmin).
+   Specification:  PRF (FIPS205_Hash). *)
 lemma wots_sk_x4_wrap_correct (_sk _ps : W8.t Array_spx_n.t) (_sa : W32.t Array8.t) :
   hoare [ M.__wots_sk_x4 :
        skseed = _sk /\ pkseed = _ps /\ skadrs = _sa
@@ -1551,7 +1557,10 @@ qed.
 (* The len chains (wots_chains_x4): chain c of the result is chain c of
    the input taken w - 1 = 15 steps, with chain address c in ADRS
    (Algorithm 6, lines 7-8). Four chains per batch, each step a thash_x4
-   lane (HashT). *)
+   lane (HashT).
+
+   Implementation: M.wots_chains_x4 (Jasmin).
+   Specification:  chain (FIPS205_WOTS). *)
 lemma wots_chains_x4_correct (_ch : W8.t Array_wots_sig.t) (_ps : W8.t Array_spx_n.t) (_a : W32.t Array8.t) :
   hoare [ M.wots_chains_x4 :
        chains = _ch /\ pkseed = _ps /\ adrs = _a
@@ -1869,7 +1878,10 @@ proof.
   by rewrite (_ : c < 4 * nb) 1:/#.                                      (* after 15 steps *)
 qed.
 
-(* The same for the wrapper __wots_chains_x4. *)
+(* The same for the wrapper __wots_chains_x4.
+
+   Implementation: M.__wots_chains_x4 (Jasmin).
+   Specification:  chain (FIPS205_WOTS). *)
 lemma wots_chains_x4_wrap_correct (_ch : W8.t Array_wots_sig.t) (_ps : W8.t Array_spx_n.t) (_a : W32.t Array8.t) :
   hoare [ M.__wots_chains_x4 :
        chains = _ch /\ pkseed = _ps /\ adrs = _a
@@ -1888,7 +1900,10 @@ qed.
    T_len of the len chain ends from the PRF-derived secret values. *)
 
 (* (SHAKE) Correctness: if __wots_pkgen terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__wots_pkgen (Jasmin).
+   Specification:  wots_pkGen (FIPS205_WOTS). *)
 lemma wots_pkGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_pkgen :
        to_list skseed = _sk_seed
@@ -2567,6 +2582,12 @@ proof.
   smt().                                             (* no lane holds it *)
 qed.
 
+(* The refill loop (wots_chains_refill_x4): chain c of the result is chain c
+   of the input walked from its start st[c] to its stop en[c], with chain
+   address c in ADRS (the chain calls of Algorithms 7 and 8).
+
+   Implementation: M.wots_chains_refill_x4 (Jasmin).
+   Specification:  chain (FIPS205_WOTS), through cval. *)
 lemma wots_chains_refill_x4_correct (_ch : W8.t Array_wots_sig.t) (_st _en : W32.t Array_spx_len.t)
                                     (_ps : W8.t Array_spx_n.t) (_a : W32.t Array8.t) :
   hoare [ M.wots_chains_refill_x4 :
@@ -3556,7 +3577,10 @@ proof.
   smt().                                         (* in range *)
 qed.
 
-(* The same for the wrapper __wots_chains_refill_x4. *)
+(* The same for the wrapper __wots_chains_refill_x4.
+
+   Implementation: M.__wots_chains_refill_x4 (Jasmin).
+   Specification:  chain (FIPS205_WOTS), through cval. *)
 lemma wots_chains_refill_x4_wrap_correct (_ch : W8.t Array_wots_sig.t) (_st _en : W32.t Array_spx_len.t)
                                          (_ps : W8.t Array_spx_n.t) (_a : W32.t Array8.t) :
   hoare [ M.__wots_chains_refill_x4 :
@@ -3578,7 +3602,10 @@ qed.
    chain i advanced by the i-th digit of wots_digits M. *)
 
 (* (SHAKE) Correctness: if __wots_sign terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__wots_sign (Jasmin).
+   Specification:  wots_sign (FIPS205_WOTS). *)
 lemma wots_sign_correct (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_sign :
        to_list m = _m
@@ -3704,7 +3731,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __wots_pkfromsig terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__wots_pkfromsig (Jasmin).
+   Specification:  wots_pkFromSig (FIPS205_WOTS). *)
 lemma wots_pkFromSig_correct (_sig _m _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_pkfromsig :
        to_list sig_wots = _sig
@@ -4249,7 +4279,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __wots_pkgen terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__wots_pkgen (Jasmin).
+   Specification:  wots_pkGen (FIPS205_WOTS). *)
 lemma wots_pkGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_pkgen :
        to_list skseed = _sk_seed
@@ -4309,7 +4342,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __wots_sign terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__wots_sign (Jasmin).
+   Specification:  wots_sign (FIPS205_WOTS). *)
 lemma wots_sign_correct (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_sign :
        to_list m = _m
@@ -4382,7 +4418,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __wots_pkfromsig terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__wots_pkfromsig (Jasmin).
+   Specification:  wots_pkFromSig (FIPS205_WOTS). *)
 lemma wots_pkFromSig_correct (_sig _m _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_pkfromsig :
        to_list sig_wots = _sig
@@ -4889,7 +4928,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __wots_pkgen terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__wots_pkgen (Jasmin).
+   Specification:  wots_pkGen (FIPS205_WOTS). *)
 lemma wots_pkGen_correct (_sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_pkgen :
        to_list skseed = _sk_seed
@@ -4949,7 +4991,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __wots_sign terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__wots_sign (Jasmin).
+   Specification:  wots_sign (FIPS205_WOTS). *)
 lemma wots_sign_correct (_m _sk_seed _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_sign :
        to_list m = _m
@@ -5022,7 +5067,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __wots_pkfromsig terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__wots_pkfromsig (Jasmin).
+   Specification:  wots_pkFromSig (FIPS205_WOTS). *)
 lemma wots_pkFromSig_correct (_sig _m _pk_seed : bytes) (_a : adrs) :
   hoare [ M.__wots_pkfromsig :
        to_list sig_wots = _sig
