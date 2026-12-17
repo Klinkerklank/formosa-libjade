@@ -61,7 +61,8 @@ SLH-DSA (FIPS 205), parameter sets SHA2-128s, SHA2-128f, SHA2-192s, SHA2-192f,
 SHA2-256s, SHA2-256f, SHAKE-128s, SHAKE-128f, SHAKE-192s, SHAKE-192f, SHAKE-256s and
 SHAKE-256f (directories `sha2128s` to `shake256f`), is validated by
 [KAT](docs/assurance.md#kat) and [memcheck](docs/assurance.md#memcheck) and checked
-for [CT and SCT](docs/assurance.md#ct-and-sct), without proofs for now: its EasyCrypt
+for [CT and SCT](docs/assurance.md#ct-and-sct); the [safety](docs/assurance.md#safety)
+of SHAKE-128f is proved, the other sets have no proofs for now. Its EasyCrypt
 specification ([FIPS205_External.ec](proofs/slhdsa/spec/FIPS205_External.ec)), from
 [slhdsa-spec](https://github.com/nirapod-labs/slhdsa-spec), has no security theorem yet.
 
