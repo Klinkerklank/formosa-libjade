@@ -232,8 +232,8 @@ proof.
   rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.           (* slice a 0 16 keeps words 0 to 3 *)
   rewrite W32.of_uintK (modz_small t{hr}).                        (* the type fits in a word: to_uint (of_int t) = t ... *)
   - by done.                                                      (* ... as 0 <= t < 2^32 *)
-  rewrite !toByte0 //.                                            (* toByte 0 n is n zero bytes, on both sides *)
-  by rewrite !cat_nseq // cats0 -!catA.                           (* three times four zero bytes are twelve *)
+  - rewrite !toByte0 //.                                          (* toByte 0 n is n zero bytes, on both sides *)
+    by rewrite !cat_nseq // cats0 -!catA.                         (* three times four zero bytes are twelve *)
 qed.
 
 (* (SHAKE) Completeness: __adrs_set_type_and_clear always terminates, with
@@ -560,19 +560,19 @@ proof.
   - auto. move=> &hr [[[hi0 hi4] hprev] hlt] /=.
     rewrite (copy64 adrs{hr} adrs_new{hr} i{hr}). (* one 64-bit copy sets words 2i and 2i + 1 ... *)
     - by done.                                    (* ... as 0 <= i < 4 *)
-    split.
-    - by smt().                                   (* the counter stays in range *)
-    move=> j hj.                                  (* word j below 2(i + 1) ... *)
-    rewrite !get_setE 1,2:/#.                     (* ... as ifs *)
-    by smt().                                     (* a new word, or an old one by the invariant *)
+    - split.
+      - by smt().                                 (* the counter stays in range *)
+      - move=> j hj.                              (* word j below 2(i + 1) ... *)
+        rewrite !get_setE 1,2:/#.                 (* ... as ifs *)
+        by smt().                                 (* a new word, or an old one by the invariant *)
 
   (* while: code before the copy loop *)
-  auto. move=> &hr <- /=. split.
-  - by smt().                       (* the invariant holds at entry, with i = 0 *)
-  move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
-  congr.                            (* ... so compare the words ... *)
-  apply Array8.tP => j hj.
-  by smt().                         (* ... all 8 of them are copied *)
+  - auto. move=> &hr <- /=. split.
+    - by smt().                         (* the invariant holds at entry, with i = 0 *)
+    - move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
+      congr.                            (* ... so compare the words ... *)
+      apply Array8.tP => j hj.
+      by smt().                         (* ... all 8 of them are copied *)
 qed.
 
 (* (SHAKE) Completeness: __adrs_clone always terminates, with the same
@@ -785,8 +785,8 @@ proof.
   rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.           (* slice a 0 16 keeps words 0 to 3 *)
   rewrite W32.of_uintK (modz_small t{hr}).                        (* the type fits in a word: to_uint (of_int t) = t ... *)
   - by done.                                                      (* ... as 0 <= t < 2^32 *)
-  rewrite !toByte0 //.                                            (* toByte 0 n is n zero bytes, on both sides *)
-  by rewrite !cat_nseq // cats0 -!catA.                           (* three times four zero bytes are twelve *)
+  - rewrite !toByte0 //.                                          (* toByte 0 n is n zero bytes, on both sides *)
+    by rewrite !cat_nseq // cats0 -!catA.                         (* three times four zero bytes are twelve *)
 qed.
 
 (* (SHA2-128) Completeness: __adrs_set_type_and_clear always terminates, with
@@ -1111,19 +1111,19 @@ proof.
   - auto. move=> &hr [[[hi0 hi4] hprev] hlt] /=.
     rewrite (copy64 adrs{hr} adrs_new{hr} i{hr}). (* one 64-bit copy sets words 2i and 2i + 1 ... *)
     - by done.                                    (* ... as 0 <= i < 4 *)
-    split.
-    - by smt().                                   (* the counter stays in range *)
-    move=> j hj.                                  (* word j below 2(i + 1) ... *)
-    rewrite !get_setE 1,2:/#.                     (* ... as ifs *)
-    by smt().                                     (* a new word, or an old one by the invariant *)
+    - split.
+      - by smt().                                 (* the counter stays in range *)
+      - move=> j hj.                              (* word j below 2(i + 1) ... *)
+        rewrite !get_setE 1,2:/#.                 (* ... as ifs *)
+        by smt().                                 (* a new word, or an old one by the invariant *)
 
   (* while: code before the copy loop *)
-  auto. move=> &hr <- /=. split.
-  - by smt().                       (* the invariant holds at entry, with i = 0 *)
-  move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
-  congr.                            (* ... so compare the words ... *)
-  apply Array8.tP => j hj.
-  by smt().                         (* ... all 8 of them are copied *)
+  - auto. move=> &hr <- /=. split.
+    - by smt().                         (* the invariant holds at entry, with i = 0 *)
+    - move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
+      congr.                            (* ... so compare the words ... *)
+      apply Array8.tP => j hj.
+      by smt().                         (* ... all 8 of them are copied *)
 qed.
 
 (* (SHA2-128) Completeness: __adrs_clone always terminates, with the same
@@ -1401,8 +1401,8 @@ proof.
   rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.           (* slice a 0 16 keeps words 0 to 3 *)
   rewrite W32.of_uintK (modz_small t{hr}).                        (* the type fits in a word: to_uint (of_int t) = t ... *)
   - by done.                                                      (* ... as 0 <= t < 2^32 *)
-  rewrite !toByte0 //.                                            (* toByte 0 n is n zero bytes, on both sides *)
-  by rewrite !cat_nseq // cats0 -!catA.                           (* three times four zero bytes are twelve *)
+  - rewrite !toByte0 //.                                          (* toByte 0 n is n zero bytes, on both sides *)
+    by rewrite !cat_nseq // cats0 -!catA.                         (* three times four zero bytes are twelve *)
 qed.
 
 (* (SHA2-192/256) Completeness: __adrs_set_type_and_clear always terminates,
@@ -1727,19 +1727,19 @@ proof.
   - auto. move=> &hr [[[hi0 hi4] hprev] hlt] /=.
     rewrite (copy64 adrs{hr} adrs_new{hr} i{hr}). (* one 64-bit copy sets words 2i and 2i + 1 ... *)
     - by done.                                    (* ... as 0 <= i < 4 *)
-    split.
-    - by smt().                                   (* the counter stays in range *)
-    move=> j hj.                                  (* word j below 2(i + 1) ... *)
-    rewrite !get_setE 1,2:/#.                     (* ... as ifs *)
-    by smt().                                     (* a new word, or an old one by the invariant *)
+    - split.
+      - by smt().                                 (* the counter stays in range *)
+      - move=> j hj.                              (* word j below 2(i + 1) ... *)
+        rewrite !get_setE 1,2:/#.                 (* ... as ifs *)
+        by smt().                                 (* a new word, or an old one by the invariant *)
 
   (* while: code before the copy loop *)
-  auto. move=> &hr <- /=. split.
-  - by smt().                       (* the invariant holds at entry, with i = 0 *)
-  move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
-  congr.                            (* ... so compare the words ... *)
-  apply Array8.tP => j hj.
-  by smt().                         (* ... all 8 of them are copied *)
+  - auto. move=> &hr <- /=. split.
+    - by smt().                         (* the invariant holds at entry, with i = 0 *)
+    - move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
+      congr.                            (* ... so compare the words ... *)
+      apply Array8.tP => j hj.
+      by smt().                         (* ... all 8 of them are copied *)
 qed.
 
 (* (SHA2-192/256) Completeness: __adrs_clone always terminates, with the same

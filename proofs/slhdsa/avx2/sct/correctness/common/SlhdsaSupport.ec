@@ -20,7 +20,7 @@ proof.
   rewrite W64.ultE. move=> hlt.                (* x < y as integers, call it hlt *)
   rewrite W64.to_uintD_small /=.               (* x + 1 does not wrap around ... *)
   - move: (W64.to_uint_cmp y) => /=. by smt(). (* ... as x < y < 2^64 *)
-  by smt().                                    (* and then y - (x + 1) < y - x *)
+  - by smt().                                  (* and then y - (x + 1) < y - x *)
 qed.
 
 (* A 64-bit word loop with variant len - offset stops once the variant is
@@ -44,10 +44,10 @@ proof.
   - rewrite W64.to_uint_small.
     - move: hy hlt (W64.to_uint_cmp x) => /=.
       by smt().                               (* ... as 0 <= x < y and y + n <= 2^64 *)
-    done.
+    - done.
   rewrite W64.to_uintD_small hn'.             (* x + n does not wrap around ... *)
   - move: hy => /=. by smt().                 (* ... as x + n < y + n <= 2^64 *)
-  by smt().                                   (* and then y - (x + n) < y - x *)
+  - by smt().                                 (* and then y - (x + n) < y - x *)
 qed.
 
 (* The same for a constant length m, with the variant m - to_uint offset
@@ -62,7 +62,7 @@ proof.
   have hm' : to_uint (W64.of_int m) = m. (* m fits in 64 bits ... *)
   - rewrite W64.to_uint_small.
     - move: hmn => /=. by smt().         (* ... as 0 <= m < m + n <= 2^64 *)
-    done.
+    - done.
   rewrite -hm'.                          (* back to to_uint (W64.of_int m) *)
   apply (ult_incrn _ _ n hn _ hlt).      (* ult_incrn for y = W64.of_int m *)
   by rewrite hm'.                        (* m + n <= 2^64 *)
@@ -73,7 +73,7 @@ lemma ult_stopc (x : W64.t) (m : int) :
 proof.
   move=> hm. rewrite W64.ultE W64.to_uint_small. (* x < m as integers ... *)
   - exact hm.                                    (* ... as m fits in 64 bits *)
-  by smt().                                      (* contradicts m - x <= 0 *)
+  - by smt().                                    (* contradicts m - x <= 0 *)
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -93,10 +93,10 @@ proof.
   - rewrite W64.to_uint_small.
     - move: hn (W64.to_uint_cmp y) => /=.
       by smt().                            (* ... as 0 < n <= y < 2^64 *)
-    done.
+    - done.
   rewrite W64.to_uintB.                    (* x - n does not wrap around ... *)
   - rewrite W64.uleE hn'. by smt().        (* ... as n <= y <= x *)
-  rewrite hn'. by smt().                   (* and then x - n < x *)
+  - rewrite hn'. by smt().                 (* and then x - n < x *)
 qed.
 
 (* A 64-bit word loop `while (y \ule x)` with variant x stops once the
@@ -116,7 +116,7 @@ proof.
   rewrite W32.ultE. move=> hlt.                (* x < y as integers, call it hlt *)
   rewrite W32.to_uintD_small /=.               (* x + 1 does not wrap around ... *)
   - move: (W32.to_uint_cmp y) => /=. by smt(). (* ... as x < y < 2^32 *)
-  by smt().                                    (* and then y - (x + 1) < y - x *)
+  - by smt().                                  (* and then y - (x + 1) < y - x *)
 qed.
 
 (* Adding four to a 32-bit index at least four below its bound shrinks the
@@ -133,7 +133,7 @@ proof.
   rewrite W32.uleE hd /= => h4.                      (* 4 <= y - x as integers, call it h4 *)
   rewrite W32.to_uintD_small /=.                     (* x + 4 does not wrap around ... *)
   - move: (W32.to_uint_cmp y) => /=. by smt().       (* ... as x + 4 <= y < 2^32 *)
-  by smt().                                          (* and then y - (x + 4) < y - x *)
+  - by smt().                                        (* and then y - (x + 4) < y - x *)
 qed.
 
 (* Adding eight to a 32-bit index at least eight below its bound shrinks the
@@ -150,7 +150,7 @@ proof.
   rewrite W32.uleE hd /= => h8.                      (* 8 <= y - x as integers, call it h8 *)
   rewrite W32.to_uintD_small /=.                     (* x + 8 does not wrap around ... *)
   - move: (W32.to_uint_cmp y) => /=. by smt().       (* ... as x + 8 <= y < 2^32 *)
-  by smt().                                          (* and then y - (x + 8) < y - x *)
+  - by smt().                                        (* and then y - (x + 8) < y - x *)
 qed.
 
 (* A 32-bit word loop with variant bound - index stops once the variant is
@@ -191,7 +191,7 @@ lemma ult_stopc32 (x : W32.t) (m : int) :
 proof.
   move=> hm. rewrite W32.ultE W32.to_uint_small. (* x < m as integers ... *)
   - exact hm.                                    (* ... as m fits in 32 bits *)
-  by smt().                                      (* contradicts m - x <= 0 *)
+  - by smt().                                    (* contradicts m - x <= 0 *)
 qed.
 
 (* Adding n > 0 to x below the constant bound m shrinks the variant
@@ -201,18 +201,18 @@ lemma ult_incrc32n (x : W32.t) (m n : int) :
   0 < n => 0 <= m => m + n < W32.modulus => x \ult W32.of_int m =>
   m - to_uint (x + W32.of_int n) < m - to_uint x.
 proof.
-  move=> hn hm hmn.                      (* the bounds, call them hn hm hmn *)
-  move: hmn => /= hmn.                   (* 2^32 as a number *)
-  rewrite W32.ultE W32.to_uint_small /=. (* x < m as integers ... *)
-  - by smt().                            (* ... as m fits in 32 bits *)
-  move=> hlt.
-  have hn' : to_uint (W32.of_int n) = n. (* n fits in 32 bits ... *)
-  - rewrite W32.to_uint_small /=.
-    - by smt().                          (* ... as 0 < n < m + n < 2^32 *)
-    done.
-  rewrite W32.to_uintD_small hn' /=.     (* x + n does not wrap around ... *)
-  - by smt().                            (* ... as x + n < m + n < 2^32 *)
-  by smt().                              (* so the variant drops by n *)
+  move=> hn hm hmn.                        (* the bounds, call them hn hm hmn *)
+  move: hmn => /= hmn.                     (* 2^32 as a number *)
+  rewrite W32.ultE W32.to_uint_small /=.   (* x < m as integers ... *)
+  - by smt().                              (* ... as m fits in 32 bits *)
+  - move=> hlt.
+    have hn' : to_uint (W32.of_int n) = n. (* n fits in 32 bits ... *)
+    - rewrite W32.to_uint_small /=.
+      - by smt().                          (* ... as 0 < n < m + n < 2^32 *)
+      - done.
+    rewrite W32.to_uintD_small hn' /=.     (* x + n does not wrap around ... *)
+    - by smt().                            (* ... as x + n < m + n < 2^32 *)
+    - by smt().                            (* so the variant drops by n *)
 qed.
 
 (* 32-bit word loops `while (x \ule y)` that also run for x = y use the
@@ -229,7 +229,7 @@ proof.
   rewrite W32.uleE. move=> hle hy. (* x <= y < 2^32 - 1 as integers *)
   rewrite W32.to_uintD_small /=.   (* x + 1 does not wrap around ... *)
   - move: hy => /=. by smt().      (* ... as x <= y < 2^32 - 1 *)
-  by smt().                        (* and then y + 1 - (x + 1) < y + 1 - x *)
+  - by smt().                      (* and then y + 1 - (x + 1) < y + 1 - x *)
 qed.
 
 (* A 32-bit word loop with variant bound + 1 - index stops once the variant

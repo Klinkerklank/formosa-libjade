@@ -40,7 +40,7 @@ proof.
     by rewrite W64.shrwE /= hj.
 
   (* otherwise the result is v >>> count *)
-  done.
+  - done.
 qed.
 
 (* Appending a byte to a 32-bit accumulator: total * 256 + byte, as the
@@ -57,18 +57,18 @@ proof.
   - apply W32.wordP => j hj.
     rewrite W32.andwE W32.shlwE /W4u8.zeroextu32 W32.of_intwE /= hj /=.
     case: (j < 8) => hj8.
-    - by rewrite W32.get_out 1:/#.              (* bit j < 8 of t << 8 is zero *)
-    have h2j : 256 <= 2 ^ j.                    (* bit j >= 8 of the byte is zero: *)
-    - rewrite (_ : 256 = 2 ^ 8) //.
-      by rewrite StdOrder.IntOrder.ler_weexpn2l /#.
-    have hm : W8.to_uint y %% W32.modulus = W8.to_uint y.
-    - by rewrite modz_small /#.                 (* the byte is below 2^32 *)
-    by rewrite /W32.int_bit hm divz_small 1:/#. (* the byte is below 2^j *)
+    - by rewrite W32.get_out 1:/#.                (* bit j < 8 of t << 8 is zero *)
+    - have h2j : 256 <= 2 ^ j.                    (* bit j >= 8 of the byte is zero: *)
+      - rewrite (_ : 256 = 2 ^ 8) //.
+        by rewrite StdOrder.IntOrder.ler_weexpn2l /#.
+      have hm : W8.to_uint y %% W32.modulus = W8.to_uint y.
+      - by rewrite modz_small /#.                 (* the byte is below 2^32 *)
+      by rewrite /W32.int_bit hm divz_small 1:/#. (* the byte is below 2^j *)
 
   (* the sum, as integers *)
-  rewrite W32.to_uintD W32.to_uint_shl // /W4u8.zeroextu32 W32.of_uintK /=.
-  rewrite (modz_small (W8.to_uint y)) 1:/#. (* the byte is below 2^32 *)
-  by rewrite modzDml.                       (* reduce mod 2^32 once *)
+  - rewrite W32.to_uintD W32.to_uint_shl // /W4u8.zeroextu32 W32.of_uintK /=.
+    rewrite (modz_small (W8.to_uint y)) 1:/#. (* the byte is below 2^32 *)
+    by rewrite modzDml.                       (* reduce mod 2^32 once *)
 qed.
 
 (* The digit the base_b loops write: the 32-bit accumulator t shifted

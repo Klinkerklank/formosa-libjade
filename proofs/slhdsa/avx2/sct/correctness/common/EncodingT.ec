@@ -63,7 +63,7 @@ proof.
   - by rewrite /slh_dsa_shake_192s.     (* shake192s: its field *)
   - by rewrite /slh_dsa_shake_192f.     (* shake192f: its field *)
   - by rewrite /slh_dsa_shake_256s.     (* shake256s: its field *)
-  by rewrite /slh_dsa_shake_256f.       (* shake256f: its field *)
+  - by rewrite /slh_dsa_shake_256f.     (* shake256f: its field *)
 qed.
 
 (* len_1 is the model's spx_len1 ... *)
@@ -82,7 +82,7 @@ proof.
   - by rewrite gen_len2_24.             (* shake192s: n = 24 *)
   - by rewrite gen_len2_24.             (* shake192f: n = 24 *)
   - by rewrite gen_len2_32.             (* shake256s: n = 32 *)
-  by rewrite gen_len2_32.               (* shake256f: n = 32 *)
+  - by rewrite gen_len2_32.             (* shake256f: n = 32 *)
 qed.
 
 (* ... the inputs of the base_b loops are short (so their byte offsets do
@@ -96,7 +96,7 @@ proof.
   - by rewrite /slh_dsa_shake_192s.     (* shake192s: compute *)
   - by rewrite /slh_dsa_shake_192f.     (* shake192f: compute *)
   - by rewrite /slh_dsa_shake_256s.     (* shake256s: compute *)
-  by rewrite /slh_dsa_shake_256f.       (* shake256f: compute *)
+  - by rewrite /slh_dsa_shake_256f.     (* shake256f: compute *)
 qed.
 
 (* ... and the FORS tree height a is positive. *)
@@ -109,7 +109,7 @@ proof.
   - by rewrite /slh_dsa_shake_192s.     (* shake192s: compute *)
   - by rewrite /slh_dsa_shake_192f.     (* shake192f: compute *)
   - by rewrite /slh_dsa_shake_256s.     (* shake256s: compute *)
-  by rewrite /slh_dsa_shake_256f.       (* shake256f: compute *)
+  - by rewrite /slh_dsa_shake_256f.     (* shake256f: compute *)
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -133,13 +133,13 @@ proof.
       move=> &hr [h <-]. exact (ult_incrc32n _ 4 8 _ _ _ h). (* bits grows by 8 and stays below 2^32, so the variant shrinks *)
 
     (* while: code before the byte loop *)
-    auto. move=> &hr [_ <-] b0. split.
-    - by apply ult_stopc32.  (* the byte loop stops once its variant is <= 0 *)
-    move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
+    - auto. move=> &hr [_ <-] b0. split.
+      - by apply ult_stopc32.    (* the byte loop stops once its variant is <= 0 *)
+      - move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
 
   (* while: code before the digit loop *)
-  auto. move=> _ _ o0.
-  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+  - auto. move=> _ _ o0.
+    exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Correctness: if baseb_wots_m____base_b terminates, its result is
@@ -202,74 +202,74 @@ proof.
       rewrite ho0 hoN hx hi1 hb8 to_uint_acc8 htot -hget (be_int_take_succ _x) 1:/# /=. (* total * 256 + byte *)
       split.
       - by smt().                                             (* the bytes read stay in range *)
-      split.
-      - by smt().                                             (* bits grows by 8 *)
-      split.
-      - by rewrite -modzDml modzMml modzDml mulzC.            (* mod 2^32 before or after the byte *)
-      exact hk.                                               (* the digits are unchanged *)
+      - split.
+        - by smt().                                           (* bits grows by 8 *)
+        - split.
+          - by rewrite -modzDml modzMml modzDml mulzC.        (* mod 2^32 before or after the byte *)
+          - exact hk.                                         (* the digits are unchanged *)
 
     (* while: code before the byte loop, and the digit after it *)
-    skip.
-    move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.    (* the digit invariant, out < N *)
-    have hmono : cdiv (out{hr} * 4) 8 <= cdiv ((out{hr} + 1) * 4) 8.
-    - rewrite /cdiv.                                       (* the bytes needed grow with the digits *)
-      by apply leq_div2r => /#.
-    split.
-    - rewrite ho0 hoN hx hin hbits htot hmono /=.          (* entering the byte loop *)
-      exact hk.
-    move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.   (* leaving it: bits >= b *)
-    move: hb.
-    rewrite W32.ultE /= => hb.
-    have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * 4) 8. (* exactly the bytes of the digit are read *)
-    - move: hi1 hb.
-      by rewrite hb1 /cdiv /#.
-    have hbs : W32.to_uint (b1 - W32.of_int 4) = W32.to_uint b1 - 4.
-    - by rewrite W32.to_uintB 1:W32.uleE /= /#.            (* bits - b does not wrap around *)
-    have hsb : 0 <= W32.to_uint (b1 - W32.of_int 4) < 8.
-    - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
-    have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
-    - by smt().
-    - by done.
-    move: hdig => /= hdig.
-    rewrite hx ht1 hbs hb1 /=.
-    split.
-    - by smt().                                            (* out + 1 <= N *)
-    rewrite hi /=.
-    split.
-    - by ring.                                             (* bits for out + 1 digits *)
-    move=> k hk1.                                          (* digit k ... *)
-    rewrite Array_spx_len1.get_setE 1:/#.
-    case: (k = out{hr}) => hko.
+    - skip.
+      move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.      (* the digit invariant, out < N *)
+      have hmono : cdiv (out{hr} * 4) 8 <= cdiv ((out{hr} + 1) * 4) 8.
+      - rewrite /cdiv.                                         (* the bytes needed grow with the digits *)
+        by apply leq_div2r => /#.
+      split.
+      - rewrite ho0 hoN hx hin hbits htot hmono /=.            (* entering the byte loop *)
+        exact hk.
+      - move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.   (* leaving it: bits >= b *)
+        move: hb.
+        rewrite W32.ultE /= => hb.
+        have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * 4) 8. (* exactly the bytes of the digit are read *)
+        - move: hi1 hb.
+          by rewrite hb1 /cdiv /#.
+        have hbs : W32.to_uint (b1 - W32.of_int 4) = W32.to_uint b1 - 4.
+        - by rewrite W32.to_uintB 1:W32.uleE /= /#.            (* bits - b does not wrap around *)
+        have hsb : 0 <= W32.to_uint (b1 - W32.of_int 4) < 8.
+        - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
+        have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
+        - by smt().
+        - by done.
+        move: hdig => /= hdig.
+        rewrite hx ht1 hbs hb1 /=.
+        split.
+        - by smt().                                            (* out + 1 <= N *)
+        - rewrite hi /=.
+          split.
+          - by ring.                                           (* bits for out + 1 digits *)
+          - move=> k hk1.                                      (* digit k ... *)
+            rewrite Array_spx_len1.get_setE 1:/#.
+            case: (k = out{hr}) => hko.
 
-    (* ... the one just written *)
-    - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
-      rewrite (_ : 8 * cdiv ((out{hr} + 1) * 4) 8 - out{hr} * 4 - 4 = 8 * cdiv ((out{hr} + 1) * 4) 8 - (out{hr} + 1) * 4).
-      - by ring. (* the same shift on both sides *)
-      rewrite (_ : 16 = 2 ^ 4) // (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
-      - by smt().
-      by smt().
+            (* ... the one just written *)
+            - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
+              rewrite (_ : 8 * cdiv ((out{hr} + 1) * 4) 8 - out{hr} * 4 - 4 = 8 * cdiv ((out{hr} + 1) * 4) 8 - (out{hr} + 1) * 4).
+              - by ring. (* the same shift on both sides *)
+              - rewrite (_ : 16 = 2 ^ 4) // (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
+                - by smt().
+                - by smt().
 
-    (* ... an earlier one *)
-    by rewrite hk 1:/#.
+            (* ... an earlier one *)
+            - by rewrite hk 1:/#.
 
   (* while: code before the digit loop, and the specification *)
-  auto.
-  move=> &hr hx /=.
-  split.
-  - rewrite hx /cdiv /= /be_int take0 /=.              (* no digit yet: nothing read *)
-    by smt().
-  move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
-  have hsx : size _x = spx_n.
-  - by rewrite -hx Array_spx_n.size_to_list.
-  rewrite p_lgw len1E (base_2bE _x 4 spx_len1) //.     (* base_2b as its N closed-form digits ... *)
-  - by rewrite hsx hsz.                                (* ... as the input holds them *)
-  apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array_spx_len1.size_to_list size_mkseq.
-  move=> j.
-  rewrite size_map Array_spx_len1.size_to_list => hj.  (* digit j *)
-  rewrite (nth_map W32.zero) 1:Array_spx_len1.size_to_list 1:/#.
-  rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
-  by rewrite hdk /#.                                   (* the invariant at out = N *)
+  - auto.
+    move=> &hr hx /=.
+    split.
+    - rewrite hx /cdiv /= /be_int take0 /=.                   (* no digit yet: nothing read *)
+      by smt().
+    - move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk.    (* at the exit, out = N *)
+      have hsx : size _x = spx_n.
+      - by rewrite -hx Array_spx_n.size_to_list.
+      rewrite p_lgw len1E (base_2bE _x 4 spx_len1) //.        (* base_2b as its N closed-form digits ... *)
+      - by rewrite hsx hsz.                                   (* ... as the input holds them *)
+      - apply (eq_from_nth 0).                                (* compare digit by digit *)
+        - by rewrite size_map Array_spx_len1.size_to_list size_mkseq.
+        - move=> j.
+          rewrite size_map Array_spx_len1.size_to_list => hj. (* digit j *)
+          rewrite (nth_map W32.zero) 1:Array_spx_len1.size_to_list 1:/#.
+          rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
+          by rewrite hdk /#.                                  (* the invariant at out = N *)
 qed.
 
 (* (SHAKE) Completeness: baseb_wots_m____base_b always terminates, with the
@@ -305,13 +305,13 @@ proof.
       move=> &hr [h <-]. exact (ult_incrc32n _ 4 8 _ _ _ h). (* bits grows by 8 and stays below 2^32, so the variant shrinks *)
 
     (* while: code before the byte loop *)
-    auto. move=> &hr [_ <-] b0. split.
-    - by apply ult_stopc32.  (* the byte loop stops once its variant is <= 0 *)
-    move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
+    - auto. move=> &hr [_ <-] b0. split.
+      - by apply ult_stopc32.    (* the byte loop stops once its variant is <= 0 *)
+      - move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
 
   (* while: code before the digit loop *)
-  auto. move=> _ _ o0.
-  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+  - auto. move=> _ _ o0.
+    exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Correctness: if baseb_wots_c____base_b terminates, its result is
@@ -372,74 +372,74 @@ proof.
       rewrite ho0 hoN hx hi1 hb8 to_uint_acc8 htot -hget (be_int_take_succ _x) 1:/# /=. (* total * 256 + byte *)
       split.
       - by smt().                                             (* the bytes read stay in range *)
-      split.
-      - by smt().                                             (* bits grows by 8 *)
-      split.
-      - by rewrite -modzDml modzMml modzDml mulzC.            (* mod 2^32 before or after the byte *)
-      exact hk.                                               (* the digits are unchanged *)
+      - split.
+        - by smt().                                           (* bits grows by 8 *)
+        - split.
+          - by rewrite -modzDml modzMml modzDml mulzC.        (* mod 2^32 before or after the byte *)
+          - exact hk.                                         (* the digits are unchanged *)
 
     (* while: code before the byte loop, and the digit after it *)
-    skip.
-    move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.    (* the digit invariant, out < N *)
-    have hmono : cdiv (out{hr} * 4) 8 <= cdiv ((out{hr} + 1) * 4) 8.
-    - rewrite /cdiv.                                       (* the bytes needed grow with the digits *)
-      by apply leq_div2r => /#.
-    split.
-    - rewrite ho0 hoN hx hin hbits htot hmono /=.          (* entering the byte loop *)
-      exact hk.
-    move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.   (* leaving it: bits >= b *)
-    move: hb.
-    rewrite W32.ultE /= => hb.
-    have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * 4) 8. (* exactly the bytes of the digit are read *)
-    - move: hi1 hb.
-      by rewrite hb1 /cdiv /#.
-    have hbs : W32.to_uint (b1 - W32.of_int 4) = W32.to_uint b1 - 4.
-    - by rewrite W32.to_uintB 1:W32.uleE /= /#.            (* bits - b does not wrap around *)
-    have hsb : 0 <= W32.to_uint (b1 - W32.of_int 4) < 8.
-    - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
-    have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
-    - by smt().
-    - by done.
-    move: hdig => /= hdig.
-    rewrite hx ht1 hbs hb1 /=.
-    split.
-    - by smt().                                            (* out + 1 <= N *)
-    rewrite hi /=.
-    split.
-    - by ring.                                             (* bits for out + 1 digits *)
-    move=> k hk1.                                          (* digit k ... *)
-    rewrite Array3.get_setE 1:/#.
-    case: (k = out{hr}) => hko.
+    - skip.
+      move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.      (* the digit invariant, out < N *)
+      have hmono : cdiv (out{hr} * 4) 8 <= cdiv ((out{hr} + 1) * 4) 8.
+      - rewrite /cdiv.                                         (* the bytes needed grow with the digits *)
+        by apply leq_div2r => /#.
+      split.
+      - rewrite ho0 hoN hx hin hbits htot hmono /=.            (* entering the byte loop *)
+        exact hk.
+      - move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.   (* leaving it: bits >= b *)
+        move: hb.
+        rewrite W32.ultE /= => hb.
+        have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * 4) 8. (* exactly the bytes of the digit are read *)
+        - move: hi1 hb.
+          by rewrite hb1 /cdiv /#.
+        have hbs : W32.to_uint (b1 - W32.of_int 4) = W32.to_uint b1 - 4.
+        - by rewrite W32.to_uintB 1:W32.uleE /= /#.            (* bits - b does not wrap around *)
+        have hsb : 0 <= W32.to_uint (b1 - W32.of_int 4) < 8.
+        - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
+        have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
+        - by smt().
+        - by done.
+        move: hdig => /= hdig.
+        rewrite hx ht1 hbs hb1 /=.
+        split.
+        - by smt().                                            (* out + 1 <= N *)
+        - rewrite hi /=.
+          split.
+          - by ring.                                           (* bits for out + 1 digits *)
+          - move=> k hk1.                                      (* digit k ... *)
+            rewrite Array3.get_setE 1:/#.
+            case: (k = out{hr}) => hko.
 
-    (* ... the one just written *)
-    - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
-      rewrite (_ : 8 * cdiv ((out{hr} + 1) * 4) 8 - out{hr} * 4 - 4 = 8 * cdiv ((out{hr} + 1) * 4) 8 - (out{hr} + 1) * 4).
-      - by ring. (* the same shift on both sides *)
-      rewrite (_ : 16 = 2 ^ 4) // (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
-      - by smt().
-      by smt().
+            (* ... the one just written *)
+            - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
+              rewrite (_ : 8 * cdiv ((out{hr} + 1) * 4) 8 - out{hr} * 4 - 4 = 8 * cdiv ((out{hr} + 1) * 4) 8 - (out{hr} + 1) * 4).
+              - by ring. (* the same shift on both sides *)
+              - rewrite (_ : 16 = 2 ^ 4) // (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
+                - by smt().
+                - by smt().
 
-    (* ... an earlier one *)
-    by rewrite hk 1:/#.
+            (* ... an earlier one *)
+            - by rewrite hk 1:/#.
 
   (* while: code before the digit loop, and the specification *)
-  auto.
-  move=> &hr hx /=.
-  split.
-  - rewrite hx /cdiv /= /be_int take0 /=.              (* no digit yet: nothing read *)
-    by smt().
-  move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
-  have hsx : size _x = 2.
-  - by rewrite -hx Array2.size_to_list.
-  rewrite p_lgw len2E (base_2bE _x 4 3) //.            (* base_2b as its N closed-form digits ... *)
-  - by rewrite hsx hsz.                                (* ... as the input holds them *)
-  apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array3.size_to_list size_mkseq.
-  move=> j.
-  rewrite size_map Array3.size_to_list => hj.          (* digit j *)
-  rewrite (nth_map W32.zero) 1:Array3.size_to_list 1:/#.
-  rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
-  by rewrite hdk /#.                                   (* the invariant at out = N *)
+  - auto.
+    move=> &hr hx /=.
+    split.
+    - rewrite hx /cdiv /= /be_int take0 /=.                (* no digit yet: nothing read *)
+      by smt().
+    - move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
+      have hsx : size _x = 2.
+      - by rewrite -hx Array2.size_to_list.
+      rewrite p_lgw len2E (base_2bE _x 4 3) //.            (* base_2b as its N closed-form digits ... *)
+      - by rewrite hsx hsz.                                (* ... as the input holds them *)
+      - apply (eq_from_nth 0).                             (* compare digit by digit *)
+        - by rewrite size_map Array3.size_to_list size_mkseq.
+        - move=> j.
+          rewrite size_map Array3.size_to_list => hj.      (* digit j *)
+          rewrite (nth_map W32.zero) 1:Array3.size_to_list 1:/#.
+          rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
+          by rewrite hdk /#.                               (* the invariant at out = N *)
 qed.
 
 (* (SHAKE) Completeness: baseb_wots_c____base_b always terminates, with the
@@ -464,7 +464,7 @@ proof.
   have ha : 0 <= spx_a < 15. (* a, the FORS tree height, is at most 14 in every parameter set *)
   - split.
     - exact ge0_spx_a.
-    move: le14_spx_a. by smt().
+    - move: le14_spx_a. by smt().
   proc.                      (* replace M.baseb_fors____base_b by its body *)
 
   while (true) (spx_k - out). (* the digit loop: one FORS index per round *)
@@ -479,16 +479,16 @@ proof.
       move=> &hr [h <-]. apply (ult_incrc32n _ spx_a 8 _ _ _ h). (* bits grows by 8 ... *)
       - done.                                                    (* ... a positive step ... *)
       - by case: ha.                                             (* ... below the bound 0 <= a ... *)
-      move: ha => /=. by smt().                                  (* ... with a + 8 < 2^32, so the variant shrinks *)
+      - move: ha => /=. by smt().                                (* ... with a + 8 < 2^32, so the variant shrinks *)
 
     (* while: code before the byte loop *)
-    auto. move=> &hr [_ <-] b0. split.
-    - apply ult_stopc32. move: ha => /=. by smt(). (* the byte loop stops once its variant is <= 0 *)
-    move=> _. exact lt_incr.                       (* out grows by one, so the variant shrinks *)
+    - auto. move=> &hr [_ <-] b0. split.
+      - apply ult_stopc32. move: ha => /=. by smt(). (* the byte loop stops once its variant is <= 0 *)
+      - move=> _. exact lt_incr.                     (* out grows by one, so the variant shrinks *)
 
   (* while: code before the digit loop *)
-  auto. move=> _ _ o0.
-  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+  - auto. move=> _ _ o0.
+    exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Correctness: if baseb_fors____base_b terminates, its result is the
@@ -553,77 +553,77 @@ proof.
       rewrite ho0 hoN hx hi1 hb8 to_uint_acc8 htot -hget (be_int_take_succ _x) 1:/# /=. (* total * 256 + byte *)
       split.
       - by smt().                                                     (* the bytes read stay in range *)
-      split.
-      - by smt().                                                     (* bits grows by 8 *)
-      split.
-      - by rewrite -modzDml modzMml modzDml mulzC.                    (* mod 2^32 before or after the byte *)
-      exact hk.                                                       (* the digits are unchanged *)
+      - split.
+        - by smt().                                                   (* bits grows by 8 *)
+        - split.
+          - by rewrite -modzDml modzMml modzDml mulzC.                (* mod 2^32 before or after the byte *)
+          - exact hk.                                                 (* the digits are unchanged *)
 
     (* while: code before the byte loop, and the digit after it *)
-    skip.
-    move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.           (* the digit invariant, out < N *)
-    have hmono : cdiv (out{hr} * spx_a) 8 <= cdiv ((out{hr} + 1) * spx_a) 8.
-    - rewrite /cdiv.                                              (* the bytes needed grow with the digits *)
-      by apply leq_div2r => /#.
-    split.
-    - rewrite ho0 hoN hx hin hbits htot hmono /=.                 (* entering the byte loop *)
-      exact hk.
-    move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.          (* leaving it: bits >= b *)
-    move: hb.
-    rewrite W32.ultE W32.of_uintK (modz_small spx_a) 1:/# /= => hb.
-    have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * spx_a) 8.    (* exactly the bytes of the digit are read *)
-    - move: hi1 hb.
-      by rewrite hb1 /cdiv /#.
-    have hbs : W32.to_uint (b1 - W32.of_int spx_a) = W32.to_uint b1 - spx_a.
-    - by rewrite W32.to_uintB 1:W32.uleE W32.of_uintK (modz_small spx_a) 1:/# /= /#. (* bits - b does not wrap around *)
-    have hsb : 0 <= W32.to_uint (b1 - W32.of_int spx_a) < 8.
-    - by rewrite hbs hb1 hi /cdiv /#.                             (* fewer than 8 bits are left over *)
-    have hdig := digit_word t1 (b1 - W32.of_int spx_a) spx_a _ _. (* the digit written: total / 2^(bits - b) mod 2^b *)
-    - by smt().
-    - by smt().
-    move: hdig => /= hdig.
-    rewrite /spx_t pow2E 1:/#.                                    (* the mask is 2^a - 1 *)
-    rewrite hx ht1 hbs hb1 /=.
-    split.
-    - by smt().                                                   (* out + 1 <= N *)
-    rewrite hi /=.
-    split.
-    - by ring.                                                    (* bits for out + 1 digits *)
-    move=> k hk1.                                                 (* digit k ... *)
-    rewrite Array_spx_k.get_setE 1:/#.
-    case: (k = out{hr}) => hko.
+    - skip.
+      move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.             (* the digit invariant, out < N *)
+      have hmono : cdiv (out{hr} * spx_a) 8 <= cdiv ((out{hr} + 1) * spx_a) 8.
+      - rewrite /cdiv.                                                (* the bytes needed grow with the digits *)
+        by apply leq_div2r => /#.
+      split.
+      - rewrite ho0 hoN hx hin hbits htot hmono /=.                   (* entering the byte loop *)
+        exact hk.
+      - move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.          (* leaving it: bits >= b *)
+        move: hb.
+        rewrite W32.ultE W32.of_uintK (modz_small spx_a) 1:/# /= => hb.
+        have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * spx_a) 8.    (* exactly the bytes of the digit are read *)
+        - move: hi1 hb.
+          by rewrite hb1 /cdiv /#.
+        have hbs : W32.to_uint (b1 - W32.of_int spx_a) = W32.to_uint b1 - spx_a.
+        - by rewrite W32.to_uintB 1:W32.uleE W32.of_uintK (modz_small spx_a) 1:/# /= /#. (* bits - b does not wrap around *)
+        have hsb : 0 <= W32.to_uint (b1 - W32.of_int spx_a) < 8.
+        - by rewrite hbs hb1 hi /cdiv /#.                             (* fewer than 8 bits are left over *)
+        have hdig := digit_word t1 (b1 - W32.of_int spx_a) spx_a _ _. (* the digit written: total / 2^(bits - b) mod 2^b *)
+        - by smt().
+        - by smt().
+        move: hdig => /= hdig.
+        rewrite /spx_t pow2E 1:/#.                                    (* the mask is 2^a - 1 *)
+        rewrite hx ht1 hbs hb1 /=.
+        split.
+        - by smt().                                                   (* out + 1 <= N *)
+        - rewrite hi /=.
+          split.
+          - by ring.                                                  (* bits for out + 1 digits *)
+          - move=> k hk1.                                             (* digit k ... *)
+            rewrite Array_spx_k.get_setE 1:/#.
+            case: (k = out{hr}) => hko.
 
-    (* ... the one just written *)
-    - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
-      rewrite (_ : 8 * cdiv ((out{hr} + 1) * spx_a) 8 - out{hr} * spx_a - spx_a = 8 * cdiv ((out{hr} + 1) * spx_a) 8 - (out{hr} + 1) * spx_a).
-      - by ring.                                            (* the same shift on both sides *)
-      rewrite (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
-      - by smt().
-      - by smt().
-      rewrite /cdiv.                                        (* the window ends below bit 32 *)
-      by smt().
+            (* ... the one just written *)
+            - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
+              rewrite (_ : 8 * cdiv ((out{hr} + 1) * spx_a) 8 - out{hr} * spx_a - spx_a = 8 * cdiv ((out{hr} + 1) * spx_a) 8 - (out{hr} + 1) * spx_a).
+              - by ring.                                              (* the same shift on both sides *)
+              - rewrite (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
+                - by smt().
+                - by smt().
+                - rewrite /cdiv.                                      (* the window ends below bit 32 *)
+                  by smt().
 
-    (* ... an earlier one *)
-    by rewrite hk 1:/#.
+            (* ... an earlier one *)
+            - by rewrite hk 1:/#.
 
   (* while: code before the digit loop, and the specification *)
-  auto.
-  move=> &hr hx /=.
-  split.
-  - rewrite hx /cdiv /= /be_int take0 /=.              (* no digit yet: nothing read *)
-    by smt().
-  move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
-  have hsx : size _x = md_len.
-  - by rewrite -hx Array_md_len.size_to_list.
-  rewrite (_ : R.p.`a = spx_a) // (_ : R.p.`k = spx_k) // (base_2bE _x spx_a spx_k) //. (* base_2b as its N closed-form digits ... *)
-  - by rewrite hsx hsz.                                (* ... as the input holds them *)
-  apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array_spx_k.size_to_list size_mkseq /#.
-  move=> j.
-  rewrite size_map Array_spx_k.size_to_list => hj.     (* digit j *)
-  rewrite (nth_map W32.zero) 1:Array_spx_k.size_to_list 1:/#.
-  rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
-  by rewrite hdk /#.                                   (* the invariant at out = N *)
+  - auto.
+    move=> &hr hx /=.
+    split.
+    - rewrite hx /cdiv /= /be_int take0 /=.                (* no digit yet: nothing read *)
+      by smt().
+    - move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
+      have hsx : size _x = md_len.
+      - by rewrite -hx Array_md_len.size_to_list.
+      rewrite (_ : R.p.`a = spx_a) // (_ : R.p.`k = spx_k) // (base_2bE _x spx_a spx_k) //. (* base_2b as its N closed-form digits ... *)
+      - by rewrite hsx hsz.                                (* ... as the input holds them *)
+      - apply (eq_from_nth 0).                             (* compare digit by digit *)
+        - by rewrite size_map Array_spx_k.size_to_list size_mkseq /#.
+        - move=> j.
+          rewrite size_map Array_spx_k.size_to_list => hj. (* digit j *)
+          rewrite (nth_map W32.zero) 1:Array_spx_k.size_to_list 1:/#.
+          rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
+          by rewrite hdk /#.                               (* the invariant at out = N *)
 qed.
 
 (* (SHAKE) Completeness: baseb_fors____base_b always terminates, with the
@@ -658,8 +658,8 @@ proof.
     move=> &hr [_ <-] /=. exact lt_incr. (* i grows by one, so the variant shrinks *)
 
   (* while: code before the checksum loop *)
-  auto. move=> _ _ i0.
-  exact lt_stop. (* the checksum loop stops once its variant is <= 0 *)
+  - auto. move=> _ _ i0.
+    exact lt_stop. (* the checksum loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Correctness: if __csum terminates, its result is the checksum of
@@ -703,17 +703,17 @@ proof.
     by smt().
 
   (* while: code before the checksum loop, and the shift after it *)
-  auto.
-  move=> &hr [hd hr] /=.
-  split.
-  - rewrite hd /csum_spec range_geq //= W32.of_uintK modz_small 1:/#. (* csum = 15 len_1, empty sum *)
-    by smt().
-  move=> c i hstop [#] hi0 hi1 _ _ hs0 hs1 hc.                        (* at the exit, i = len_1 *)
-  rewrite W32.shl_shlw // W32.to_uint_shl //= hc.                     (* the shift by 4 multiplies by 16 ... *)
-  rewrite (_ : i = spx_len1) 1:/#.
-  rewrite modz_small.
-  - by smt().                                                         (* ... below 2^32 *)
-  by ring.
+  - auto.
+    move=> &hr [hd hr] /=.
+    split.
+    - rewrite hd /csum_spec range_geq //= W32.of_uintK modz_small 1:/#. (* csum = 15 len_1, empty sum *)
+      by smt().
+    - move=> c i hstop [#] hi0 hi1 _ _ hs0 hs1 hc.                      (* at the exit, i = len_1 *)
+      rewrite W32.shl_shlw // W32.to_uint_shl //= hc.                   (* the shift by 4 multiplies by 16 ... *)
+      rewrite (_ : i = spx_len1) 1:/#.
+      rewrite modz_small.
+      - by smt().                                                       (* ... below 2^32 *)
+      - by ring.
 qed.
 
 (* (SHAKE) Termination: __chain_lengths always terminates. *)
@@ -729,10 +729,10 @@ proof.
     move=> &hr [_ <-] /=. exact lt_incr. (* k grows by one, so the variant shrinks *)
 
   (* while: code before the byte loop *)
-  wp. call csum_terminates.             (* ENCODING: __csum always terminates *)
-  wp. call base_2b_wots_msg_terminates. (* ENCODING: base_2b of the message always terminates *)
-  auto. move=> _ _ k0.
-  exact lt_stop.                        (* the byte loop stops once its variant is <= 0 *)
+  - wp. call csum_terminates.             (* ENCODING: __csum always terminates *)
+    wp. call base_2b_wots_msg_terminates. (* ENCODING: base_2b of the message always terminates *)
+    auto. move=> _ _ k0.
+    exact lt_stop.                        (* the byte loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHAKE) Correctness: if __chain_lengths terminates, its result is the one
@@ -757,107 +757,107 @@ proof.
         /\ map W32.to_uint (to_list aux) = base_2b _msg 4 spx_len1
         /\ (forall i, 0 <= i < spx_len1 => lengths.[i] = aux.[i])).
   - wp.
-    ecall (base_2b_wots_msg_correct _msg).      (* ENCODING: base_2b of the message *)
+    ecall (base_2b_wots_msg_correct _msg).        (* ENCODING: base_2b of the message *)
     auto.
     move=> &hr hx /=.
     split.
-    - done.                                     (* its precondition: msg is the message *)
-    move=> _ r hr.                              (* r: the digits it returns *)
-    rewrite p_lgw len1E in hr.
-    rewrite hx hr /=.
-    move=> i hi.                                (* position i of lengths ... *)
-    by rewrite Array_spx_len.initiE 1:/# /= hi. (* ... is digit i *)
+    - done.                                       (* its precondition: msg is the message *)
+    - move=> _ r hr.                              (* r: the digits it returns *)
+      rewrite p_lgw len1E in hr.
+      rewrite hx hr /=.
+      move=> i hi.                                (* position i of lengths ... *)
+      by rewrite Array_spx_len.initiE 1:/# /= hi. (* ... is digit i *)
 
   (* then the checksum *)
-  seq 1 : (#pre /\ W32.to_uint csum = 16 * csum_spec (base_2b _msg 4 spx_len1) spx_len1).
-  - ecall (csum_correct (base_2b _msg 4 spx_len1)). (* ENCODING: __csum *)
-    skip.
-    move=> &hr [#] hx hd hla /=.
-    have hsx : size _msg = spx_n.
-    - by rewrite -hx Array_spx_n.size_to_list.
-    have -> : Array_spx_len1.init (fun i => lengths{hr}.[0 + i]) = aux{hr}. (* its argument is aux *)
-    - apply Array_spx_len1.tP => i hi.
-      by rewrite Array_spx_len1.initiE 1:// /= hla.
-    rewrite hx hd /=.
-    split.
-    - move=> i hi.                                  (* the digits are below 16 *)
-      apply (base_2b_range _msg 4 spx_len1 i).
-      - done.
-      - done.
-      by rewrite hsx /cdiv /#.
-    move=> _ c hc.
-    by split.
-
-  (* then the checksum as two big-endian bytes: byte 1 - j is csum / 256^j
-     for the k bytes written *)
-  seq 3 : (#pre /\ to_list csum_basew = toByte (W32.to_uint csum) 2).
-  - while (#pre /\ inc = 2 /\ 0 <= k <= 2
-        /\ (forall j, 0 <= j < k => csum_basew.[1 - j] = W8.of_int (W32.to_uint csum %/ 256 ^ j))).
-
-    (* while: code in the byte loop *)
-    - auto.                                                           (* one byte *)
-      move=> &hr [#] hx hd hla hc hinc hk0 hk2 hj hk /=.              (* the invariant, k < 2 *)
-      have hbyte : truncateu8 ((csum{hr} `>>` W8.of_int (k{hr} * 8)) `&` W32.of_int 255)
-                   = W8.of_int (W32.to_uint csum{hr} %/ 256 ^ k{hr}). (* the byte stored is csum / 256^k *)
-      - rewrite W32.shr_shrw 1:/# (_ : 255 = 2 ^ 8 - 1) // W32.and_mod //.
-        rewrite /W4u8.truncateu8 W32.of_uintK W32.to_uint_shr 1:/#.
-        rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus).
-        - by smt(modz_ge0 ltz_pmod).                                  (* the byte is below 2^32 *)
-        by rewrite W8.of_int_mod mulzC exprM.                         (* 2^(8k) = 256^k *)
-      rewrite hx hd hc hinc /=.
+  - seq 1 : (#pre /\ W32.to_uint csum = 16 * csum_spec (base_2b _msg 4 spx_len1) spx_len1).
+    - ecall (csum_correct (base_2b _msg 4 spx_len1)). (* ENCODING: __csum *)
+      skip.
+      move=> &hr [#] hx hd hla /=.
+      have hsx : size _msg = spx_n.
+      - by rewrite -hx Array_spx_n.size_to_list.
+      have -> : Array_spx_len1.init (fun i => lengths{hr}.[0 + i]) = aux{hr}. (* its argument is aux *)
+      - apply Array_spx_len1.tP => i hi.
+        by rewrite Array_spx_len1.initiE 1:// /= hla.
+      rewrite hx hd /=.
       split.
-      - exact hla.
-      split.
-      - by smt().                                                     (* k + 1 <= 2 *)
-      move=> j hj1.                                                   (* byte 1 - j ... *)
-      rewrite Array2.get_setE 1:/#.
-      case: (1 - j = 1 - k{hr}) => hjk.
-      - by rewrite hbyte -hc (_ : j = k{hr}) 1:/#.                    (* ... the one just stored *)
-      by rewrite hj 1:/# hc.                                          (* ... an earlier one *)
+      - move=> i hi.                                  (* the digits are below 16 *)
+        apply (base_2b_range _msg 4 spx_len1 i).
+        - done.
+        - done.
+        - by rewrite hsx /cdiv /#.
+      - move=> _ c hc.
+        by split.
 
-    (* while: code before the byte loop *)
-    auto.
-    move=> &hr [#] hx hd hla hc /=.
-    rewrite hx hd hc /=.
-    split.
-    - split.
-      - exact hla.
-      by smt().                          (* no byte yet *)
-    move=> bw k0 hstop [#] _ hk0 hk2 hj. (* at the exit, k = 2 *)
-    split.
-    - exact hla.
-    rewrite toByteE // /be_bytes /mkseq -iotaredE /= /to_list /mkseq -iotaredE /=. (* toByte(csum, 2) *)
-    split.
-    - by rewrite (hj 1) 1:/# expr1.      (* byte 0: csum / 256 *)
-    by rewrite (hj 0) 1:/# expr0.        (* byte 1: csum *)
+    - (* then the checksum as two big-endian bytes: byte 1 - j is csum / 256^j
+         for the k bytes written *)
+      seq 3 : (#pre /\ to_list csum_basew = toByte (W32.to_uint csum) 2).
+      - while (#pre /\ inc = 2 /\ 0 <= k <= 2
+            /\ (forall j, 0 <= j < k => csum_basew.[1 - j] = W8.of_int (W32.to_uint csum %/ 256 ^ j))).
 
-  (* then the checksum digits, copied into lengths[len_1 .. len) *)
-  wp.
-  ecall (base_2b_wots_csum_correct (toByte (16 * csum_spec (base_2b _msg 4 spx_len1) spx_len1) 2)). (* ENCODING: base_2b of the checksum *)
-  auto.
-  move=> &hr [#] hx hd hla hc hb /=.
-  split.
-  - by rewrite hb hc.                                       (* its precondition: the checksum bytes *)
-  move=> _ r hr.                                            (* r: the three checksum digits *)
-  rewrite p_lgw len2E in hr.
-  rewrite /wots_digits p_lgw len1E len2E /w p_lgw /cdiv /=. (* the spec: message digits, then checksum digits *)
-  rewrite -/(csum_spec (base_2b _msg 4 spx_len1) spx_len1).
-  rewrite mulzC -hr -hd -map_cat.                           (* both as the words of aux ++ r *)
-  congr.
-  apply (eq_from_nth W32.zero).                             (* compare word by word *)
-  - by rewrite size_cat !size_to_list /#.
-  move=> j.
-  rewrite size_to_list => hj.                               (* word j *)
-  rewrite /to_list nth_mkseq 1:/# /= Array_spx_len.initiE 1:/# /= nth_cat size_mkseq.
-  case: (j < spx_len1) => hjl.
+        (* while: code in the byte loop *)
+        - auto.                                              (* one byte *)
+          move=> &hr [#] hx hd hla hc hinc hk0 hk2 hj hk /=. (* the invariant, k < 2 *)
+          have hbyte : truncateu8 ((csum{hr} `>>` W8.of_int (k{hr} * 8)) `&` W32.of_int 255)
+                       = W8.of_int (W32.to_uint csum{hr} %/ 256 ^ k{hr}). (* the byte stored is csum / 256^k *)
+          - rewrite W32.shr_shrw 1:/# (_ : 255 = 2 ^ 8 - 1) // W32.and_mod //.
+            rewrite /W4u8.truncateu8 W32.of_uintK W32.to_uint_shr 1:/#.
+            rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus).
+            - by smt(modz_ge0 ltz_pmod).                     (* the byte is below 2^32 *)
+            - by rewrite W8.of_int_mod mulzC exprM.          (* 2^(8k) = 256^k *)
+          rewrite hx hd hc hinc /=.
+          split.
+          - exact hla.
+          - split.
+            - by smt().                                      (* k + 1 <= 2 *)
+            - move=> j hj1.                                  (* byte 1 - j ... *)
+              rewrite Array2.get_setE 1:/#.
+              case: (1 - j = 1 - k{hr}) => hjk.
+              - by rewrite hbyte -hc (_ : j = k{hr}) 1:/#.   (* ... the one just stored *)
+              - by rewrite hj 1:/# hc.                       (* ... an earlier one *)
 
-  (* a message digit: aux[j] *)
-  - rewrite ifF 1:/# ifT 1:/# nth_mkseq 1:/# /=.
-    by rewrite hla /#.
+        (* while: code before the byte loop *)
+        - auto.
+          move=> &hr [#] hx hd hla hc /=.
+          rewrite hx hd hc /=.
+          split.
+          - split.
+            - exact hla.
+            - by smt().                          (* no byte yet *)
+          - move=> bw k0 hstop [#] _ hk0 hk2 hj. (* at the exit, k = 2 *)
+            split.
+            - exact hla.
+            - rewrite toByteE // /be_bytes /mkseq -iotaredE /= /to_list /mkseq -iotaredE /=. (* toByte(csum, 2) *)
+              split.
+              - by rewrite (hj 1) 1:/# expr1.    (* byte 0: csum / 256 *)
+              - by rewrite (hj 0) 1:/# expr0.    (* byte 1: csum *)
 
-  (* a checksum digit: r[j - len_1] *)
-  rewrite ifT 1:/# ifF 1:/# nth_mkseq 1:/#.
-  by done.
+      (* then the checksum digits, copied into lengths[len_1 .. len) *)
+      - wp.
+        ecall (base_2b_wots_csum_correct (toByte (16 * csum_spec (base_2b _msg 4 spx_len1) spx_len1) 2)). (* ENCODING: base_2b of the checksum *)
+        auto.
+        move=> &hr [#] hx hd hla hc hb /=.
+        split.
+        - by rewrite hb hc.                                         (* its precondition: the checksum bytes *)
+        - move=> _ r hr.                                            (* r: the three checksum digits *)
+          rewrite p_lgw len2E in hr.
+          rewrite /wots_digits p_lgw len1E len2E /w p_lgw /cdiv /=. (* the spec: message digits, then checksum digits *)
+          rewrite -/(csum_spec (base_2b _msg 4 spx_len1) spx_len1).
+          rewrite mulzC -hr -hd -map_cat.                           (* both as the words of aux ++ r *)
+          congr.
+          apply (eq_from_nth W32.zero).                             (* compare word by word *)
+          - by rewrite size_cat !size_to_list /#.
+          - move=> j.
+            rewrite size_to_list => hj.                             (* word j *)
+            rewrite /to_list nth_mkseq 1:/# /= Array_spx_len.initiE 1:/# /= nth_cat size_mkseq.
+            case: (j < spx_len1) => hjl.
+
+            (* a message digit: aux[j] *)
+            - rewrite ifF 1:/# ifT 1:/# nth_mkseq 1:/# /=.
+              by rewrite hla /#.
+
+            (* a checksum digit: r[j - len_1] *)
+            - rewrite ifT 1:/# ifF 1:/# nth_mkseq 1:/#.
+              by done.
 qed.
 
 (* (SHAKE) Completeness: __chain_lengths always terminates, with the result
@@ -892,7 +892,7 @@ lemma p_lgw : R.p.`lgw = 4.
 proof.
   case: p_family => [|] ->.        (* one goal per parameter set *)
   - by rewrite /slh_dsa_sha2_128s. (* sha2128s: its field *)
-  by rewrite /slh_dsa_sha2_128f.   (* sha2128f: its field *)
+  - by rewrite /slh_dsa_sha2_128f. (* sha2128f: its field *)
 qed.
 
 (* len_1 = 32 ... *)
@@ -901,7 +901,7 @@ proof.
   rewrite /len1 p_lgw.                   (* cdiv (8 n) 4 *)
   case: p_family => [|] ->.              (* one goal per parameter set *)
   - by rewrite /slh_dsa_sha2_128s /cdiv. (* sha2128s: compute *)
-  by rewrite /slh_dsa_sha2_128f /cdiv.   (* sha2128f: compute *)
+  - by rewrite /slh_dsa_sha2_128f /cdiv. (* sha2128f: compute *)
 qed.
 
 (* ... len_2 = 3 (Validate_Params) ... *)
@@ -910,7 +910,7 @@ proof.
   rewrite /len2.            (* len_2 of the n of p *)
   case: p_family => [|] ->. (* one goal per parameter set *)
   - by rewrite gen_len2_16. (* sha2128s: n = 16 *)
-  by rewrite gen_len2_16.   (* sha2128f: n = 16 *)
+  - by rewrite gen_len2_16. (* sha2128f: n = 16 *)
 qed.
 
 (* ... the inputs of the base_b loops are short (so their byte offsets do
@@ -920,7 +920,7 @@ proof.
   rewrite /md_len /spx_k /spx_a /spx_n. (* unfold to fields of p *)
   case: p_family => [|] ->.             (* one goal per parameter set *)
   - by rewrite /slh_dsa_sha2_128s.      (* sha2128s: compute *)
-  by rewrite /slh_dsa_sha2_128f.        (* sha2128f: compute *)
+  - by rewrite /slh_dsa_sha2_128f.      (* sha2128f: compute *)
 qed.
 
 (* ... and the FORS tree height a is positive. *)
@@ -929,7 +929,7 @@ proof.
   rewrite /spx_a.                  (* unfold spx_a to a field of p *)
   case: p_family => [|] ->.        (* one goal per parameter set *)
   - by rewrite /slh_dsa_sha2_128s. (* sha2128s: compute *)
-  by rewrite /slh_dsa_sha2_128f.   (* sha2128f: compute *)
+  - by rewrite /slh_dsa_sha2_128f. (* sha2128f: compute *)
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -953,13 +953,13 @@ proof.
       move=> &hr [h <-]. exact (ult_incrc32n _ 4 8 _ _ _ h). (* bits grows by 8 and stays below 2^32, so the variant shrinks *)
 
     (* while: code before the byte loop *)
-    auto. move=> &hr [_ <-] b0. split.
-    - by apply ult_stopc32.  (* the byte loop stops once its variant is <= 0 *)
-    move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
+    - auto. move=> &hr [_ <-] b0. split.
+      - by apply ult_stopc32.    (* the byte loop stops once its variant is <= 0 *)
+      - move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
 
   (* while: code before the digit loop *)
-  auto. move=> _ _ o0.
-  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+  - auto. move=> _ _ o0.
+    exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-128) Correctness: if baseb_wots_m____base_b terminates, its result
@@ -1021,74 +1021,74 @@ proof.
       rewrite ho0 hoN hx hi1 hb8 to_uint_acc8 htot -hget (be_int_take_succ _x) 1:/# /=. (* total * 256 + byte *)
       split.
       - by smt().                                             (* the bytes read stay in range *)
-      split.
-      - by smt().                                             (* bits grows by 8 *)
-      split.
-      - by rewrite -modzDml modzMml modzDml mulzC.            (* mod 2^32 before or after the byte *)
-      exact hk.                                               (* the digits are unchanged *)
+      - split.
+        - by smt().                                           (* bits grows by 8 *)
+        - split.
+          - by rewrite -modzDml modzMml modzDml mulzC.        (* mod 2^32 before or after the byte *)
+          - exact hk.                                         (* the digits are unchanged *)
 
     (* while: code before the byte loop, and the digit after it *)
-    skip.
-    move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.    (* the digit invariant, out < N *)
-    have hmono : cdiv (out{hr} * 4) 8 <= cdiv ((out{hr} + 1) * 4) 8.
-    - rewrite /cdiv.                                       (* the bytes needed grow with the digits *)
-      by apply leq_div2r => /#.
-    split.
-    - rewrite ho0 hoN hx hin hbits htot hmono /=.          (* entering the byte loop *)
-      exact hk.
-    move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.   (* leaving it: bits >= b *)
-    move: hb.
-    rewrite W32.ultE /= => hb.
-    have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * 4) 8. (* exactly the bytes of the digit are read *)
-    - move: hi1 hb.
-      by rewrite hb1 /cdiv /#.
-    have hbs : W32.to_uint (b1 - W32.of_int 4) = W32.to_uint b1 - 4.
-    - by rewrite W32.to_uintB 1:W32.uleE /= /#.            (* bits - b does not wrap around *)
-    have hsb : 0 <= W32.to_uint (b1 - W32.of_int 4) < 8.
-    - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
-    have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
-    - by smt().
-    - by done.
-    move: hdig => /= hdig.
-    rewrite hx ht1 hbs hb1 /=.
-    split.
-    - by smt().                                            (* out + 1 <= N *)
-    rewrite hi /=.
-    split.
-    - by ring.                                             (* bits for out + 1 digits *)
-    move=> k hk1.                                          (* digit k ... *)
-    rewrite Array32.get_setE 1:/#.
-    case: (k = out{hr}) => hko.
+    - skip.
+      move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.      (* the digit invariant, out < N *)
+      have hmono : cdiv (out{hr} * 4) 8 <= cdiv ((out{hr} + 1) * 4) 8.
+      - rewrite /cdiv.                                         (* the bytes needed grow with the digits *)
+        by apply leq_div2r => /#.
+      split.
+      - rewrite ho0 hoN hx hin hbits htot hmono /=.            (* entering the byte loop *)
+        exact hk.
+      - move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.   (* leaving it: bits >= b *)
+        move: hb.
+        rewrite W32.ultE /= => hb.
+        have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * 4) 8. (* exactly the bytes of the digit are read *)
+        - move: hi1 hb.
+          by rewrite hb1 /cdiv /#.
+        have hbs : W32.to_uint (b1 - W32.of_int 4) = W32.to_uint b1 - 4.
+        - by rewrite W32.to_uintB 1:W32.uleE /= /#.            (* bits - b does not wrap around *)
+        have hsb : 0 <= W32.to_uint (b1 - W32.of_int 4) < 8.
+        - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
+        have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
+        - by smt().
+        - by done.
+        move: hdig => /= hdig.
+        rewrite hx ht1 hbs hb1 /=.
+        split.
+        - by smt().                                            (* out + 1 <= N *)
+        - rewrite hi /=.
+          split.
+          - by ring.                                           (* bits for out + 1 digits *)
+          - move=> k hk1.                                      (* digit k ... *)
+            rewrite Array32.get_setE 1:/#.
+            case: (k = out{hr}) => hko.
 
-    (* ... the one just written *)
-    - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
-      rewrite (_ : 8 * cdiv ((out{hr} + 1) * 4) 8 - out{hr} * 4 - 4 = 8 * cdiv ((out{hr} + 1) * 4) 8 - (out{hr} + 1) * 4).
-      - by ring. (* the same shift on both sides *)
-      rewrite (_ : 16 = 2 ^ 4) // (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
-      - by smt().
-      by smt().
+            (* ... the one just written *)
+            - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
+              rewrite (_ : 8 * cdiv ((out{hr} + 1) * 4) 8 - out{hr} * 4 - 4 = 8 * cdiv ((out{hr} + 1) * 4) 8 - (out{hr} + 1) * 4).
+              - by ring. (* the same shift on both sides *)
+              - rewrite (_ : 16 = 2 ^ 4) // (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
+                - by smt().
+                - by smt().
 
-    (* ... an earlier one *)
-    by rewrite hk 1:/#.
+            (* ... an earlier one *)
+            - by rewrite hk 1:/#.
 
   (* while: code before the digit loop, and the specification *)
-  auto.
-  move=> &hr hx /=.
-  split.
-  - rewrite hx /cdiv /= /be_int take0 /=.              (* no digit yet: nothing read *)
-    by smt().
-  move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
-  have hsx : size _x = 16.
-  - by rewrite -hx Array16.size_to_list.
-  rewrite p_lgw len1E (base_2bE _x 4 32) //.           (* base_2b as its N closed-form digits ... *)
-  - by rewrite hsx hsz.                                (* ... as the input holds them *)
-  apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array32.size_to_list size_mkseq /#.
-  move=> j.
-  rewrite size_map Array32.size_to_list => hj.         (* digit j *)
-  rewrite (nth_map W32.zero) 1:Array32.size_to_list 1:/#.
-  rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
-  by rewrite hdk /#.                                   (* the invariant at out = N *)
+  - auto.
+    move=> &hr hx /=.
+    split.
+    - rewrite hx /cdiv /= /be_int take0 /=.                (* no digit yet: nothing read *)
+      by smt().
+    - move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
+      have hsx : size _x = 16.
+      - by rewrite -hx Array16.size_to_list.
+      rewrite p_lgw len1E (base_2bE _x 4 32) //.           (* base_2b as its N closed-form digits ... *)
+      - by rewrite hsx hsz.                                (* ... as the input holds them *)
+      - apply (eq_from_nth 0).                             (* compare digit by digit *)
+        - by rewrite size_map Array32.size_to_list size_mkseq /#.
+        - move=> j.
+          rewrite size_map Array32.size_to_list => hj.     (* digit j *)
+          rewrite (nth_map W32.zero) 1:Array32.size_to_list 1:/#.
+          rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
+          by rewrite hdk /#.                               (* the invariant at out = N *)
 qed.
 
 (* (SHA2-128) Completeness: baseb_wots_m____base_b always terminates, with
@@ -1124,13 +1124,13 @@ proof.
       move=> &hr [h <-]. exact (ult_incrc32n _ 4 8 _ _ _ h). (* bits grows by 8 and stays below 2^32, so the variant shrinks *)
 
     (* while: code before the byte loop *)
-    auto. move=> &hr [_ <-] b0. split.
-    - by apply ult_stopc32.  (* the byte loop stops once its variant is <= 0 *)
-    move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
+    - auto. move=> &hr [_ <-] b0. split.
+      - by apply ult_stopc32.    (* the byte loop stops once its variant is <= 0 *)
+      - move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
 
   (* while: code before the digit loop *)
-  auto. move=> _ _ o0.
-  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+  - auto. move=> _ _ o0.
+    exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-128) Correctness: if baseb_wots_c____base_b terminates, its result
@@ -1191,74 +1191,74 @@ proof.
       rewrite ho0 hoN hx hi1 hb8 to_uint_acc8 htot -hget (be_int_take_succ _x) 1:/# /=. (* total * 256 + byte *)
       split.
       - by smt().                                             (* the bytes read stay in range *)
-      split.
-      - by smt().                                             (* bits grows by 8 *)
-      split.
-      - by rewrite -modzDml modzMml modzDml mulzC.            (* mod 2^32 before or after the byte *)
-      exact hk.                                               (* the digits are unchanged *)
+      - split.
+        - by smt().                                           (* bits grows by 8 *)
+        - split.
+          - by rewrite -modzDml modzMml modzDml mulzC.        (* mod 2^32 before or after the byte *)
+          - exact hk.                                         (* the digits are unchanged *)
 
     (* while: code before the byte loop, and the digit after it *)
-    skip.
-    move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.    (* the digit invariant, out < N *)
-    have hmono : cdiv (out{hr} * 4) 8 <= cdiv ((out{hr} + 1) * 4) 8.
-    - rewrite /cdiv.                                       (* the bytes needed grow with the digits *)
-      by apply leq_div2r => /#.
-    split.
-    - rewrite ho0 hoN hx hin hbits htot hmono /=.          (* entering the byte loop *)
-      exact hk.
-    move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.   (* leaving it: bits >= b *)
-    move: hb.
-    rewrite W32.ultE /= => hb.
-    have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * 4) 8. (* exactly the bytes of the digit are read *)
-    - move: hi1 hb.
-      by rewrite hb1 /cdiv /#.
-    have hbs : W32.to_uint (b1 - W32.of_int 4) = W32.to_uint b1 - 4.
-    - by rewrite W32.to_uintB 1:W32.uleE /= /#.            (* bits - b does not wrap around *)
-    have hsb : 0 <= W32.to_uint (b1 - W32.of_int 4) < 8.
-    - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
-    have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
-    - by smt().
-    - by done.
-    move: hdig => /= hdig.
-    rewrite hx ht1 hbs hb1 /=.
-    split.
-    - by smt().                                            (* out + 1 <= N *)
-    rewrite hi /=.
-    split.
-    - by ring.                                             (* bits for out + 1 digits *)
-    move=> k hk1.                                          (* digit k ... *)
-    rewrite Array3.get_setE 1:/#.
-    case: (k = out{hr}) => hko.
+    - skip.
+      move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.      (* the digit invariant, out < N *)
+      have hmono : cdiv (out{hr} * 4) 8 <= cdiv ((out{hr} + 1) * 4) 8.
+      - rewrite /cdiv.                                         (* the bytes needed grow with the digits *)
+        by apply leq_div2r => /#.
+      split.
+      - rewrite ho0 hoN hx hin hbits htot hmono /=.            (* entering the byte loop *)
+        exact hk.
+      - move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.   (* leaving it: bits >= b *)
+        move: hb.
+        rewrite W32.ultE /= => hb.
+        have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * 4) 8. (* exactly the bytes of the digit are read *)
+        - move: hi1 hb.
+          by rewrite hb1 /cdiv /#.
+        have hbs : W32.to_uint (b1 - W32.of_int 4) = W32.to_uint b1 - 4.
+        - by rewrite W32.to_uintB 1:W32.uleE /= /#.            (* bits - b does not wrap around *)
+        have hsb : 0 <= W32.to_uint (b1 - W32.of_int 4) < 8.
+        - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
+        have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
+        - by smt().
+        - by done.
+        move: hdig => /= hdig.
+        rewrite hx ht1 hbs hb1 /=.
+        split.
+        - by smt().                                            (* out + 1 <= N *)
+        - rewrite hi /=.
+          split.
+          - by ring.                                           (* bits for out + 1 digits *)
+          - move=> k hk1.                                      (* digit k ... *)
+            rewrite Array3.get_setE 1:/#.
+            case: (k = out{hr}) => hko.
 
-    (* ... the one just written *)
-    - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
-      rewrite (_ : 8 * cdiv ((out{hr} + 1) * 4) 8 - out{hr} * 4 - 4 = 8 * cdiv ((out{hr} + 1) * 4) 8 - (out{hr} + 1) * 4).
-      - by ring. (* the same shift on both sides *)
-      rewrite (_ : 16 = 2 ^ 4) // (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
-      - by smt().
-      by smt().
+            (* ... the one just written *)
+            - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
+              rewrite (_ : 8 * cdiv ((out{hr} + 1) * 4) 8 - out{hr} * 4 - 4 = 8 * cdiv ((out{hr} + 1) * 4) 8 - (out{hr} + 1) * 4).
+              - by ring. (* the same shift on both sides *)
+              - rewrite (_ : 16 = 2 ^ 4) // (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
+                - by smt().
+                - by smt().
 
-    (* ... an earlier one *)
-    by rewrite hk 1:/#.
+            (* ... an earlier one *)
+            - by rewrite hk 1:/#.
 
   (* while: code before the digit loop, and the specification *)
-  auto.
-  move=> &hr hx /=.
-  split.
-  - rewrite hx /cdiv /= /be_int take0 /=.              (* no digit yet: nothing read *)
-    by smt().
-  move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
-  have hsx : size _x = 2.
-  - by rewrite -hx Array2.size_to_list.
-  rewrite p_lgw len2E (base_2bE _x 4 3) //.            (* base_2b as its N closed-form digits ... *)
-  - by rewrite hsx hsz.                                (* ... as the input holds them *)
-  apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array3.size_to_list size_mkseq /#.
-  move=> j.
-  rewrite size_map Array3.size_to_list => hj.          (* digit j *)
-  rewrite (nth_map W32.zero) 1:Array3.size_to_list 1:/#.
-  rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
-  by rewrite hdk /#.                                   (* the invariant at out = N *)
+  - auto.
+    move=> &hr hx /=.
+    split.
+    - rewrite hx /cdiv /= /be_int take0 /=.                (* no digit yet: nothing read *)
+      by smt().
+    - move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
+      have hsx : size _x = 2.
+      - by rewrite -hx Array2.size_to_list.
+      rewrite p_lgw len2E (base_2bE _x 4 3) //.            (* base_2b as its N closed-form digits ... *)
+      - by rewrite hsx hsz.                                (* ... as the input holds them *)
+      - apply (eq_from_nth 0).                             (* compare digit by digit *)
+        - by rewrite size_map Array3.size_to_list size_mkseq /#.
+        - move=> j.
+          rewrite size_map Array3.size_to_list => hj.      (* digit j *)
+          rewrite (nth_map W32.zero) 1:Array3.size_to_list 1:/#.
+          rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
+          by rewrite hdk /#.                               (* the invariant at out = N *)
 qed.
 
 (* (SHA2-128) Completeness: baseb_wots_c____base_b always terminates, with
@@ -1283,7 +1283,7 @@ proof.
   have ha : 0 <= spx_a < 15. (* a, the FORS tree height, is at most 14 in every parameter set *)
   - split.
     - exact ge0_spx_a.
-    move: le14_spx_a. by smt().
+    - move: le14_spx_a. by smt().
   proc.                      (* replace M.baseb_fors____base_b by its body *)
 
   while (true) (spx_k - out). (* the digit loop: one FORS index per round *)
@@ -1298,16 +1298,16 @@ proof.
       move=> &hr [h <-]. apply (ult_incrc32n _ spx_a 8 _ _ _ h). (* bits grows by 8 ... *)
       - done.                                                    (* ... a positive step ... *)
       - by case: ha.                                             (* ... below the bound 0 <= a ... *)
-      move: ha => /=. by smt().                                  (* ... with a + 8 < 2^32, so the variant shrinks *)
+      - move: ha => /=. by smt().                                (* ... with a + 8 < 2^32, so the variant shrinks *)
 
     (* while: code before the byte loop *)
-    auto. move=> &hr [_ <-] b0. split.
-    - apply ult_stopc32. move: ha => /=. by smt(). (* the byte loop stops once its variant is <= 0 *)
-    move=> _. exact lt_incr.                       (* out grows by one, so the variant shrinks *)
+    - auto. move=> &hr [_ <-] b0. split.
+      - apply ult_stopc32. move: ha => /=. by smt(). (* the byte loop stops once its variant is <= 0 *)
+      - move=> _. exact lt_incr.                     (* out grows by one, so the variant shrinks *)
 
   (* while: code before the digit loop *)
-  auto. move=> _ _ o0.
-  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+  - auto. move=> _ _ o0.
+    exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-128) Correctness: if baseb_fors____base_b terminates, its result is
@@ -1372,77 +1372,77 @@ proof.
       rewrite ho0 hoN hx hi1 hb8 to_uint_acc8 htot -hget (be_int_take_succ _x) 1:/# /=. (* total * 256 + byte *)
       split.
       - by smt().                                                     (* the bytes read stay in range *)
-      split.
-      - by smt().                                                     (* bits grows by 8 *)
-      split.
-      - by rewrite -modzDml modzMml modzDml mulzC.                    (* mod 2^32 before or after the byte *)
-      exact hk.                                                       (* the digits are unchanged *)
+      - split.
+        - by smt().                                                   (* bits grows by 8 *)
+        - split.
+          - by rewrite -modzDml modzMml modzDml mulzC.                (* mod 2^32 before or after the byte *)
+          - exact hk.                                                 (* the digits are unchanged *)
 
     (* while: code before the byte loop, and the digit after it *)
-    skip.
-    move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.           (* the digit invariant, out < N *)
-    have hmono : cdiv (out{hr} * spx_a) 8 <= cdiv ((out{hr} + 1) * spx_a) 8.
-    - rewrite /cdiv.                                              (* the bytes needed grow with the digits *)
-      by apply leq_div2r => /#.
-    split.
-    - rewrite ho0 hoN hx hin hbits htot hmono /=.                 (* entering the byte loop *)
-      exact hk.
-    move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.          (* leaving it: bits >= b *)
-    move: hb.
-    rewrite W32.ultE W32.of_uintK (modz_small spx_a) 1:/# /= => hb.
-    have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * spx_a) 8.    (* exactly the bytes of the digit are read *)
-    - move: hi1 hb.
-      by rewrite hb1 /cdiv /#.
-    have hbs : W32.to_uint (b1 - W32.of_int spx_a) = W32.to_uint b1 - spx_a.
-    - by rewrite W32.to_uintB 1:W32.uleE W32.of_uintK (modz_small spx_a) 1:/# /= /#. (* bits - b does not wrap around *)
-    have hsb : 0 <= W32.to_uint (b1 - W32.of_int spx_a) < 8.
-    - by rewrite hbs hb1 hi /cdiv /#.                             (* fewer than 8 bits are left over *)
-    have hdig := digit_word t1 (b1 - W32.of_int spx_a) spx_a _ _. (* the digit written: total / 2^(bits - b) mod 2^b *)
-    - by smt().
-    - by smt().
-    move: hdig => /= hdig.
-    rewrite /spx_t pow2E 1:/#.                                    (* the mask is 2^a - 1 *)
-    rewrite hx ht1 hbs hb1 /=.
-    split.
-    - by smt().                                                   (* out + 1 <= N *)
-    rewrite hi /=.
-    split.
-    - by ring.                                                    (* bits for out + 1 digits *)
-    move=> k hk1.                                                 (* digit k ... *)
-    rewrite Array_spx_k.get_setE 1:/#.
-    case: (k = out{hr}) => hko.
+    - skip.
+      move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.             (* the digit invariant, out < N *)
+      have hmono : cdiv (out{hr} * spx_a) 8 <= cdiv ((out{hr} + 1) * spx_a) 8.
+      - rewrite /cdiv.                                                (* the bytes needed grow with the digits *)
+        by apply leq_div2r => /#.
+      split.
+      - rewrite ho0 hoN hx hin hbits htot hmono /=.                   (* entering the byte loop *)
+        exact hk.
+      - move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.          (* leaving it: bits >= b *)
+        move: hb.
+        rewrite W32.ultE W32.of_uintK (modz_small spx_a) 1:/# /= => hb.
+        have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * spx_a) 8.    (* exactly the bytes of the digit are read *)
+        - move: hi1 hb.
+          by rewrite hb1 /cdiv /#.
+        have hbs : W32.to_uint (b1 - W32.of_int spx_a) = W32.to_uint b1 - spx_a.
+        - by rewrite W32.to_uintB 1:W32.uleE W32.of_uintK (modz_small spx_a) 1:/# /= /#. (* bits - b does not wrap around *)
+        have hsb : 0 <= W32.to_uint (b1 - W32.of_int spx_a) < 8.
+        - by rewrite hbs hb1 hi /cdiv /#.                             (* fewer than 8 bits are left over *)
+        have hdig := digit_word t1 (b1 - W32.of_int spx_a) spx_a _ _. (* the digit written: total / 2^(bits - b) mod 2^b *)
+        - by smt().
+        - by smt().
+        move: hdig => /= hdig.
+        rewrite /spx_t pow2E 1:/#.                                    (* the mask is 2^a - 1 *)
+        rewrite hx ht1 hbs hb1 /=.
+        split.
+        - by smt().                                                   (* out + 1 <= N *)
+        - rewrite hi /=.
+          split.
+          - by ring.                                                  (* bits for out + 1 digits *)
+          - move=> k hk1.                                             (* digit k ... *)
+            rewrite Array_spx_k.get_setE 1:/#.
+            case: (k = out{hr}) => hko.
 
-    (* ... the one just written *)
-    - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
-      rewrite (_ : 8 * cdiv ((out{hr} + 1) * spx_a) 8 - out{hr} * spx_a - spx_a = 8 * cdiv ((out{hr} + 1) * spx_a) 8 - (out{hr} + 1) * spx_a).
-      - by ring.                                            (* the same shift on both sides *)
-      rewrite (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
-      - by smt().
-      - by smt().
-      rewrite /cdiv.                                        (* the window ends below bit 32 *)
-      by smt().
+            (* ... the one just written *)
+            - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
+              rewrite (_ : 8 * cdiv ((out{hr} + 1) * spx_a) 8 - out{hr} * spx_a - spx_a = 8 * cdiv ((out{hr} + 1) * spx_a) 8 - (out{hr} + 1) * spx_a).
+              - by ring.                                              (* the same shift on both sides *)
+              - rewrite (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
+                - by smt().
+                - by smt().
+                - rewrite /cdiv.                                      (* the window ends below bit 32 *)
+                  by smt().
 
-    (* ... an earlier one *)
-    by rewrite hk 1:/#.
+            (* ... an earlier one *)
+            - by rewrite hk 1:/#.
 
   (* while: code before the digit loop, and the specification *)
-  auto.
-  move=> &hr hx /=.
-  split.
-  - rewrite hx /cdiv /= /be_int take0 /=.              (* no digit yet: nothing read *)
-    by smt().
-  move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
-  have hsx : size _x = md_len.
-  - by rewrite -hx Array_md_len.size_to_list.
-  rewrite (_ : R.p.`a = spx_a) // (_ : R.p.`k = spx_k) // (base_2bE _x spx_a spx_k) //. (* base_2b as its N closed-form digits ... *)
-  - by rewrite hsx hsz.                                (* ... as the input holds them *)
-  apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array_spx_k.size_to_list size_mkseq.
-  move=> j.
-  rewrite size_map Array_spx_k.size_to_list => hj.     (* digit j *)
-  rewrite (nth_map W32.zero) 1:Array_spx_k.size_to_list 1:/#.
-  rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
-  by rewrite hdk /#.                                   (* the invariant at out = N *)
+  - auto.
+    move=> &hr hx /=.
+    split.
+    - rewrite hx /cdiv /= /be_int take0 /=.                (* no digit yet: nothing read *)
+      by smt().
+    - move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
+      have hsx : size _x = md_len.
+      - by rewrite -hx Array_md_len.size_to_list.
+      rewrite (_ : R.p.`a = spx_a) // (_ : R.p.`k = spx_k) // (base_2bE _x spx_a spx_k) //. (* base_2b as its N closed-form digits ... *)
+      - by rewrite hsx hsz.                                (* ... as the input holds them *)
+      - apply (eq_from_nth 0).                             (* compare digit by digit *)
+        - by rewrite size_map Array_spx_k.size_to_list size_mkseq.
+        - move=> j.
+          rewrite size_map Array_spx_k.size_to_list => hj. (* digit j *)
+          rewrite (nth_map W32.zero) 1:Array_spx_k.size_to_list 1:/#.
+          rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
+          by rewrite hdk /#.                               (* the invariant at out = N *)
 qed.
 
 (* (SHA2-128) Completeness: baseb_fors____base_b always terminates, with the
@@ -1477,8 +1477,8 @@ proof.
     move=> &hr [_ <-] /=. exact lt_incr. (* i grows by one, so the variant shrinks *)
 
   (* while: code before the checksum loop *)
-  auto. move=> _ _ i0.
-  exact lt_stop. (* the checksum loop stops once its variant is <= 0 *)
+  - auto. move=> _ _ i0.
+    exact lt_stop. (* the checksum loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-128) Correctness: if __csum terminates, its result is the checksum of
@@ -1518,16 +1518,16 @@ proof.
     by smt().
 
   (* while: code before the checksum loop, and the shift after it *)
-  auto.
-  move=> &hr [hd hr] /=.
-  split.
-  - by rewrite hd /csum_spec range_geq.           (* csum = 15 len_1, empty sum *)
-  move=> c i hstop [#] hi0 hi1 _ _ hs0 hs1 hc.    (* at the exit, i = len_1 *)
-  rewrite W32.shl_shlw // W32.to_uint_shl //= hc. (* the shift by 4 multiplies by 16 ... *)
-  rewrite (_ : i = 32) 1:/#.
-  rewrite modz_small.
-  - by smt().                                     (* ... below 2^32 *)
-  by ring.
+  - auto.
+    move=> &hr [hd hr] /=.
+    split.
+    - by rewrite hd /csum_spec range_geq.             (* csum = 15 len_1, empty sum *)
+    - move=> c i hstop [#] hi0 hi1 _ _ hs0 hs1 hc.    (* at the exit, i = len_1 *)
+      rewrite W32.shl_shlw // W32.to_uint_shl //= hc. (* the shift by 4 multiplies by 16 ... *)
+      rewrite (_ : i = 32) 1:/#.
+      rewrite modz_small.
+      - by smt().                                     (* ... below 2^32 *)
+      - by ring.
 qed.
 
 (* (SHA2-128) Termination: __chain_lengths always terminates. *)
@@ -1543,10 +1543,10 @@ proof.
     move=> &hr [_ <-] /=. exact lt_incr. (* k grows by one, so the variant shrinks *)
 
   (* while: code before the byte loop *)
-  wp. call csum_terminates.             (* ENCODING: __csum always terminates *)
-  wp. call base_2b_wots_msg_terminates. (* ENCODING: base_2b of the message always terminates *)
-  auto. move=> _ _ k0.
-  exact lt_stop.                        (* the byte loop stops once its variant is <= 0 *)
+  - wp. call csum_terminates.             (* ENCODING: __csum always terminates *)
+    wp. call base_2b_wots_msg_terminates. (* ENCODING: base_2b of the message always terminates *)
+    auto. move=> _ _ k0.
+    exact lt_stop.                        (* the byte loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-128) Correctness: if __chain_lengths terminates, its result is the
@@ -1568,107 +1568,107 @@ proof.
         /\ map W32.to_uint (to_list aux) = base_2b _msg 4 32
         /\ (forall i, 0 <= i < 32 => lengths.[i] = aux.[i])).
   - wp.
-    ecall (base_2b_wots_msg_correct _msg). (* ENCODING: base_2b of the message *)
+    ecall (base_2b_wots_msg_correct _msg).  (* ENCODING: base_2b of the message *)
     auto.
     move=> &hr hx /=.
     split.
-    - done.                                (* its precondition: msg is the message *)
-    move=> _ r hr.                         (* r: the digits it returns *)
-    rewrite p_lgw len1E in hr.
-    rewrite hx hr /=.
-    move=> i hi.                           (* position i of lengths ... *)
-    by rewrite Array35.initiE 1:/# /= hi.  (* ... is digit i *)
+    - done.                                 (* its precondition: msg is the message *)
+    - move=> _ r hr.                        (* r: the digits it returns *)
+      rewrite p_lgw len1E in hr.
+      rewrite hx hr /=.
+      move=> i hi.                          (* position i of lengths ... *)
+      by rewrite Array35.initiE 1:/# /= hi. (* ... is digit i *)
 
   (* then the checksum *)
-  seq 1 : (#pre /\ W32.to_uint csum = 16 * csum_spec (base_2b _msg 4 32) 32).
-  - ecall (csum_correct (base_2b _msg 4 32)).                        (* ENCODING: __csum *)
-    skip.
-    move=> &hr [#] hx hd hla /=.
-    have hsx : size _msg = 16.
-    - by rewrite -hx Array16.size_to_list.
-    have -> : Array32.init (fun i => lengths{hr}.[0 + i]) = aux{hr}. (* its argument is aux *)
-    - apply Array32.tP => i hi.
-      by rewrite Array32.initiE 1:// /= hla.
-    rewrite hx hd /=.
-    split.
-    - move=> i hi.                                                   (* the digits are below 16 *)
-      apply (base_2b_range _msg 4 32 i).
-      - done.
-      - done.
-      by rewrite hsx /cdiv.
-    move=> _ c hc.
-    by split.
-
-  (* then the checksum as two big-endian bytes: byte 1 - j is csum / 256^j
-     for the k bytes written *)
-  seq 3 : (#pre /\ to_list csum_basew = toByte (W32.to_uint csum) 2).
-  - while (#pre /\ inc = 2 /\ 0 <= k <= 2
-        /\ (forall j, 0 <= j < k => csum_basew.[1 - j] = W8.of_int (W32.to_uint csum %/ 256 ^ j))).
-
-    (* while: code in the byte loop *)
-    - auto.                                                           (* one byte *)
-      move=> &hr [#] hx hd hla hc hinc hk0 hk2 hj hk /=.              (* the invariant, k < 2 *)
-      have hbyte : truncateu8 ((csum{hr} `>>` W8.of_int (k{hr} * 8)) `&` W32.of_int 255)
-                   = W8.of_int (W32.to_uint csum{hr} %/ 256 ^ k{hr}). (* the byte stored is csum / 256^k *)
-      - rewrite W32.shr_shrw 1:/# (_ : 255 = 2 ^ 8 - 1) // W32.and_mod //.
-        rewrite /W4u8.truncateu8 W32.of_uintK W32.to_uint_shr 1:/#.
-        rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus).
-        - by smt(modz_ge0 ltz_pmod).                                  (* the byte is below 2^32 *)
-        by rewrite W8.of_int_mod mulzC exprM.                         (* 2^(8k) = 256^k *)
-      rewrite hx hd hc hinc /=.
+  - seq 1 : (#pre /\ W32.to_uint csum = 16 * csum_spec (base_2b _msg 4 32) 32).
+    - ecall (csum_correct (base_2b _msg 4 32)).                        (* ENCODING: __csum *)
+      skip.
+      move=> &hr [#] hx hd hla /=.
+      have hsx : size _msg = 16.
+      - by rewrite -hx Array16.size_to_list.
+      have -> : Array32.init (fun i => lengths{hr}.[0 + i]) = aux{hr}. (* its argument is aux *)
+      - apply Array32.tP => i hi.
+        by rewrite Array32.initiE 1:// /= hla.
+      rewrite hx hd /=.
       split.
-      - exact hla.
-      split.
-      - by smt().                                                     (* k + 1 <= 2 *)
-      move=> j hj1.                                                   (* byte 1 - j ... *)
-      rewrite Array2.get_setE 1:/#.
-      case: (1 - j = 1 - k{hr}) => hjk.
-      - by rewrite hbyte -hc (_ : j = k{hr}) 1:/#.                    (* ... the one just stored *)
-      by rewrite hj 1:/# hc.                                          (* ... an earlier one *)
+      - move=> i hi.                                                   (* the digits are below 16 *)
+        apply (base_2b_range _msg 4 32 i).
+        - done.
+        - done.
+        - by rewrite hsx /cdiv.
+      - move=> _ c hc.
+        by split.
 
-    (* while: code before the byte loop *)
-    auto.
-    move=> &hr [#] hx hd hla hc /=.
-    rewrite hx hd hc /=.
-    split.
-    - split.
-      - exact hla.
-      by smt().                          (* no byte yet *)
-    move=> bw k0 hstop [#] _ hk0 hk2 hj. (* at the exit, k = 2 *)
-    split.
-    - exact hla.
-    rewrite toByteE // /be_bytes /mkseq -iotaredE /= /to_list /mkseq -iotaredE /=. (* toByte(csum, 2) *)
-    split.
-    - by rewrite (hj 1) 1:/# expr1.      (* byte 0: csum / 256 *)
-    by rewrite (hj 0) 1:/# expr0.        (* byte 1: csum *)
+    - (* then the checksum as two big-endian bytes: byte 1 - j is csum / 256^j
+         for the k bytes written *)
+      seq 3 : (#pre /\ to_list csum_basew = toByte (W32.to_uint csum) 2).
+      - while (#pre /\ inc = 2 /\ 0 <= k <= 2
+            /\ (forall j, 0 <= j < k => csum_basew.[1 - j] = W8.of_int (W32.to_uint csum %/ 256 ^ j))).
 
-  (* then the checksum digits, copied into lengths[len_1 .. len) *)
-  wp.
-  ecall (base_2b_wots_csum_correct (toByte (16 * csum_spec (base_2b _msg 4 32) 32) 2)). (* ENCODING: base_2b of the checksum *)
-  auto.
-  move=> &hr [#] hx hd hla hc hb /=.
-  split.
-  - by rewrite hb hc.                                       (* its precondition: the checksum bytes *)
-  move=> _ r hr.                                            (* r: the three checksum digits *)
-  rewrite p_lgw len2E in hr.
-  rewrite /wots_digits p_lgw len1E len2E /w p_lgw /cdiv /=. (* the spec: message digits, then checksum digits *)
-  rewrite -/(csum_spec (base_2b _msg 4 32) 32).
-  rewrite mulzC -hr -hd -map_cat.                           (* both as the words of aux ++ r *)
-  congr.
-  apply (eq_from_nth W32.zero).                             (* compare word by word *)
-  - by rewrite size_cat !size_to_list /#.
-  move=> j.
-  rewrite size_to_list => hj.                               (* word j *)
-  rewrite /to_list nth_mkseq 1:/# /= Array35.initiE 1:/# /= nth_cat size_mkseq.
-  case: (j < 32) => hjl.
+        (* while: code in the byte loop *)
+        - auto.                                              (* one byte *)
+          move=> &hr [#] hx hd hla hc hinc hk0 hk2 hj hk /=. (* the invariant, k < 2 *)
+          have hbyte : truncateu8 ((csum{hr} `>>` W8.of_int (k{hr} * 8)) `&` W32.of_int 255)
+                       = W8.of_int (W32.to_uint csum{hr} %/ 256 ^ k{hr}). (* the byte stored is csum / 256^k *)
+          - rewrite W32.shr_shrw 1:/# (_ : 255 = 2 ^ 8 - 1) // W32.and_mod //.
+            rewrite /W4u8.truncateu8 W32.of_uintK W32.to_uint_shr 1:/#.
+            rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus).
+            - by smt(modz_ge0 ltz_pmod).                     (* the byte is below 2^32 *)
+            - by rewrite W8.of_int_mod mulzC exprM.          (* 2^(8k) = 256^k *)
+          rewrite hx hd hc hinc /=.
+          split.
+          - exact hla.
+          - split.
+            - by smt().                                      (* k + 1 <= 2 *)
+            - move=> j hj1.                                  (* byte 1 - j ... *)
+              rewrite Array2.get_setE 1:/#.
+              case: (1 - j = 1 - k{hr}) => hjk.
+              - by rewrite hbyte -hc (_ : j = k{hr}) 1:/#.   (* ... the one just stored *)
+              - by rewrite hj 1:/# hc.                       (* ... an earlier one *)
 
-  (* a message digit: aux[j] *)
-  - rewrite ifF 1:/# ifT 1:/# nth_mkseq 1:/# /=.
-    by rewrite hla /#.
+        (* while: code before the byte loop *)
+        - auto.
+          move=> &hr [#] hx hd hla hc /=.
+          rewrite hx hd hc /=.
+          split.
+          - split.
+            - exact hla.
+            - by smt().                          (* no byte yet *)
+          - move=> bw k0 hstop [#] _ hk0 hk2 hj. (* at the exit, k = 2 *)
+            split.
+            - exact hla.
+            - rewrite toByteE // /be_bytes /mkseq -iotaredE /= /to_list /mkseq -iotaredE /=. (* toByte(csum, 2) *)
+              split.
+              - by rewrite (hj 1) 1:/# expr1.    (* byte 0: csum / 256 *)
+              - by rewrite (hj 0) 1:/# expr0.    (* byte 1: csum *)
 
-  (* a checksum digit: r[j - len_1] *)
-  rewrite ifT 1:/# ifF 1:/# nth_mkseq 1:/#.
-  by done.
+      (* then the checksum digits, copied into lengths[len_1 .. len) *)
+      - wp.
+        ecall (base_2b_wots_csum_correct (toByte (16 * csum_spec (base_2b _msg 4 32) 32) 2)). (* ENCODING: base_2b of the checksum *)
+        auto.
+        move=> &hr [#] hx hd hla hc hb /=.
+        split.
+        - by rewrite hb hc.                                         (* its precondition: the checksum bytes *)
+        - move=> _ r hr.                                            (* r: the three checksum digits *)
+          rewrite p_lgw len2E in hr.
+          rewrite /wots_digits p_lgw len1E len2E /w p_lgw /cdiv /=. (* the spec: message digits, then checksum digits *)
+          rewrite -/(csum_spec (base_2b _msg 4 32) 32).
+          rewrite mulzC -hr -hd -map_cat.                           (* both as the words of aux ++ r *)
+          congr.
+          apply (eq_from_nth W32.zero).                             (* compare word by word *)
+          - by rewrite size_cat !size_to_list /#.
+          - move=> j.
+            rewrite size_to_list => hj.                             (* word j *)
+            rewrite /to_list nth_mkseq 1:/# /= Array35.initiE 1:/# /= nth_cat size_mkseq.
+            case: (j < 32) => hjl.
+
+            (* a message digit: aux[j] *)
+            - rewrite ifF 1:/# ifT 1:/# nth_mkseq 1:/# /=.
+              by rewrite hla /#.
+
+            (* a checksum digit: r[j - len_1] *)
+            - rewrite ifT 1:/# ifF 1:/# nth_mkseq 1:/#.
+              by done.
 qed.
 
 (* (SHA2-128) Completeness: __chain_lengths always terminates, with the
@@ -1713,7 +1713,7 @@ proof.
   - by rewrite /slh_dsa_sha2_192s. (* sha2192s: its field *)
   - by rewrite /slh_dsa_sha2_192f. (* sha2192f: its field *)
   - by rewrite /slh_dsa_sha2_256s. (* sha2256s: its field *)
-  by rewrite /slh_dsa_sha2_256f.   (* sha2256f: its field *)
+  - by rewrite /slh_dsa_sha2_256f. (* sha2256f: its field *)
 qed.
 
 (* len_1 is the model's spx_len1 ... *)
@@ -1730,7 +1730,7 @@ proof.
   - by rewrite gen_len2_24.       (* sha2192s: n = 24 *)
   - by rewrite gen_len2_24.       (* sha2192f: n = 24 *)
   - by rewrite gen_len2_32.       (* sha2256s: n = 32 *)
-  by rewrite gen_len2_32.         (* sha2256f: n = 32 *)
+  - by rewrite gen_len2_32.       (* sha2256f: n = 32 *)
 qed.
 
 (* ... the inputs of the base_b loops are short (so their byte offsets do
@@ -1742,7 +1742,7 @@ proof.
   - by rewrite /slh_dsa_sha2_192s.      (* sha2192s: compute *)
   - by rewrite /slh_dsa_sha2_192f.      (* sha2192f: compute *)
   - by rewrite /slh_dsa_sha2_256s.      (* sha2256s: compute *)
-  by rewrite /slh_dsa_sha2_256f.        (* sha2256f: compute *)
+  - by rewrite /slh_dsa_sha2_256f.      (* sha2256f: compute *)
 qed.
 
 (* ... and the FORS tree height a is positive. *)
@@ -1753,7 +1753,7 @@ proof.
   - by rewrite /slh_dsa_sha2_192s. (* sha2192s: compute *)
   - by rewrite /slh_dsa_sha2_192f. (* sha2192f: compute *)
   - by rewrite /slh_dsa_sha2_256s. (* sha2256s: compute *)
-  by rewrite /slh_dsa_sha2_256f.   (* sha2256f: compute *)
+  - by rewrite /slh_dsa_sha2_256f. (* sha2256f: compute *)
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -1777,13 +1777,13 @@ proof.
       move=> &hr [h <-]. exact (ult_incrc32n _ 4 8 _ _ _ h). (* bits grows by 8 and stays below 2^32, so the variant shrinks *)
 
     (* while: code before the byte loop *)
-    auto. move=> &hr [_ <-] b0. split.
-    - by apply ult_stopc32.  (* the byte loop stops once its variant is <= 0 *)
-    move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
+    - auto. move=> &hr [_ <-] b0. split.
+      - by apply ult_stopc32.    (* the byte loop stops once its variant is <= 0 *)
+      - move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
 
   (* while: code before the digit loop *)
-  auto. move=> _ _ o0.
-  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+  - auto. move=> _ _ o0.
+    exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-192/256) Correctness: if baseb_wots_m____base_b terminates, its
@@ -1846,74 +1846,74 @@ proof.
       rewrite ho0 hoN hx hi1 hb8 to_uint_acc8 htot -hget (be_int_take_succ _x) 1:/# /=. (* total * 256 + byte *)
       split.
       - by smt().                                             (* the bytes read stay in range *)
-      split.
-      - by smt().                                             (* bits grows by 8 *)
-      split.
-      - by rewrite -modzDml modzMml modzDml mulzC.            (* mod 2^32 before or after the byte *)
-      exact hk.                                               (* the digits are unchanged *)
+      - split.
+        - by smt().                                           (* bits grows by 8 *)
+        - split.
+          - by rewrite -modzDml modzMml modzDml mulzC.        (* mod 2^32 before or after the byte *)
+          - exact hk.                                         (* the digits are unchanged *)
 
     (* while: code before the byte loop, and the digit after it *)
-    skip.
-    move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.    (* the digit invariant, out < N *)
-    have hmono : cdiv (out{hr} * 4) 8 <= cdiv ((out{hr} + 1) * 4) 8.
-    - rewrite /cdiv.                                       (* the bytes needed grow with the digits *)
-      by apply leq_div2r => /#.
-    split.
-    - rewrite ho0 hoN hx hin hbits htot hmono /=.          (* entering the byte loop *)
-      exact hk.
-    move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.   (* leaving it: bits >= b *)
-    move: hb.
-    rewrite W32.ultE /= => hb.
-    have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * 4) 8. (* exactly the bytes of the digit are read *)
-    - move: hi1 hb.
-      by rewrite hb1 /cdiv /#.
-    have hbs : W32.to_uint (b1 - W32.of_int 4) = W32.to_uint b1 - 4.
-    - by rewrite W32.to_uintB 1:W32.uleE /= /#.            (* bits - b does not wrap around *)
-    have hsb : 0 <= W32.to_uint (b1 - W32.of_int 4) < 8.
-    - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
-    have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
-    - by smt().
-    - by done.
-    move: hdig => /= hdig.
-    rewrite hx ht1 hbs hb1 /=.
-    split.
-    - by smt().                                            (* out + 1 <= N *)
-    rewrite hi /=.
-    split.
-    - by ring.                                             (* bits for out + 1 digits *)
-    move=> k hk1.                                          (* digit k ... *)
-    rewrite Array_spx_len1.get_setE 1:/#.
-    case: (k = out{hr}) => hko.
+    - skip.
+      move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.      (* the digit invariant, out < N *)
+      have hmono : cdiv (out{hr} * 4) 8 <= cdiv ((out{hr} + 1) * 4) 8.
+      - rewrite /cdiv.                                         (* the bytes needed grow with the digits *)
+        by apply leq_div2r => /#.
+      split.
+      - rewrite ho0 hoN hx hin hbits htot hmono /=.            (* entering the byte loop *)
+        exact hk.
+      - move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.   (* leaving it: bits >= b *)
+        move: hb.
+        rewrite W32.ultE /= => hb.
+        have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * 4) 8. (* exactly the bytes of the digit are read *)
+        - move: hi1 hb.
+          by rewrite hb1 /cdiv /#.
+        have hbs : W32.to_uint (b1 - W32.of_int 4) = W32.to_uint b1 - 4.
+        - by rewrite W32.to_uintB 1:W32.uleE /= /#.            (* bits - b does not wrap around *)
+        have hsb : 0 <= W32.to_uint (b1 - W32.of_int 4) < 8.
+        - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
+        have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
+        - by smt().
+        - by done.
+        move: hdig => /= hdig.
+        rewrite hx ht1 hbs hb1 /=.
+        split.
+        - by smt().                                            (* out + 1 <= N *)
+        - rewrite hi /=.
+          split.
+          - by ring.                                           (* bits for out + 1 digits *)
+          - move=> k hk1.                                      (* digit k ... *)
+            rewrite Array_spx_len1.get_setE 1:/#.
+            case: (k = out{hr}) => hko.
 
-    (* ... the one just written *)
-    - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
-      rewrite (_ : 8 * cdiv ((out{hr} + 1) * 4) 8 - out{hr} * 4 - 4 = 8 * cdiv ((out{hr} + 1) * 4) 8 - (out{hr} + 1) * 4).
-      - by ring. (* the same shift on both sides *)
-      rewrite (_ : 16 = 2 ^ 4) // (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
-      - by smt().
-      by smt().
+            (* ... the one just written *)
+            - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
+              rewrite (_ : 8 * cdiv ((out{hr} + 1) * 4) 8 - out{hr} * 4 - 4 = 8 * cdiv ((out{hr} + 1) * 4) 8 - (out{hr} + 1) * 4).
+              - by ring. (* the same shift on both sides *)
+              - rewrite (_ : 16 = 2 ^ 4) // (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
+                - by smt().
+                - by smt().
 
-    (* ... an earlier one *)
-    by rewrite hk 1:/#.
+            (* ... an earlier one *)
+            - by rewrite hk 1:/#.
 
   (* while: code before the digit loop, and the specification *)
-  auto.
-  move=> &hr hx /=.
-  split.
-  - rewrite hx /cdiv /= /be_int take0 /=.              (* no digit yet: nothing read *)
-    by smt().
-  move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
-  have hsx : size _x = spx_n.
-  - by rewrite -hx Array_spx_n.size_to_list.
-  rewrite p_lgw len1E (base_2bE _x 4 spx_len1) //.     (* base_2b as its N closed-form digits ... *)
-  - by rewrite hsx hsz.                                (* ... as the input holds them *)
-  apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array_spx_len1.size_to_list size_mkseq.
-  move=> j.
-  rewrite size_map Array_spx_len1.size_to_list => hj.  (* digit j *)
-  rewrite (nth_map W32.zero) 1:Array_spx_len1.size_to_list 1:/#.
-  rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
-  by rewrite hdk /#.                                   (* the invariant at out = N *)
+  - auto.
+    move=> &hr hx /=.
+    split.
+    - rewrite hx /cdiv /= /be_int take0 /=.                   (* no digit yet: nothing read *)
+      by smt().
+    - move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk.    (* at the exit, out = N *)
+      have hsx : size _x = spx_n.
+      - by rewrite -hx Array_spx_n.size_to_list.
+      rewrite p_lgw len1E (base_2bE _x 4 spx_len1) //.        (* base_2b as its N closed-form digits ... *)
+      - by rewrite hsx hsz.                                   (* ... as the input holds them *)
+      - apply (eq_from_nth 0).                                (* compare digit by digit *)
+        - by rewrite size_map Array_spx_len1.size_to_list size_mkseq.
+        - move=> j.
+          rewrite size_map Array_spx_len1.size_to_list => hj. (* digit j *)
+          rewrite (nth_map W32.zero) 1:Array_spx_len1.size_to_list 1:/#.
+          rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
+          by rewrite hdk /#.                                  (* the invariant at out = N *)
 qed.
 
 (* (SHA2-192/256) Completeness: baseb_wots_m____base_b always terminates,
@@ -1949,13 +1949,13 @@ proof.
       move=> &hr [h <-]. exact (ult_incrc32n _ 4 8 _ _ _ h). (* bits grows by 8 and stays below 2^32, so the variant shrinks *)
 
     (* while: code before the byte loop *)
-    auto. move=> &hr [_ <-] b0. split.
-    - by apply ult_stopc32.  (* the byte loop stops once its variant is <= 0 *)
-    move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
+    - auto. move=> &hr [_ <-] b0. split.
+      - by apply ult_stopc32.    (* the byte loop stops once its variant is <= 0 *)
+      - move=> _. exact lt_incr. (* out grows by one, so the variant shrinks *)
 
   (* while: code before the digit loop *)
-  auto. move=> _ _ o0.
-  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+  - auto. move=> _ _ o0.
+    exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-192/256) Correctness: if baseb_wots_c____base_b terminates, its
@@ -2016,74 +2016,74 @@ proof.
       rewrite ho0 hoN hx hi1 hb8 to_uint_acc8 htot -hget (be_int_take_succ _x) 1:/# /=. (* total * 256 + byte *)
       split.
       - by smt().                                             (* the bytes read stay in range *)
-      split.
-      - by smt().                                             (* bits grows by 8 *)
-      split.
-      - by rewrite -modzDml modzMml modzDml mulzC.            (* mod 2^32 before or after the byte *)
-      exact hk.                                               (* the digits are unchanged *)
+      - split.
+        - by smt().                                           (* bits grows by 8 *)
+        - split.
+          - by rewrite -modzDml modzMml modzDml mulzC.        (* mod 2^32 before or after the byte *)
+          - exact hk.                                         (* the digits are unchanged *)
 
     (* while: code before the byte loop, and the digit after it *)
-    skip.
-    move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.    (* the digit invariant, out < N *)
-    have hmono : cdiv (out{hr} * 4) 8 <= cdiv ((out{hr} + 1) * 4) 8.
-    - rewrite /cdiv.                                       (* the bytes needed grow with the digits *)
-      by apply leq_div2r => /#.
-    split.
-    - rewrite ho0 hoN hx hin hbits htot hmono /=.          (* entering the byte loop *)
-      exact hk.
-    move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.   (* leaving it: bits >= b *)
-    move: hb.
-    rewrite W32.ultE /= => hb.
-    have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * 4) 8. (* exactly the bytes of the digit are read *)
-    - move: hi1 hb.
-      by rewrite hb1 /cdiv /#.
-    have hbs : W32.to_uint (b1 - W32.of_int 4) = W32.to_uint b1 - 4.
-    - by rewrite W32.to_uintB 1:W32.uleE /= /#.            (* bits - b does not wrap around *)
-    have hsb : 0 <= W32.to_uint (b1 - W32.of_int 4) < 8.
-    - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
-    have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
-    - by smt().
-    - by done.
-    move: hdig => /= hdig.
-    rewrite hx ht1 hbs hb1 /=.
-    split.
-    - by smt().                                            (* out + 1 <= N *)
-    rewrite hi /=.
-    split.
-    - by ring.                                             (* bits for out + 1 digits *)
-    move=> k hk1.                                          (* digit k ... *)
-    rewrite Array3.get_setE 1:/#.
-    case: (k = out{hr}) => hko.
+    - skip.
+      move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.      (* the digit invariant, out < N *)
+      have hmono : cdiv (out{hr} * 4) 8 <= cdiv ((out{hr} + 1) * 4) 8.
+      - rewrite /cdiv.                                         (* the bytes needed grow with the digits *)
+        by apply leq_div2r => /#.
+      split.
+      - rewrite ho0 hoN hx hin hbits htot hmono /=.            (* entering the byte loop *)
+        exact hk.
+      - move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.   (* leaving it: bits >= b *)
+        move: hb.
+        rewrite W32.ultE /= => hb.
+        have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * 4) 8. (* exactly the bytes of the digit are read *)
+        - move: hi1 hb.
+          by rewrite hb1 /cdiv /#.
+        have hbs : W32.to_uint (b1 - W32.of_int 4) = W32.to_uint b1 - 4.
+        - by rewrite W32.to_uintB 1:W32.uleE /= /#.            (* bits - b does not wrap around *)
+        have hsb : 0 <= W32.to_uint (b1 - W32.of_int 4) < 8.
+        - by rewrite hbs hb1 hi /cdiv /#.                      (* fewer than 8 bits are left over *)
+        have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
+        - by smt().
+        - by done.
+        move: hdig => /= hdig.
+        rewrite hx ht1 hbs hb1 /=.
+        split.
+        - by smt().                                            (* out + 1 <= N *)
+        - rewrite hi /=.
+          split.
+          - by ring.                                           (* bits for out + 1 digits *)
+          - move=> k hk1.                                      (* digit k ... *)
+            rewrite Array3.get_setE 1:/#.
+            case: (k = out{hr}) => hko.
 
-    (* ... the one just written *)
-    - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
-      rewrite (_ : 8 * cdiv ((out{hr} + 1) * 4) 8 - out{hr} * 4 - 4 = 8 * cdiv ((out{hr} + 1) * 4) 8 - (out{hr} + 1) * 4).
-      - by ring. (* the same shift on both sides *)
-      rewrite (_ : 16 = 2 ^ 4) // (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
-      - by smt().
-      by smt().
+            (* ... the one just written *)
+            - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
+              rewrite (_ : 8 * cdiv ((out{hr} + 1) * 4) 8 - out{hr} * 4 - 4 = 8 * cdiv ((out{hr} + 1) * 4) 8 - (out{hr} + 1) * 4).
+              - by ring. (* the same shift on both sides *)
+              - rewrite (_ : 16 = 2 ^ 4) // (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
+                - by smt().
+                - by smt().
 
-    (* ... an earlier one *)
-    by rewrite hk 1:/#.
+            (* ... an earlier one *)
+            - by rewrite hk 1:/#.
 
   (* while: code before the digit loop, and the specification *)
-  auto.
-  move=> &hr hx /=.
-  split.
-  - rewrite hx /cdiv /= /be_int take0 /=.              (* no digit yet: nothing read *)
-    by smt().
-  move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
-  have hsx : size _x = 2.
-  - by rewrite -hx Array2.size_to_list.
-  rewrite p_lgw len2E (base_2bE _x 4 3) //.            (* base_2b as its N closed-form digits ... *)
-  - by rewrite hsx hsz.                                (* ... as the input holds them *)
-  apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array3.size_to_list size_mkseq.
-  move=> j.
-  rewrite size_map Array3.size_to_list => hj.          (* digit j *)
-  rewrite (nth_map W32.zero) 1:Array3.size_to_list 1:/#.
-  rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
-  by rewrite hdk /#.                                   (* the invariant at out = N *)
+  - auto.
+    move=> &hr hx /=.
+    split.
+    - rewrite hx /cdiv /= /be_int take0 /=.                (* no digit yet: nothing read *)
+      by smt().
+    - move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
+      have hsx : size _x = 2.
+      - by rewrite -hx Array2.size_to_list.
+      rewrite p_lgw len2E (base_2bE _x 4 3) //.            (* base_2b as its N closed-form digits ... *)
+      - by rewrite hsx hsz.                                (* ... as the input holds them *)
+      - apply (eq_from_nth 0).                             (* compare digit by digit *)
+        - by rewrite size_map Array3.size_to_list size_mkseq.
+        - move=> j.
+          rewrite size_map Array3.size_to_list => hj.      (* digit j *)
+          rewrite (nth_map W32.zero) 1:Array3.size_to_list 1:/#.
+          rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
+          by rewrite hdk /#.                               (* the invariant at out = N *)
 qed.
 
 (* (SHA2-192/256) Completeness: baseb_wots_c____base_b always terminates,
@@ -2108,7 +2108,7 @@ proof.
   have ha : 0 <= spx_a < 15. (* a, the FORS tree height, is at most 14 in every parameter set *)
   - split.
     - exact ge0_spx_a.
-    move: le14_spx_a. by smt().
+    - move: le14_spx_a. by smt().
   proc.                      (* replace M.baseb_fors____base_b by its body *)
 
   while (true) (spx_k - out). (* the digit loop: one FORS index per round *)
@@ -2123,16 +2123,16 @@ proof.
       move=> &hr [h <-]. apply (ult_incrc32n _ spx_a 8 _ _ _ h). (* bits grows by 8 ... *)
       - done.                                                    (* ... a positive step ... *)
       - by case: ha.                                             (* ... below the bound 0 <= a ... *)
-      move: ha => /=. by smt().                                  (* ... with a + 8 < 2^32, so the variant shrinks *)
+      - move: ha => /=. by smt().                                (* ... with a + 8 < 2^32, so the variant shrinks *)
 
     (* while: code before the byte loop *)
-    auto. move=> &hr [_ <-] b0. split.
-    - apply ult_stopc32. move: ha => /=. by smt(). (* the byte loop stops once its variant is <= 0 *)
-    move=> _. exact lt_incr.                       (* out grows by one, so the variant shrinks *)
+    - auto. move=> &hr [_ <-] b0. split.
+      - apply ult_stopc32. move: ha => /=. by smt(). (* the byte loop stops once its variant is <= 0 *)
+      - move=> _. exact lt_incr.                     (* out grows by one, so the variant shrinks *)
 
   (* while: code before the digit loop *)
-  auto. move=> _ _ o0.
-  exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
+  - auto. move=> _ _ o0.
+    exact lt_stop. (* the digit loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-192/256) Correctness: if baseb_fors____base_b terminates, its result
@@ -2197,77 +2197,77 @@ proof.
       rewrite ho0 hoN hx hi1 hb8 to_uint_acc8 htot -hget (be_int_take_succ _x) 1:/# /=. (* total * 256 + byte *)
       split.
       - by smt().                                                     (* the bytes read stay in range *)
-      split.
-      - by smt().                                                     (* bits grows by 8 *)
-      split.
-      - by rewrite -modzDml modzMml modzDml mulzC.                    (* mod 2^32 before or after the byte *)
-      exact hk.                                                       (* the digits are unchanged *)
+      - split.
+        - by smt().                                                   (* bits grows by 8 *)
+        - split.
+          - by rewrite -modzDml modzMml modzDml mulzC.                (* mod 2^32 before or after the byte *)
+          - exact hk.                                                 (* the digits are unchanged *)
 
     (* while: code before the byte loop, and the digit after it *)
-    skip.
-    move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.           (* the digit invariant, out < N *)
-    have hmono : cdiv (out{hr} * spx_a) 8 <= cdiv ((out{hr} + 1) * spx_a) 8.
-    - rewrite /cdiv.                                              (* the bytes needed grow with the digits *)
-      by apply leq_div2r => /#.
-    split.
-    - rewrite ho0 hoN hx hin hbits htot hmono /=.                 (* entering the byte loop *)
-      exact hk.
-    move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.          (* leaving it: bits >= b *)
-    move: hb.
-    rewrite W32.ultE W32.of_uintK (modz_small spx_a) 1:/# /= => hb.
-    have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * spx_a) 8.    (* exactly the bytes of the digit are read *)
-    - move: hi1 hb.
-      by rewrite hb1 /cdiv /#.
-    have hbs : W32.to_uint (b1 - W32.of_int spx_a) = W32.to_uint b1 - spx_a.
-    - by rewrite W32.to_uintB 1:W32.uleE W32.of_uintK (modz_small spx_a) 1:/# /= /#. (* bits - b does not wrap around *)
-    have hsb : 0 <= W32.to_uint (b1 - W32.of_int spx_a) < 8.
-    - by rewrite hbs hb1 hi /cdiv /#.                             (* fewer than 8 bits are left over *)
-    have hdig := digit_word t1 (b1 - W32.of_int spx_a) spx_a _ _. (* the digit written: total / 2^(bits - b) mod 2^b *)
-    - by smt().
-    - by smt().
-    move: hdig => /= hdig.
-    rewrite /spx_t pow2E 1:/#.                                    (* the mask is 2^a - 1 *)
-    rewrite hx ht1 hbs hb1 /=.
-    split.
-    - by smt().                                                   (* out + 1 <= N *)
-    rewrite hi /=.
-    split.
-    - by ring.                                                    (* bits for out + 1 digits *)
-    move=> k hk1.                                                 (* digit k ... *)
-    rewrite Array_spx_k.get_setE 1:/#.
-    case: (k = out{hr}) => hko.
+    - skip.
+      move=> &hr [[#] ho0 hoN0 hx hin hbits htot hk] hoN.             (* the digit invariant, out < N *)
+      have hmono : cdiv (out{hr} * spx_a) 8 <= cdiv ((out{hr} + 1) * spx_a) 8.
+      - rewrite /cdiv.                                                (* the bytes needed grow with the digits *)
+        by apply leq_div2r => /#.
+      split.
+      - rewrite ho0 hoN hx hin hbits htot hmono /=.                   (* entering the byte loop *)
+        exact hk.
+      - move=> b1 i1 t1 hb [#] _ _ hx' hi0 hi1 hb1 ht1 _ /=.          (* leaving it: bits >= b *)
+        move: hb.
+        rewrite W32.ultE W32.of_uintK (modz_small spx_a) 1:/# /= => hb.
+        have hi : W64.to_uint i1 = cdiv ((out{hr} + 1) * spx_a) 8.    (* exactly the bytes of the digit are read *)
+        - move: hi1 hb.
+          by rewrite hb1 /cdiv /#.
+        have hbs : W32.to_uint (b1 - W32.of_int spx_a) = W32.to_uint b1 - spx_a.
+        - by rewrite W32.to_uintB 1:W32.uleE W32.of_uintK (modz_small spx_a) 1:/# /= /#. (* bits - b does not wrap around *)
+        have hsb : 0 <= W32.to_uint (b1 - W32.of_int spx_a) < 8.
+        - by rewrite hbs hb1 hi /cdiv /#.                             (* fewer than 8 bits are left over *)
+        have hdig := digit_word t1 (b1 - W32.of_int spx_a) spx_a _ _. (* the digit written: total / 2^(bits - b) mod 2^b *)
+        - by smt().
+        - by smt().
+        move: hdig => /= hdig.
+        rewrite /spx_t pow2E 1:/#.                                    (* the mask is 2^a - 1 *)
+        rewrite hx ht1 hbs hb1 /=.
+        split.
+        - by smt().                                                   (* out + 1 <= N *)
+        - rewrite hi /=.
+          split.
+          - by ring.                                                  (* bits for out + 1 digits *)
+          - move=> k hk1.                                             (* digit k ... *)
+            rewrite Array_spx_k.get_setE 1:/#.
+            case: (k = out{hr}) => hko.
 
-    (* ... the one just written *)
-    - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
-      rewrite (_ : 8 * cdiv ((out{hr} + 1) * spx_a) 8 - out{hr} * spx_a - spx_a = 8 * cdiv ((out{hr} + 1) * spx_a) 8 - (out{hr} + 1) * spx_a).
-      - by ring.                                            (* the same shift on both sides *)
-      rewrite (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
-      - by smt().
-      - by smt().
-      rewrite /cdiv.                                        (* the window ends below bit 32 *)
-      by smt().
+            (* ... the one just written *)
+            - rewrite hdig ht1 hbs hb1 hi hko /FIPS205_Encoding_Props.digit /=.
+              rewrite (_ : 8 * cdiv ((out{hr} + 1) * spx_a) 8 - out{hr} * spx_a - spx_a = 8 * cdiv ((out{hr} + 1) * spx_a) 8 - (out{hr} + 1) * spx_a).
+              - by ring.                                              (* the same shift on both sides *)
+              - rewrite (_ : 4294967296 = 2 ^ 32) // mod32_window //. (* the 32-bit cut keeps the window *)
+                - by smt().
+                - by smt().
+                - rewrite /cdiv.                                      (* the window ends below bit 32 *)
+                  by smt().
 
-    (* ... an earlier one *)
-    by rewrite hk 1:/#.
+            (* ... an earlier one *)
+            - by rewrite hk 1:/#.
 
   (* while: code before the digit loop, and the specification *)
-  auto.
-  move=> &hr hx /=.
-  split.
-  - rewrite hx /cdiv /= /be_int take0 /=.              (* no digit yet: nothing read *)
-    by smt().
-  move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
-  have hsx : size _x = md_len.
-  - by rewrite -hx Array_md_len.size_to_list.
-  rewrite (_ : R.p.`a = spx_a) // (_ : R.p.`k = spx_k) // (base_2bE _x spx_a spx_k) //. (* base_2b as its N closed-form digits ... *)
-  - by rewrite hsx hsz.                                (* ... as the input holds them *)
-  apply (eq_from_nth 0).                               (* compare digit by digit *)
-  - by rewrite size_map Array_spx_k.size_to_list size_mkseq.
-  move=> j.
-  rewrite size_map Array_spx_k.size_to_list => hj.     (* digit j *)
-  rewrite (nth_map W32.zero) 1:Array_spx_k.size_to_list 1:/#.
-  rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
-  by rewrite hdk /#.                                   (* the invariant at out = N *)
+  - auto.
+    move=> &hr hx /=.
+    split.
+    - rewrite hx /cdiv /= /be_int take0 /=.                (* no digit yet: nothing read *)
+      by smt().
+    - move=> bb b0 i0 o0 t0 hstop [#] ho0 hoN _ _ _ _ hdk. (* at the exit, out = N *)
+      have hsx : size _x = md_len.
+      - by rewrite -hx Array_md_len.size_to_list.
+      rewrite (_ : R.p.`a = spx_a) // (_ : R.p.`k = spx_k) // (base_2bE _x spx_a spx_k) //. (* base_2b as its N closed-form digits ... *)
+      - by rewrite hsx hsz.                                (* ... as the input holds them *)
+      - apply (eq_from_nth 0).                             (* compare digit by digit *)
+        - by rewrite size_map Array_spx_k.size_to_list size_mkseq.
+        - move=> j.
+          rewrite size_map Array_spx_k.size_to_list => hj. (* digit j *)
+          rewrite (nth_map W32.zero) 1:Array_spx_k.size_to_list 1:/#.
+          rewrite nth_mkseq 1:/# /= nth_mkseq 1:/# /=.
+          by rewrite hdk /#.                               (* the invariant at out = N *)
 qed.
 
 (* (SHA2-192/256) Completeness: baseb_fors____base_b always terminates, with
@@ -2302,8 +2302,8 @@ proof.
     move=> &hr [_ <-] /=. exact lt_incr. (* i grows by one, so the variant shrinks *)
 
   (* while: code before the checksum loop *)
-  auto. move=> _ _ i0.
-  exact lt_stop. (* the checksum loop stops once its variant is <= 0 *)
+  - auto. move=> _ _ i0.
+    exact lt_stop. (* the checksum loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __csum terminates, its result is the checksum of
@@ -2347,17 +2347,17 @@ proof.
     by smt().
 
   (* while: code before the checksum loop, and the shift after it *)
-  auto.
-  move=> &hr [hd hr] /=.
-  split.
-  - rewrite hd /csum_spec range_geq //= W32.of_uintK modz_small 1:/#. (* csum = 15 len_1, empty sum *)
-    by smt().
-  move=> c i hstop [#] hi0 hi1 _ _ hs0 hs1 hc.                        (* at the exit, i = len_1 *)
-  rewrite W32.shl_shlw // W32.to_uint_shl //= hc.                     (* the shift by 4 multiplies by 16 ... *)
-  rewrite (_ : i = spx_len1) 1:/#.
-  rewrite modz_small.
-  - by smt().                                                         (* ... below 2^32 *)
-  by ring.
+  - auto.
+    move=> &hr [hd hr] /=.
+    split.
+    - rewrite hd /csum_spec range_geq //= W32.of_uintK modz_small 1:/#. (* csum = 15 len_1, empty sum *)
+      by smt().
+    - move=> c i hstop [#] hi0 hi1 _ _ hs0 hs1 hc.                      (* at the exit, i = len_1 *)
+      rewrite W32.shl_shlw // W32.to_uint_shl //= hc.                   (* the shift by 4 multiplies by 16 ... *)
+      rewrite (_ : i = spx_len1) 1:/#.
+      rewrite modz_small.
+      - by smt().                                                       (* ... below 2^32 *)
+      - by ring.
 qed.
 
 (* (SHA2-192/256) Termination: __chain_lengths always terminates. *)
@@ -2373,10 +2373,10 @@ proof.
     move=> &hr [_ <-] /=. exact lt_incr. (* k grows by one, so the variant shrinks *)
 
   (* while: code before the byte loop *)
-  wp. call csum_terminates.             (* ENCODING: __csum always terminates *)
-  wp. call base_2b_wots_msg_terminates. (* ENCODING: base_2b of the message always terminates *)
-  auto. move=> _ _ k0.
-  exact lt_stop.                        (* the byte loop stops once its variant is <= 0 *)
+  - wp. call csum_terminates.             (* ENCODING: __csum always terminates *)
+    wp. call base_2b_wots_msg_terminates. (* ENCODING: base_2b of the message always terminates *)
+    auto. move=> _ _ k0.
+    exact lt_stop.                        (* the byte loop stops once its variant is <= 0 *)
 qed.
 
 (* (SHA2-192/256) Correctness: if __chain_lengths terminates, its result is
@@ -2401,107 +2401,107 @@ proof.
         /\ map W32.to_uint (to_list aux) = base_2b _msg 4 spx_len1
         /\ (forall i, 0 <= i < spx_len1 => lengths.[i] = aux.[i])).
   - wp.
-    ecall (base_2b_wots_msg_correct _msg).      (* ENCODING: base_2b of the message *)
+    ecall (base_2b_wots_msg_correct _msg).        (* ENCODING: base_2b of the message *)
     auto.
     move=> &hr hx /=.
     split.
-    - done.                                     (* its precondition: msg is the message *)
-    move=> _ r hr.                              (* r: the digits it returns *)
-    rewrite p_lgw len1E in hr.
-    rewrite hx hr /=.
-    move=> i hi.                                (* position i of lengths ... *)
-    by rewrite Array_spx_len.initiE 1:/# /= hi. (* ... is digit i *)
+    - done.                                       (* its precondition: msg is the message *)
+    - move=> _ r hr.                              (* r: the digits it returns *)
+      rewrite p_lgw len1E in hr.
+      rewrite hx hr /=.
+      move=> i hi.                                (* position i of lengths ... *)
+      by rewrite Array_spx_len.initiE 1:/# /= hi. (* ... is digit i *)
 
   (* then the checksum *)
-  seq 1 : (#pre /\ W32.to_uint csum = 16 * csum_spec (base_2b _msg 4 spx_len1) spx_len1).
-  - ecall (csum_correct (base_2b _msg 4 spx_len1)). (* ENCODING: __csum *)
-    skip.
-    move=> &hr [#] hx hd hla /=.
-    have hsx : size _msg = spx_n.
-    - by rewrite -hx Array_spx_n.size_to_list.
-    have -> : Array_spx_len1.init (fun i => lengths{hr}.[0 + i]) = aux{hr}. (* its argument is aux *)
-    - apply Array_spx_len1.tP => i hi.
-      by rewrite Array_spx_len1.initiE 1:// /= hla.
-    rewrite hx hd /=.
-    split.
-    - move=> i hi.                                  (* the digits are below 16 *)
-      apply (base_2b_range _msg 4 spx_len1 i).
-      - done.
-      - done.
-      by rewrite hsx /cdiv /#.
-    move=> _ c hc.
-    by split.
-
-  (* then the checksum as two big-endian bytes: byte 1 - j is csum / 256^j
-     for the k bytes written *)
-  seq 3 : (#pre /\ to_list csum_basew = toByte (W32.to_uint csum) 2).
-  - while (#pre /\ inc = 2 /\ 0 <= k <= 2
-        /\ (forall j, 0 <= j < k => csum_basew.[1 - j] = W8.of_int (W32.to_uint csum %/ 256 ^ j))).
-
-    (* while: code in the byte loop *)
-    - auto.                                                           (* one byte *)
-      move=> &hr [#] hx hd hla hc hinc hk0 hk2 hj hk /=.              (* the invariant, k < 2 *)
-      have hbyte : truncateu8 ((csum{hr} `>>` W8.of_int (k{hr} * 8)) `&` W32.of_int 255)
-                   = W8.of_int (W32.to_uint csum{hr} %/ 256 ^ k{hr}). (* the byte stored is csum / 256^k *)
-      - rewrite W32.shr_shrw 1:/# (_ : 255 = 2 ^ 8 - 1) // W32.and_mod //.
-        rewrite /W4u8.truncateu8 W32.of_uintK W32.to_uint_shr 1:/#.
-        rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus).
-        - by smt(modz_ge0 ltz_pmod).                                  (* the byte is below 2^32 *)
-        by rewrite W8.of_int_mod mulzC exprM.                         (* 2^(8k) = 256^k *)
-      rewrite hx hd hc hinc /=.
+  - seq 1 : (#pre /\ W32.to_uint csum = 16 * csum_spec (base_2b _msg 4 spx_len1) spx_len1).
+    - ecall (csum_correct (base_2b _msg 4 spx_len1)). (* ENCODING: __csum *)
+      skip.
+      move=> &hr [#] hx hd hla /=.
+      have hsx : size _msg = spx_n.
+      - by rewrite -hx Array_spx_n.size_to_list.
+      have -> : Array_spx_len1.init (fun i => lengths{hr}.[0 + i]) = aux{hr}. (* its argument is aux *)
+      - apply Array_spx_len1.tP => i hi.
+        by rewrite Array_spx_len1.initiE 1:// /= hla.
+      rewrite hx hd /=.
       split.
-      - exact hla.
-      split.
-      - by smt().                                                     (* k + 1 <= 2 *)
-      move=> j hj1.                                                   (* byte 1 - j ... *)
-      rewrite Array2.get_setE 1:/#.
-      case: (1 - j = 1 - k{hr}) => hjk.
-      - by rewrite hbyte -hc (_ : j = k{hr}) 1:/#.                    (* ... the one just stored *)
-      by rewrite hj 1:/# hc.                                          (* ... an earlier one *)
+      - move=> i hi.                                  (* the digits are below 16 *)
+        apply (base_2b_range _msg 4 spx_len1 i).
+        - done.
+        - done.
+        - by rewrite hsx /cdiv /#.
+      - move=> _ c hc.
+        by split.
 
-    (* while: code before the byte loop *)
-    auto.
-    move=> &hr [#] hx hd hla hc /=.
-    rewrite hx hd hc /=.
-    split.
-    - split.
-      - exact hla.
-      by smt().                          (* no byte yet *)
-    move=> bw k0 hstop [#] _ hk0 hk2 hj. (* at the exit, k = 2 *)
-    split.
-    - exact hla.
-    rewrite toByteE // /be_bytes /mkseq -iotaredE /= /to_list /mkseq -iotaredE /=. (* toByte(csum, 2) *)
-    split.
-    - by rewrite (hj 1) 1:/# expr1.      (* byte 0: csum / 256 *)
-    by rewrite (hj 0) 1:/# expr0.        (* byte 1: csum *)
+    - (* then the checksum as two big-endian bytes: byte 1 - j is csum / 256^j
+         for the k bytes written *)
+      seq 3 : (#pre /\ to_list csum_basew = toByte (W32.to_uint csum) 2).
+      - while (#pre /\ inc = 2 /\ 0 <= k <= 2
+            /\ (forall j, 0 <= j < k => csum_basew.[1 - j] = W8.of_int (W32.to_uint csum %/ 256 ^ j))).
 
-  (* then the checksum digits, copied into lengths[len_1 .. len) *)
-  wp.
-  ecall (base_2b_wots_csum_correct (toByte (16 * csum_spec (base_2b _msg 4 spx_len1) spx_len1) 2)). (* ENCODING: base_2b of the checksum *)
-  auto.
-  move=> &hr [#] hx hd hla hc hb /=.
-  split.
-  - by rewrite hb hc.                                       (* its precondition: the checksum bytes *)
-  move=> _ r hr.                                            (* r: the three checksum digits *)
-  rewrite p_lgw len2E in hr.
-  rewrite /wots_digits p_lgw len1E len2E /w p_lgw /cdiv /=. (* the spec: message digits, then checksum digits *)
-  rewrite -/(csum_spec (base_2b _msg 4 spx_len1) spx_len1).
-  rewrite mulzC -hr -hd -map_cat.                           (* both as the words of aux ++ r *)
-  congr.
-  apply (eq_from_nth W32.zero).                             (* compare word by word *)
-  - by rewrite size_cat !size_to_list /#.
-  move=> j.
-  rewrite size_to_list => hj.                               (* word j *)
-  rewrite /to_list nth_mkseq 1:/# /= Array_spx_len.initiE 1:/# /= nth_cat size_mkseq.
-  case: (j < spx_len1) => hjl.
+        (* while: code in the byte loop *)
+        - auto.                                              (* one byte *)
+          move=> &hr [#] hx hd hla hc hinc hk0 hk2 hj hk /=. (* the invariant, k < 2 *)
+          have hbyte : truncateu8 ((csum{hr} `>>` W8.of_int (k{hr} * 8)) `&` W32.of_int 255)
+                       = W8.of_int (W32.to_uint csum{hr} %/ 256 ^ k{hr}). (* the byte stored is csum / 256^k *)
+          - rewrite W32.shr_shrw 1:/# (_ : 255 = 2 ^ 8 - 1) // W32.and_mod //.
+            rewrite /W4u8.truncateu8 W32.of_uintK W32.to_uint_shr 1:/#.
+            rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus).
+            - by smt(modz_ge0 ltz_pmod).                     (* the byte is below 2^32 *)
+            - by rewrite W8.of_int_mod mulzC exprM.          (* 2^(8k) = 256^k *)
+          rewrite hx hd hc hinc /=.
+          split.
+          - exact hla.
+          - split.
+            - by smt().                                      (* k + 1 <= 2 *)
+            - move=> j hj1.                                  (* byte 1 - j ... *)
+              rewrite Array2.get_setE 1:/#.
+              case: (1 - j = 1 - k{hr}) => hjk.
+              - by rewrite hbyte -hc (_ : j = k{hr}) 1:/#.   (* ... the one just stored *)
+              - by rewrite hj 1:/# hc.                       (* ... an earlier one *)
 
-  (* a message digit: aux[j] *)
-  - rewrite ifF 1:/# ifT 1:/# nth_mkseq 1:/# /=.
-    by rewrite hla /#.
+        (* while: code before the byte loop *)
+        - auto.
+          move=> &hr [#] hx hd hla hc /=.
+          rewrite hx hd hc /=.
+          split.
+          - split.
+            - exact hla.
+            - by smt().                          (* no byte yet *)
+          - move=> bw k0 hstop [#] _ hk0 hk2 hj. (* at the exit, k = 2 *)
+            split.
+            - exact hla.
+            - rewrite toByteE // /be_bytes /mkseq -iotaredE /= /to_list /mkseq -iotaredE /=. (* toByte(csum, 2) *)
+              split.
+              - by rewrite (hj 1) 1:/# expr1.    (* byte 0: csum / 256 *)
+              - by rewrite (hj 0) 1:/# expr0.    (* byte 1: csum *)
 
-  (* a checksum digit: r[j - len_1] *)
-  rewrite ifT 1:/# ifF 1:/# nth_mkseq 1:/#.
-  by done.
+      (* then the checksum digits, copied into lengths[len_1 .. len) *)
+      - wp.
+        ecall (base_2b_wots_csum_correct (toByte (16 * csum_spec (base_2b _msg 4 spx_len1) spx_len1) 2)). (* ENCODING: base_2b of the checksum *)
+        auto.
+        move=> &hr [#] hx hd hla hc hb /=.
+        split.
+        - by rewrite hb hc.                                         (* its precondition: the checksum bytes *)
+        - move=> _ r hr.                                            (* r: the three checksum digits *)
+          rewrite p_lgw len2E in hr.
+          rewrite /wots_digits p_lgw len1E len2E /w p_lgw /cdiv /=. (* the spec: message digits, then checksum digits *)
+          rewrite -/(csum_spec (base_2b _msg 4 spx_len1) spx_len1).
+          rewrite mulzC -hr -hd -map_cat.                           (* both as the words of aux ++ r *)
+          congr.
+          apply (eq_from_nth W32.zero).                             (* compare word by word *)
+          - by rewrite size_cat !size_to_list /#.
+          - move=> j.
+            rewrite size_to_list => hj.                             (* word j *)
+            rewrite /to_list nth_mkseq 1:/# /= Array_spx_len.initiE 1:/# /= nth_cat size_mkseq.
+            case: (j < spx_len1) => hjl.
+
+            (* a message digit: aux[j] *)
+            - rewrite ifF 1:/# ifT 1:/# nth_mkseq 1:/# /=.
+              by rewrite hla /#.
+
+            (* a checksum digit: r[j - len_1] *)
+            - rewrite ifT 1:/# ifF 1:/# nth_mkseq 1:/#.
+              by done.
 qed.
 
 (* (SHA2-192/256) Completeness: __chain_lengths always terminates, with the

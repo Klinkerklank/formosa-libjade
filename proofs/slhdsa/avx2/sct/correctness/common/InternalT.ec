@@ -114,7 +114,7 @@ proof.
   - by rewrite /slh_dsa_shake_192s.     (* shake192s: compute *)
   - by rewrite /slh_dsa_shake_192f.     (* shake192f: compute *)
   - by rewrite /slh_dsa_shake_256s.     (* shake256s: compute *)
-  by rewrite /slh_dsa_shake_256f.       (* shake256f: compute *)
+  - by rewrite /slh_dsa_shake_256f.     (* shake256f: compute *)
 qed.
 
 (* The next word's top byte shifted into the low end of a word. *)
@@ -189,137 +189,137 @@ proof.
       /\ be_int (take i (to_list tmp_idx_tree)) < 2 ^ (8 * i)).   (* the first i tree bytes as one number *)
 
     (* while: code in the byte loop *)
-    - auto => &hr [#] hi0 _ htr hlf ht hb hi /=.                (* one byte *)
-      have hs : size (to_list tmp_idx_tree{hr}) = idx_tree_len. (* the tree bytes *)
+    - auto => &hr [#] hi0 _ htr hlf ht hb hi /=.                       (* one byte *)
+      have hs : size (to_list tmp_idx_tree{hr}) = idx_tree_len.        (* the tree bytes *)
       - by rewrite Array_idx_tree_len.size_to_list.
-      rewrite be_int_take_succ 1:/#.                            (* one more byte of the value *)
+      rewrite be_int_take_succ 1:/#.                                   (* one more byte of the value *)
       have -> : nth W8.zero (to_list tmp_idx_tree{hr}) i{hr} = tmp_idx_tree{hr}.[i{hr}]. (* byte i of the list *)
       - rewrite /to_list nth_mkseq // => /#.
-      rewrite HtT.tree_ofE !Array3.get_setE //= tree_step.      (* the new words: tree_step *)
-      - rewrite -HtT.tree_ofE ht.                               (* the value is below 2^(8i) ... *)
+      rewrite HtT.tree_ofE !Array3.get_setE //= tree_step.             (* the new words: tree_step *)
+      - rewrite -HtT.tree_ofE ht.                                      (* the value is below 2^(8i) ... *)
         apply (StdOrder.IntOrder.ltr_le_trans (2 ^ (8 * i{hr}))) => //.
-        by apply StdOrder.IntOrder.ler_weexpn2l => /#.          (* the old value is below 2^56 *)
-      rewrite -HtT.tree_ofE ht /=.                              (* the old value *)
-      split.                                                    (* the unchanged invariant parts *)
-      - by smt().
-      split.
-      - by done.
-      split.
-      - by done.
-      have [_ hb8] := W8.to_uint_cmp tmp_idx_tree{hr}.[i{hr}].  (* the byte is below 256 *)
-      have -> : 8 * (i{hr} + 1) = 8 * i{hr} + 8.                (* 8 more bits *)
-      - by ring.
-      rewrite exprD_nneg 1,2:/# /=.                             (* 2^(8i + 8) *)
-      move: hb8 => /= hb8.                                      (* as a number *)
-      smt().                                                    (* the new bound *)
+        by apply StdOrder.IntOrder.ler_weexpn2l => /#.                 (* the old value is below 2^56 *)
+      - rewrite -HtT.tree_ofE ht /=.                                   (* the old value *)
+        split.                                                         (* the unchanged invariant parts *)
+        - by smt().
+        - split.
+          - by done.
+          - split.
+            - by done.
+            - have [_ hb8] := W8.to_uint_cmp tmp_idx_tree{hr}.[i{hr}]. (* the byte is below 256 *)
+              have -> : 8 * (i{hr} + 1) = 8 * i{hr} + 8.               (* 8 more bits *)
+              - by ring.
+              rewrite exprD_nneg 1,2:/# /=.                            (* 2^(8i + 8) *)
+              move: hb8 => /= hb8.                                     (* as a number *)
+              smt().                                                   (* the new bound *)
 
     (* while: code before the byte loop *)
-    auto => &hr [htr hlf] /=.                                  (* the loop entry *)
-    split.                                                     (* zero words, no bytes *)
-    - rewrite HtT.tree_ofE !Array3.get_setE //= take0 /be_int /=.
-      by done.
-    move=> i0 t0 hi [#] hi0 hi1 _ _ ht hb.                     (* the loop exit *)
-    have hs : size (to_list tmp_idx_tree{hr}) = idx_tree_len.  (* the tree bytes *)
-    - by rewrite Array_idx_tree_len.size_to_list.
-    have hie : i0 = idx_tree_len.                              (* all bytes read *)
-    - by smt().
-    move: ht hb.                                               (* the whole list *)
-    by rewrite hie -hs take_size hs.
-  rcondf 1.                                                    (* h - h' is above 32 *)
-  - by auto => /#.
-  rcondt 1.                                                    (* and at most 64 *)
-  - by auto => /#.
-  seq 2 : (to_list tmp_idx_tree = slice _dg (md_bytes p) (md_bytes p + tree_bytes p)
-      /\ to_list tmp_idx_leaf = slice _dg (md_bytes p + tree_bytes p) (md_bytes p + tree_bytes p + leaf_bytes p)
-      /\ tree_of idx_tree = be_int (to_list tmp_idx_tree) %% 2 ^ (spx_h - spx_hp)). (* the tree index, masked *)
-  - auto => &hr [#] htr hlf ht hb /=.                          (* the masking *)
-    split.                                                     (* the byte lists are unchanged *)
-    - done.
-    split.
-    - done.
-    rewrite -ht !HtT.tree_ofE !Array3.get_setE //=.            (* the masked words *)
-    rewrite /(`<<`) ifT 1:/# /= W32.to_uint_and_mod 1:/#.      (* the mask: 2^(h - h' - 32) - 1 *)
-    have [h00 h01] := W32.to_uint_cmp idx_tree{hr}.[0].        (* word 0 is 32 bits *)
-    have [h10 h11] := W32.to_uint_cmp idx_tree{hr}.[1].        (* word 1 is 32 bits *)
-    have [h20 h21] := W32.to_uint_cmp idx_tree{hr}.[2].        (* word 2 is 32 bits *)
-    have h64 : 2 ^ (8 * idx_tree_len) <= 18446744073709551616. (* 8 bytes are at most 64 bits *)
-    - rewrite (_ : 18446744073709551616 = 2 ^ 64) 1:// StdOrder.IntOrder.ler_weexpn2l.
-      - by done.
-      by smt(ge0_idx_tree_len).
-    move: hb.                                                  (* the value below 2^64 *)
-    rewrite -ht HtT.tree_ofE /= => hb.
-    have -> : to_uint idx_tree{hr}.[0] = 0.                    (* so word 0 is 0 *)
-    - move: h01 => /= /#.
-    have -> : 2 ^ (spx_h - spx_hp) = 4294967296 * 2 ^ (spx_h - spx_hp - 32). (* 2^(h - h') = 2^32 2^(h - h' - 32) *)
-    - rewrite (_ : 4294967296 = 2 ^ 32) 1:// -exprD_nneg 1,2:/#.
-      congr.
-      by ring.
-    rewrite modz_mul_split //.                                 (* split the modulus *)
-    - by apply StdOrder.IntOrder.expr_gt0.
-    move: h11 h21 => /= h11 h21.                               (* the word bounds as numbers *)
-    rewrite divzMDl // (divz_small (to_uint idx_tree{hr}.[2])) 1:/# modzMDl. (* the high part is word 1 *)
-    rewrite (modz_small (to_uint idx_tree{hr}.[2])) 1:/# /=.   (* the low part is word 2 *)
-    by ring.
-  wp.                                                          (* the first i leaf bytes as one number *)
-
-  while (0 <= i <= idx_leaf_len /\ to_list tmp_idx_tree = slice _dg (md_bytes p) (md_bytes p + tree_bytes p) /\ to_list tmp_idx_leaf = slice _dg (md_bytes p + tree_bytes p) (md_bytes p + tree_bytes p + leaf_bytes p) /\ tree_of idx_tree = be_int (to_list tmp_idx_tree) %% 2 ^ (spx_h - spx_hp) /\ to_uint idx_leaf = be_int (take i (to_list tmp_idx_leaf)) /\ be_int (take i (to_list tmp_idx_leaf)) < 2 ^ (8 * i)). (* the first i leaf bytes as one number *)
-
-  (* while: code in the byte loop *)
-  - auto => &hr [#] hi0 _ htr hlf ht hl hb hi /=.                  (* one byte *)
-    have hs : size (to_list tmp_idx_leaf{hr}) = idx_leaf_len.      (* the leaf bytes *)
-    - by rewrite Array_idx_leaf_len.size_to_list.
-    rewrite EncodingProps.to_uint_acc8 be_int_take_succ 1:/#.      (* the new word, one more byte *)
-    have -> : nth W8.zero (to_list tmp_idx_leaf{hr}) i{hr} = tmp_idx_leaf{hr}.[i{hr}]. (* byte i of the list *)
-    - rewrite /to_list nth_mkseq // => /#.
-    have [_ hb8] := W8.to_uint_cmp tmp_idx_leaf{hr}.[i{hr}].       (* the byte is below 256 *)
-    move: hb8 => /= hb8.                                           (* as a number *)
-    have hb16 : 2 ^ (8 * i{hr}) <= 256.                            (* at most one byte so far *)
-    - rewrite (_ : 256 = 2 ^ 8) 1:// StdOrder.IntOrder.ler_weexpn2l => /#.
-    have -> : 8 * (i{hr} + 1) = 8 * i{hr} + 8.                     (* 8 more bits *)
-    - by ring.
-    rewrite (Ring.IntID.exprD_nneg 2 (8 * i{hr}) 8) 1,2:/# /= hl.  (* 2^(8i + 8) *)
-    have h0 := be_int_ge0 (take i{hr} (to_list tmp_idx_leaf{hr})). (* the value is >= 0 *)
-    split.                                                         (* the unchanged invariant parts *)
-    - by smt().
-    split.
-    - by done.
-    split.
-    - by done.
-    split.
-    - by done.
-    split.                                                         (* the new bound *)
-    - have hT0 : 0 <= to_uint tmp_idx_leaf{hr}.[i{hr}].            (* the byte is >= 0 *)
-      - by smt(W8.to_uint_cmp).
-      rewrite (modz_small (be_int (take i{hr} (to_list tmp_idx_leaf{hr})) * 256 + to_uint tmp_idx_leaf{hr}.[i{hr}])). (* no wrap ... *)
-      - apply bound_abs.                                           (* ... below 2^32 *)
-        split.
+    - auto => &hr [htr hlf] /=.                                          (* the loop entry *)
+      split.                                                             (* zero words, no bytes *)
+      - rewrite HtT.tree_ofE !Array3.get_setE //= take0 /be_int /=.
+        by done.
+      - move=> i0 t0 hi [#] hi0 hi1 _ _ ht hb.                           (* the loop exit *)
+        have hs : size (to_list tmp_idx_tree{hr}) = idx_tree_len.        (* the tree bytes *)
+        - by rewrite Array_idx_tree_len.size_to_list.
+        have hie : i0 = idx_tree_len.                                    (* all bytes read *)
         - by smt().
-        move=> _.                                                  (* below 2^16 *)
-        apply (StdOrder.IntOrder.ltr_le_trans 65536).
-        - smt().                                                   (* two bytes at most *)
-        done.
-      by ring.
-    by smt().
+        move: ht hb.                                                     (* the whole list *)
+        by rewrite hie -hs take_size hs.
+  - rcondf 1.                                                            (* h - h' is above 32 *)
+    - by auto => /#.
+    - rcondt 1.                                                          (* and at most 64 *)
+      - by auto => /#.
+      - seq 2 : (to_list tmp_idx_tree = slice _dg (md_bytes p) (md_bytes p + tree_bytes p)
+            /\ to_list tmp_idx_leaf = slice _dg (md_bytes p + tree_bytes p) (md_bytes p + tree_bytes p + leaf_bytes p)
+            /\ tree_of idx_tree = be_int (to_list tmp_idx_tree) %% 2 ^ (spx_h - spx_hp)). (* the tree index, masked *)
+        - auto => &hr [#] htr hlf ht hb /=.                              (* the masking *)
+          split.                                                         (* the byte lists are unchanged *)
+          - done.
+          - split.
+            - done.
+            - rewrite -ht !HtT.tree_ofE !Array3.get_setE //=.            (* the masked words *)
+              rewrite /(`<<`) ifT 1:/# /= W32.to_uint_and_mod 1:/#.      (* the mask: 2^(h - h' - 32) - 1 *)
+              have [h00 h01] := W32.to_uint_cmp idx_tree{hr}.[0].        (* word 0 is 32 bits *)
+              have [h10 h11] := W32.to_uint_cmp idx_tree{hr}.[1].        (* word 1 is 32 bits *)
+              have [h20 h21] := W32.to_uint_cmp idx_tree{hr}.[2].        (* word 2 is 32 bits *)
+              have h64 : 2 ^ (8 * idx_tree_len) <= 18446744073709551616. (* 8 bytes are at most 64 bits *)
+              - rewrite (_ : 18446744073709551616 = 2 ^ 64) 1:// StdOrder.IntOrder.ler_weexpn2l.
+                - by done.
+                - by smt(ge0_idx_tree_len).
+              move: hb.                                                  (* the value below 2^64 *)
+              rewrite -ht HtT.tree_ofE /= => hb.
+              have -> : to_uint idx_tree{hr}.[0] = 0.                    (* so word 0 is 0 *)
+              - move: h01 => /= /#.
+              have -> : 2 ^ (spx_h - spx_hp) = 4294967296 * 2 ^ (spx_h - spx_hp - 32). (* 2^(h - h') = 2^32 2^(h - h' - 32) *)
+              - rewrite (_ : 4294967296 = 2 ^ 32) 1:// -exprD_nneg 1,2:/#.
+                congr.
+                by ring.
+              rewrite modz_mul_split //.                                 (* split the modulus *)
+              - by apply StdOrder.IntOrder.expr_gt0.
+              - move: h11 h21 => /= h11 h21.                             (* the word bounds as numbers *)
+                rewrite divzMDl // (divz_small (to_uint idx_tree{hr}.[2])) 1:/# modzMDl. (* the high part is word 1 *)
+                rewrite (modz_small (to_uint idx_tree{hr}.[2])) 1:/# /=. (* the low part is word 2 *)
+                by ring.
+        - wp.                                                            (* the first i leaf bytes as one number *)
 
-  (* while: code before the byte loop *)
-  auto => &hr [#] htr hlf ht /=.                                         (* the loop entry and exit *)
-  split.                                                                 (* zero, no bytes *)
-  - rewrite take0 /be_int /=.
-    by done.
-  move=> i0 l0 hi [#] hi0 hi1 _ _ _ hl hb.                               (* the loop exit *)
-  have hst : size (to_list tmp_idx_tree{hr}) = idx_tree_len.             (* the tree bytes *)
-  - by rewrite Array_idx_tree_len.size_to_list.
-  have hsl : size (to_list tmp_idx_leaf{hr}) = idx_leaf_len.             (* the leaf bytes *)
-  - by rewrite Array_idx_leaf_len.size_to_list.
-  have hie : i0 = idx_leaf_len.                                          (* all bytes read *)
-  - by smt().
-  rewrite /split_digest /= -htr -hlf hhd.                                (* the specification's fields *)
-  rewrite htb hlb !toInt_be_int 1,2:/# -{1}hst take_size -hsl take_size. (* toInt is be_int of the whole list *)
-  split.                                                                 (* the tree index *)
-  - by rewrite ht /spx_h.
-  have hh0 := ge0_spx_hp.                                                (* h' >= 0 *)
-  rewrite /(`<<`) ifT 1:/# /= W32.to_uint_and_mod 1:/#.                  (* the mask: 2^h' - 1 *)
-  by rewrite hl hie -hsl take_size.                                      (* the leaf index *)
+          while (0 <= i <= idx_leaf_len /\ to_list tmp_idx_tree = slice _dg (md_bytes p) (md_bytes p + tree_bytes p) /\ to_list tmp_idx_leaf = slice _dg (md_bytes p + tree_bytes p) (md_bytes p + tree_bytes p + leaf_bytes p) /\ tree_of idx_tree = be_int (to_list tmp_idx_tree) %% 2 ^ (spx_h - spx_hp) /\ to_uint idx_leaf = be_int (take i (to_list tmp_idx_leaf)) /\ be_int (take i (to_list tmp_idx_leaf)) < 2 ^ (8 * i)). (* the first i leaf bytes as one number *)
+
+          (* while: code in the byte loop *)
+          - auto => &hr [#] hi0 _ htr hlf ht hl hb hi /=.               (* one byte *)
+            have hs : size (to_list tmp_idx_leaf{hr}) = idx_leaf_len.   (* the leaf bytes *)
+            - by rewrite Array_idx_leaf_len.size_to_list.
+            rewrite EncodingProps.to_uint_acc8 be_int_take_succ 1:/#.   (* the new word, one more byte *)
+            have -> : nth W8.zero (to_list tmp_idx_leaf{hr}) i{hr} = tmp_idx_leaf{hr}.[i{hr}]. (* byte i of the list *)
+            - rewrite /to_list nth_mkseq // => /#.
+            have [_ hb8] := W8.to_uint_cmp tmp_idx_leaf{hr}.[i{hr}].    (* the byte is below 256 *)
+            move: hb8 => /= hb8.                                        (* as a number *)
+            have hb16 : 2 ^ (8 * i{hr}) <= 256.                         (* at most one byte so far *)
+            - rewrite (_ : 256 = 2 ^ 8) 1:// StdOrder.IntOrder.ler_weexpn2l => /#.
+            have -> : 8 * (i{hr} + 1) = 8 * i{hr} + 8.                  (* 8 more bits *)
+            - by ring.
+            rewrite (Ring.IntID.exprD_nneg 2 (8 * i{hr}) 8) 1,2:/# /= hl. (* 2^(8i + 8) *)
+            have h0 := be_int_ge0 (take i{hr} (to_list tmp_idx_leaf{hr})). (* the value is >= 0 *)
+            split.                                                      (* the unchanged invariant parts *)
+            - by smt().
+            - split.
+              - by done.
+              - split.
+                - by done.
+                - split.
+                  - by done.
+                  - split.                                              (* the new bound *)
+                    - have hT0 : 0 <= to_uint tmp_idx_leaf{hr}.[i{hr}]. (* the byte is >= 0 *)
+                      - by smt(W8.to_uint_cmp).
+                      rewrite (modz_small (be_int (take i{hr} (to_list tmp_idx_leaf{hr})) * 256 + to_uint tmp_idx_leaf{hr}.[i{hr}])). (* no wrap ... *)
+                      - apply bound_abs.                                (* ... below 2^32 *)
+                        split.
+                        - by smt().
+                        - move=> _.                                     (* below 2^16 *)
+                          apply (StdOrder.IntOrder.ltr_le_trans 65536).
+                          - smt().                                      (* two bytes at most *)
+                          - done.
+                      - by ring.
+                    - by smt().
+
+          (* while: code before the byte loop *)
+          - auto => &hr [#] htr hlf ht /=.                               (* the loop entry and exit *)
+            split.                                                       (* zero, no bytes *)
+            - rewrite take0 /be_int /=.
+              by done.
+            - move=> i0 l0 hi [#] hi0 hi1 _ _ _ hl hb.                   (* the loop exit *)
+              have hst : size (to_list tmp_idx_tree{hr}) = idx_tree_len. (* the tree bytes *)
+              - by rewrite Array_idx_tree_len.size_to_list.
+              have hsl : size (to_list tmp_idx_leaf{hr}) = idx_leaf_len. (* the leaf bytes *)
+              - by rewrite Array_idx_leaf_len.size_to_list.
+              have hie : i0 = idx_leaf_len.                              (* all bytes read *)
+              - by smt().
+              rewrite /split_digest /= -htr -hlf hhd.                    (* the specification's fields *)
+              rewrite htb hlb !toInt_be_int 1,2:/# -{1}hst take_size -hsl take_size. (* toInt is be_int of the whole list *)
+              split.                                                     (* the tree index *)
+              - by rewrite ht /spx_h.
+              - have hh0 := ge0_spx_hp.                                  (* h' >= 0 *)
+                rewrite /(`<<`) ifT 1:/# /= W32.to_uint_and_mod 1:/#.    (* the mask: 2^h' - 1 *)
+                by rewrite hl hie -hsl take_size.                        (* the leaf index *)
 qed.
 
 (* (SHAKE) Completeness: __indices_to_regs always terminates, with the result
@@ -396,100 +396,100 @@ proof.
     rewrite /spx_n hs1 hs2 hs3 /=.                                       (* n is p.n *)
     split.                                                               (* keyrnd is unchanged *)
     - done.
-    have hn' : 16 <= p.`n <= 32.                                         (* the bounds on p.n *)
-    - move: hn.
-      by rewrite /spx_n.
-    split.                                                               (* SK, then PK *)
-    - move=> j hj.                                                       (* byte j of SK *)
-      rewrite Array_sk_bytes.initiE 1:/sk_bytes 1:/spx_n 1:/# /=.
-      case: (2 * p.`n <= j < 2 * p.`n + p.`n) => h2.                     (* PK.seed or below *)
-      - rewrite Array_spx_n.initiE 1:/spx_n 1:/# /= hkb /spx_n 1:/#.     (* PK.seed *)
+    - have hn' : 16 <= p.`n <= 32.                                       (* the bounds on p.n *)
+      - move: hn.
+        by rewrite /spx_n.
+      split.                                                             (* SK, then PK *)
+      - move=> j hj.                                                     (* byte j of SK *)
+        rewrite Array_sk_bytes.initiE 1:/sk_bytes 1:/spx_n 1:/# /=.
+        case: (2 * p.`n <= j < 2 * p.`n + p.`n) => h2.                   (* PK.seed or below *)
+        - rewrite Array_spx_n.initiE 1:/spx_n 1:/# /= hkb /spx_n 1:/#.   (* PK.seed *)
+          congr.
+          by ring.
+        - rewrite Array_sk_bytes.initiE 1:/sk_bytes 1:/spx_n 1:/# /=.    (* below PK.seed *)
+          case: (p.`n <= j < p.`n + p.`n) => h1.                         (* SK.prf or SK.seed *)
+          - rewrite Array_spx_n.initiE 1:/spx_n 1:/# /= hkb /spx_n 1:/#. (* SK.prf *)
+            congr.
+            by ring.
+          - rewrite Array_sk_bytes.initiE 1:/sk_bytes 1:/spx_n 1:/# /= ifT 1:/#. (* SK.seed *)
+            by rewrite Array_spx_n.initiE 1:/spx_n 1:/# /= hkb /spx_n 1:/#. (* from keyrnd *)
+      - move=> j hj.                                                     (* byte j of PK *)
+        rewrite Array_spx_len1.initiE 1:/spx_len1 1:/spx_n 1:/# /= ifT 1:/#.
+        rewrite Array_spx_n.initiE 1:/spx_n 1:/# /= hkb /spx_n 1:/#.     (* from keyrnd *)
+        rewrite nth_cat size_cat hs1 hs2 ifF 1:/#.                       (* the PK.seed part *)
         congr.
         by ring.
-      rewrite Array_sk_bytes.initiE 1:/sk_bytes 1:/spx_n 1:/# /=.        (* below PK.seed *)
-      case: (p.`n <= j < p.`n + p.`n) => h1.                             (* SK.prf or SK.seed *)
-      - rewrite Array_spx_n.initiE 1:/spx_n 1:/# /= hkb /spx_n 1:/#.     (* SK.prf *)
-        congr.
-        by ring.
-      rewrite Array_sk_bytes.initiE 1:/sk_bytes 1:/spx_n 1:/# /= ifT 1:/#. (* SK.seed *)
-      by rewrite Array_spx_n.initiE 1:/spx_n 1:/# /= hkb /spx_n 1:/#.    (* from keyrnd *)
-    move=> j hj.                                                         (* byte j of PK *)
-    rewrite Array_spx_len1.initiE 1:/spx_len1 1:/spx_n 1:/# /= ifT 1:/#.
-    rewrite Array_spx_n.initiE 1:/spx_n 1:/# /= hkb /spx_n 1:/#.         (* from keyrnd *)
-    rewrite nth_cat size_cat hs1 hs2 ifF 1:/#.                           (* the PK.seed part *)
-    congr.
-    by ring.
-  seq 2 : (#pre /\ to_list skseed = _sk_seed /\ to_list pkseed = _pk_seed). (* the two seeds *)
-  - auto => &hr [#] hk hs1 hs2 hs3 hsk hpk /=.                           (* read from SK *)
-    split.                                                               (* the rest is unchanged *)
-    - done.
-    split.                                                               (* the two seeds, bytewise *)
-    - apply (eq_from_nth W8.zero).                                       (* SK.seed *)
-      - by rewrite Array_spx_n.size_to_list hs1.                         (* n bytes *)
-      rewrite Array_spx_n.size_to_list => j hj.                          (* byte j *)
-      rewrite /to_list nth_mkseq //= Array_spx_n.initiE //= hsk 1:/#.    (* bytes 0 .. n of SK *)
-      by rewrite -catA nth_cat hs1 ifT 1:/#.                             (* are SK.seed *)
-    apply (eq_from_nth W8.zero).                                         (* PK.seed *)
-    - by rewrite Array_spx_n.size_to_list hs3.                           (* n bytes *)
-    rewrite Array_spx_n.size_to_list => j hj.                            (* byte j *)
-    rewrite /to_list nth_mkseq //= Array_spx_n.initiE //= hsk 1:/#.      (* bytes 2n .. 3n of SK *)
-    rewrite nth_cat size_cat hs1 hs2 ifF 1:/#.                           (* are PK.seed *)
-    congr.
-    by ring.
-  wp.                                                                    (* PK.root into PK *)
-  ecall (Xmss.Wots.copy_nbytes_eq (Array_spx_n.init (fun i_0 => pkroot.[0 + i_0]))).
-  wp.                                                                    (* PK.root: the root of the top tree *)
-  ecall (Xmss.xmss_node_correct _sk_seed _pk_seed 0 spx_hp (adrs_of adrs)).
-  wp.                                                                    (* layer d - 1 *)
-  ecall (Adrs.adrs_set_layer_addr_correct (adrs_of adrs) (spx_d - 1)).
-  wp.                                                                    (* ADRS = 0 *)
-  ecall (Adrs.adrs_init_correct).
-  auto => &hr [#] hk hs1 hs2 hs3 hsk hpk hss hps /=.                     (* the state after the copies *)
-  have hd := Ht.spx_d_bounds.                                            (* 7 <= d <= 22 *)
-  have hH := Xmss.spx_hp_bounds.                                         (* 3 <= h' <= 9 *)
-  move=> a0 ha0.                                                         (* ADRS = 0 *)
-  split.                                                                 (* d - 1 as a word *)
-  - rewrite W32.of_uintK modz_small // => /#.
-  move=> a1 ha1 hA.                                                      (* layer d - 1 *)
-  split.                                                                 (* the xmss_node arguments *)
-  - rewrite hss hps Xmss.hp_w32 /spx_hp /= => /#.
-  move=> _ [rt a2] /= hrt rr ->.                                         (* the root *)
-  have hroot : to_list rt = xmss_node p _sk_seed 0 p.`hp _pk_seed (setLayerAddress (toByte 0 32) (p.`d - 1)). (* is PK.root of the specification *)
-  - by rewrite hrt hA ha0.
-  rewrite /slh_keygen_internal /= -hroot.                                (* line 4 *)
-  have hsr : size (to_list rt) = spx_n.                                  (* PK.root has n bytes *)
-  - by rewrite Array_spx_n.size_to_list.
-  have nsn : forall (t : W8.t Array_spx_n.t) k, 0 <= k < spx_n => nth W8.zero (to_list t) k = t.[k]. (* bytes of PK.root *)
-  - move=> t k hk0.
-    rewrite /Array_spx_n.to_list nth_mkseq // => /#.
-  split.                                                                 (* SK, then PK *)
-  - apply (eq_from_nth W8.zero).                                         (* SK bytewise *)
-    - rewrite Array_sk_bytes.size_to_list !size_cat hs1 hs2 hs3 hsr /sk_bytes => /#. (* 4n bytes *)
-    rewrite Array_sk_bytes.size_to_list => j hj.                         (* byte j *)
-    have hj' : 0 <= j < 4 * spx_n.                                       (* below 4n *)
-    - move: hj.
-      rewrite /sk_bytes => /#.
-    have nsk : forall (t : W8.t Array_sk_bytes.t) k, 0 <= k < 4 * spx_n => nth W8.zero (to_list t) k = t.[k]. (* bytes of SK *)
-    - move=> t k hk0.
-      rewrite /Array_sk_bytes.to_list nth_mkseq // => /#.
-    rewrite nth_cat !size_cat hs1 hs2 hs3 nsk 1:/# Array_sk_bytes.initiE 1:/sk_bytes 1:/# /=. (* the three seeds, then PK.root *)
-    case: (3 * spx_n <= j < 3 * spx_n + spx_n) => hj3.                   (* PK.root or a seed *)
-    - rewrite ifF 1:/# nsn 1:/#.                                         (* PK.root *)
-      congr.
-      by ring.
-    by rewrite ifT 1:/# hsk 1:/#.                                        (* a seed *)
-  have hl1 : spx_len1 = 2 * spx_n.                                       (* PK has 2n bytes *)
-  - rewrite /spx_len1 => /#.
-  have nl1 : forall (t : W8.t Array_spx_len1.t) k, 0 <= k < 2 * spx_n => nth W8.zero (to_list t) k = t.[k]. (* bytes of PK *)
-  - move=> t k hk0.
-    rewrite /Array_spx_len1.to_list nth_mkseq // => /#.
-  apply (eq_from_nth W8.zero).                                           (* PK bytewise *)
-  - rewrite Array_spx_len1.size_to_list size_cat hs3 hsr hl1 => /#.      (* 2n bytes *)
-  rewrite Array_spx_len1.size_to_list hl1 => j hj.                       (* byte j *)
-  rewrite nl1 1:/# Array_spx_len1.initiE 1:/# /= nth_cat hs3.            (* PK.seed, then PK.root *)
-  case: (spx_n <= j < spx_n + spx_n) => hj1.                             (* PK.root or PK.seed *)
-  - by rewrite ifF 1:/# Array_spx_n.initiE 1:/# /= nsn 1:/#.             (* PK.root *)
-  by rewrite ifT 1:/# hpk 1:/#.                                          (* PK.seed *)
+  - seq 2 : (#pre /\ to_list skseed = _sk_seed /\ to_list pkseed = _pk_seed). (* the two seeds *)
+    - auto => &hr [#] hk hs1 hs2 hs3 hsk hpk /=.                         (* read from SK *)
+      split.                                                             (* the rest is unchanged *)
+      - done.
+      - split.                                                           (* the two seeds, bytewise *)
+        - apply (eq_from_nth W8.zero).                                   (* SK.seed *)
+          - by rewrite Array_spx_n.size_to_list hs1.                     (* n bytes *)
+          - rewrite Array_spx_n.size_to_list => j hj.                    (* byte j *)
+            rewrite /to_list nth_mkseq //= Array_spx_n.initiE //= hsk 1:/#. (* bytes 0 .. n of SK *)
+            by rewrite -catA nth_cat hs1 ifT 1:/#.                       (* are SK.seed *)
+        - apply (eq_from_nth W8.zero).                                   (* PK.seed *)
+          - by rewrite Array_spx_n.size_to_list hs3.                     (* n bytes *)
+          - rewrite Array_spx_n.size_to_list => j hj.                    (* byte j *)
+            rewrite /to_list nth_mkseq //= Array_spx_n.initiE //= hsk 1:/#. (* bytes 2n .. 3n of SK *)
+            rewrite nth_cat size_cat hs1 hs2 ifF 1:/#.                   (* are PK.seed *)
+            congr.
+            by ring.
+    - wp.                                                                (* PK.root into PK *)
+      ecall (Xmss.Wots.copy_nbytes_eq (Array_spx_n.init (fun i_0 => pkroot.[0 + i_0]))).
+      wp.                                                                (* PK.root: the root of the top tree *)
+      ecall (Xmss.xmss_node_correct _sk_seed _pk_seed 0 spx_hp (adrs_of adrs)).
+      wp.                                                                (* layer d - 1 *)
+      ecall (Adrs.adrs_set_layer_addr_correct (adrs_of adrs) (spx_d - 1)).
+      wp.                                                                (* ADRS = 0 *)
+      ecall (Adrs.adrs_init_correct).
+      auto => &hr [#] hk hs1 hs2 hs3 hsk hpk hss hps /=.                 (* the state after the copies *)
+      have hd := Ht.spx_d_bounds.                                        (* 7 <= d <= 22 *)
+      have hH := Xmss.spx_hp_bounds.                                     (* 3 <= h' <= 9 *)
+      move=> a0 ha0.                                                     (* ADRS = 0 *)
+      split.                                                             (* d - 1 as a word *)
+      - rewrite W32.of_uintK modz_small // => /#.
+      - move=> a1 ha1 hA.                                                (* layer d - 1 *)
+        split.                                                           (* the xmss_node arguments *)
+        - rewrite hss hps Xmss.hp_w32 /spx_hp /= => /#.
+        - move=> _ [rt a2] /= hrt rr ->.                                 (* the root *)
+          have hroot : to_list rt = xmss_node p _sk_seed 0 p.`hp _pk_seed (setLayerAddress (toByte 0 32) (p.`d - 1)). (* is PK.root of the specification *)
+          - by rewrite hrt hA ha0.
+          rewrite /slh_keygen_internal /= -hroot.                        (* line 4 *)
+          have hsr : size (to_list rt) = spx_n.                          (* PK.root has n bytes *)
+          - by rewrite Array_spx_n.size_to_list.
+          have nsn : forall (t : W8.t Array_spx_n.t) k, 0 <= k < spx_n => nth W8.zero (to_list t) k = t.[k]. (* bytes of PK.root *)
+          - move=> t k hk0.
+            rewrite /Array_spx_n.to_list nth_mkseq // => /#.
+          split.                                                         (* SK, then PK *)
+          - apply (eq_from_nth W8.zero).                                 (* SK bytewise *)
+            - rewrite Array_sk_bytes.size_to_list !size_cat hs1 hs2 hs3 hsr /sk_bytes => /#. (* 4n bytes *)
+            - rewrite Array_sk_bytes.size_to_list => j hj.               (* byte j *)
+              have hj' : 0 <= j < 4 * spx_n.                             (* below 4n *)
+              - move: hj.
+                rewrite /sk_bytes => /#.
+              have nsk : forall (t : W8.t Array_sk_bytes.t) k, 0 <= k < 4 * spx_n => nth W8.zero (to_list t) k = t.[k]. (* bytes of SK *)
+              - move=> t k hk0.
+                rewrite /Array_sk_bytes.to_list nth_mkseq // => /#.
+              rewrite nth_cat !size_cat hs1 hs2 hs3 nsk 1:/# Array_sk_bytes.initiE 1:/sk_bytes 1:/# /=. (* the three seeds, then PK.root *)
+              case: (3 * spx_n <= j < 3 * spx_n + spx_n) => hj3.         (* PK.root or a seed *)
+              - rewrite ifF 1:/# nsn 1:/#.                               (* PK.root *)
+                congr.
+                by ring.
+              - by rewrite ifT 1:/# hsk 1:/#.                            (* a seed *)
+          - have hl1 : spx_len1 = 2 * spx_n.                             (* PK has 2n bytes *)
+            - rewrite /spx_len1 => /#.
+            have nl1 : forall (t : W8.t Array_spx_len1.t) k, 0 <= k < 2 * spx_n => nth W8.zero (to_list t) k = t.[k]. (* bytes of PK *)
+            - move=> t k hk0.
+              rewrite /Array_spx_len1.to_list nth_mkseq // => /#.
+            apply (eq_from_nth W8.zero).                                 (* PK bytewise *)
+            - rewrite Array_spx_len1.size_to_list size_cat hs3 hsr hl1 => /#. (* 2n bytes *)
+            - rewrite Array_spx_len1.size_to_list hl1 => j hj.           (* byte j *)
+              rewrite nl1 1:/# Array_spx_len1.initiE 1:/# /= nth_cat hs3. (* PK.seed, then PK.root *)
+              case: (spx_n <= j < spx_n + spx_n) => hj1.                 (* PK.root or PK.seed *)
+              - by rewrite ifF 1:/# Array_spx_n.initiE 1:/# /= nsn 1:/#. (* PK.root *)
+              - by rewrite ifT 1:/# hpk 1:/#.                            (* PK.seed *)
 qed.
 
 (* (SHAKE) Completeness: slh_keygen_internal_ always terminates, with the
@@ -534,13 +534,13 @@ qed.
 lemma sk_part (t : W8.t Array_sk_bytes.t) (k : int) : 0 <= k < 4 =>
   to_list (Array_spx_n.init (fun i => t.[k * spx_n + i])) = slice (to_list t) (k * spx_n) ((k + 1) * spx_n).
 proof.
-  move=> hk.                                      (* one of the four parts *)
+  move=> hk.                                        (* one of the four parts *)
   have hn := Hash.spx_n_bounds.
-  apply (eq_from_nth W8.zero).                    (* bytewise *)
+  apply (eq_from_nth W8.zero).                      (* bytewise *)
   - rewrite Array_spx_n.size_to_list /slice size_take 1:/# size_drop 1:/# Array_sk_bytes.size_to_list /sk_bytes => /#. (* n bytes *)
-  rewrite Array_spx_n.size_to_list => j hj.       (* byte j *)
-  rewrite /slice nth_take 1,2:/# nth_drop 1,2:/#. (* is byte k n + j of SK *)
-  by rewrite /Array_spx_n.to_list /Array_sk_bytes.to_list !nth_mkseq 1,2:/# /= Array_spx_n.initiE 1:/# /=. (* in both *)
+  - rewrite Array_spx_n.size_to_list => j hj.       (* byte j *)
+    rewrite /slice nth_take 1,2:/# nth_drop 1,2:/#. (* is byte k n + j of SK *)
+    by rewrite /Array_spx_n.to_list /Array_sk_bytes.to_list !nth_mkseq 1,2:/# /= Array_spx_n.initiE 1:/# /=. (* in both *)
 qed.
 
 (* The signature written in three parts: R, SIG_FORS, SIG_HT. *)
@@ -550,27 +550,27 @@ lemma sig_cat (s : W8.t Array_spx_sig.t) (r : W8.t Array_spx_n.t) (f : W8.t Arra
      else (Array_spx_sig.init (fun i => if 0 <= i < 0 + spx_n then r.[i - 0] else s.[i])).[i])).[i]))
   = to_list r ++ to_list f ++ to_list h.
 proof.
-  have hn := Hash.spx_n_bounds.                                    (* 16 <= n <= 32 *)
-  have hf : 0 < fors_sig.                                          (* SIG_FORS is not empty *)
+  have hn := Hash.spx_n_bounds.                                        (* 16 <= n <= 32 *)
+  have hf : 0 < fors_sig.                                              (* SIG_FORS is not empty *)
   - rewrite /fors_sig.
     by smt(Fors.spx_k_bounds Fors.spx_a_bounds).
-  have hh : 0 < ht_sig.                                            (* SIG_HT is not empty *)
+  have hh : 0 < ht_sig.                                                (* SIG_HT is not empty *)
   - rewrite /ht_sig /xmss_sig.
     by smt(Ht.spx_d_bounds Xmss.spx_hp_bounds).
-  have hs : spx_sig = spx_n + fors_sig + ht_sig.                   (* the three parts fill the signature *)
+  have hs : spx_sig = spx_n + fors_sig + ht_sig.                       (* the three parts fill the signature *)
   - by rewrite /spx_sig.
-  apply (eq_from_nth W8.zero).                                     (* bytewise *)
+  apply (eq_from_nth W8.zero).                                         (* bytewise *)
   - rewrite Array_spx_sig.size_to_list !size_cat Array_spx_n.size_to_list Array_fors_sig.size_to_list Array_ht_sig.size_to_list => /#. (* the sizes *)
-  rewrite Array_spx_sig.size_to_list => j hj.                      (* byte j *)
-  rewrite /Array_spx_sig.to_list nth_mkseq 1:/# /= Array_spx_sig.initiE 1:/# /=. (* of the last write *)
-  rewrite nth_cat !size_cat Array_spx_n.size_to_list Array_fors_sig.size_to_list. (* SIG_HT or before *)
-  case: (spx_n + fors_sig <= j < spx_n + fors_sig + ht_sig) => h2. (* in SIG_HT or not *)
-  - rewrite ifF 1:/# /Array_ht_sig.to_list nth_mkseq 1:/# => /#.   (* SIG_HT *)
-  rewrite Array_spx_sig.initiE 1:/# /=.                            (* the second write *)
-  rewrite (ifT (j < spx_n + fors_sig)) 1:/# nth_cat Array_spx_n.size_to_list. (* SIG_FORS or R *)
-  case: (spx_n <= j < spx_n + fors_sig) => h1.                     (* in SIG_FORS or not *)
-  - rewrite ifF 1:/# /Array_fors_sig.to_list nth_mkseq 1:/# => /#. (* SIG_FORS *)
-  rewrite Array_spx_sig.initiE 1:/# /= ifT 1:/# ifT 1:/# /Array_spx_n.to_list nth_mkseq 1:/# => /#. (* R *)
+  - rewrite Array_spx_sig.size_to_list => j hj.                        (* byte j *)
+    rewrite /Array_spx_sig.to_list nth_mkseq 1:/# /= Array_spx_sig.initiE 1:/# /=. (* of the last write *)
+    rewrite nth_cat !size_cat Array_spx_n.size_to_list Array_fors_sig.size_to_list. (* SIG_HT or before *)
+    case: (spx_n + fors_sig <= j < spx_n + fors_sig + ht_sig) => h2.   (* in SIG_HT or not *)
+    - rewrite ifF 1:/# /Array_ht_sig.to_list nth_mkseq 1:/# => /#.     (* SIG_HT *)
+    - rewrite Array_spx_sig.initiE 1:/# /=.                            (* the second write *)
+      rewrite (ifT (j < spx_n + fors_sig)) 1:/# nth_cat Array_spx_n.size_to_list. (* SIG_FORS or R *)
+      case: (spx_n <= j < spx_n + fors_sig) => h1.                     (* in SIG_FORS or not *)
+      - rewrite ifF 1:/# /Array_fors_sig.to_list nth_mkseq 1:/# => /#. (* SIG_FORS *)
+      - rewrite Array_spx_sig.initiE 1:/# /= ifT 1:/# ifT 1:/# /Array_spx_n.to_list nth_mkseq 1:/# => /#. (* R *)
 qed.
 
 (* md, the tree index bytes and the leaf index bytes are slices of the digest. *)
@@ -592,17 +592,17 @@ proof.
   split.                                                        (* md *)
   - apply (eq_from_nth W8.zero).                                (* md: the sizes *)
     - rewrite Array_md_len.size_to_list /slice size_take 1:/# size_drop 1:/# hm => /#.
-    rewrite Array_md_len.size_to_list => j hj.                  (* byte j *)
-    by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nd 1:/# /Array_md_len.to_list nth_mkseq 1:/# /= Array_md_len.initiE 1:/#. (* byte j of the digest *)
-  split.                                                        (* the tree and the leaf index *)
-  - apply (eq_from_nth W8.zero).                                (* the tree index bytes: the sizes *)
-    - rewrite Array_idx_tree_len.size_to_list /slice size_take 1:/# size_drop 1:/# hm => /#.
-    rewrite Array_idx_tree_len.size_to_list => j hj.            (* byte j *)
-    by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nd 1:/# /Array_idx_tree_len.to_list nth_mkseq 1:/# /= Array_idx_tree_len.initiE 1:/#. (* byte md_len + j of the digest *)
-  apply (eq_from_nth W8.zero).                                  (* the leaf index bytes: the sizes *)
-  - rewrite Array_idx_leaf_len.size_to_list /slice size_take 1:/# size_drop 1:/# hm => /#.
-  rewrite Array_idx_leaf_len.size_to_list => j hj.              (* byte j *)
-  by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nd 1:/# /Array_idx_leaf_len.to_list nth_mkseq 1:/# /= Array_idx_leaf_len.initiE 1:/#. (* byte md_len + idx_tree_len + j of the digest *)
+    - rewrite Array_md_len.size_to_list => j hj.                (* byte j *)
+      by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nd 1:/# /Array_md_len.to_list nth_mkseq 1:/# /= Array_md_len.initiE 1:/#. (* byte j of the digest *)
+  - split.                                                      (* the tree and the leaf index *)
+    - apply (eq_from_nth W8.zero).                              (* the tree index bytes: the sizes *)
+      - rewrite Array_idx_tree_len.size_to_list /slice size_take 1:/# size_drop 1:/# hm => /#.
+      - rewrite Array_idx_tree_len.size_to_list => j hj.        (* byte j *)
+        by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nd 1:/# /Array_idx_tree_len.to_list nth_mkseq 1:/# /= Array_idx_tree_len.initiE 1:/#. (* byte md_len + j of the digest *)
+    - apply (eq_from_nth W8.zero).                              (* the leaf index bytes: the sizes *)
+      - rewrite Array_idx_leaf_len.size_to_list /slice size_take 1:/# size_drop 1:/# hm => /#.
+      - rewrite Array_idx_leaf_len.size_to_list => j hj.        (* byte j *)
+        by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nd 1:/# /Array_idx_leaf_len.to_list nth_mkseq 1:/# /= Array_idx_leaf_len.initiE 1:/#. (* byte md_len + idx_tree_len + j of the digest *)
 qed.
 
 (* The indices are below 2^(h - h') and 2^h'. *)
@@ -634,67 +634,67 @@ lemma slh_sign_internal_correct (_mem : global_mem_t) (_msg _sk _addrnd : bytes)
     /\ to_list res.`1 = slh_sign_internal R.p _msg _sk (Some _addrnd)
     /\ res.`2 = W64.zero ].
 proof.
-  proc.                                                                  (* replace the procedure by its body *)
-  exists* sig_slh.                                                       (* the initial signature buffer *)
+  proc.                                                                (* replace the procedure by its body *)
+  exists* sig_slh.                                                     (* the initial signature buffer *)
   elim* => s0.
   seq 18 : (#pre /\ adrs_of adrs = toByte 0 32 /\ to_list r = PRF_msg p (sk_prf_of p _sk) _addrnd _msg). (* ADRS = 0, then R (lines 1-3) *)
-  - ecall (Hash.PRF_msg_correct (sk_prf_of p _sk) _addrnd _msg).         (* R = PRF_msg *)
-    wp.                                                                  (* ADRS = 0 *)
+  - ecall (Hash.PRF_msg_correct (sk_prf_of p _sk) _addrnd _msg).       (* R = PRF_msg *)
+    wp.                                                                (* ADRS = 0 *)
     ecall (Adrs.adrs_init_correct).
-    auto => &hr [#] hs0 hg hsk ha hc1 hc2 hc3 hc4 /= a -> /=.            (* the arguments *)
+    auto => &hr [#] hs0 hg hsk ha hc1 hc2 hc3 hc4 /= a -> /=.          (* the arguments *)
     by rewrite (sk_part _ 1) // -hsk /sk_prf_of /spx_n /= hg /= hs0 hc1 hc2 hc3 hc4 ha. (* SK.prf is part 1 of SK *)
-  seq 6 : (Glob.mem = _mem /\ to_list sk = _sk /\ adrs_of adrs = toByte 0 32
-      /\ sig_slh = Array_spx_sig.init (fun i => if 0 <= i < 0 + spx_n then r.[i - 0] else s0.[i])
-      /\ to_list r = PRF_msg p (sk_prf_of p _sk) _addrnd _msg
-      /\ to_list pkseed = pk_seed_of p _sk
-      /\ to_list digest = H_msg p (to_list r) (pk_seed_of p _sk) (pk_root_of p _sk) _msg). (* R into SIG, then the digest (lines 4-5) *)
-  - ecall (Hash.H_msg_correct (to_list r) (pk_seed_of p _sk) (pk_root_of p _sk) _msg). (* digest = H_msg *)
-    auto => &hr [#] hs0 hg hsk ha hc1 hc2 hc3 hc4 had hr /=.             (* the arguments *)
-    rewrite (sk_part _ 2) // (sk_part _ 3) // -hsk /pk_seed_of /pk_root_of /spx_n /=. (* PK.seed and PK.root are parts 2 and 3 of SK *)
-    rewrite hg /= hc1 hc2 hc3 hc4 /= => d ->.                            (* the rest is unchanged *)
-    by rewrite hsk had hr hs0.
-  seq 5 : (#pre /\ to_list md = (split_digest p (to_list digest)).`1
-      /\ tree_of idx_tree = (split_digest p (to_list digest)).`2
-      /\ to_uint idx_leaf = (split_digest p (to_list digest)).`3).       (* md and the indices (lines 6-10) *)
-  - ecall (split_digest_correct (to_list digest)).                       (* the indices (split_digest_correct) *)
-    auto => &hr [#] hg hsk ha hs hr hps hd /=.                           (* the arguments *)
-    have [hmd [htb [hlb _]]] := digest_params.                           (* the field sizes *)
-    have [h1 [h2 h3]] := dg_parts digest{hr}.                            (* the fields are slices *)
-    rewrite h2 h3 hmd htb hlb /=.                                        (* of the index bytes *)
-    move=> [it il] /= [-> ->] /=.                                        (* the indices *)
-    move: h1 => /= ->.                                                   (* md *)
-    split.                                                               (* the rest is unchanged *)
-    - done.
-    by rewrite /split_digest /= hmd.                                     (* md is the first field *)
-  wp.                                                                    (* SIG_HT (line 17) *)
-  ecall (Ht.ht_sign_correct (to_list pk_fors) (to_list skseed) (to_list pkseed) (tree_of idx_tree) (to_uint idx_leaf)).
-  wp.                                                                    (* PK_FORS (line 16) *)
-  ecall (Fors.fors_pkFromSig_correct (to_list sig_fors) (to_list md) (to_list pkseed) (adrs_of adrs)).
-  wp.                                                                    (* SIG_FORS (line 14) *)
-  ecall (Fors.fors_sign_correct (to_list md) (to_list skseed) (to_list pkseed) (adrs_of adrs)).
-  wp.                                                                    (* the key pair address (line 13) *)
-  ecall (Adrs.adrs_set_key_pair_addr_correct (adrs_of adrs) (to_uint idx_leaf)).
-  ecall (Adrs.adrs_set_type_and_clear_correct (adrs_of adrs) 3).         (* FORS_TREE (line 12) *)
-  ecall (Adrs.adrs_set_tree_addr_correct (adrs_of adrs) (tree_of idx_tree)). (* the tree address (line 11) *)
-  auto => &hr [#] hg hsk ha hs hr hps hd hmd hit hil /=.                 (* the state after the indices *)
-  move=> a1 ha1 a2 ha2 a3 ha3 [sf a4] /= [hsf htop] [pf a5] /= hpf.      (* the ADRS, SIG_FORS and PK_FORS *)
-  have [hb1 hb2] := split_bounds (to_list digest{hr}).                   (* the indices are in range *)
-  split.                                                                 (* for ht_sign *)
-  - by rewrite hit hil.
-  move=> _ sh hht.                                                       (* SIG_HT *)
-  split.                                                                 (* memory is unchanged *)
-  - done.
-  have hss : to_list (Array_spx_n.init ("_.[_]" sk{hr})) = sk_seed_of p _sk. (* SK.seed ... *)
-  - have /= -> := sk_part sk{hr} 0 _.                                    (* ... is part 0 of SK *)
-    - done.                                                              (* part 0 of 4 *)
-    by rewrite -hsk /sk_seed_of /spx_n.
-  have hpf' : to_list pf = fors_pkFromSig p (to_list sf) (to_list md{hr}) (to_list pkseed{hr}) (adrs_of a3). (* PK_FORS with the ADRS of SIG_FORS *)
-  - rewrite hpf (Fors.fors_pkFromSig_top24 _ _ _ (adrs_of a4) (adrs_of a3)) ?AdrsProps.size_adrs_of //. (* __fors_sign keeps its first 24 bytes *)
-    rewrite Array_md_len.size_to_list => //.                             (* md has md_len bytes *)
-  rewrite hs sig_cat hht hpf' hsf hss hps hmd hit hil ha3 ha2 ha1 ha hr. (* SIG = R ++ SIG_FORS ++ SIG_HT *)
-  rewrite /slh_sign_internal /=.                                         (* the spec *)
-  rewrite hit hil hd hr /FORS_TREE.                                      (* the same digest and indices *)
-  by case: (split_digest _ _).                                           (* the same fields *)
+  - seq 6 : (Glob.mem = _mem /\ to_list sk = _sk /\ adrs_of adrs = toByte 0 32
+        /\ sig_slh = Array_spx_sig.init (fun i => if 0 <= i < 0 + spx_n then r.[i - 0] else s0.[i])
+        /\ to_list r = PRF_msg p (sk_prf_of p _sk) _addrnd _msg
+        /\ to_list pkseed = pk_seed_of p _sk
+        /\ to_list digest = H_msg p (to_list r) (pk_seed_of p _sk) (pk_root_of p _sk) _msg). (* R into SIG, then the digest (lines 4-5) *)
+    - ecall (Hash.H_msg_correct (to_list r) (pk_seed_of p _sk) (pk_root_of p _sk) _msg). (* digest = H_msg *)
+      auto => &hr [#] hs0 hg hsk ha hc1 hc2 hc3 hc4 had hr /=.         (* the arguments *)
+      rewrite (sk_part _ 2) // (sk_part _ 3) // -hsk /pk_seed_of /pk_root_of /spx_n /=. (* PK.seed and PK.root are parts 2 and 3 of SK *)
+      rewrite hg /= hc1 hc2 hc3 hc4 /= => d ->.                        (* the rest is unchanged *)
+      by rewrite hsk had hr hs0.
+    - seq 5 : (#pre /\ to_list md = (split_digest p (to_list digest)).`1
+          /\ tree_of idx_tree = (split_digest p (to_list digest)).`2
+          /\ to_uint idx_leaf = (split_digest p (to_list digest)).`3). (* md and the indices (lines 6-10) *)
+      - ecall (split_digest_correct (to_list digest)).                 (* the indices (split_digest_correct) *)
+        auto => &hr [#] hg hsk ha hs hr hps hd /=.                     (* the arguments *)
+        have [hmd [htb [hlb _]]] := digest_params.                     (* the field sizes *)
+        have [h1 [h2 h3]] := dg_parts digest{hr}.                      (* the fields are slices *)
+        rewrite h2 h3 hmd htb hlb /=.                                  (* of the index bytes *)
+        move=> [it il] /= [-> ->] /=.                                  (* the indices *)
+        move: h1 => /= ->.                                             (* md *)
+        split.                                                         (* the rest is unchanged *)
+        - done.
+        - by rewrite /split_digest /= hmd.                             (* md is the first field *)
+      - wp.                                                            (* SIG_HT (line 17) *)
+        ecall (Ht.ht_sign_correct (to_list pk_fors) (to_list skseed) (to_list pkseed) (tree_of idx_tree) (to_uint idx_leaf)).
+        wp.                                                            (* PK_FORS (line 16) *)
+        ecall (Fors.fors_pkFromSig_correct (to_list sig_fors) (to_list md) (to_list pkseed) (adrs_of adrs)).
+        wp.                                                            (* SIG_FORS (line 14) *)
+        ecall (Fors.fors_sign_correct (to_list md) (to_list skseed) (to_list pkseed) (adrs_of adrs)).
+        wp.                                                            (* the key pair address (line 13) *)
+        ecall (Adrs.adrs_set_key_pair_addr_correct (adrs_of adrs) (to_uint idx_leaf)).
+        ecall (Adrs.adrs_set_type_and_clear_correct (adrs_of adrs) 3). (* FORS_TREE (line 12) *)
+        ecall (Adrs.adrs_set_tree_addr_correct (adrs_of adrs) (tree_of idx_tree)). (* the tree address (line 11) *)
+        auto => &hr [#] hg hsk ha hs hr hps hd hmd hit hil /=.         (* the state after the indices *)
+        move=> a1 ha1 a2 ha2 a3 ha3 [sf a4] /= [hsf htop] [pf a5] /= hpf. (* the ADRS, SIG_FORS and PK_FORS *)
+        have [hb1 hb2] := split_bounds (to_list digest{hr}).           (* the indices are in range *)
+        split.                                                         (* for ht_sign *)
+        - by rewrite hit hil.
+        - move=> _ sh hht.                                             (* SIG_HT *)
+          split.                                                       (* memory is unchanged *)
+          - done.
+          - have hss : to_list (Array_spx_n.init ("_.[_]" sk{hr})) = sk_seed_of p _sk. (* SK.seed ... *)
+            - have /= -> := sk_part sk{hr} 0 _.                        (* ... is part 0 of SK *)
+              - done.                                                  (* part 0 of 4 *)
+              by rewrite -hsk /sk_seed_of /spx_n.
+            have hpf' : to_list pf = fors_pkFromSig p (to_list sf) (to_list md{hr}) (to_list pkseed{hr}) (adrs_of a3). (* PK_FORS with the ADRS of SIG_FORS *)
+            - rewrite hpf (Fors.fors_pkFromSig_top24 _ _ _ (adrs_of a4) (adrs_of a3)) ?AdrsProps.size_adrs_of //. (* __fors_sign keeps its first 24 bytes *)
+              rewrite Array_md_len.size_to_list => //.                 (* md has md_len bytes *)
+            rewrite hs sig_cat hht hpf' hsf hss hps hmd hit hil ha3 ha2 ha1 ha hr. (* SIG = R ++ SIG_FORS ++ SIG_HT *)
+            rewrite /slh_sign_internal /=.                             (* the spec *)
+            rewrite hit hil hd hr /FORS_TREE.                          (* the same digest and indices *)
+            by case: (split_digest _ _).                               (* the same fields *)
 qed.
 
 (* (SHAKE) Completeness: slh_sign_internal_ always terminates, with the
@@ -746,7 +746,7 @@ proof.
   rewrite /spx_sig /fors_sig /ht_sig /xmss_sig /wots_sig /sig_length -hl /spx_n /spx_k /spx_a /spx_d /spx_hp hh. (* unfold the sizes *)
   split.                         (* the same products *)
   - by ring.                     (* the signature length *)
-  by ring.                       (* R and SIG_FORS *)
+  - by ring.                     (* R and SIG_FORS *)
 qed.
 
 (* PK.seed and PK.root are the two halves of PK. *)
@@ -754,23 +754,23 @@ lemma pk_parts (t : W8.t Array_spx_len1.t) :
      to_list (Array_spx_n.init (fun i => t.[0 * spx_n + i])) = slice (to_list t) 0 spx_n
   /\ to_list (Array_spx_n.init (fun i => t.[1 * spx_n + i])) = slice (to_list t) spx_n (2 * spx_n).
 proof.
-  have hn := Hash.spx_n_bounds.               (* 16 <= n <= 32 *)
-  have hl1 : spx_len1 = 2 * spx_n.            (* PK has 2n bytes *)
+  have hn := Hash.spx_n_bounds.                 (* 16 <= n <= 32 *)
+  have hl1 : spx_len1 = 2 * spx_n.              (* PK has 2n bytes *)
   - rewrite /spx_len1 => /#.
   have nt : forall k, 0 <= k < 2 * spx_n => nth W8.zero (to_list t) k = t.[k]. (* bytes of PK *)
   - move=> k hk.
     rewrite /Array_spx_len1.to_list nth_mkseq /#.
-  have hs : size (to_list t) = 2 * spx_n.     (* 2n of them *)
+  have hs : size (to_list t) = 2 * spx_n.       (* 2n of them *)
   - rewrite Array_spx_len1.size_to_list //.
-  split.                                      (* PK.seed, then PK.root *)
-  - apply (eq_from_nth W8.zero).              (* PK.seed: the sizes *)
+  split.                                        (* PK.seed, then PK.root *)
+  - apply (eq_from_nth W8.zero).                (* PK.seed: the sizes *)
     - rewrite Array_spx_n.size_to_list /slice size_take 1:/# size_drop 1:/# hs => /#.
-    rewrite Array_spx_n.size_to_list => j hj. (* byte j *)
-    by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_spx_n.to_list nth_mkseq 1:/# /= Array_spx_n.initiE 1:/#. (* byte j of PK *)
-  apply (eq_from_nth W8.zero).                (* PK.root: the sizes *)
-  - rewrite Array_spx_n.size_to_list /slice size_take 1:/# size_drop 1:/# hs => /#.
-  rewrite Array_spx_n.size_to_list => j hj.   (* byte j *)
-  by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_spx_n.to_list nth_mkseq 1:/# /= Array_spx_n.initiE 1:/#. (* byte n + j of PK *)
+    - rewrite Array_spx_n.size_to_list => j hj. (* byte j *)
+      by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_spx_n.to_list nth_mkseq 1:/# /= Array_spx_n.initiE 1:/#. (* byte j of PK *)
+  - apply (eq_from_nth W8.zero).                (* PK.root: the sizes *)
+    - rewrite Array_spx_n.size_to_list /slice size_take 1:/# size_drop 1:/# hs => /#.
+    - rewrite Array_spx_n.size_to_list => j hj. (* byte j *)
+      by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_spx_n.to_list nth_mkseq 1:/# /= Array_spx_n.initiE 1:/#. (* byte n + j of PK *)
 qed.
 
 (* R, SIG_FORS and SIG_HT are slices of the signature. *)
@@ -779,34 +779,34 @@ lemma sig_parts (s : W8.t Array_spx_sig.t) :
   /\ to_list (Array_fors_sig.init (fun i => s.[spx_n + i])) = slice (to_list s) spx_n (spx_n + fors_sig)
   /\ to_list (Array_ht_sig.init (fun i => s.[spx_n + fors_sig + i])) = slice (to_list s) (spx_n + fors_sig) spx_sig.
 proof.
-  have hn := Hash.spx_n_bounds.                   (* 16 <= n <= 32 *)
-  have hf : 0 < fors_sig.                         (* SIG_FORS is not empty *)
+  have hn := Hash.spx_n_bounds.                      (* 16 <= n <= 32 *)
+  have hf : 0 < fors_sig.                            (* SIG_FORS is not empty *)
   - rewrite /fors_sig.
     by smt(Fors.spx_k_bounds Fors.spx_a_bounds).
-  have hh : 0 < ht_sig.                           (* SIG_HT is not empty *)
+  have hh : 0 < ht_sig.                              (* SIG_HT is not empty *)
   - rewrite /ht_sig /xmss_sig.
     by smt(Ht.spx_d_bounds Xmss.spx_hp_bounds).
-  have hss : spx_sig = spx_n + fors_sig + ht_sig. (* the three parts fill the signature *)
+  have hss : spx_sig = spx_n + fors_sig + ht_sig.    (* the three parts fill the signature *)
   - by rewrite /spx_sig.
   have nt : forall k, 0 <= k < spx_sig => nth W8.zero (to_list s) k = s.[k]. (* bytes of the signature *)
   - move=> k hk.
     rewrite /Array_spx_sig.to_list nth_mkseq //.
-  have hs : size (to_list s) = spx_sig.           (* the size *)
+  have hs : size (to_list s) = spx_sig.              (* the size *)
   - rewrite Array_spx_sig.size_to_list //.
-  split.                                          (* R *)
-  - apply (eq_from_nth W8.zero).                  (* R: the sizes *)
+  split.                                             (* R *)
+  - apply (eq_from_nth W8.zero).                     (* R: the sizes *)
     - rewrite Array_spx_n.size_to_list /slice size_take 1:/# size_drop 1:/# hs => /#.
-    rewrite Array_spx_n.size_to_list => j hj.     (* byte j *)
-    by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_spx_n.to_list nth_mkseq 1:/# /= Array_spx_n.initiE 1:/#. (* byte j of the signature *)
-  split.                                          (* SIG_FORS and SIG_HT *)
-  - apply (eq_from_nth W8.zero).                  (* SIG_FORS: the sizes *)
-    - rewrite Array_fors_sig.size_to_list /slice size_take 1:/# size_drop 1:/# hs => /#.
-    rewrite Array_fors_sig.size_to_list => j hj.  (* byte j *)
-    by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_fors_sig.to_list nth_mkseq 1:/# /= Array_fors_sig.initiE 1:/#. (* byte n + j of the signature *)
-  apply (eq_from_nth W8.zero).                    (* SIG_HT: the sizes *)
-  - rewrite Array_ht_sig.size_to_list /slice size_take 1:/# size_drop 1:/# hs => /#.
-  rewrite Array_ht_sig.size_to_list => j hj.      (* byte j *)
-  by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_ht_sig.to_list nth_mkseq 1:/# /= Array_ht_sig.initiE 1:/#. (* byte n + fors_sig + j of the signature *)
+    - rewrite Array_spx_n.size_to_list => j hj.      (* byte j *)
+      by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_spx_n.to_list nth_mkseq 1:/# /= Array_spx_n.initiE 1:/#. (* byte j of the signature *)
+  - split.                                           (* SIG_FORS and SIG_HT *)
+    - apply (eq_from_nth W8.zero).                   (* SIG_FORS: the sizes *)
+      - rewrite Array_fors_sig.size_to_list /slice size_take 1:/# size_drop 1:/# hs => /#.
+      - rewrite Array_fors_sig.size_to_list => j hj. (* byte j *)
+        by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_fors_sig.to_list nth_mkseq 1:/# /= Array_fors_sig.initiE 1:/#. (* byte n + j of the signature *)
+    - apply (eq_from_nth W8.zero).                   (* SIG_HT: the sizes *)
+      - rewrite Array_ht_sig.size_to_list /slice size_take 1:/# size_drop 1:/# hs => /#.
+      - rewrite Array_ht_sig.size_to_list => j hj.   (* byte j *)
+        by rewrite /slice nth_take 1,2:/# nth_drop 1,2:/# nt 1:/# /Array_ht_sig.to_list nth_mkseq 1:/# /= Array_ht_sig.initiE 1:/#. (* byte n + fors_sig + j of the signature *)
 qed.
 
 (* (SHAKE) Correctness: if slh_verify_internal_ terminates, its result is the
@@ -827,53 +827,53 @@ lemma slh_verify_internal_correct (_mem : global_mem_t) (_msg _sig _pk : bytes) 
        Glob.mem = _mem
     /\ (res = W64.zero) = slh_verify_internal R.p _msg _sig _pk ].
 proof.
-  proc.                                                            (* replace the procedure by its body *)
+  proc.                                                              (* replace the procedure by its body *)
   seq 16 : (Glob.mem = _mem /\ to_list sig_slh = _sig /\ to_list pk = _pk /\ adrs_of adrs = toByte 0 32
       /\ to_list pkseed = slice _pk 0 spx_n /\ to_list pkroot = slice _pk spx_n (2 * spx_n)
       /\ to_list digest = H_msg p (slice _sig 0 spx_n) (slice _pk 0 spx_n) (slice _pk spx_n (2 * spx_n)) _msg). (* ADRS = 0, PK, R and the digest (lines 4-8) *)
   - ecall (Hash.H_msg_correct (slice _sig 0 spx_n) (slice _pk 0 spx_n) (slice _pk spx_n (2 * spx_n)) _msg). (* digest = H_msg *)
-    wp.                                                            (* ADRS = 0 *)
+    wp.                                                              (* ADRS = 0 *)
     ecall (Adrs.adrs_init_correct).
-    auto => &hr [#] hg hs hp hc1 hc2 hc3 hc4 /= a -> /=.           (* the arguments *)
-    have [hp0 hp1] := pk_parts pk{hr}.                             (* PK.seed and PK.root *)
-    have [hr0 _] := sig_parts sig_slh{hr}.                         (* R *)
-    move: hp0 hp1 hr0 => /= -> -> ->.                              (* are slices *)
-    by rewrite hs hp hg /= hc1 hc2 hc3 hc4.                        (* of SIG and PK *)
-  seq 5 : (#pre /\ to_list md = (split_digest p (to_list digest)).`1
-      /\ tree_of idx_tree = (split_digest p (to_list digest)).`2
-      /\ to_uint idx_leaf = (split_digest p (to_list digest)).`3). (* md and the indices (lines 9-13) *)
-  - ecall (split_digest_correct (to_list digest)).                 (* the indices (split_digest_correct) *)
-    auto => &hr [#] hg hs hp ha hps hpr hd /=.                     (* the arguments *)
-    have [hmd [htb [hlb _]]] := digest_params.                     (* the field sizes *)
-    have [h1 [h2 h3]] := dg_parts digest{hr}.                      (* the fields are slices *)
-    rewrite h2 h3 hmd htb hlb /=.                                  (* of the index bytes *)
-    move=> [it il] /= [-> ->] /=.                                  (* the indices *)
-    move: h1 => /= ->.                                             (* md *)
-    split.                                                         (* the rest is unchanged *)
-    - done.
-    by rewrite /split_digest /= hmd.                               (* md is the first field *)
-  ecall (Ht.ht_verify_correct (to_list pk_fors) (slice _sig (spx_n + fors_sig) spx_sig) (to_list pkseed) (tree_of idx_tree) (to_uint idx_leaf) (to_list pkroot)). (* the hypertree check (line 18) *)
-  wp.                                                              (* PK_FORS (line 17) *)
-  ecall (Fors.fors_pkFromSig_correct (to_list sig_fors) (to_list md) (to_list pkseed) (adrs_of adrs)).
-  wp.                                                              (* the key pair address (line 16) *)
-  ecall (Adrs.adrs_set_key_pair_addr_correct (adrs_of adrs) (to_uint idx_leaf)).
-  ecall (Adrs.adrs_set_type_and_clear_correct (adrs_of adrs) 3).   (* FORS_TREE (line 15) *)
-  ecall (Adrs.adrs_set_tree_addr_correct (adrs_of adrs) (tree_of idx_tree)). (* the tree address (line 14) *)
-  auto => &hr [#] hg hs hp ha hps hpr hd hmd hit hil /=.           (* the state after the indices *)
-  move=> a1 ha1 a2 ha2 a3 ha3 [pf a4] /= hpf.                      (* the ADRS and PK_FORS *)
-  have [hb1 hb2] := split_bounds (to_list digest{hr}).             (* the indices are in range *)
-  have [_ [hsf hsh]] := sig_parts sig_slh{hr}.                     (* SIG_FORS and SIG_HT are slices *)
-  split.                                                           (* the ht_verify arguments *)
-  - by rewrite hsh hs hit hil.
-  move=> _ rv hht.                                                 (* its result *)
-  split.                                                           (* memory is unchanged *)
-  - done.
-  have [hsl hfl] := sig_len.                                       (* the signature length *)
-  have hsz : size _sig = sig_length p.                             (* SIG has the right length (lines 1-3) *)
-  - rewrite -hs Array_spx_sig.size_to_list -hsl => //.
-  rewrite hht /slh_verify_internal hsz /= hpf hsf hs hps hpr hmd ha3 ha2 ha1 ha hit hil hd -hsl. (* the spec *)
-  rewrite hfl /spx_n /FORS_TREE.                                   (* the same slices *)
-  by case: (split_digest _ _).                                     (* the same fields *)
+    auto => &hr [#] hg hs hp hc1 hc2 hc3 hc4 /= a -> /=.             (* the arguments *)
+    have [hp0 hp1] := pk_parts pk{hr}.                               (* PK.seed and PK.root *)
+    have [hr0 _] := sig_parts sig_slh{hr}.                           (* R *)
+    move: hp0 hp1 hr0 => /= -> -> ->.                                (* are slices *)
+    by rewrite hs hp hg /= hc1 hc2 hc3 hc4.                          (* of SIG and PK *)
+  - seq 5 : (#pre /\ to_list md = (split_digest p (to_list digest)).`1
+        /\ tree_of idx_tree = (split_digest p (to_list digest)).`2
+        /\ to_uint idx_leaf = (split_digest p (to_list digest)).`3). (* md and the indices (lines 9-13) *)
+    - ecall (split_digest_correct (to_list digest)).                 (* the indices (split_digest_correct) *)
+      auto => &hr [#] hg hs hp ha hps hpr hd /=.                     (* the arguments *)
+      have [hmd [htb [hlb _]]] := digest_params.                     (* the field sizes *)
+      have [h1 [h2 h3]] := dg_parts digest{hr}.                      (* the fields are slices *)
+      rewrite h2 h3 hmd htb hlb /=.                                  (* of the index bytes *)
+      move=> [it il] /= [-> ->] /=.                                  (* the indices *)
+      move: h1 => /= ->.                                             (* md *)
+      split.                                                         (* the rest is unchanged *)
+      - done.
+      - by rewrite /split_digest /= hmd.                             (* md is the first field *)
+    - ecall (Ht.ht_verify_correct (to_list pk_fors) (slice _sig (spx_n + fors_sig) spx_sig) (to_list pkseed) (tree_of idx_tree) (to_uint idx_leaf) (to_list pkroot)). (* the hypertree check (line 18) *)
+      wp.                                                            (* PK_FORS (line 17) *)
+      ecall (Fors.fors_pkFromSig_correct (to_list sig_fors) (to_list md) (to_list pkseed) (adrs_of adrs)).
+      wp.                                                            (* the key pair address (line 16) *)
+      ecall (Adrs.adrs_set_key_pair_addr_correct (adrs_of adrs) (to_uint idx_leaf)).
+      ecall (Adrs.adrs_set_type_and_clear_correct (adrs_of adrs) 3). (* FORS_TREE (line 15) *)
+      ecall (Adrs.adrs_set_tree_addr_correct (adrs_of adrs) (tree_of idx_tree)). (* the tree address (line 14) *)
+      auto => &hr [#] hg hs hp ha hps hpr hd hmd hit hil /=.         (* the state after the indices *)
+      move=> a1 ha1 a2 ha2 a3 ha3 [pf a4] /= hpf.                    (* the ADRS and PK_FORS *)
+      have [hb1 hb2] := split_bounds (to_list digest{hr}).           (* the indices are in range *)
+      have [_ [hsf hsh]] := sig_parts sig_slh{hr}.                   (* SIG_FORS and SIG_HT are slices *)
+      split.                                                         (* the ht_verify arguments *)
+      - by rewrite hsh hs hit hil.
+      - move=> _ rv hht.                                             (* its result *)
+        split.                                                       (* memory is unchanged *)
+        - done.
+        - have [hsl hfl] := sig_len.                                 (* the signature length *)
+          have hsz : size _sig = sig_length p.                       (* SIG has the right length (lines 1-3) *)
+          - rewrite -hs Array_spx_sig.size_to_list -hsl => //.
+          rewrite hht /slh_verify_internal hsz /= hpf hsf hs hps hpr hmd ha3 ha2 ha1 ha hit hil hd -hsl. (* the spec *)
+          rewrite hfl /spx_n /FORS_TREE.                             (* the same slices *)
+          by case: (split_digest _ _).                               (* the same fields *)
 qed.
 
 (* (SHAKE) Completeness: slh_verify_internal_ always terminates, with the
@@ -1024,29 +1024,29 @@ proof.
     split.                                                 (* the internal precondition, then its result *)
     - split.                                               (* memory, SK and addrnd *)
       - done.
-      split.
-      - done.
-      split.
-      - done.
-      split.                                               (* M' = pure_message ctx M (Algorithm 22 line 8) *)
-      - by rewrite /ctx_msg hmp' hms' hsk ha hcl hml.
-      rewrite hmp' hms' hsk => /#.                         (* the bounds *)
-    move=> _ [sg r] /= [_ [hsg ->]] /=.                    (* the signature, and 0 *)
-    by rewrite hp0 /slh_sign hsz ifF 1:/# hsg.             (* Some SIG *)
+      - split.
+        - done.
+        - split.
+          - done.
+          - split.                                         (* M' = pure_message ctx M (Algorithm 22 line 8) *)
+            - by rewrite /ctx_msg hmp' hms' hsk ha hcl hml.
+            - rewrite hmp' hms' hsk => /#.                 (* the bounds *)
+    - move=> _ [sg r] /= [_ [hsg ->]] /=.                  (* the signature, and 0 *)
+      by rewrite hp0 /slh_sign hsz ifF 1:/# hsg.           (* Some SIG *)
 
   (* if: 255 < ctx_len *)
-  auto => &hr [#] _ _ ha _ _ _ hg _ _ hcl _ _ _ _ _ hle /=. (* more than 255 bytes: -1 *)
-  have hsz : size _ctx = to_uint context{hr}.[1].           (* |ctx| *)
-  - rewrite -hcl size_memread //.
-    by smt(W64.to_uint_cmp).
-  have hl : 255 < to_uint context{hr}.[1].                  (* is more than 255 *)
-  - move: hle.
-    rewrite W64.uleE ha /#.
-  split.                                                    (* memory is unchanged *)
-  - done.
-  rewrite /slh_sign hsz hl /= ifF //.                       (* the spec gives None (lines 1-3) *)
-  apply/negP => /(congr1 W64.to_uint).                      (* and -1 is not 0 *)
-  by rewrite W64.of_uintK.
+  - auto => &hr [#] _ _ ha _ _ _ hg _ _ hcl _ _ _ _ _ hle /=. (* more than 255 bytes: -1 *)
+    have hsz : size _ctx = to_uint context{hr}.[1].           (* |ctx| *)
+    - rewrite -hcl size_memread //.
+      by smt(W64.to_uint_cmp).
+    have hl : 255 < to_uint context{hr}.[1].                  (* is more than 255 *)
+    - move: hle.
+      rewrite W64.uleE ha /#.
+    split.                                                    (* memory is unchanged *)
+    - done.
+    - rewrite /slh_sign hsz hl /= ifF //.                     (* the spec gives None (lines 1-3) *)
+      apply/negP => /(congr1 W64.to_uint).                    (* and -1 is not 0 *)
+      by rewrite W64.of_uintK.
 qed.
 
 (* (SHAKE) Completeness: __slh_dsa_sign always terminates, with the result of
@@ -1137,29 +1137,29 @@ proof.
     split.                                                 (* the internal precondition, then its result *)
     - split.                                               (* memory, SIG and PK *)
       - done.
-      split.
-      - done.
-      split.
-      - done.
-      split.                                               (* M' = pure_message ctx M (Algorithm 24 line 4) *)
-      - by rewrite /ctx_msg hmp' hms' hsk ha hcl hml.
-      rewrite hmp' hms' hsk => /#.                         (* the bounds *)
-    move=> _ r /= [_ ->].                                  (* the internal result *)
-    by rewrite hp0 /slh_verify hsz ifF 1:/#.               (* is the spec's *)
+      - split.
+        - done.
+        - split.
+          - done.
+          - split.                                         (* M' = pure_message ctx M (Algorithm 24 line 4) *)
+            - by rewrite /ctx_msg hmp' hms' hsk ha hcl hml.
+            - rewrite hmp' hms' hsk => /#.                 (* the bounds *)
+    - move=> _ r /= [_ ->].                                (* the internal result *)
+      by rewrite hp0 /slh_verify hsz ifF 1:/#.             (* is the spec's *)
 
   (* if: 255 < ctx_len *)
-  auto => &hr [#] _ _ ha _ _ _ hg _ _ hcl _ _ _ _ _ hle /=. (* more than 255 bytes: -1 *)
-  have hsz : size _ctx = to_uint context{hr}.[1].           (* |ctx| *)
-  - rewrite -hcl size_memread //.
-    by smt(W64.to_uint_cmp).
-  have hl : 255 < to_uint context{hr}.[1].                  (* is more than 255 *)
-  - move: hle.
-    rewrite W64.uleE ha /#.
-  split.                                                    (* memory is unchanged *)
-  - done.
-  rewrite /slh_verify hsz hl /= neqF.                       (* the spec rejects (lines 1-3) *)
-  apply/negP => /(congr1 W64.to_uint).                      (* and -1 is not 0 *)
-  by rewrite W64.of_uintK.
+  - auto => &hr [#] _ _ ha _ _ _ hg _ _ hcl _ _ _ _ _ hle /=. (* more than 255 bytes: -1 *)
+    have hsz : size _ctx = to_uint context{hr}.[1].           (* |ctx| *)
+    - rewrite -hcl size_memread //.
+      by smt(W64.to_uint_cmp).
+    have hl : 255 < to_uint context{hr}.[1].                  (* is more than 255 *)
+    - move: hle.
+      rewrite W64.uleE ha /#.
+    split.                                                    (* memory is unchanged *)
+    - done.
+    - rewrite /slh_verify hsz hl /= neqF.                     (* the spec rejects (lines 1-3) *)
+      apply/negP => /(congr1 W64.to_uint).                    (* and -1 is not 0 *)
+      by rewrite W64.of_uintK.
 qed.
 
 (* (SHAKE) Completeness: __slh_dsa_verify always terminates, with the result
