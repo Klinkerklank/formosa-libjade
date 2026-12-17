@@ -1024,44 +1024,25 @@ proof.
               - by ring.
               move: hl1 hl2 hm hG hG20.                              (* without the - 0 *)
               rewrite hz0' ha0' => hl1 hl2 hm hG hG20.
-              split.                                                 (* the unchanged facts *)
-              - by done.
+              do 10! (split; 1: done).                               (* the unchanged facts *)
+              split.
+              - by smt().
               - split.
                 - by done.
-                - split.
-                  - by done.
-                  - split.
+                - split.                                             (* node_addr *)
+                  - have hlb' : to_uint r = lbl (to_uint node{hr} - off _t 0) 0. (* the local label *)
+                    - by rewrite hlb hm.
+                    have hloc := loc_in _i _z 0 (to_uint node{hr}) _ _ _ _. (* the local index is in the tree *)
                     - by done.
-                    - split.
-                      - by done.
-                      - split.
-                        - by done.
-                        - split.
-                          - by done.
-                          - split.
-                            - by done.
-                            - split.
-                              - by done.
-                              - split.
-                                - by done.
-                                - split.
-                                  - by smt().
-                                  - split.
-                                    - by done.
-                                    - split.                         (* node_addr *)
-                                      - have hlb' : to_uint r = lbl (to_uint node{hr} - off _t 0) 0. (* the local label *)
-                                        - by rewrite hlb hm.
-                                        have hloc := loc_in _i _z 0 (to_uint node{hr}) _ _ _ _. (* the local index is in the tree *)
-                                        - by done.
-                                        - by done.
-                                        - by done.
-                                        - by smt().
-                                        rewrite -ht in hloc.         (* of tree t *)
-                                        rewrite (lbl_addr _ (to_uint node{hr} - off _t 0) 0) //. (* the label times n does not wrap *)
-                                        smt().                       (* height 0 *)
-                                      - split.                       (* rightmost - node does not wrap *)
-                                        - by rewrite W32.to_uintB 1:W32.uleE /#.
-                                        - by split => //.            (* the bounds *)
+                    - by done.
+                    - by done.
+                    - by smt().
+                    rewrite -ht in hloc.                             (* of tree t *)
+                    rewrite (lbl_addr _ (to_uint node{hr} - off _t 0) 0) //. (* the label times n does not wrap *)
+                    smt().                                           (* height 0 *)
+                  - split.                                           (* rightmost - node does not wrap *)
+                    - by rewrite W32.to_uintB 1:W32.uleE /#.
+                    - by split => //.                                (* the bounds *)
 
         - if. (* four leaves, or one *)
 
@@ -1072,19 +1053,12 @@ proof.
             skip => &hr [#] hsk hps hi hz hz0 hz1 hi0 hi1 ht ha hl0 hrt hn0 hn1 hcur hadn hna hav hG hG20 h4.
             rewrite W32.uleE /= hav in h4.                               (* node + 4 <= rightmost *)
             split.                                                       (* the precondition *)
-            - split.                                                     (* SK.seed *)
-              - by done.
-              - split.                                                   (* PK.seed, ADRS, node *)
-                - done.
-                - split.
-                  - done.
-                  - split.
-                    - done.
-                    - split.                                             (* node >= 0 *)
-                      - by smt(W32.to_uint_cmp).
-                      - move: hG hG20 h32 h4.                            (* node + 4 < 2^32 *)
-                        rewrite e20 hrt. pose P := 2 ^ _z * (_i + 1). pose R := spx_k * 2 ^ spx_a. (* the products as atoms *)
-                        smt().
+            - do 4! (split; 1: done).                                    (* SK.seed; PK.seed, ADRS, node *)
+              split.                                                     (* node >= 0 *)
+              - by smt(W32.to_uint_cmp).
+              - move: hG hG20 h32 h4.                                    (* node + 4 < 2^32 *)
+                rewrite e20 hrt. pose P := 2 ^ _z * (_i + 1). pose R := spx_k * 2 ^ spx_a. (* the products as atoms *)
+                smt().
             - move=> _ lv hlanes /=.                                     (* the four leaves *)
               have hL0 : to_uint layer{hr} = 0.                          (* height 0 *)
               - by rewrite hl0.
@@ -1096,72 +1070,57 @@ proof.
               - by done.
               - by smt().
               rewrite hL0 hN4 /=.                                        (* height 0, node + 4 *)
-              split.                                                     (* the unchanged facts *)
-              - by done.
-              - split.
+              do 8! (split; 1: done).                                    (* the unchanged facts *)
+              split.                                                     (* the first 24 bytes *)
+              - by exact htop.
+              - split.                                                   (* the bounds *)
                 - by done.
                 - split.
-                  - by done.
+                  - by smt().
                   - split.
                     - by done.
                     - split.
-                      - by done.
-                      - split.
-                        - by done.
-                        - split.
+                      - by smt().
+                      - split.                                           (* z = 0 has one leaf, not four *)
+                        - move=> j0 hj0.                                 (* a leaf left of node + 4 *)
+                          have hloc := loc_in _i _z 0 j0 _ _ _ _.        (* the local index is in the tree *)
                           - by done.
-                          - split.
-                            - by done.
-                            - split.                                     (* the first 24 bytes *)
-                              - by exact htop.
-                              - split.                                   (* the bounds *)
-                                - by done.
-                                - split.
-                                  - by smt().
-                                  - split.
-                                    - by done.
-                                    - split.
-                                      - by smt().
-                                      - split.                           (* z = 0 has one leaf, not four *)
-                                        - move=> j0 hj0.                 (* a leaf left of node + 4 *)
-                                          have hloc := loc_in _i _z 0 j0 _ _ _ _. (* the local index is in the tree *)
-                                          - by done.
-                                          - by done.
-                                          - by done.
-                                          - by smt().
-                                          rewrite -ht in hloc.           (* of tree t *)
-                                          case: (j0 < to_uint node{hr}) => hjl. (* an old leaf, or a new one *)
-                                          - rewrite /tnode (lnode_keep flat_tree{hr} _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + sk_bytes)). (* an old leaf keeps its bytes *)
-                                            - move=> k hk /=.            (* outside the write *)
-                                              rewrite ifF /#.
-                                            - smt().                     (* height 0 *)
-                                            - exact hloc.                (* in the tree *)
-                                            - rewrite lbl0 hna.          (* left of the write *)
-                                              left.
-                                              apply StdOrder.IntOrder.ler_pmul2r => /#.
-                                            - rewrite -/(tnode _t flat_tree{hr} j0 0). (* the invariant *)
-                                              apply hcur => /#.
-                                          - rewrite /tnode (lnode_in _ (fun k => lv.[(j0 - to_uint node{hr}) * spx_n + k])). (* a new leaf is lane j0 - node *)
-                                            - smt().                     (* height 0 *)
-                                            - exact hloc.                (* in the tree *)
-                                            - move=> k hk /=.            (* byte k *)
-                                              have h1 : (to_uint node{hr} - off _t 0) * spx_n <= (j0 - off _t 0) * spx_n. (* after the start ... *)
-                                              - apply StdOrder.IntOrder.ler_pmul2r => /#.
-                                              have h2 : (j0 - off _t 0 + 1) * spx_n <= (to_uint node{hr} - off _t 0 + 4) * spx_n. (* ... and before the end *)
-                                              - apply StdOrder.IntOrder.ler_pmul2r => /#.
-                                              rewrite lbl0 hna /sk_bytes ifT 1:/#. (* inside the write *)
-                                              congr.                     (* the offset *)
-                                              ring.
-                                            - have := hlanes (j0 - to_uint node{hr}) _. (* the lane *)
-                                              - by smt().
-                                              rewrite /Xmss.Hash.lane => ->. (* is F of the secret value ... *)
-                                              rewrite fors_node0 hadn Xmss.tree_again // (skGen_top24 _ _ (setTreeIndex (setTreeHeight _a 0) (to_uint node{hr})) _a) ?size_tree ?top24_tree //. (* ... of leaf j0 *)
-                                              have -> : to_uint node{hr} + (j0 - to_uint node{hr}) = j0. (* the index *)
-                                              - by ring.
-                                              done.
-                                        - move=> h0.
-                                          move: hn0 h4.
-                                          by rewrite hrt -h0 expr0 /#.
+                          - by done.
+                          - by done.
+                          - by smt().
+                          rewrite -ht in hloc.                           (* of tree t *)
+                          case: (j0 < to_uint node{hr}) => hjl.          (* an old leaf, or a new one *)
+                          - rewrite /tnode (lnode_keep flat_tree{hr} _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + sk_bytes)). (* an old leaf keeps its bytes *)
+                            - move=> k hk /=.                            (* outside the write *)
+                              rewrite ifF /#.
+                            - smt().                                     (* height 0 *)
+                            - exact hloc.                                (* in the tree *)
+                            - rewrite lbl0 hna.                          (* left of the write *)
+                              left.
+                              apply StdOrder.IntOrder.ler_pmul2r => /#.
+                            - rewrite -/(tnode _t flat_tree{hr} j0 0).   (* the invariant *)
+                              apply hcur => /#.
+                          - rewrite /tnode (lnode_in _ (fun k => lv.[(j0 - to_uint node{hr}) * spx_n + k])). (* a new leaf is lane j0 - node *)
+                            - smt().                                     (* height 0 *)
+                            - exact hloc.                                (* in the tree *)
+                            - move=> k hk /=.                            (* byte k *)
+                              have h1 : (to_uint node{hr} - off _t 0) * spx_n <= (j0 - off _t 0) * spx_n. (* after the start ... *)
+                              - apply StdOrder.IntOrder.ler_pmul2r => /#.
+                              have h2 : (j0 - off _t 0 + 1) * spx_n <= (to_uint node{hr} - off _t 0 + 4) * spx_n. (* ... and before the end *)
+                              - apply StdOrder.IntOrder.ler_pmul2r => /#.
+                              rewrite lbl0 hna /sk_bytes ifT 1:/#.       (* inside the write *)
+                              congr.                                     (* the offset *)
+                              ring.
+                            - have := hlanes (j0 - to_uint node{hr}) _.  (* the lane *)
+                              - by smt().
+                              rewrite /Xmss.Hash.lane => ->.             (* is F of the secret value ... *)
+                              rewrite fors_node0 hadn Xmss.tree_again // (skGen_top24 _ _ (setTreeIndex (setTreeHeight _a 0) (to_uint node{hr})) _a) ?size_tree ?top24_tree //. (* ... of leaf j0 *)
+                              have -> : to_uint node{hr} + (j0 - to_uint node{hr}) = j0. (* the index *)
+                              - by ring.
+                              done.
+                        - move=> h0.
+                          move: hn0 h4.
+                          by rewrite hrt -h0 expr0 /#.
 
           (* if: avail_nodes < 4 *)
           - wp.                                                          (* the second write *)
@@ -1210,68 +1169,53 @@ proof.
                 have hN1 : to_uint (node{hr} + W32.one) = to_uint node{hr} + 1. (* node + 1 does not wrap *)
                 - apply (node_add _ 1 _ _ _ _ hG hG20) => /#.
                 rewrite hL0 hN1 /=.                                      (* height 0, node + 1 *)
-                split.                                                   (* the unchanged facts *)
-                - by done.
-                - split.
+                do 8! (split; 1: done).                                  (* the unchanged facts *)
+                split.                                                   (* the first 24 bytes *)
+                - by exact htop.
+                - split.                                                 (* the bounds *)
                   - by done.
                   - split.
-                    - by done.
+                    - by smt().
                     - split.
                       - by done.
                       - split.
-                        - by done.
-                        - split.
-                          - by done.
-                          - split.
+                        - by smt().
+                        - split.                                         (* z = 0: the root address *)
+                          - move=> j0 hj0.                               (* a leaf left of node + 1 *)
+                            have hlocj := loc_in _i _z 0 j0 _ _ _ _.     (* the local index is in the tree *)
                             - by done.
-                            - split.
-                              - by done.
-                              - split.                                   (* the first 24 bytes *)
-                                - by exact htop.
-                                - split.                                 (* the bounds *)
-                                  - by done.
-                                  - split.
-                                    - by smt().
-                                    - split.
-                                      - by done.
-                                      - split.
-                                        - by smt().
-                                        - split.                         (* z = 0: the root address *)
-                                          - move=> j0 hj0.               (* a leaf left of node + 1 *)
-                                            have hlocj := loc_in _i _z 0 j0 _ _ _ _. (* the local index is in the tree *)
-                                            - by done.
-                                            - by done.
-                                            - by done.
-                                            - by smt().
-                                            rewrite -ht in hlocj.        (* of tree t *)
-                                            case: (j0 < to_uint node{hr}) => hjl. (* an old leaf, or the new one *)
-                                            - have hout : (lbl (j0 - off _t 0) 0 + 1) * spx_n <= to_uint node_addr{hr} \/ to_uint node_addr{hr} + spx_n <= lbl (j0 - off _t 0) 0 * spx_n. (* the old leaf is left of the writes *)
-                                              - rewrite lbl0 hna.        (* by its index *)
-                                                left.
-                                                apply StdOrder.IntOrder.ler_pmul2r => /#.
-                                              pose ft1 := Array_fors_tree_bytes.init (fun i_0 => if to_uint node_addr{hr} <= i_0 < to_uint node_addr{hr} + spx_n then sk.[i_0 - to_uint node_addr{hr}] else flat_tree{hr}.[i_0]). (* the tree after the first write *)
-                                              rewrite /tnode (lnode_keep ft1 _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + spx_n)) //. (* the second write keeps it *)
-                                              - move=> k hk /=.          (* outside the write *)
-                                                rewrite ifF /#.
-                                              - smt().                   (* height 0 *)
-                                              - rewrite /ft1 (lnode_keep flat_tree{hr} _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + spx_n)) //. (* the first write keeps it *)
-                                                - move=> k hk /=.        (* outside the write *)
-                                                  rewrite ifF /#.
-                                                - smt().                 (* height 0 *)
-                                                - rewrite -/(tnode _t flat_tree{hr} j0 0). (* the invariant *)
-                                                  apply hcur => /#.
-                                            - have -> : j0 = to_uint node{hr}. (* the new leaf *)
-                                              - by smt().
-                                              rewrite /tnode (lnode_in _ (fun k => r.[k])) //. (* is the F output *)
-                                              - smt().                   (* height 0 *)
-                                              - move=> k hk /=.          (* inside the second write *)
-                                                rewrite lbl0 hna ifT 1:/#.
-                                                congr.
-                                                by ring.
-                                              - rewrite -/(Array_spx_n.to_list r) hF. (* F of the secret value *)
-                                                by rewrite fors_node0 hadn (skGen_top24 _ _ (setTreeIndex (setTreeHeight _a 0) (to_uint node{hr})) _a) ?size_tree ?top24_tree. (* is leaf node *)
-                                          - move=> h0 h1.
-                                            by rewrite hna -h0 lbl0 /#.
+                            - by done.
+                            - by done.
+                            - by smt().
+                            rewrite -ht in hlocj.                        (* of tree t *)
+                            case: (j0 < to_uint node{hr}) => hjl.        (* an old leaf, or the new one *)
+                            - have hout : (lbl (j0 - off _t 0) 0 + 1) * spx_n <= to_uint node_addr{hr} \/ to_uint node_addr{hr} + spx_n <= lbl (j0 - off _t 0) 0 * spx_n. (* the old leaf is left of the writes *)
+                              - rewrite lbl0 hna.                        (* by its index *)
+                                left.
+                                apply StdOrder.IntOrder.ler_pmul2r => /#.
+                              pose ft1 := Array_fors_tree_bytes.init (fun i_0 => if to_uint node_addr{hr} <= i_0 < to_uint node_addr{hr} + spx_n then sk.[i_0 - to_uint node_addr{hr}] else flat_tree{hr}.[i_0]). (* the tree after the first write *)
+                              rewrite /tnode (lnode_keep ft1 _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + spx_n)) //. (* the second write keeps it *)
+                              - move=> k hk /=.                          (* outside the write *)
+                                rewrite ifF /#.
+                              - smt().                                   (* height 0 *)
+                              - rewrite /ft1 (lnode_keep flat_tree{hr} _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + spx_n)) //. (* the first write keeps it *)
+                                - move=> k hk /=.                        (* outside the write *)
+                                  rewrite ifF /#.
+                                - smt().                                 (* height 0 *)
+                                - rewrite -/(tnode _t flat_tree{hr} j0 0). (* the invariant *)
+                                  apply hcur => /#.
+                            - have -> : j0 = to_uint node{hr}.           (* the new leaf *)
+                              - by smt().
+                              rewrite /tnode (lnode_in _ (fun k => r.[k])) //. (* is the F output *)
+                              - smt().                                   (* height 0 *)
+                              - move=> k hk /=.                          (* inside the second write *)
+                                rewrite lbl0 hna ifT 1:/#.
+                                congr.
+                                by ring.
+                              - rewrite -/(Array_spx_n.to_list r) hF.    (* F of the secret value *)
+                                by rewrite fors_node0 hadn (skGen_top24 _ _ (setTreeIndex (setTreeHeight _a 0) (to_uint node{hr})) _a) ?size_tree ?top24_tree. (* is leaf node *)
+                          - move=> h0 h1.
+                            by rewrite hna -h0 lbl0 /#.
 
       (* if: layer <> 0 *)
       - seq 14 : (to_list skseed = _sk /\ to_list pkseed = _ps /\ to_uint i = _i /\ to_uint z = _z
@@ -1353,45 +1297,28 @@ proof.
               have hs1 : size (adrs_of adrs{hr}) = 32.                  (* 32 bytes *)
               - by apply AdrsProps.size_adrs_of.
               rewrite ha2 ha1 (Xmss.hash_chain_top _ _a) //.            (* the node address of the specification *)
-              split.                                                    (* the unchanged facts *)
-              - by done.
-              - split.
-                - by done.
-                - split.
+              do 9! (split; 1: done).                                   (* the unchanged facts *)
+              split.                                                    (* the lower heights *)
+              - by exact hlow.
+              - split.                                                  (* rightmost *)
+                - by exact hrt.
+                - split.                                                (* node in range *)
                   - by done.
-                  - split.
-                    - by done.
-                    - split.
-                      - by done.
-                      - split.
-                        - by done.
-                        - split.
-                          - by done.
-                          - split.
-                            - by done.
-                            - split.
-                              - by done.
-                              - split.                                  (* the lower heights *)
-                                - by exact hlow.
-                                - split.                                (* rightmost *)
-                                  - by exact hrt.
-                                  - split.                              (* node in range *)
-                                    - by done.
-                                    - split.                            (* the nodes left of node *)
-                                      - by exact hcur.
-                                      - split.                          (* the address *)
-                                        - done.
-                                        - split.                        (* lnode *)
-                                          - rewrite (lbl_addr _ (2 * (to_uint node{hr} - off _t (to_uint layer{hr}))) (to_uint layer{hr} - 1)) //. (* does not wrap *)
-                                            - by smt().
-                                            - by rewrite hr1 hmc.       (* the local label *)
-                                          - split.                      (* node_addr *)
-                                            - rewrite (lbl_addr _ (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr})) //. (* does not wrap *)
-                                              - by smt().
-                                              - by rewrite hr3 hm.      (* the local label *)
-                                            - split.                    (* rightmost - node does not wrap *)
-                                              - by rewrite W32.to_uintB 1:W32.uleE /#.
-                                              - by rewrite -e20.        (* the bounds *)
+                  - split.                                              (* the nodes left of node *)
+                    - by exact hcur.
+                    - split.                                            (* the address *)
+                      - done.
+                      - split.                                          (* lnode *)
+                        - rewrite (lbl_addr _ (2 * (to_uint node{hr} - off _t (to_uint layer{hr}))) (to_uint layer{hr} - 1)) //. (* does not wrap *)
+                          - by smt().
+                          - by rewrite hr1 hmc.                         (* the local label *)
+                        - split.                                        (* node_addr *)
+                          - rewrite (lbl_addr _ (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr})) //. (* does not wrap *)
+                            - by smt().
+                            - by rewrite hr3 hm.                        (* the local label *)
+                          - split.                                      (* rightmost - node does not wrap *)
+                            - by rewrite W32.to_uintB 1:W32.uleE /#.
+                            - by rewrite -e20.                          (* the bounds *)
         - have tl : forall (ft : W8.t Array_fors_tree_bytes.t) (a j l : int), a = lbl j l * spx_n => to_list (Array_spx_n.init (fun k => ft.[a + k])) = lnode ft j l. (* reading a node out of the flat tree *)
           - move=> ft a j l ->.                                         (* the node's offset *)
             rewrite /lnode /Array_spx_n.to_list.                        (* per byte *)
@@ -1536,19 +1463,19 @@ proof.
                   - by do! split => //.
 
                 (* while: code before the copy loop *)
-                - wp.                                                    (* the state before *)
+                - wp.                                                 (* the state before *)
                   skip => &hr [#] <- hpar hw hsk hps hi hz hz0 hz1 hi0 hi1 ht ha hL0 hL1 hlow hrt hn0 hn1 hcur hadn hln hna hav hG hG20 h4 /=.
-                  rewrite W32.uleE /= hav in h4.                         (* node + 4 <= rightmost *)
-                  split.                                                 (* the invariant at entry, and the exit *)
-                  - split.                                               (* nothing is copied yet *)
-                    - apply Array_fors_tree_bytes.tP => k hk.            (* the same tree *)
+                  rewrite W32.uleE /= hav in h4.                      (* node + 4 <= rightmost *)
+                  split.                                              (* the invariant at entry, and the exit *)
+                  - split.                                            (* nothing is copied yet *)
+                    - apply Array_fors_tree_bytes.tP => k hk.         (* the same tree *)
                       rewrite Array_fors_tree_bytes.initiE //= /#.
                     - rewrite -e20.
                       by smt().
-                  - move=> ft j0 hj [[hj0 ->]] _ /=.                     (* after the copies *)
-                    have -> : j0 = 4.                                    (* all four *)
+                  - move=> ft j0 hj [[hj0 ->]] _ /=.                  (* after the copies *)
+                    have -> : j0 = 4.                                 (* all four *)
                     - by smt().
-                    have hN4 := node_add node{hr} 4 _ _ _ _ hG hG20.     (* node + 4 does not wrap *)
+                    have hN4 := node_add node{hr} 4 _ _ _ _ hG hG20.  (* node + 4 does not wrap *)
                     - by done.
                     - by smt().
                     have hlocn := loc_in _i _z (to_uint layer{hr}) (to_uint node{hr}) _ _ _ _. (* node is in its tree *)
@@ -1556,109 +1483,94 @@ proof.
                     - by done.
                     - by done.
                     - by done.
-                    rewrite -ht in hlocn.                                (* tree t *)
-                    rewrite hN4.                                         (* node + 4 *)
-                    split.                                               (* the unchanged facts *)
-                    - by done.
-                    - split.
+                    rewrite -ht in hlocn.                             (* tree t *)
+                    rewrite hN4.                                      (* node + 4 *)
+                    do 8! (split; 1: done).                           (* the unchanged facts *)
+                    split.                                            (* the first 24 bytes *)
+                    - by rewrite hadn top24_tree.
+                    - split.                                          (* layer <= z *)
                       - by done.
-                      - split.
-                        - by done.
-                        - split.
+                      - split.                                        (* the lower heights *)
+                        - move=> l j1 hl hj1.                         (* a node below *)
+                          have hloc1 := loc_in _i _z l j1 _ _ _ hj1.  (* in its tree *)
+                          - by smt().
                           - by done.
-                          - split.
-                            - by done.
-                            - split.
-                              - by done.
-                              - split.
+                          - by done.
+                          rewrite -ht in hloc1.                       (* tree t *)
+                          have hlt := lbl_lt (j1 - off _t l) l (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr}) _ hloc1 _. (* it is stored before node *)
+                          - by smt().
+                          - by smt().
+                          rewrite /tnode (lnode_keep ft0 _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + 4 * spx_n)). (* untouched *)
+                          - move=> k hk /=.                           (* outside the writes *)
+                            rewrite ifF /#.
+                          - smt().                                    (* the height *)
+                          - exact hloc1.                              (* the index *)
+                          - left.                                     (* before node_addr *)
+                            rewrite hna.
+                            apply StdOrder.IntOrder.ler_pmul2r => /#.
+                          - rewrite -/(tnode _t ft0 j1 l).            (* the invariant *)
+                            by apply hlow.
+                        - split.                                      (* rightmost *)
+                          - done.
+                          - split.                                    (* node + 4 in range *)
+                            - by smt().
+                            - split.                                  (* the top height has one node, not four *)
+                              - move=> j1 hj1.                        (* a node left of node + 4 *)
+                                have hloc1 := loc_in _i _z (to_uint layer{hr}) j1 _ _ _ _. (* in its tree *)
+                                - by smt().
                                 - by done.
-                                - split.
-                                  - by done.
-                                  - split.                               (* the first 24 bytes *)
-                                    - by rewrite hadn top24_tree.
-                                    - split.                             (* layer <= z *)
-                                      - by done.
-                                      - split.                           (* the lower heights *)
-                                        - move=> l j1 hl hj1.            (* a node below *)
-                                          have hloc1 := loc_in _i _z l j1 _ _ _ hj1. (* in its tree *)
-                                          - by smt().
-                                          - by done.
-                                          - by done.
-                                          rewrite -ht in hloc1.          (* tree t *)
-                                          have hlt := lbl_lt (j1 - off _t l) l (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr}) _ hloc1 _. (* it is stored before node *)
-                                          - by smt().
-                                          - by smt().
-                                          rewrite /tnode (lnode_keep ft0 _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + 4 * spx_n)). (* untouched *)
-                                          - move=> k hk /=.              (* outside the writes *)
-                                            rewrite ifF /#.
-                                          - smt().                       (* the height *)
-                                          - exact hloc1.                 (* the index *)
-                                          - left.                        (* before node_addr *)
-                                            rewrite hna.
-                                            apply StdOrder.IntOrder.ler_pmul2r => /#.
-                                          - rewrite -/(tnode _t ft0 j1 l). (* the invariant *)
-                                            by apply hlow.
-                                        - split.                         (* rightmost *)
-                                          - done.
-                                          - split.                       (* node + 4 in range *)
-                                            - by smt().
-                                            - split.                     (* the top height has one node, not four *)
-                                              - move=> j1 hj1.           (* a node left of node + 4 *)
-                                                have hloc1 := loc_in _i _z (to_uint layer{hr}) j1 _ _ _ _. (* in its tree *)
-                                                - by smt().
-                                                - by done.
-                                                - by done.
-                                                - by smt().
-                                                rewrite -ht in hloc1.    (* tree t *)
-                                                case: (j1 < to_uint node{hr}) => hjn. (* an older node, or a new one *)
-                                                - have hm := lbl_mono (j1 - off _t (to_uint layer{hr})) (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr}) _. (* stored before node *)
-                                                  - by smt().
-                                                  rewrite /tnode (lnode_keep ft0 _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + 4 * spx_n)). (* untouched *)
-                                                  - move=> k hk /=.      (* outside the writes *)
-                                                    rewrite ifF /#.
-                                                  - smt().               (* the height *)
-                                                  - exact hloc1.         (* the index *)
-                                                  - left.                (* before node_addr *)
-                                                    rewrite hna.
-                                                    apply StdOrder.IntOrder.ler_pmul2r => /#.
-                                                  - rewrite -/(tnode _t ft0 j1 (to_uint layer{hr})). (* the invariant *)
-                                                    apply hcur => /#.
-                                                - have hl4 : 0 <= j1 - to_uint node{hr} < 4. (* its lane *)
-                                                  - by smt().
-                                                  have hlj : lbl (j1 - off _t (to_uint layer{hr})) (to_uint layer{hr}) = lbl (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr}) + (j1 - to_uint node{hr}). (* its label *)
-                                                  - rewrite /lbl.
-                                                    by ring.
-                                                  rewrite /tnode (lnode_in _ (fun k => parents{hr}.[(j1 - to_uint node{hr}) * spx_n + k])). (* a new node is a lane of parents *)
-                                                  - smt().               (* the height *)
-                                                  - exact hloc1.         (* the index *)
-                                                  - move=> k hk /=.      (* byte k *)
-                                                    have h1 : 0 <= (j1 - to_uint node{hr}) * spx_n. (* after the start ... *)
-                                                    - apply StdOrder.IntOrder.mulr_ge0 => /#.
-                                                    have h2 : (j1 - to_uint node{hr}) * spx_n + spx_n <= 4 * spx_n. (* ... and before the end *)
-                                                    - by smt().
-                                                    rewrite hlj hna ifT. (* inside the writes *)
-                                                    - by smt().
-                                                    - congr.             (* the offset *)
-                                                      by ring.
-                                                  - have := hpar (j1 - to_uint node{hr}) hl4. (* the lane *)
-                                                    rewrite /Xmss.Hash.lane => ->. (* is the spec node *)
-                                                    congr.               (* the same index *)
-                                                    by ring.
-                                              - move=> hLz.              (* the top layer: layer = z *)
-                                                move: hn0 h4.
-                                                by rewrite hrt hLz (_ : _z - _z = 0) 1:/# expr0 /#.
+                                - by done.
+                                - by smt().
+                                rewrite -ht in hloc1.                 (* tree t *)
+                                case: (j1 < to_uint node{hr}) => hjn. (* an older node, or a new one *)
+                                - have hm := lbl_mono (j1 - off _t (to_uint layer{hr})) (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr}) _. (* stored before node *)
+                                  - by smt().
+                                  rewrite /tnode (lnode_keep ft0 _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + 4 * spx_n)). (* untouched *)
+                                  - move=> k hk /=.                   (* outside the writes *)
+                                    rewrite ifF /#.
+                                  - smt().                            (* the height *)
+                                  - exact hloc1.                      (* the index *)
+                                  - left.                             (* before node_addr *)
+                                    rewrite hna.
+                                    apply StdOrder.IntOrder.ler_pmul2r => /#.
+                                  - rewrite -/(tnode _t ft0 j1 (to_uint layer{hr})). (* the invariant *)
+                                    apply hcur => /#.
+                                - have hl4 : 0 <= j1 - to_uint node{hr} < 4. (* its lane *)
+                                  - by smt().
+                                  have hlj : lbl (j1 - off _t (to_uint layer{hr})) (to_uint layer{hr}) = lbl (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr}) + (j1 - to_uint node{hr}). (* its label *)
+                                  - rewrite /lbl.
+                                    by ring.
+                                  rewrite /tnode (lnode_in _ (fun k => parents{hr}.[(j1 - to_uint node{hr}) * spx_n + k])). (* a new node is a lane of parents *)
+                                  - smt().                            (* the height *)
+                                  - exact hloc1.                      (* the index *)
+                                  - move=> k hk /=.                   (* byte k *)
+                                    have h1 : 0 <= (j1 - to_uint node{hr}) * spx_n. (* after the start ... *)
+                                    - apply StdOrder.IntOrder.mulr_ge0 => /#.
+                                    have h2 : (j1 - to_uint node{hr}) * spx_n + spx_n <= 4 * spx_n. (* ... and before the end *)
+                                    - by smt().
+                                    rewrite hlj hna ifT.              (* inside the writes *)
+                                    - by smt().
+                                    - congr.                          (* the offset *)
+                                      by ring.
+                                  - have := hpar (j1 - to_uint node{hr}) hl4. (* the lane *)
+                                    rewrite /Xmss.Hash.lane => ->.    (* is the spec node *)
+                                    congr.                            (* the same index *)
+                                    by ring.
+                              - move=> hLz.                           (* the top layer: layer = z *)
+                                move: hn0 h4.
+                                by rewrite hrt hLz (_ : _z - _z = 0) 1:/# expr0 /#.
 
           (* if: avail_nodes < 4 *)
-          - wp.                                                 (* the write-back of the parent *)
+          - wp.                                                       (* the write-back of the parent *)
             ecall (Xmss.Hash.H_correct _ps (adrs_of adrs) (to_list buf_l) (to_list buf_r)). (* the hash of the two children *)
             ecall (Xmss.Wots.copy_nbytes_eq (Array_spx_n.init (fun i0 => flat_tree.[to_uint rnode + i0]))). (* the right child *)
             ecall (Xmss.Wots.copy_nbytes_eq (Array_spx_n.init (fun i0 => flat_tree.[to_uint lnode + i0]))). (* the left child *)
-            wp.                                                 (* the invariant *)
+            wp.                                                       (* the invariant *)
             skip => &hr [#] hsk hps hi hz hz0 hz1 hi0 hi1 ht ha hL0 hL1 hlow hrt hn0 hn1 hcur hadn hln hna hav hG hG20 h4 /=.
-            move=> bl -> br ->.                                 (* the children, and the address *)
+            move=> bl -> br ->.                                       (* the children, and the address *)
             split.
             - done.
-            - move=> _ r hr.                                    (* the parent *)
+            - move=> _ r hr.                                          (* the parent *)
               have hN1 : to_uint (node{hr} + W32.one) = to_uint node{hr} + 1. (* node + 1 does not wrap *)
               - apply (node_add _ 1 _ _ _ _ hG hG20) => /#.
               have hc0 : 2 ^ (_z - (to_uint layer{hr} - 1)) * _i <= 2 * to_uint node{hr} < 2 ^ (_z - (to_uint layer{hr} - 1)) * (_i + 1). (* the left child is in the subtree *)
@@ -1672,112 +1584,99 @@ proof.
               - by smt().
               - by done.
               - by done.
-              move: hlocn hlocc.                                (* in tree t *)
+              move: hlocn hlocc.                                      (* in tree t *)
               rewrite -ht off_down 1:/# => hlocn hlocc.
               have hcl : 2 * to_uint node{hr} - 2 * off _t (to_uint layer{hr}) = 2 * (to_uint node{hr} - off _t (to_uint layer{hr})). (* the child's local index *)
               - by ring.
-              move: hlocc.                                      (* is twice node's *)
+              move: hlocc.                                            (* is twice node's *)
               rewrite hcl => hlocc.
               have hsm := lbl_small (2 * (to_uint node{hr} - off _t (to_uint layer{hr}))) (to_uint layer{hr} - 1) _ hlocc. (* the children fit 2^20 *)
               - by smt().
               have hrn : to_uint (lnode{hr} + W64.of_int spx_n) = lbl (2 * (to_uint node{hr} - off _t (to_uint layer{hr})) + 1) (to_uint layer{hr} - 1) * spx_n. (* rnode *)
-              - have hn64 : to_uint (W64.of_int spx_n) = spx_n. (* n as a word *)
+              - have hn64 : to_uint (W64.of_int spx_n) = spx_n.       (* n as a word *)
                 - rewrite W64.of_uintK modz_small /#.
-                rewrite W64.to_uintD_small hn64.                (* no wrap *)
+                rewrite W64.to_uintD_small hn64.                      (* no wrap *)
                 - move: hsm.
                   rewrite e20 -hln.
                   by smt(W64.to_uint_cmp).
-                - rewrite hln lblS.                             (* the next label *)
+                - rewrite hln lblS.                                   (* the next label *)
                   by ring.
               have hc1 : to_list (Array_spx_n.init (fun i0 => flat_tree{hr}.[to_uint lnode{hr} + i0])) = fors_node R.p _sk (2 * to_uint node{hr}) (to_uint layer{hr} - 1) _ps _a. (* the left child *)
               - rewrite (tl _ _ _ _ hln) -(hlow (to_uint layer{hr} - 1) (2 * to_uint node{hr})) 1:/# 1:// /tnode off_down 1:/#. (* a node of the tree *)
-                congr.                                          (* its local index *)
+                congr.                                                (* its local index *)
                 by ring.
               have hc2 : to_list (Array_spx_n.init (fun i0 => flat_tree{hr}.[to_uint (lnode{hr} + W64.of_int spx_n) + i0])) = fors_node R.p _sk (2 * to_uint node{hr} + 1) (to_uint layer{hr} - 1) _ps _a. (* the right child *)
               - rewrite (tl _ _ _ _ hrn) -(hlow (to_uint layer{hr} - 1) (2 * to_uint node{hr} + 1)) 1:/#. (* a node of the tree *)
                 - have := child_rng _z (to_uint layer{hr}) _i (to_uint node{hr}) _ _ => /#.
-                - rewrite /tnode off_down 1:/#.                 (* its local index *)
+                - rewrite /tnode off_down 1:/#.                       (* its local index *)
                   congr.
                   by ring.
               have hspec : to_list r = fors_node R.p _sk (to_uint node{hr}) (to_uint layer{hr}) _ps _a. (* the parent is the spec node *)
               - rewrite (fors_nodeS _sk _ps (to_uint node{hr}) (to_uint layer{hr}) _a) 1:/#. (* the spec recursion *)
-                by rewrite hr hc1 hc2 hadn.                     (* the same hash *)
-              rewrite hN1 /=.                                   (* node + 1 *)
-              split.                                            (* the unchanged facts *)
-              - by done.
-              - split.
+                by rewrite hr hc1 hc2 hadn.                           (* the same hash *)
+              rewrite hN1 /=.                                         (* node + 1 *)
+              do 7! (split; 1: done).                                 (* the unchanged facts *)
+              split.                                                  (* the first 24 bytes *)
+              - by rewrite hadn top24_tree.
+              - split.                                                (* layer <= z *)
                 - by done.
-                - split.
-                  - by done.
-                  - split.
+                - split.                                              (* the lower heights *)
+                  - move=> l j0 hl hj.                                (* a node below *)
+                    have hloc1 := loc_in _i _z l j0 _ _ _ hj.         (* in its tree *)
+                    - by smt().
                     - by done.
-                    - split.
-                      - by done.
-                      - split.
-                        - by done.
-                        - split.
+                    - by done.
+                    rewrite -ht in hloc1.                             (* tree t *)
+                    have hlt := lbl_lt (j0 - off _t l) l (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr}) _ hloc1 _. (* it is stored before node *)
+                    - by smt().
+                    - by smt().
+                    rewrite /tnode (lnode_keep flat_tree{hr} _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + spx_n)). (* untouched *)
+                    - move=> k hk /=.                                 (* outside the write *)
+                      rewrite ifF /#.
+                    - smt().                                          (* the height *)
+                    - exact hloc1.                                    (* the index *)
+                    - left.                                           (* before node_addr *)
+                      rewrite hna.
+                      apply StdOrder.IntOrder.ler_pmul2r => /#.
+                    - rewrite -/(tnode _t flat_tree{hr} j0 l).        (* the invariant *)
+                      by apply hlow.
+                  - split.                                            (* rightmost *)
+                    - done.
+                    - split.                                          (* node + 1 in range *)
+                      - by smt().
+                      - split.                                        (* the current height *)
+                        - move=> j0 hj.                               (* a node left of node + 1 *)
+                          have hloc1 := loc_in _i _z (to_uint layer{hr}) j0 _ _ _ _. (* in its tree *)
+                          - by smt().
                           - by done.
-                          - split.                              (* the first 24 bytes *)
-                            - by rewrite hadn top24_tree.
-                            - split.                            (* layer <= z *)
-                              - by done.
-                              - split.                          (* the lower heights *)
-                                - move=> l j0 hl hj.            (* a node below *)
-                                  have hloc1 := loc_in _i _z l j0 _ _ _ hj. (* in its tree *)
-                                  - by smt().
-                                  - by done.
-                                  - by done.
-                                  rewrite -ht in hloc1.         (* tree t *)
-                                  have hlt := lbl_lt (j0 - off _t l) l (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr}) _ hloc1 _. (* it is stored before node *)
-                                  - by smt().
-                                  - by smt().
-                                  rewrite /tnode (lnode_keep flat_tree{hr} _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + spx_n)). (* untouched *)
-                                  - move=> k hk /=.             (* outside the write *)
-                                    rewrite ifF /#.
-                                  - smt().                      (* the height *)
-                                  - exact hloc1.                (* the index *)
-                                  - left.                       (* before node_addr *)
-                                    rewrite hna.
-                                    apply StdOrder.IntOrder.ler_pmul2r => /#.
-                                  - rewrite -/(tnode _t flat_tree{hr} j0 l). (* the invariant *)
-                                    by apply hlow.
-                                - split.                        (* rightmost *)
-                                  - done.
-                                  - split.                      (* node + 1 in range *)
-                                    - by smt().
-                                    - split.                    (* the current height *)
-                                      - move=> j0 hj.           (* a node left of node + 1 *)
-                                        have hloc1 := loc_in _i _z (to_uint layer{hr}) j0 _ _ _ _. (* in its tree *)
-                                        - by smt().
-                                        - by done.
-                                        - by done.
-                                        - by smt().
-                                        rewrite -ht in hloc1.   (* tree t *)
-                                        case: (j0 < to_uint node{hr}) => hjn. (* an older node, or node itself *)
-                                        - have hm := lbl_mono (j0 - off _t (to_uint layer{hr})) (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr}) _. (* stored before node *)
-                                          - by smt().
-                                          rewrite /tnode (lnode_keep flat_tree{hr} _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + spx_n)). (* untouched *)
-                                          - move=> k hk /=.     (* outside the write *)
-                                            rewrite ifF /#.
-                                          - smt().              (* the height *)
-                                          - exact hloc1.        (* the index *)
-                                          - left.               (* before node_addr *)
-                                            rewrite hna.
-                                            apply StdOrder.IntOrder.ler_pmul2r => /#.
-                                          - rewrite -/(tnode _t flat_tree{hr} j0 (to_uint layer{hr})). (* the invariant *)
-                                            apply hcur => /#.
-                                        - have -> : j0 = to_uint node{hr}. (* node itself *)
-                                          - by smt().
-                                          rewrite /tnode (lnode_in _ (fun k => r.[k])). (* the written node *)
-                                          - smt().              (* the height *)
-                                          - exact hlocn.        (* the index *)
-                                          - move=> k hk /=.     (* inside the write *)
-                                            rewrite ifT 1:/# hna.
-                                            congr.
-                                            by ring.
-                                          - by rewrite -hspec /Array_spx_n.to_list. (* the parent *)
-                                      - move=> hLz hNi.         (* the root's address *)
-                                        by rewrite hna (_ : to_uint node{hr} = _i) 1:/# hLz.
+                          - by done.
+                          - by smt().
+                          rewrite -ht in hloc1.                       (* tree t *)
+                          case: (j0 < to_uint node{hr}) => hjn.       (* an older node, or node itself *)
+                          - have hm := lbl_mono (j0 - off _t (to_uint layer{hr})) (to_uint node{hr} - off _t (to_uint layer{hr})) (to_uint layer{hr}) _. (* stored before node *)
+                            - by smt().
+                            rewrite /tnode (lnode_keep flat_tree{hr} _ (to_uint node_addr{hr}) (to_uint node_addr{hr} + spx_n)). (* untouched *)
+                            - move=> k hk /=.                         (* outside the write *)
+                              rewrite ifF /#.
+                            - smt().                                  (* the height *)
+                            - exact hloc1.                            (* the index *)
+                            - left.                                   (* before node_addr *)
+                              rewrite hna.
+                              apply StdOrder.IntOrder.ler_pmul2r => /#.
+                            - rewrite -/(tnode _t flat_tree{hr} j0 (to_uint layer{hr})). (* the invariant *)
+                              apply hcur => /#.
+                          - have -> : j0 = to_uint node{hr}.          (* node itself *)
+                            - by smt().
+                            rewrite /tnode (lnode_in _ (fun k => r.[k])). (* the written node *)
+                            - smt().                                  (* the height *)
+                            - exact hlocn.                            (* the index *)
+                            - move=> k hk /=.                         (* inside the write *)
+                              rewrite ifT 1:/# hna.
+                              congr.
+                              by ring.
+                            - by rewrite -hspec /Array_spx_n.to_list. (* the parent *)
+                        - move=> hLz hNi.                             (* the root's address *)
+                          by rewrite hna (_ : to_uint node{hr} = _i) 1:/# hLz.
 
     (* while: code before the node loop *)
     - auto => &hr [#] hsk hps hi hz hz0 hz1 hi0 hi1 ht ha hadr hlay hft hna hle /=. (* the code before the nodes *)
@@ -1838,46 +1737,32 @@ proof.
         have hL1 : to_uint (layer{hr} + W32.one) = L + 1.               (* layer + 1 does not wrap *)
         - rewrite W32.to_uintD_small /= /#.
         rewrite hL1 /=.                                                 (* the next height *)
-        split.                                                          (* the unchanged facts *)
-        - by done.
-        - split.
-          - by done.
-          - split.
-            - by done.
-            - split.
-              - by done.
-              - split.
-                - by done.
-                - split.
-                  - by smt().
-                  - split.
-                    - by done.
-                    - split.
-                      - by done.
-                      - split.
-                        - by done.
-                        - split.                                        (* layer + 1 <= z + 1 *)
-                          - by smt().
-                          - split.                                      (* the heights up to layer, and the root address *)
-                            - move=> l j0 hl hj.                        (* a node of height l <= layer *)
-                              case: (l < L) => hlt.                     (* below layer: unchanged *)
-                              - by apply hnd0 => /#.
-                              - have hlL : l = L.                       (* l = layer *)
-                                - by smt().
-                                rewrite hlL.                            (* height layer: just done *)
-                                apply hna'.
-                                move: hj.                               (* in range *)
-                                rewrite hlL /#.
-                            - move=> hLz.                               (* the top height ... *)
-                              apply hna2 => //.
-                              - by smt().
-                              - move: hexit hnd1.                       (* ... has one node ... *)
-                                have -> : _z - L = 0.
-                                - by smt().
-                                have h0 : _z - L = 0.                   (* ... as z - layer = 0 ... *)
-                                - by smt().
-                                move: hcur.                             (* ... so node = i + 1 *)
-                                rewrite h0 expr0 /= => /#.
+        do 5! (split; 1: done).                                         (* the unchanged facts *)
+        split.
+        - by smt().
+        - do 3! (split; 1: done).
+          split.                                                        (* layer + 1 <= z + 1 *)
+          - by smt().
+          - split.                                                      (* the heights up to layer, and the root address *)
+            - move=> l j0 hl hj.                                        (* a node of height l <= layer *)
+              case: (l < L) => hlt.                                     (* below layer: unchanged *)
+              - by apply hnd0 => /#.
+              - have hlL : l = L.                                       (* l = layer *)
+                - by smt().
+                rewrite hlL.                                            (* height layer: just done *)
+                apply hna'.
+                move: hj.                                               (* in range *)
+                rewrite hlL /#.
+            - move=> hLz.                                               (* the top height ... *)
+              apply hna2 => //.
+              - by smt().
+              - move: hexit hnd1.                                       (* ... has one node ... *)
+                have -> : _z - L = 0.
+                - by smt().
+                have h0 : _z - L = 0.                                   (* ... as z - layer = 0 ... *)
+                - by smt().
+                move: hcur.                                             (* ... so node = i + 1 *)
+                rewrite h0 expr0 /= => /#.
 
   (* while: code before the layer loop *)
   - auto => &hr [#] hsk hps hi hz ha hz0 hz1 hi0 hi1 ht /=.   (* the precondition *)
@@ -2459,33 +2344,23 @@ proof.
         have hoffS : to_uint (offset{hr} + W64.of_int spx_n) = (C + 1) * spx_n. (* offset + n *)
         - by apply off_next => //.
         rewrite hjS hoffS (_ : to_uint i{hr} * (spx_a + 1) + 1 + (to_uint j{hr} + 1) = C + 1) 1:/#. (* block C + 1 next *)
-        split.                                                           (* the inputs are unchanged *)
-        - done.
-        - split.
-          - done.
-          - split.
-            - done.
-            - split.                                                     (* the address keeps its top *)
-              - by rewrite hra htop.
-              - split.                                                   (* md, the indices *)
-                - done.
-                - split.
-                  - done.
-                  - split.                                               (* i < k *)
-                    - by done.
-                    - split.                                             (* j + 1 <= a *)
-                      - by smt().
-                      - split.                                           (* the next sibling *)
-                        - apply sib_next => /#.
-                        - split.                                         (* offset *)
-                          - done.
-                          - split.                                       (* the block sizes *)
-                            - move=> c hc.                               (* the new block has n bytes *)
-                              case: (c = C) => [->|hne].
-                              - by rewrite -hnode Array_spx_n.size_to_list.
-                              - apply hsz => /#.                         (* the older ones too *)
-                            - rewrite hoff (_ : (to_uint i{hr} * (spx_a + 1) + 1 + to_uint j{hr}) = C) 1:/#. (* the copy at C n *)
-                              by apply sig_step.                         (* writes block C *)
+        do 3! (split; 1: done).                                          (* the inputs are unchanged *)
+        split.                                                           (* the address keeps its top *)
+        - by rewrite hra htop.
+        - do 3! (split; 1: done).                                        (* md, the indices; i < k *)
+          split.                                                         (* j + 1 <= a *)
+          - by smt().
+          - split.                                                       (* the next sibling *)
+            - apply sib_next => /#.
+            - split.                                                     (* offset *)
+              - done.
+              - split.                                                   (* the block sizes *)
+                - move=> c hc.                                           (* the new block has n bytes *)
+                  case: (c = C) => [->|hne].
+                  - by rewrite -hnode Array_spx_n.size_to_list.
+                  - apply hsz => /#.                                     (* the older ones too *)
+                - rewrite hoff (_ : (to_uint i{hr} * (spx_a + 1) + 1 + to_uint j{hr}) = C) 1:/#. (* the copy at C n *)
+                  by apply sig_step.                                     (* writes block C *)
 
     (* while: code before the height loop *)
     - wp.                                                          (* the start of the path *)
@@ -2520,48 +2395,32 @@ proof.
         have hoffS : to_uint (offset{hr} + W64.of_int spx_n) = (C + 1) * spx_n. (* offset + n *)
         - by apply off_next => //.
         split.                                                     (* the path starts, then the tree ends *)
-        - split.                                                   (* the inputs *)
-          - done.
-          - split.
-            - done.
-            - split.
-              - done.
-              - split.
-                - done.
-                - split.                                           (* i < k *)
-                  - by done.
-                  - split.                                         (* 0 <= a *)
-                    - by smt().
-                    - split.                                       (* s = sibling (indices[i]) *)
-                      - by rewrite Xmss.sib_xor hiw.
-                      - split.                                     (* offset *)
-                        - by exact hoffS.
-                        - split.                                   (* the block sizes *)
-                          - move=> c hc.                           (* the new block has n bytes *)
-                            case: (c = C) => [->|hne].
-                            - by rewrite -hnode Array_spx_n.size_to_list.
-                            - apply hsz => /#.                     (* the older ones too *)
-                          - rewrite hoff -/C.                      (* the copy at C n *)
-                            by apply sig_step.                     (* writes block C *)
+        - do 5! (split; 1: done).                                  (* the inputs; i < k *)
+          split.                                                   (* 0 <= a *)
+          - by smt().
+          - split.                                                 (* s = sibling (indices[i]) *)
+            - by rewrite Xmss.sib_xor hiw.
+            - split.                                               (* offset *)
+              - by exact hoffS.
+              - split.                                             (* the block sizes *)
+                - move=> c hc.                                     (* the new block has n bytes *)
+                  case: (c = C) => [->|hne].
+                  - by rewrite -hnode Array_spx_n.size_to_list.
+                  - apply hsz => /#.                               (* the older ones too *)
+                - rewrite hoff -/C.                                (* the copy at C n *)
+                  by apply sig_step.                               (* writes block C *)
         - move=> ad j0 off s0 sg hexit [#] _ htop' _ _ _ _ hj0 hj1 _ hoff' hsz' hsig'. (* after the path *)
           have hjE : to_uint j0 = spx_a.                           (* all a heights *)
           - move: hexit.
             rewrite W32.ultE W32.of_uintK modz_small /#.
           rewrite hiS (_ : (to_uint i{hr} + 1) * (spx_a + 1) = C + 1 + to_uint j0) 1:/#. (* blocks c < (i + 1) (a + 1) *)
-          split.                                                   (* the inputs *)
-          - done.
-          - split.
-            - done.
-            - split.
-              - done.
-              - split.
-                - done.
-                - split.                                           (* i + 1 <= k *)
-                  - by smt().
-                  - split.                                         (* offset *)
-                    - rewrite hoff' hjE /C.
-                      by ring.
-                    - by split.                                    (* the blocks *)
+          do 4! (split; 1: done).                                  (* the inputs *)
+          split.                                                   (* i + 1 <= k *)
+          - by smt().
+          - split.                                                 (* offset *)
+            - rewrite hoff' hjE /C.
+              by ring.
+            - by split.                                            (* the blocks *)
 
   (* while: code before the tree loop *)
   - wp.                                                     (* the counters *)
@@ -3363,35 +3222,24 @@ proof.
             - do ! (split; 1: by smt()).
               exact hlf.
             - move=> li w0 hw [#] _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hw0 hw1 hli. (* the loop exit *)
-              split.                                                     (* the unchanged invariant parts *)
-              - done.
-              - split.
-                - done.
-                - split.
-                  - done.
-                  - split.
-                    - done.
-                    - split.
-                      - done.
-                      - split.                                           (* the easy part *)
-                        - by done.
-                        - split.                                         (* the invariant parts *)
-                          - by exact hroot.
-                          - split.                                       (* the invariant parts *)
-                            - by exact hsz.
-                            - split.                                     (* the easy part *)
-                              - by smt().
-                              - split.                                   (* the invariant parts *)
-                                - move=> l' hl'.                         (* a lane l' *)
-                                  rewrite hpg 1:/#.
-                                  rewrite !Array8.get_setE 1..4:/#.      (* the updated entries *)
-                                  case: (l' = l{hr}) => hll.             (* the new lane or an old one *)
-                                  - by smt().
-                                  - have := hprev l' _.                  (* earlier lanes *)
-                                    - by smt().
-                                    smt().                               (* arithmetic *)
-                                - move=> k hk.
-                                  by apply hli => /#.
+              do 6! (split; 1: done).                                    (* the unchanged invariant parts; the easy part *)
+              split.                                                     (* the invariant parts *)
+              - by exact hroot.
+              - split.                                                   (* the invariant parts *)
+                - by exact hsz.
+                - split.                                                 (* the easy part *)
+                  - by smt().
+                  - split.                                               (* the invariant parts *)
+                    - move=> l' hl'.                                     (* a lane l' *)
+                      rewrite hpg 1:/#.
+                      rewrite !Array8.get_setE 1..4:/#.                  (* the updated entries *)
+                      case: (l' = l{hr}) => hll.                         (* the new lane or an old one *)
+                      - by smt().
+                      - have := hprev l' _.                              (* earlier lanes *)
+                        - by smt().
+                        smt().                                           (* arithmetic *)
+                    - move=> k hk.
+                      by apply hli => /#.
 
         (* while: code before the lane loop *)
         - auto => &hr [#] -> hsig hmd hseed hA_ hind hb0 _ hroot hsz hlt /=. (* name the invariant *)
@@ -3404,26 +3252,11 @@ proof.
             split.                                                     (* the easy part *)
             - by smt().
             - move=> gi l0 li w6 hl0 [#] _ _ _ _ _ _ _ _ _ _ hl4 hgi hli. (* introduce *)
-              split.                                                   (* the unchanged invariant parts *)
-              - by done.
-              - split.
-                - by done.
-                - split.
-                  - by done.
-                  - split.
-                    - by done.
-                    - split.
-                      - by done.
-                      - split.
-                        - by done.
-                        - split.
-                          - by done.
-                          - split.
-                            - by done.
-                            - split.
-                              - by smt().
-                              - move=> k hk.                           (* by the invariant *)
-                                apply hli => /#.
+              do 8! (split; 1: done).                                  (* the unchanged invariant parts *)
+              split.
+              - by smt().
+              - move=> k hk.                                           (* by the invariant *)
+                apply hli => /#.
       - seq 1 : (to_list sig_fors = _sig /\ to_list md = _md /\ to_list seed = _ps /\ adrs_s = _A
             /\ map W32.to_uint (to_list indices) = base_2b _md spx_a spx_k
             /\ batch = bt /\ 0 <= to_uint bt < (spx_k + 3) %/ 4
@@ -3596,88 +3429,46 @@ proof.
                       have hL2 : (2 * l{hr} + 2) * spx_n <= lanes2_bytes. (* lane l fits children *)
                       - rewrite /lanes2_bytes.
                         apply StdOrder.IntOrder.ler_wpmul2r => /#.
-                      have hL1 : (l{hr} + 1) * spx_n <= sk_bytes.  (* lane l fits nodes *)
+                      have hL1 : (l{hr} + 1) * spx_n <= sk_bytes.      (* lane l fits nodes *)
                       - rewrite /sk_bytes.
                         apply StdOrder.IntOrder.ler_wpmul2r => /#.
-                      have hl0n : 0 <= l{hr} * spx_n.              (* the lane offset is >= 0 *)
+                      have hl0n : 0 <= l{hr} * spx_n.                  (* the lane offset is >= 0 *)
                       - apply StdOrder.IntOrder.mulr_ge0 => //.
                       pose C1 := Array_lanes2_bytes.init (WArray_lanes2_bytes.get8 (WArray_lanes2_bytes.set64_direct (WArray_lanes2_bytes.init8 (Array_lanes2_bytes."_.[_]" children{hr})) (2 * l{hr} * spx_n + 8 * w{hr}) _)). (* the first store *)
                       pose C2 := Array_lanes2_bytes.init (WArray_lanes2_bytes.get8 (WArray_lanes2_bytes.set64_direct (WArray_lanes2_bytes.init8 (Array_lanes2_bytes."_.[_]" C1)) ((2 * l{hr} + 1) * spx_n + 8 * w{hr}) _)). (* the second store *)
-                      have hw8 : 8 * w{hr} + 8 <= spx_n.           (* word w fits the lane *)
+                      have hw8 : 8 * w{hr} + 8 <= spx_n.               (* word w fits the lane *)
                       - by smt().
                       have hC1 : forall k, 0 <= k < lanes2_bytes => C1.[k] = if 2 * l{hr} * spx_n + 8 * w{hr} <= k < 2 * l{hr} * spx_n + 8 * w{hr} + 8 then (if bit{hr} <> W32.zero then children{hr}.[(2 * l{hr} + 1) * spx_n + 8 * w{hr} + (k - (2 * l{hr} * spx_n + 8 * w{hr}))] else children{hr}.[k]) else children{hr}.[k]. (* the bytes after the first store *)
-                      - move=> k hk.                               (* the written bytes *)
+                      - move=> k hk.                                   (* the written bytes *)
                         rewrite /C1 (wr_l2 children{hr}) 1..3:/#.
                         case: (2 * l{hr} * spx_n + 8 * w{hr} <= k < 2 * l{hr} * spx_n + 8 * w{hr} + 8) => // hk8. (* inside the word or not *)
-                        case: (bit{hr} <> W32.zero) => hb /=.      (* swapped or not *)
-                        - by rewrite (rd_l2 children{hr}) 1..3:/#. (* the read bytes *)
-                        - rewrite (rd_l2 children{hr}) 1..3:/#.    (* the read bytes *)
+                        case: (bit{hr} <> W32.zero) => hb /=.          (* swapped or not *)
+                        - by rewrite (rd_l2 children{hr}) 1..3:/#.     (* the read bytes *)
+                        - rewrite (rd_l2 children{hr}) 1..3:/#.        (* the read bytes *)
                           congr.
                           by ring.
                       have hC2 : forall k, 0 <= k < lanes2_bytes => C2.[k] = if (2 * l{hr} + 1) * spx_n + 8 * w{hr} <= k < (2 * l{hr} + 1) * spx_n + 8 * w{hr} + 8 then (if bit{hr} <> W32.zero then nodes{hr}.[l{hr} * spx_n + 8 * w{hr} + (k - ((2 * l{hr} + 1) * spx_n + 8 * w{hr}))] else C1.[k]) else C1.[k]. (* the bytes after the second store *)
-                      - move=> k hk.                               (* the written bytes *)
+                      - move=> k hk.                                   (* the written bytes *)
                         rewrite /C2 (wr_l2 C1) 1..3:/#.
                         case: ((2 * l{hr} + 1) * spx_n + 8 * w{hr} <= k < (2 * l{hr} + 1) * spx_n + 8 * w{hr} + 8) => // hk8. (* inside the word or not *)
-                        case: (bit{hr} <> W32.zero) => hb /=.      (* swapped or not *)
-                        - by rewrite (rd_sk nodes{hr}) 1..3:/#.    (* the read bytes *)
-                        - rewrite (rd_l2 C1) 1..3:/#.              (* the read bytes *)
+                        case: (bit{hr} <> W32.zero) => hb /=.          (* swapped or not *)
+                        - by rewrite (rd_sk nodes{hr}) 1..3:/#.        (* the read bytes *)
+                        - rewrite (rd_l2 C1) 1..3:/#.                  (* the read bytes *)
                           congr.
                           by ring.
-                      split.                                       (* the unchanged invariant parts *)
-                      - by done.
-                      - split.
-                        - by done.
-                        - split.
-                          - by done.
-                          - split.
-                            - by done.
-                            - split.
-                              - by done.
-                              - split.
-                                - by done.
-                                - split.
-                                  - by done.
-                                  - split.
-                                    - by done.
-                                    - split.
-                                      - by done.
-                                      - split.
-                                        - by done.
-                                        - split.
-                                          - by done.
-                                          - split.
-                                            - by done.
-                                            - split.
-                                              - by done.
-                                              - split.
-                                                - by done.
-                                                - split.
-                                                  - by done.
-                                                  - split.         (* two parts *)
-                                                    - move=> c hc. (* unfold both stores *)
-                                                      rewrite hC2 1:/# hC1 1:/# => /#.
-                                                    - split.       (* the unchanged invariant parts *)
-                                                      - by done.
-                                                      - split.
-                                                        - by done.
-                                                        - split.
-                                                          - by done.
-                                                          - split.
-                                                            - by done.
-                                                            - split.
-                                                              - by done.
-                                                              - split.
-                                                                - by done.
-                                                                - split.
-                                                                  - by done.
-                                                                  - split.
-                                                                    - by smt().
-                                                                    - move=> q hq. (* the invariant at q *)
-                                                                      have [h1 h2] := hcw q hq.
-                                                                      have hn1 := hnd (l{hr} * spx_n + q) _.
-                                                                      - by smt().
-                                                                      rewrite hC2 1:/# hC1 1:/# hC2 1:/# hC1 1:/#. (* unfold both stores *)
-                                                                      smt(). (* arithmetic *)
+                      do 15! (split; 1: done).                         (* the unchanged invariant parts *)
+                      split.                                           (* two parts *)
+                      - move=> c hc.                                   (* unfold both stores *)
+                        rewrite hC2 1:/# hC1 1:/# => /#.
+                      - do 7! (split; 1: done).                        (* the unchanged invariant parts *)
+                        split.
+                        - by smt().
+                        - move=> q hq.                                 (* the invariant at q *)
+                          have [h1 h2] := hcw q hq.
+                          have hn1 := hnd (l{hr} * spx_n + q) _.
+                          - by smt().
+                          rewrite hC2 1:/# hC1 1:/# hC2 1:/# hC1 1:/#. (* unfold both stores *)
+                          smt().                                       (* arithmetic *)
 
                     (* while: code before the select loop *)
                     - wp. (* the straight-line code *)
@@ -3748,65 +3539,23 @@ proof.
                             case: ((2 * l{hr} + 1) * spx_n + 8 * w{hr} <= k < (2 * l{hr} + 1) * spx_n + 8 * w{hr} + 8) => // hk8. (* inside the word or not *)
                             rewrite (rd_sig sig_fors{hr}) 1..3:/# hsg //. (* the read bytes *)
                             smt().                                      (* arithmetic *)
-                          split.                                        (* the unchanged invariant parts *)
-                          - by done.
-                          - split.
-                            - by done.
-                            - split.
-                              - by done.
-                              - split.
-                                - by done.
-                                - split.
-                                  - by done.
-                                  - split.
-                                    - by done.
-                                    - split.
-                                      - by done.
-                                      - split.
-                                        - by done.
-                                        - split.
-                                          - by done.
-                                          - split.
-                                            - by done.
-                                            - split.
-                                              - by done.
-                                              - split.
-                                                - by done.
-                                                - split.
-                                                  - by done.
-                                                  - split.
-                                                    - by done.
-                                                    - split.
-                                                      - by done.
-                                                      - split.          (* two parts *)
-                                                        - move=> c hc.  (* unfold both stores *)
-                                                          rewrite hD2 1:/# hD1 1:/# => /#.
-                                                        - split.        (* the unchanged invariant parts *)
-                                                          - by done.
-                                                          - split.
-                                                            - by done.
-                                                            - split.
-                                                              - by done.
-                                                              - split.
-                                                                - by done.
-                                                                - split.
-                                                                  - by done.
-                                                                  - split.
-                                                                    - by done.
-                                                                    - split.
-                                                                      - by done.
-                                                                      - split.
-                                                                        - by smt().
-                                                                        - move=> q hq. (* a byte q *)
-                                                                          case: (q < 8 * w{hr}) => hqw. (* copied already or not *)
-                                                                          - have [h1 h2] := hcw q _. (* the invariant at q *)
-                                                                            - by smt().
-                                                                            rewrite hD2 1:/# hD1 1:/# hD2 1:/# hD1 1:/#. (* unfold both stores *)
-                                                                            smt(). (* arithmetic *)
-                                                                          - have hn1 := hnd (l{hr} * spx_n + q) _. (* the node byte *)
-                                                                            - by smt().
-                                                                            rewrite hD2 1:/# hD1 1:/# hD2 1:/# hD1 1:/#. (* unfold both stores *)
-                                                                            smt(). (* arithmetic *)
+                          do 15! (split; 1: done).                      (* the unchanged invariant parts *)
+                          split.                                        (* two parts *)
+                          - move=> c hc.                                (* unfold both stores *)
+                            rewrite hD2 1:/# hD1 1:/# => /#.
+                          - do 7! (split; 1: done).                     (* the unchanged invariant parts *)
+                            split.
+                            - by smt().
+                            - move=> q hq.                              (* a byte q *)
+                              case: (q < 8 * w{hr}) => hqw.             (* copied already or not *)
+                              - have [h1 h2] := hcw q _.                (* the invariant at q *)
+                                - by smt().
+                                rewrite hD2 1:/# hD1 1:/# hD2 1:/# hD1 1:/#. (* unfold both stores *)
+                                smt().                                  (* arithmetic *)
+                              - have hn1 := hnd (l{hr} * spx_n + q) _.  (* the node byte *)
+                                - by smt().
+                                rewrite hD2 1:/# hD1 1:/# hD2 1:/# hD1 1:/#. (* unfold both stores *)
+                                smt().                                  (* arithmetic *)
 
                       (* while: code before the copy loop *)
                       - auto => &hr [#] hsig hmd hseed hA_ hind hbt hb0 hb1 hroot hsz hgi hj hja hnd hh hl0 hl1 hch hw67 hl4 /=. (* name the invariant *)
@@ -3832,310 +3581,204 @@ proof.
                           have hw0e : w0 = spx_n %/ 8.                   (* the loop ran to the end *)
                           - by smt().
                           split.                                         (* two parts *)
-                          - split.                                       (* the unchanged invariant parts *)
-                            - by done.
-                            - split.
-                              - by done.
-                              - split.
-                                - by done.
-                                - split.
-                                  - by done.
-                                  - split.
-                                    - by done.
-                                    - split.
-                                      - by done.
-                                      - split.
-                                        - by done.
-                                        - split.
-                                          - by done.
-                                          - split.
-                                            - by done.
-                                            - split.
-                                              - by done.
-                                              - split.
-                                                - by done.
-                                                - split.
-                                                  - by done.
-                                                  - split.
-                                                    - by done.
-                                                    - split.
-                                                      - by done.
-                                                      - split.
-                                                        - by done.
-                                                        - split.
-                                                          - by done.
-                                                          - split.
-                                                            - by done.
-                                                            - split.
-                                                              - by done.
-                                                              - split.
-                                                                - by done.
-                                                                - split.
-                                                                  - by done.
-                                                                  - split.
-                                                                    - by done.
-                                                                    - split. (* the easy part *)
-                                                                      - by smt().
-                                                                      - move=> q hq. (* nothing selected yet *)
-                                                                        have -> /= : (q < 0) = false.
-                                                                        - by smt().
-                                                                        apply hcw0 => /#. (* by the invariant *)
+                          - do 21! (split; 1: done).                     (* the unchanged invariant parts *)
+                            split.                                       (* the easy part *)
+                            - by smt().
+                            - move=> q hq.                               (* nothing selected yet *)
+                              have -> /= : (q < 0) = false.
+                              - by smt().
+                              apply hcw0 => /#.                          (* by the invariant *)
                           - move=> ch1 w1 hnw1 [#] _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hch1 _ _ _ _ _ _ hw1 hcw1. (* the loop exit *)
-                            split.                                       (* the unchanged invariant parts *)
-                            - by done.
-                            - split.
+                            do 14! (split; 1: done).                     (* the unchanged invariant parts *)
+                            split.
+                            - by smt().
+                            - pose TT := tl (to_uint bt) l{hr}.          (* an abbreviation *)
+                              have htk : 0 <= TT < spx_k.                (* the tree index is in range *)
+                              - apply tl_range => //.
+                              have hss : size _sig = fors_sig.           (* the signature length *)
+                              - by rewrite -hsig Array_fors_sig.size_to_list.
+                              have [hs hse] := fors_sig_small.           (* the signature size *)
+                              have [hpos hfit] := tree_fit (TT) _.       (* tree TT is inside the signature *)
                               - by done.
-                              - split.
-                                - by done.
-                                - split.
-                                  - by done.
-                                  - split.
-                                    - by done.
-                                    - split.
-                                      - by done.
-                                      - split.
-                                        - by done.
-                                        - split.
-                                          - by done.
-                                          - split.
-                                            - by done.
-                                            - split.
-                                              - by done.
-                                              - split.
-                                                - by done.
-                                                - split.
-                                                  - by done.
-                                                  - split.
-                                                    - by done.
-                                                    - split.
-                                                      - by done.
-                                                      - split.
-                                                        - by smt().
-                                                        - pose TT := tl (to_uint bt) l{hr}. (* an abbreviation *)
-                                                          have htk : 0 <= TT < spx_k. (* the tree index is in range *)
-                                                          - apply tl_range => //.
-                                                          have hss : size _sig = fors_sig. (* the signature length *)
-                                                          - by rewrite -hsig Array_fors_sig.size_to_list.
-                                                          have [hs hse] := fors_sig_small. (* the signature size *)
-                                                          have [hpos hfit] := tree_fit (TT) _. (* tree TT is inside the signature *)
-                                                          - by done.
-                                                          have hjn : (to_uint jj + 2) * spx_n <= (spx_a + 1) * spx_n. (* auth node jj fits the tree *)
-                                                          - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-                                                          have hj1n : 0 <= (to_uint jj + 1) * spx_n. (* its offset is >= 0 *)
-                                                          - apply StdOrder.IntOrder.mulr_ge0 => /#.
-                                                          have e1 : (TT * (spx_a + 1) + 1 + to_uint jj) * spx_n = TT * (spx_a + 1) * spx_n + (to_uint jj + 1) * spx_n. (* index arithmetic *)
-                                                          - by ring.
-                                                          have e2 : (TT * (spx_a + 1) + 2 + to_uint jj) * spx_n = TT * (spx_a + 1) * spx_n + (to_uint jj + 2) * spx_n. (* index arithmetic *)
-                                                          - by ring.
-                                                          have e3 : (TT + 1) * (spx_a + 1) * spx_n = TT * (spx_a + 1) * spx_n + (spx_a + 1) * spx_n. (* index arithmetic *)
-                                                          - by ring.
-                                                          have hau : forall q, 0 <= q < spx_n => nth W8.zero _sig ((TT * (spx_a + 1) + 1 + to_uint jj) * spx_n + q) = nth W8.zero (fauth _sig TT (to_uint jj)) q. (* auth bytes come from the signature *)
-                                                          - move=> q hq. (* the byte *)
-                                                            rewrite /fauth /slice nth_take.
-                                                            - by smt().
-                                                            - by smt().
-                                                            - rewrite nth_drop => /#. (* the byte *)
-                                                          have hsa : size (fauth _sig TT (to_uint jj)) = spx_n. (* an auth node has n bytes *)
-                                                          - rewrite /fauth /slice size_take. (* the sizes *)
-                                                            - by smt().
-                                                            - rewrite e1 e2 size_drop. (* the sizes *)
-                                                              - by smt().
-                                                              - smt().   (* arithmetic *)
-                                                          have hsn := size_fnode _sig _md _ps (adrs_of _A) TT (to_uint jj) _. (* a node has n bytes *)
-                                                          - by smt().
-                                                          have hnd' : forall q, 0 <= q < spx_n => nd _sig _md _ps (adrs_of _A) (to_uint bt) (to_uint jj) (l{hr} * spx_n + q) = nth W8.zero (fnode _sig _md _ps (adrs_of _A) TT (to_uint jj)) q. (* node bytes of lane l *)
-                                                          - move=> q hq. (* close *)
-                                                            by rewrite /nd divzMDl 1:/# (divz_small q) 1:/# modzMDl (modz_small q) 1:/#.
-                                                          have hBz : (B <> W32.zero) = (fidx _md TT %/ 2 ^ to_uint jj %% 2 <> 0). (* the bit is set iff the node is odd *)
-                                                          - rewrite /B /TT -hB eq_iff. (* words are equal by value *)
-                                                            split.       (* both directions *)
-                                                            - apply contraLR => /= h. (* a zero value is the zero word *)
-                                                              apply W32.to_uint_eq. (* words are equal by value *)
-                                                              by rewrite h.
-                                                            - apply contraLR => /= h. (* the zero word has value 0 *)
-                                                              by rewrite h.
-                                                          have hw1e : 8 * w1 = spx_n. (* the loop ran to the end *)
-                                                          - by smt().
-                                                          have hTT : to_uint (if W64.of_int (spx_k - 1) \ult bt * W64.of_int 4 + W64.of_int l{hr} then W64.of_int (spx_k - 1) else bt * W64.of_int 4 + W64.of_int l{hr}) = TT. (* the tree index word *)
-                                                          - by rewrite hT.
-                                                          split.         (* two parts *)
-                                                          - move=> c hc. (* a child byte c *)
-                                                            case: (c < l{hr} * (2 * spx_n)) => hcl. (* earlier lanes *)
-                                                            - apply hch1 => /#.
-                                                            - have el : (l{hr} + 1) * (2 * spx_n) = l{hr} * (2 * spx_n) + 2 * spx_n. (* index arithmetic *)
-                                                              - by ring.
-                                                              have e2l : 2 * l{hr} * spx_n = l{hr} * (2 * spx_n). (* index arithmetic *)
-                                                              - by ring.
-                                                              have ec : c = l{hr} * (2 * spx_n) + (c - l{hr} * (2 * spx_n)). (* index arithmetic *)
-                                                              - by ring.
-                                                              have hr0 : 0 <= c - l{hr} * (2 * spx_n) < 2 * spx_n. (* a bound *)
-                                                              - by smt().
-                                                              have hcd : c %/ (2 * spx_n) = l{hr}. (* the lane of the byte *)
-                                                              - by rewrite {1}ec divzMDl 1:/# (divz_small (c - l{hr} * (2 * spx_n))) 1:/#.
-                                                              have hcm : c %% (2 * spx_n) = c - l{hr} * (2 * spx_n). (* its offset in the lane *)
-                                                              - by rewrite {1}ec modzMDl (modz_small (c - l{hr} * (2 * spx_n))) 1:/#.
-                                                              rewrite hcd hcm /chl -/TT. (* simplify *)
-                                                              case: (c - l{hr} * (2 * spx_n) < spx_n) => hlo. (* left or right child *)
-                                                              - have [h1 _] := hcw1 (c - l{hr} * (2 * spx_n)) _. (* the invariant at q *)
-                                                                - by smt().
-                                                                move: h1. (* simplify the hypothesis *)
-                                                                rewrite e2l -ec hw1e hlo hBz hTT /= => ->.
-                                                                case: (fidx _md TT %/ 2 ^ to_uint jj %% 2 = 0) => hp /=. (* by the path bit *)
-                                                                - rewrite nth_cat hsn hlo /= hnd'. (* the node half *)
-                                                                  - by smt().
-                                                                  - done.
-                                                                - rewrite nth_cat hsa hlo /= hau. (* the auth half *)
-                                                                  - by smt().
-                                                                  - done.
-                                                              - have [_ h2] := hcw1 (c - l{hr} * (2 * spx_n) - spx_n) _. (* the invariant at q *)
-                                                                - by smt().
-                                                                have ec2 : (2 * l{hr} + 1) * spx_n + (c - l{hr} * (2 * spx_n) - spx_n) = c. (* index arithmetic *)
-                                                                - by ring.
-                                                                move: h2. (* simplify the hypothesis *)
-                                                                rewrite ec2 hw1e hBz hTT.
-                                                                have -> /= : c - l{hr} * (2 * spx_n) - spx_n < spx_n. (* in range *)
-                                                                - by smt().
-                                                                move=> ->. (* the invariant byte *)
-                                                                case: (fidx _md TT %/ 2 ^ to_uint jj %% 2 = 0) => hp /=. (* by the path bit *)
-                                                                - rewrite nth_cat hsn hlo /= hau. (* the auth half *)
-                                                                  - by smt().
-                                                                  - done.
-                                                                - rewrite nth_cat hsa hlo /= hnd'. (* the node half *)
-                                                                  - by smt().
-                                                                  - done.
-                                                          - move=> l' hl'. (* a lane l' *)
-                                                            rewrite !Array8.get_setE 1..4:/#. (* the updated entries *)
-                                                            case: (l' = l{hr}) => hll. (* the new lane or an old one *)
-                                                            - by rewrite hll /= (_ : 2 * l{hr} <> 2 * l{hr} + 1) 1:/# /= hh hG. (* close *)
-                                                            - rewrite (_ : 2 * l' <> 2 * l{hr} + 1) 1:/# (_ : 2 * l' <> 2 * l{hr}) 1:/# (_ : 2 * l' + 1 <> 2 * l{hr} + 1) 1:/# (_ : 2 * l' + 1 <> 2 * l{hr}) 1:/# /=. (* simplify *)
-                                                              apply hw67 => /#. (* by the invariant *)
+                              have hjn : (to_uint jj + 2) * spx_n <= (spx_a + 1) * spx_n. (* auth node jj fits the tree *)
+                              - apply StdOrder.IntOrder.ler_wpmul2r => /#.
+                              have hj1n : 0 <= (to_uint jj + 1) * spx_n. (* its offset is >= 0 *)
+                              - apply StdOrder.IntOrder.mulr_ge0 => /#.
+                              have e1 : (TT * (spx_a + 1) + 1 + to_uint jj) * spx_n = TT * (spx_a + 1) * spx_n + (to_uint jj + 1) * spx_n. (* index arithmetic *)
+                              - by ring.
+                              have e2 : (TT * (spx_a + 1) + 2 + to_uint jj) * spx_n = TT * (spx_a + 1) * spx_n + (to_uint jj + 2) * spx_n. (* index arithmetic *)
+                              - by ring.
+                              have e3 : (TT + 1) * (spx_a + 1) * spx_n = TT * (spx_a + 1) * spx_n + (spx_a + 1) * spx_n. (* index arithmetic *)
+                              - by ring.
+                              have hau : forall q, 0 <= q < spx_n => nth W8.zero _sig ((TT * (spx_a + 1) + 1 + to_uint jj) * spx_n + q) = nth W8.zero (fauth _sig TT (to_uint jj)) q. (* auth bytes come from the signature *)
+                              - move=> q hq.                             (* the byte *)
+                                rewrite /fauth /slice nth_take.
+                                - by smt().
+                                - by smt().
+                                - rewrite nth_drop => /#.                (* the byte *)
+                              have hsa : size (fauth _sig TT (to_uint jj)) = spx_n. (* an auth node has n bytes *)
+                              - rewrite /fauth /slice size_take.         (* the sizes *)
+                                - by smt().
+                                - rewrite e1 e2 size_drop.               (* the sizes *)
+                                  - by smt().
+                                  - smt().                               (* arithmetic *)
+                              have hsn := size_fnode _sig _md _ps (adrs_of _A) TT (to_uint jj) _. (* a node has n bytes *)
+                              - by smt().
+                              have hnd' : forall q, 0 <= q < spx_n => nd _sig _md _ps (adrs_of _A) (to_uint bt) (to_uint jj) (l{hr} * spx_n + q) = nth W8.zero (fnode _sig _md _ps (adrs_of _A) TT (to_uint jj)) q. (* node bytes of lane l *)
+                              - move=> q hq.                             (* close *)
+                                by rewrite /nd divzMDl 1:/# (divz_small q) 1:/# modzMDl (modz_small q) 1:/#.
+                              have hBz : (B <> W32.zero) = (fidx _md TT %/ 2 ^ to_uint jj %% 2 <> 0). (* the bit is set iff the node is odd *)
+                              - rewrite /B /TT -hB eq_iff.               (* words are equal by value *)
+                                split.                                   (* both directions *)
+                                - apply contraLR => /= h.                (* a zero value is the zero word *)
+                                  apply W32.to_uint_eq.                  (* words are equal by value *)
+                                  by rewrite h.
+                                - apply contraLR => /= h.                (* the zero word has value 0 *)
+                                  by rewrite h.
+                              have hw1e : 8 * w1 = spx_n.                (* the loop ran to the end *)
+                              - by smt().
+                              have hTT : to_uint (if W64.of_int (spx_k - 1) \ult bt * W64.of_int 4 + W64.of_int l{hr} then W64.of_int (spx_k - 1) else bt * W64.of_int 4 + W64.of_int l{hr}) = TT. (* the tree index word *)
+                              - by rewrite hT.
+                              split.                                     (* two parts *)
+                              - move=> c hc.                             (* a child byte c *)
+                                case: (c < l{hr} * (2 * spx_n)) => hcl.  (* earlier lanes *)
+                                - apply hch1 => /#.
+                                - have el : (l{hr} + 1) * (2 * spx_n) = l{hr} * (2 * spx_n) + 2 * spx_n. (* index arithmetic *)
+                                  - by ring.
+                                  have e2l : 2 * l{hr} * spx_n = l{hr} * (2 * spx_n). (* index arithmetic *)
+                                  - by ring.
+                                  have ec : c = l{hr} * (2 * spx_n) + (c - l{hr} * (2 * spx_n)). (* index arithmetic *)
+                                  - by ring.
+                                  have hr0 : 0 <= c - l{hr} * (2 * spx_n) < 2 * spx_n. (* a bound *)
+                                  - by smt().
+                                  have hcd : c %/ (2 * spx_n) = l{hr}.   (* the lane of the byte *)
+                                  - by rewrite {1}ec divzMDl 1:/# (divz_small (c - l{hr} * (2 * spx_n))) 1:/#.
+                                  have hcm : c %% (2 * spx_n) = c - l{hr} * (2 * spx_n). (* its offset in the lane *)
+                                  - by rewrite {1}ec modzMDl (modz_small (c - l{hr} * (2 * spx_n))) 1:/#.
+                                  rewrite hcd hcm /chl -/TT.             (* simplify *)
+                                  case: (c - l{hr} * (2 * spx_n) < spx_n) => hlo. (* left or right child *)
+                                  - have [h1 _] := hcw1 (c - l{hr} * (2 * spx_n)) _. (* the invariant at q *)
+                                    - by smt().
+                                    move: h1.                            (* simplify the hypothesis *)
+                                    rewrite e2l -ec hw1e hlo hBz hTT /= => ->.
+                                    case: (fidx _md TT %/ 2 ^ to_uint jj %% 2 = 0) => hp /=. (* by the path bit *)
+                                    - rewrite nth_cat hsn hlo /= hnd'.   (* the node half *)
+                                      - by smt().
+                                      - done.
+                                    - rewrite nth_cat hsa hlo /= hau.    (* the auth half *)
+                                      - by smt().
+                                      - done.
+                                  - have [_ h2] := hcw1 (c - l{hr} * (2 * spx_n) - spx_n) _. (* the invariant at q *)
+                                    - by smt().
+                                    have ec2 : (2 * l{hr} + 1) * spx_n + (c - l{hr} * (2 * spx_n) - spx_n) = c. (* index arithmetic *)
+                                    - by ring.
+                                    move: h2.                            (* simplify the hypothesis *)
+                                    rewrite ec2 hw1e hBz hTT.
+                                    have -> /= : c - l{hr} * (2 * spx_n) - spx_n < spx_n. (* in range *)
+                                    - by smt().
+                                    move=> ->.                           (* the invariant byte *)
+                                    case: (fidx _md TT %/ 2 ^ to_uint jj %% 2 = 0) => hp /=. (* by the path bit *)
+                                    - rewrite nth_cat hsn hlo /= hau.    (* the auth half *)
+                                      - by smt().
+                                      - done.
+                                    - rewrite nth_cat hsa hlo /= hnd'.   (* the node half *)
+                                      - by smt().
+                                      - done.
+                              - move=> l' hl'.                           (* a lane l' *)
+                                rewrite !Array8.get_setE 1..4:/#.        (* the updated entries *)
+                                case: (l' = l{hr}) => hll.               (* the new lane or an old one *)
+                                - by rewrite hll /= (_ : 2 * l{hr} <> 2 * l{hr} + 1) 1:/# /= hh hG. (* close *)
+                                - rewrite (_ : 2 * l' <> 2 * l{hr} + 1) 1:/# (_ : 2 * l' <> 2 * l{hr}) 1:/# (_ : 2 * l' + 1 <> 2 * l{hr} + 1) 1:/# (_ : 2 * l' + 1 <> 2 * l{hr}) 1:/# /=. (* simplify *)
+                                  apply hw67 => /#.                      (* by the invariant *)
 
                   (* while: code before the lane loop *)
                   - auto => &hr [#] <- hsig hmd hseed hA_ hind hbt hb0 hb1 hroot hsz hgi hj0 hj1 hnd hlt /=. (* the lane loop entry *)
-                    have hja : to_uint jj < spx_a.                      (* simplify the hypothesis *)
+                    have hja : to_uint jj < spx_a.                       (* simplify the hypothesis *)
                     - move: hlt.
                       rewrite W32.ultE W32.of_uintK => /#.
-                    split.                                              (* the easy part *)
+                    split.                                               (* the easy part *)
                     - by smt().
                     - move=> ch l0 w hnl [#] _ _ _ _ _ _ _ _ _ _ _ _ _ _ hl1 hch hw67. (* the loop exit *)
-                      have hl4 : l0 = 4.                                (* the loop ran to the end *)
+                      have hl4 : l0 = 4.                                 (* the loop ran to the end *)
                       - by smt().
-                      split.                                            (* the unchanged invariant parts *)
-                      - by done.
-                      - split.
-                        - by done.
-                        - split.
-                          - by done.
-                          - split.
-                            - by done.
-                            - split.
-                              - by done.
-                              - split.
-                                - by done.
-                                - split.
-                                  - by done.
-                                  - split.
-                                    - by done.
-                                    - split.
-                                      - by done.
-                                      - split.
-                                        - by done.
-                                        - split.
-                                          - by done.
-                                          - split.
-                                            - by done.
-                                            - split.                    (* two parts *)
-                                              - move=> c hc.            (* by the invariant *)
-                                                apply hch => /#.
-                                              - move=> l' hl'.          (* by the invariant *)
-                                                apply hw67 => /#.
-                - wp.                                                   (* the straight-line code *)
-                  ecall (Xmss.thash_x4_2n_correct _ps _A w67 children). (* the four parent hashes *)
+                      do 12! (split; 1: done).                           (* the unchanged invariant parts *)
+                      split.                                             (* two parts *)
+                      - move=> c hc.                                     (* by the invariant *)
+                        apply hch => /#.
+                      - move=> l' hl'.                                   (* by the invariant *)
+                        apply hw67 => /#.
+                - wp.                                                    (* the straight-line code *)
+                  ecall (Xmss.thash_x4_2n_correct _ps _A w67 children).  (* the four parent hashes *)
                   auto => &hr [#] hsig hmd hseed hA_ hind hbt hb0 hb1 hroot hsz hgi -> hj hnd hch hw67 /=. (* name the invariant *)
-                  rewrite hseed hA_ /=.                                 (* simplify *)
+                  rewrite hseed hA_ /=.                                  (* simplify *)
                   move=> nv hnv.
-                  have hj1 : to_uint (jj + W32.one) = to_uint jj + 1.   (* a bound *)
+                  have hj1 : to_uint (jj + W32.one) = to_uint jj + 1.    (* a bound *)
                   - rewrite W32.to_uintD_small /= /#.
-                  rewrite hj1.                                          (* simplify *)
-                  have hj0 := W32.to_uint_cmp jj.                       (* jj is a word *)
-                  split.                                                (* the unchanged invariant parts *)
-                  - by done.
-                  - split.
+                  rewrite hj1.                                           (* simplify *)
+                  have hj0 := W32.to_uint_cmp jj.                        (* jj is a word *)
+                  do 8! (split; 1: done).                                (* the unchanged invariant parts *)
+                  split.
+                  - by smt().
+                  - move=> k hk.                                         (* a byte k *)
+                    have hl : 0 <= k %/ spx_n < 4.                       (* the lane of byte k *)
+                    - split.                                             (* both bounds *)
+                      - by smt(divz_ge0).
+                      - move=> _.
+                        rewrite ltz_divLR /#.
+                    have hq : 0 <= k %% spx_n < spx_n.                   (* a bound *)
+                    - by smt().
+                    have [hw6 hw7] := hw67 (k %/ spx_n) hl.              (* the lane address *)
+                    have := hnv (k %/ spx_n) hl.                         (* the lane hash *)
+                    rewrite /Xmss.Hash.lane_adrs hw6 AdrsProps.adrs_of_chain_hash hw7 hj1 => hlane. (* simplify *)
+                    have -> : nv.[k] = nth W8.zero (Xmss.Hash.lane nv (k %/ spx_n)) (k %% spx_n). (* the byte *)
+                    - by rewrite /Xmss.Hash.lane nth_mkseq // /= -divz_eq.
+                    rewrite hlane /nd fnodeS 1:/# /fstep.                (* simplify *)
+                    congr.                                               (* the same hash inputs *)
+                    congr.
+                    pose l0 := k %/ spx_n.                               (* an abbreviation *)
+                    have htk := tl_range (to_uint bt) l0 _ _.            (* the tree index is in range *)
                     - by done.
-                    - split.
-                      - by done.
-                      - split.
-                        - by done.
-                        - split.
-                          - by done.
-                          - split.
-                            - by done.
-                            - split.
-                              - by done.
-                              - split.
-                                - by done.
-                                - split.
-                                  - by smt().
-                                  - move=> k hk.                        (* a byte k *)
-                                    have hl : 0 <= k %/ spx_n < 4.      (* the lane of byte k *)
-                                    - split.                            (* both bounds *)
-                                      - by smt(divz_ge0).
-                                      - move=> _.
-                                        rewrite ltz_divLR /#.
-                                    have hq : 0 <= k %% spx_n < spx_n.  (* a bound *)
-                                    - by smt().
-                                    have [hw6 hw7] := hw67 (k %/ spx_n) hl. (* the lane address *)
-                                    have := hnv (k %/ spx_n) hl.        (* the lane hash *)
-                                    rewrite /Xmss.Hash.lane_adrs hw6 AdrsProps.adrs_of_chain_hash hw7 hj1 => hlane. (* simplify *)
-                                    have -> : nv.[k] = nth W8.zero (Xmss.Hash.lane nv (k %/ spx_n)) (k %% spx_n). (* the byte *)
-                                    - by rewrite /Xmss.Hash.lane nth_mkseq // /= -divz_eq.
-                                    rewrite hlane /nd fnodeS 1:/# /fstep. (* simplify *)
-                                    congr.                              (* the same hash inputs *)
-                                    congr.
-                                    pose l0 := k %/ spx_n.              (* an abbreviation *)
-                                    have htk := tl_range (to_uint bt) l0 _ _. (* the tree index is in range *)
-                                    - by done.
-                                    - by smt().
-                                    have hss : size _sig = fors_sig.    (* the signature length *)
-                                    - by rewrite -hsig Array_fors_sig.size_to_list.
-                                    have [hs hse] := fors_sig_small.    (* the signature size *)
-                                    have [hpos hfit] := tree_fit (tl (to_uint bt) l0) _. (* tree tl (to_uint bt) l0 is inside the signature *)
-                                    - by done.
-                                    have hjn : (to_uint jj + 2) * spx_n <= (spx_a + 1) * spx_n. (* auth node jj fits the tree *)
-                                    - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-                                    have hsa : size (fauth _sig (tl (to_uint bt) l0) (to_uint jj)) = spx_n. (* an auth node has n bytes *)
-                                    - rewrite /fauth /slice size_take.  (* the sizes *)
-                                      - by smt().
-                                      - have e1 : (tl (to_uint bt) l0 * (spx_a + 1) + 1 + to_uint jj) * spx_n = tl (to_uint bt) l0 * (spx_a + 1) * spx_n + (to_uint jj + 1) * spx_n. (* index arithmetic *)
-                                        - by ring.
-                                        have e2 : (tl (to_uint bt) l0 * (spx_a + 1) + 2 + to_uint jj) * spx_n = tl (to_uint bt) l0 * (spx_a + 1) * spx_n + (to_uint jj + 2) * spx_n. (* index arithmetic *)
-                                        - by ring.
-                                        have e3 : (tl (to_uint bt) l0 + 1) * (spx_a + 1) * spx_n = tl (to_uint bt) l0 * (spx_a + 1) * spx_n + (spx_a + 1) * spx_n. (* index arithmetic *)
-                                        - by ring.
-                                        have hj1n : 0 <= (to_uint jj + 1) * spx_n. (* its offset is >= 0 *)
-                                        - apply StdOrder.IntOrder.mulr_ge0 => /#.
-                                        rewrite e1 e2 size_drop.        (* the sizes *)
-                                        - by smt().
-                                        - smt().                        (* arithmetic *)
-                                    have hsn := size_fnode _sig _md _ps (adrs_of _A) (tl (to_uint bt) l0) (to_uint jj) _. (* a node has n bytes *)
-                                    - by smt().
-                                    have -> : (if fidx _md (tl (to_uint bt) l0) %/ 2 ^ to_uint jj %% 2 = 0 then fnode _sig _md _ps (adrs_of _A) (tl (to_uint bt) l0) (to_uint jj) ++ fauth _sig (tl (to_uint bt) l0) (to_uint jj) else fauth _sig (tl (to_uint bt) l0) (to_uint jj) ++ fnode _sig _md _ps (adrs_of _A) (tl (to_uint bt) l0) (to_uint jj)) = chl _sig _md _ps (adrs_of _A) (to_uint bt) (to_uint jj) l0. (* fold chl *)
-                                    - by rewrite /chl.
-                                    apply (eq_from_nth W8.zero).        (* bytewise *)
-                                    - rewrite /chl.                     (* by the path bit *)
-                                      case: (fidx _md (tl (to_uint bt) l0) %/ 2 ^ to_uint jj %% 2 = 0) => _.
-                                      - by rewrite size_cat /Xmss.lane2 size_mkseq /#. (* the node, then the authentication node *)
-                                      - by rewrite size_cat /Xmss.lane2 size_mkseq /#. (* the authentication node, then the node *)
-                                    - move=> i.                         (* the sizes *)
-                                      rewrite /Xmss.lane2 size_mkseq => hi.
-                                      rewrite nth_mkseq 1:/# /= hch.    (* the byte *)
-                                      - have : (l0 + 1) * (2 * spx_n) <= 4 * (2 * spx_n). (* a fact *)
-                                        - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-                                        move=> hle.                     (* introduce *)
-                                        have : 0 <= l0 * (2 * spx_n).
-                                        - apply StdOrder.IntOrder.mulr_ge0 => /#.
-                                        smt().                          (* arithmetic *)
-                                      - by rewrite divzMDl 1:/# (divz_small i) 1:/# modzMDl (modz_small i) 1:/#. (* close *)
+                    - by smt().
+                    have hss : size _sig = fors_sig.                     (* the signature length *)
+                    - by rewrite -hsig Array_fors_sig.size_to_list.
+                    have [hs hse] := fors_sig_small.                     (* the signature size *)
+                    have [hpos hfit] := tree_fit (tl (to_uint bt) l0) _. (* tree tl (to_uint bt) l0 is inside the signature *)
+                    - by done.
+                    have hjn : (to_uint jj + 2) * spx_n <= (spx_a + 1) * spx_n. (* auth node jj fits the tree *)
+                    - apply StdOrder.IntOrder.ler_wpmul2r => /#.
+                    have hsa : size (fauth _sig (tl (to_uint bt) l0) (to_uint jj)) = spx_n. (* an auth node has n bytes *)
+                    - rewrite /fauth /slice size_take.                   (* the sizes *)
+                      - by smt().
+                      - have e1 : (tl (to_uint bt) l0 * (spx_a + 1) + 1 + to_uint jj) * spx_n = tl (to_uint bt) l0 * (spx_a + 1) * spx_n + (to_uint jj + 1) * spx_n. (* index arithmetic *)
+                        - by ring.
+                        have e2 : (tl (to_uint bt) l0 * (spx_a + 1) + 2 + to_uint jj) * spx_n = tl (to_uint bt) l0 * (spx_a + 1) * spx_n + (to_uint jj + 2) * spx_n. (* index arithmetic *)
+                        - by ring.
+                        have e3 : (tl (to_uint bt) l0 + 1) * (spx_a + 1) * spx_n = tl (to_uint bt) l0 * (spx_a + 1) * spx_n + (spx_a + 1) * spx_n. (* index arithmetic *)
+                        - by ring.
+                        have hj1n : 0 <= (to_uint jj + 1) * spx_n.       (* its offset is >= 0 *)
+                        - apply StdOrder.IntOrder.mulr_ge0 => /#.
+                        rewrite e1 e2 size_drop.                         (* the sizes *)
+                        - by smt().
+                        - smt().                                         (* arithmetic *)
+                    have hsn := size_fnode _sig _md _ps (adrs_of _A) (tl (to_uint bt) l0) (to_uint jj) _. (* a node has n bytes *)
+                    - by smt().
+                    have -> : (if fidx _md (tl (to_uint bt) l0) %/ 2 ^ to_uint jj %% 2 = 0 then fnode _sig _md _ps (adrs_of _A) (tl (to_uint bt) l0) (to_uint jj) ++ fauth _sig (tl (to_uint bt) l0) (to_uint jj) else fauth _sig (tl (to_uint bt) l0) (to_uint jj) ++ fnode _sig _md _ps (adrs_of _A) (tl (to_uint bt) l0) (to_uint jj)) = chl _sig _md _ps (adrs_of _A) (to_uint bt) (to_uint jj) l0. (* fold chl *)
+                    - by rewrite /chl.
+                    apply (eq_from_nth W8.zero).                         (* bytewise *)
+                    - rewrite /chl.                                      (* by the path bit *)
+                      case: (fidx _md (tl (to_uint bt) l0) %/ 2 ^ to_uint jj %% 2 = 0) => _.
+                      - by rewrite size_cat /Xmss.lane2 size_mkseq /#.   (* the node, then the authentication node *)
+                      - by rewrite size_cat /Xmss.lane2 size_mkseq /#.   (* the authentication node, then the node *)
+                    - move=> i.                                          (* the sizes *)
+                      rewrite /Xmss.lane2 size_mkseq => hi.
+                      rewrite nth_mkseq 1:/# /= hch.                     (* the byte *)
+                      - have : (l0 + 1) * (2 * spx_n) <= 4 * (2 * spx_n). (* a fact *)
+                        - apply StdOrder.IntOrder.ler_wpmul2r => /#.
+                        move=> hle.                                      (* introduce *)
+                        have : 0 <= l0 * (2 * spx_n).
+                        - apply StdOrder.IntOrder.mulr_ge0 => /#.
+                        smt().                                           (* arithmetic *)
+                      - by rewrite divzMDl 1:/# (divz_small i) 1:/# modzMDl (modz_small i) 1:/#. (* close *)
 
               (* while: code before the height loop *)
               - auto => &hr [#] hsig hmd hseed hA_ hind hbt hb0 hb1 hroot hsz hgi hnd /=. (* j = 0 *)
@@ -4173,18 +3816,18 @@ proof.
 
                 (* while: code in the word loop *)
                 - auto => &hr [#] hsig hmd hseed hA_ hind hbt hb0 hb1 hoff hl0 hl1 hroot hnd hinc hw0 _ hcur hw /=. (* one word *)
-                  have hb9 : to_uint bt < 9.                        (* a bound *)
+                  have hb9 : to_uint bt < 9.                            (* a bound *)
                   - by smt().
                   have hkp : (4 * to_uint bt + l{hr} + 1) * spx_n <= fors_kpad_bytes. (* a bound *)
                   - rewrite /fors_kpad_bytes.
                     apply StdOrder.IntOrder.ler_wpmul2r => /#.
-                  have hbn : to_uint bt * (4 * spx_n) <= 8 * 128.   (* a bound *)
+                  have hbn : to_uint bt * (4 * spx_n) <= 8 * 128.       (* a bound *)
                   - apply StdOrder.IntOrder.ler_pmul => /#.
-                  have hbn0 : 0 <= to_uint bt * (4 * spx_n).        (* a bound *)
+                  have hbn0 : 0 <= to_uint bt * (4 * spx_n).            (* a bound *)
                   - apply StdOrder.IntOrder.mulr_ge0 => /#.
-                  have hln : l{hr} * spx_n <= 3 * 32.               (* a bound *)
+                  have hln : l{hr} * spx_n <= 3 * 32.                   (* a bound *)
                   - apply StdOrder.IntOrder.ler_pmul => /#.
-                  have hln0 : 0 <= l{hr} * spx_n.                   (* the lane offset is >= 0 *)
+                  have hln0 : 0 <= l{hr} * spx_n.                       (* the lane offset is >= 0 *)
                   - apply StdOrder.IntOrder.mulr_ge0 => //.
                   have hO : to_uint (off{hr} + W64.of_int (l{hr} * spx_n + 8 * w{hr})) = (4 * to_uint bt + l{hr}) * spx_n + 8 * w{hr}. (* a fact *)
                   - have h4n : to_uint (W64.of_int (4 * spx_n)) = 4 * spx_n. (* a bound *)
@@ -4193,96 +3836,61 @@ proof.
                     - rewrite W64.of_uintK modz_small => /#.
                     have hM : to_uint (bt * W64.of_int (4 * spx_n)) = to_uint bt * (4 * spx_n). (* a bound *)
                     - rewrite W64.to_uintM_small h4n // => /#.
-                    rewrite hoff W64.to_uintD_small hM hL.          (* the offset value *)
+                    rewrite hoff W64.to_uintD_small hM hL.              (* the offset value *)
                     - by smt().
                     - by ring.
-                  split.                                            (* the unchanged invariant parts *)
-                  - by done.
-                  - split.
-                    - by done.
-                    - split.
-                      - by done.
-                      - split.
-                        - by done.
-                        - split.
-                          - by done.
-                          - split.
-                            - by done.
-                            - split.
-                              - by done.
-                              - split.
-                                - by done.
-                                - split.
-                                  - by done.
-                                  - have htl : tl (to_uint bt) l{hr} = tl 0 (4 * to_uint bt + l{hr}). (* the tree index is in range *)
-                                    - by rewrite /tl.
-                                    have hl4n : (l{hr} + 1) * spx_n <= 4 * spx_n. (* a bound *)
-                                    - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-                                    have hndl : forall q, 0 <= q < spx_n => nodes{hr}.[l{hr} * spx_n + q] = nth W8.zero (fnode _sig _md _ps (adrs_of _A) (tl 0 (4 * to_uint bt + l{hr})) spx_a) q. (* node bytes of lane l *)
-                                    - move=> q hq.                  (* a byte q *)
-                                      rewrite hnd 1:/# /nd divzMDl 1:/# (divz_small q) 1:/# modzMDl (modz_small q) 1:/# /=.
-                                      by rewrite htl.               (* close *)
-                                    split.                          (* two parts *)
-                                    - move=> t0 q [ht0 ht1] hq.     (* a root byte *)
-                                      have hle : (t0 + 1) * spx_n <= (4 * to_uint bt + l{hr}) * spx_n. (* a bound *)
-                                      - apply StdOrder.IntOrder.ler_wpmul2r => /#.
-                                      have htn : 0 <= t0 * spx_n.   (* a bound *)
-                                      - apply StdOrder.IntOrder.mulr_ge0 => //.
-                                      rewrite hO (wr_kp roots{hr}). (* the written bytes *)
-                                      - by smt().
-                                      - by smt().
-                                      - by smt().
-                                      - rewrite ifF 1:/#.           (* simplify *)
-                                        by apply hroot.             (* by the invariant *)
-                                    - split.                        (* the unchanged invariant parts *)
-                                      - by done.
-                                      - split.
-                                        - by done.
-                                        - split.
-                                          - by smt().
-                                          - move=> q hq.            (* a byte q *)
-                                            have htn : 0 <= (4 * to_uint bt + l{hr}) * spx_n. (* a bound *)
-                                            - apply StdOrder.IntOrder.mulr_ge0 => /#.
-                                            rewrite hO (wr_kp roots{hr}). (* the written bytes *)
-                                            - by smt().
-                                            - by smt().
-                                            - by smt().
-                                            - case: (8 * w{hr} <= q) => hq8. (* copied already or not *)
-                                              - rewrite ifT 1:/# (rd_sk nodes{hr}) 1..3:/#. (* the read bytes *)
-                                                by rewrite (_ : l{hr} * spx_n + 8 * w{hr} + ((4 * to_uint bt + l{hr}) * spx_n + q - ((4 * to_uint bt + l{hr}) * spx_n + 8 * w{hr})) = l{hr} * spx_n + q) 1:/# hndl /#. (* close *)
-                                              - by rewrite ifF 1:/# hcur /#. (* close *)
+                  do 9! (split; 1: done).                               (* the unchanged invariant parts *)
+                  have htl : tl (to_uint bt) l{hr} = tl 0 (4 * to_uint bt + l{hr}). (* the tree index is in range *)
+                  - by rewrite /tl.
+                  have hl4n : (l{hr} + 1) * spx_n <= 4 * spx_n.         (* a bound *)
+                  - apply StdOrder.IntOrder.ler_wpmul2r => /#.
+                  have hndl : forall q, 0 <= q < spx_n => nodes{hr}.[l{hr} * spx_n + q] = nth W8.zero (fnode _sig _md _ps (adrs_of _A) (tl 0 (4 * to_uint bt + l{hr})) spx_a) q. (* node bytes of lane l *)
+                  - move=> q hq.                                        (* a byte q *)
+                    rewrite hnd 1:/# /nd divzMDl 1:/# (divz_small q) 1:/# modzMDl (modz_small q) 1:/# /=.
+                    by rewrite htl.                                     (* close *)
+                  split.                                                (* two parts *)
+                  - move=> t0 q [ht0 ht1] hq.                           (* a root byte *)
+                    have hle : (t0 + 1) * spx_n <= (4 * to_uint bt + l{hr}) * spx_n. (* a bound *)
+                    - apply StdOrder.IntOrder.ler_wpmul2r => /#.
+                    have htn : 0 <= t0 * spx_n.                         (* a bound *)
+                    - apply StdOrder.IntOrder.mulr_ge0 => //.
+                    rewrite hO (wr_kp roots{hr}).                       (* the written bytes *)
+                    - by smt().
+                    - by smt().
+                    - by smt().
+                    - rewrite ifF 1:/#.                                 (* simplify *)
+                      by apply hroot.                                   (* by the invariant *)
+                  - do 2! (split; 1: done).                             (* the unchanged invariant parts *)
+                    split.
+                    - by smt().
+                    - move=> q hq.                                      (* a byte q *)
+                      have htn : 0 <= (4 * to_uint bt + l{hr}) * spx_n. (* a bound *)
+                      - apply StdOrder.IntOrder.mulr_ge0 => /#.
+                      rewrite hO (wr_kp roots{hr}).                     (* the written bytes *)
+                      - by smt().
+                      - by smt().
+                      - by smt().
+                      - case: (8 * w{hr} <= q) => hq8.                  (* copied already or not *)
+                        - rewrite ifT 1:/# (rd_sk nodes{hr}) 1..3:/#.   (* the read bytes *)
+                          by rewrite (_ : l{hr} * spx_n + 8 * w{hr} + ((4 * to_uint bt + l{hr}) * spx_n + q - ((4 * to_uint bt + l{hr}) * spx_n + 8 * w{hr})) = l{hr} * spx_n + q) 1:/# hndl /#. (* close *)
+                        - by rewrite ifF 1:/# hcur /#.                  (* close *)
 
                 (* while: code before the word loop *)
                 - auto => &hr [#] hsig hmd hseed hA_ hind hbt hb0 hb1 hoff hl0 _ hroot hnd hl4 /=. (* the words of lane l *)
-                  split.                                    (* the easy part *)
+                  split.                                            (* the easy part *)
                   - by smt().
                   - move=> rr w0 hw [#] _ _ _ _ _ _ _ _ _ _ _ hrr _ _ hw1 hcur. (* the loop exit *)
-                    split.                                  (* the unchanged invariant parts *)
-                    - by done.
-                    - split.
-                      - by done.
-                      - split.
-                        - by done.
-                        - split.
-                          - by done.
-                          - split.
-                            - by done.
-                            - split.
-                              - by done.
-                              - split.
-                                - by done.
-                                - split.
-                                  - by done.
-                                  - split.
-                                    - by smt().
-                                    - split.                (* the invariant parts *)
-                                      - move=> t0 q ht hq.  (* a root byte *)
-                                        case: (t0 < 4 * to_uint bt + l{hr}) => hlt. (* earlier roots *)
-                                        - by apply hrr => /#.
-                                        - have -> : t0 = 4 * to_uint bt + l{hr}. (* the current root *)
-                                          - by smt().
-                                          apply hcur => /#. (* by the invariant *)
-                                      - by exact hnd.
+                    do 8! (split; 1: done).                         (* the unchanged invariant parts *)
+                    split.
+                    - by smt().
+                    - split.                                        (* the invariant parts *)
+                      - move=> t0 q ht hq.                          (* a root byte *)
+                        case: (t0 < 4 * to_uint bt + l{hr}) => hlt. (* earlier roots *)
+                        - by apply hrr => /#.
+                        - have -> : t0 = 4 * to_uint bt + l{hr}.    (* the current root *)
+                          - by smt().
+                          apply hcur => /#.                         (* by the invariant *)
+                      - by exact hnd.
 
               (* while: code before the lane loop *)
               - auto => &hr [#] hsig hmd hseed hA_ hind hbt hb0 hb1 hroot hsz hnd /=. (* the four lanes *)

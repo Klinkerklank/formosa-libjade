@@ -2740,17 +2740,14 @@ proof.
           have [hp hc] := squeeze_word (fun l => keccak_f1600_op (ABSORB1600 (W8.of_int 31) 136 (x4_in _ps _a _w _x l))) st{hr} out{hr} l{hr} k{hr} _ _ hst hprev hcur. (* the store (squeeze_word) *)
           - by done.
           - by done.
-          split.                                               (* 0 <= l *)
-          - by done.
-          - split.                                             (* l < 4 *)
-            - by done.
-            - split.                                           (* the word counter *)
-              - by smt().
-              - split.                                         (* the permuted state *)
-                - by [].
-                - split.                                       (* the lanes before, and word k *)
-                  - exact hp.
-                  - exact hc.
+          do 2! (split; 1: done).                              (* 0 <= l; l < 4 *)
+          split.                                               (* the word counter *)
+          - by smt().
+          - split.                                             (* the permuted state *)
+            - by [].
+            - split.                                           (* the lanes before, and word k *)
+              - exact hp.
+              - exact hc.
 
         (* while: code before the word loop *)
         - auto.                                             (* the word counter starts at 0 *)

@@ -804,8 +804,8 @@ proof.
             rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus). (* drop the outer mod 2^32 *)
             - by smt(modz_ge0 ltz_pmod).                                (* the byte is below 2^32 *)
             - by rewrite W8.of_int_mod mulzC exprM.                     (* 2^(8k) = 256^k *)
-          rewrite hx hd hc hinc /=.
-          split.
+          rewrite hx hd hc hinc /=.                                     (* the state after this byte *)
+          split.                                                        (* the invariant again *)
           - exact hla.
           - split.
             - by smt().                                                 (* k + 1 <= 2 *)
@@ -1615,8 +1615,8 @@ proof.
             rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus). (* drop the outer mod 2^32 *)
             - by smt(modz_ge0 ltz_pmod).                                (* the byte is below 2^32 *)
             - by rewrite W8.of_int_mod mulzC exprM.                     (* 2^(8k) = 256^k *)
-          rewrite hx hd hc hinc /=.
-          split.
+          rewrite hx hd hc hinc /=.                                     (* the state after this byte *)
+          split.                                                        (* the invariant again *)
           - exact hla.
           - split.
             - by smt().                                                 (* k + 1 <= 2 *)
@@ -2448,8 +2448,8 @@ proof.
             rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus). (* drop the outer mod 2^32 *)
             - by smt(modz_ge0 ltz_pmod).                                (* the byte is below 2^32 *)
             - by rewrite W8.of_int_mod mulzC exprM.                     (* 2^(8k) = 256^k *)
-          rewrite hx hd hc hinc /=.
-          split.
+          rewrite hx hd hc hinc /=.                                     (* the state after this byte *)
+          split.                                                        (* the invariant again *)
           - exact hla.
           - split.
             - by smt().                                                 (* k + 1 <= 2 *)
