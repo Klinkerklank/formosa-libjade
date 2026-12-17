@@ -75,6 +75,10 @@ clone SubByteArrayInit as SBI16368_128 with theory SB <- SBArray16368_128.
 clone SubByteArrayInit as SBI131056_16 with theory SB <- SBArray131056_16.
 clone SubByteArrayInit as SBI131056_64 with theory SB <- SBArray131056_64.
 clone SubByteArrayInit as SBI131056_128 with theory SB <- SBArray131056_128.
+(* the flat tree of xmss_node: writes that keep what is initialised *)
+clone SubInitKeep as SK16368_16 with theory SB <- SBArray16368_16.
+clone SubInitKeep as SK16368_64 with theory SB <- SBArray16368_64.
+clone SubInitKeep as SK16368_128 with theory SB <- SBArray16368_128.
 
 
 (* ---- the Keccak procedures, from the safety proofs of fips202 ---- *)
@@ -98,67 +102,105 @@ clone Keccak1600_avx2_safety.KeccakArrayAvx2Safety as KA_KN
 lemma __adrs_to_bytes_proof _bytes _b_bytes _adrs _b_adrs :
   __adrs_to_bytes_spec _bytes _b_bytes _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_to_bytes_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 lemma __adrs_init_proof _adrs _b_adrs :
   __adrs_init_spec _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_init_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 lemma __adrs_clone_proof _adrs_new _b_adrs_new _adrs _b_adrs :
   __adrs_clone_spec _adrs_new _b_adrs_new _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_clone_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 lemma __adrs_set_layer_addr_proof _adrs _b_adrs _layer :
   __adrs_set_layer_addr_spec _adrs _b_adrs _layer.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_set_layer_addr_spec.
+proc.
+by auto.
 qed.
 
 lemma __adrs_set_tree_addr_proof _adrs _b_adrs _tree _b_tree :
   __adrs_set_tree_addr_spec _adrs _b_adrs _tree _b_tree.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_set_tree_addr_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 lemma __adrs_set_type_and_clear_proof _adrs _b_adrs _t :
   __adrs_set_type_and_clear_spec _adrs _b_adrs _t.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_set_type_and_clear_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 lemma __adrs_set_key_pair_addr_proof _adrs _b_adrs _keypair :
   __adrs_set_key_pair_addr_spec _adrs _b_adrs _keypair.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_set_key_pair_addr_spec.
+proc.
+by auto.
 qed.
 
 lemma __adrs_set_tree_height_proof _adrs _b_adrs _height :
   __adrs_set_tree_height_spec _adrs _b_adrs _height.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_set_tree_height_spec.
+proc.
+by auto.
 qed.
 
 lemma __adrs_set_tree_index_proof _adrs _b_adrs _treeindex :
   __adrs_set_tree_index_spec _adrs _b_adrs _treeindex.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_set_tree_index_spec.
+proc.
+by auto.
 qed.
 
 lemma __adrs_get_key_pair_addr_proof _adrs _b_adrs :
   __adrs_get_key_pair_addr_spec _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_get_key_pair_addr_spec.
+proc.
+by auto.
 qed.
 
 lemma __adrs_get_tree_index_proof _adrs _b_adrs :
   __adrs_get_tree_index_spec _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__adrs_get_tree_index_spec.
+proc.
+by auto.
 qed.
 
 (* ---- fips202/common/keccak1600_generic.jinc ---- *)
@@ -1032,19 +1074,35 @@ qed.
 lemma thash_x4_n____thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_n____thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_n____thash_x4_spec.
+proc.
+do 8!(unroll for ^while).
+wp.
+ecall (_keccakf1600_avx2x4_proof param b_param).
+by auto.
 qed.
 
 lemma thash_x4_n__thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_n__thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_n__thash_x4_spec.
+proc.
+wp.
+ecall (thash_x4_n____thash_x4_proof param_3 b_param param_2 (BArray64.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma thash_x4_n__thash_x4_io_proof _io _b_io _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_n__thash_x4_io_spec _io _b_io _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_n__thash_x4_io_spec.
+proc.
+wp.
+ecall (thash_x4_n____thash_x4_proof param_3 b_param param_2 (BArray64.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/hash/shake256_x4/thash_x4.jinc (namespace thash_x4_n_kp) ---- *)
@@ -1052,13 +1110,24 @@ qed.
 lemma thash_x4_n_kp____thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_n_kp____thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_n_kp____thash_x4_spec.
+proc.
+do 8!(unroll for ^while).
+wp.
+ecall (_keccakf1600_avx2x4_proof param b_param).
+by auto.
 qed.
 
 lemma thash_x4_n_kp__thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_n_kp__thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_n_kp__thash_x4_spec.
+proc.
+wp.
+ecall (thash_x4_n_kp____thash_x4_proof param_3 b_param param_2 (BArray64.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param (BArray48.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/hash/shake256_x4/thash_x4.jinc (namespace thash_x4_2n) ---- *)
@@ -1066,13 +1135,24 @@ qed.
 lemma thash_x4_2n____thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_2n____thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_2n____thash_x4_spec.
+proc.
+do 8!(unroll for ^while).
+wp.
+ecall (_keccakf1600_avx2x4_proof param b_param).
+by auto.
 qed.
 
 lemma thash_x4_2n__thash_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67 :
   thash_x4_2n__thash_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _w67 _b_w67.
 proof.
-admit.
+hint +safety.
+rewrite /thash_x4_2n__thash_x4_spec.
+proc.
+wp.
+ecall (thash_x4_2n____thash_x4_proof param_3 b_param param_2 (BArray128.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/hash/shake256_x4/tlen_x4.jinc ---- *)
@@ -1080,7 +1160,157 @@ qed.
 lemma t_len_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _kp _b_kp :
   t_len_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _kp _b_kp.
 proof.
-admit.
+hint +safety.
+rewrite /t_len_x4_spec.
+proc.
+
+(* the four outputs, 16 bytes per lane *)
+while (0 <= l <= 4 /\ is_init b_out 0 (16 * l) /\ valid trace_t_len_x4).
+- wp.
+  while (0 <= k <= 2 /\ 0 <= l < 4 /\ is_init b_out 0 (16 * l + 8 * k)
+         /\ valid trace_t_len_x4).
+  + auto => &hr [[hk [hl [ho hv]]] hlt] /=.
+    rewrite hv /=.
+    split.
+    - by smt().
+    split.
+    - by smt().
+    split.
+    - apply BI64.is_init_set64d_grow.
+      - by smt().
+      by smt().
+    by smt().
+  by auto => /#.
+wp.
+ecall (_keccakf1600_avx2x4_proof param_1 (BArray800.init_arr (W8.of_int 255))).
+wp.
+
+(* the padding and the last block: bounds only *)
+while (0 <= l <= 4 /\ valid trace_t_len_x4).
+- by auto => /#.
+wp.
+while (0 <= k <= 8 /\ valid trace_t_len_x4).
+- wp.
+  while (0 <= l <= 4 /\ 0 <= k < 8 /\ valid trace_t_len_x4).
+  + by auto => /#.
+  by auto => /#.
+wp.
+
+(* the three full blocks: block blk starts at byte 88 + 136 blk of each
+   lane's 560 input bytes *)
+while (to_uint blk <= 3 /\ to_uint off = 88 + 136 * to_uint blk
+       /\ valid trace_t_len_x4).
+- wp.
+  ecall (_keccakf1600_avx2x4_proof param_0 (BArray800.init_arr (W8.of_int 255))).
+  wp.
+  while (0 <= k <= 17 /\ to_uint blk < 3 /\ to_uint off = 88 + 136 * to_uint blk
+         /\ valid trace_t_len_x4).
+  + wp.
+    while (0 <= l <= 4 /\ 0 <= k < 17 /\ to_uint blk < 3
+           /\ to_uint off = 88 + 136 * to_uint blk
+           /\ valid trace_t_len_x4).
+    * auto => &hr [[hl [hk [hb [ho hv]]]] hlt] /=.
+      have h1 : to_uint (W64.of_int (l{hr} * 560) + off{hr}) = l{hr} * 560 + to_uint off{hr}.
+      - rewrite W64.to_uintD_small W64.of_uintK /ptr_modulus /=.
+        - by smt().
+        by smt().
+      have hoff : to_uint (W64.of_int (l{hr} * 560) + off{hr} + W64.of_int (8 * k{hr}))
+                  = l{hr} * 560 + to_uint off{hr} + 8 * k{hr}.
+      - rewrite W64.to_uintD_small h1 W64.of_uintK /ptr_modulus /=.
+        - by smt().
+        by smt().
+      rewrite hoff hv /=.
+      by smt(W64.to_uint_cmp).
+    by auto => /#.
+  auto => &hr [[hb [ho hv]] hlt] /=.
+  move: hlt.
+  rewrite W64.ultE /= => hlt.
+  rewrite hv /=.
+  split.
+  - by smt().
+  move=> k0 t0 hexit [_ [_ [_ hv0]]] r [hr2 hvr].
+  rewrite hv0 hvr hr2 /=.
+  rewrite W64.to_uintD_small /=.
+  - by smt().
+  rewrite W64.to_uintD_small /=.
+  - by smt().
+  by smt().
+wp.
+ecall (_keccakf1600_avx2x4_proof param b_param).
+wp.
+
+(* the state is fully initialised by the zeroing loop; the writes of the
+   seed, the address, the key pair and the first input bytes keep it so *)
+while (0 <= k <= 11 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+- wp.
+  while (0 <= l <= 4 /\ 0 <= k < 11 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+  + auto => &hr [[hl [hk [hs hv]]] hlt] /=.
+    rewrite hv BI800.is_init_set64d_mono 1:// /=.
+    by smt().
+  by auto => /#.
+wp.
+while (0 <= l <= 4 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+- auto => &hr [[hl [hs hv]] hlt] /=.
+  rewrite hv BI800.is_init_set32d_mono 1:// /=.
+  by smt().
+wp.
+while (0 <= k <= 4 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+- wp.
+  while (0 <= l <= 4 /\ 0 <= k < 4 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+  + auto => &hr [[hl [hk [hs hv]]] hlt] /=.
+    rewrite hv !BI800.is_init_set32d_mono 1:// /=.
+    by smt().
+  by auto => /#.
+wp.
+while (0 <= k <= 2 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+- wp.
+  while (0 <= l <= 4 /\ 0 <= k < 2 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+  + auto => &hr [[hl [hk [hs hv]]] hlt] /=.
+    rewrite hv BI800.is_init_set64d_mono 1:// /=.
+    by smt().
+  by auto => /#.
+wp.
+while (0 <= k <= 25 /\ is_init b_st 0 (32 * k) /\ valid trace_t_len_x4).
+- auto => &hr [[hk [hs hv]] hlt] /=.
+  rewrite hv /=.
+  split.
+  - by smt().
+  split.
+  - apply BI800.is_init_set256d_grow.
+    - by smt().
+    by smt().
+  by smt().
+
+(* the loops chain up *)
+auto => &hr [[e1 [_ [e3 [_ [e5 [_ [e7 _]]]]]]] [[[hin hpk] had] hkp]] /=.
+rewrite -e1 -e3 -e5 -e7 hin hpk had hkp /=.
+move=> s0 k0 t0 hexit [hk0 [hs0 hv0]].
+have hk25 : k0 = 25.
+- by smt().
+move: hs0.
+rewrite hk25 /= => hs0.
+rewrite hs0 hv0 /=.
+move=> s1 k1 t1 _ [_ [hs1 hv1]].
+rewrite hs1 hv1 /=.
+move=> s2 k2 t2 _ [_ [hs2 hv2]].
+rewrite hs2 hv2 /=.
+move=> s3 l0 t3 _ [_ [hs3 hv3]].
+rewrite hs3 hv3 /=.
+move=> s4 k3 t4 _ [_ [hs4 hv4]].
+rewrite hs4 /=.
+move=> r0 [hr0 hvr0].
+rewrite hv4 hvr0 hr0 /=.
+move=> b0 o0 t5 _ [_ [_ hv5]].
+rewrite hv5 /=.
+move=> k4 t6 _ [_ hv6].
+rewrite hv6 /=.
+move=> l1 t7 _ [_ hv7] r1 [hr1 hvr1].
+rewrite hv7 hvr1 hr1 /=.
+move=> bo0 l2 t8 hexit2 [hl2 [ho2 hv8]].
+rewrite hv8 /=.
+move: ho2.
+rewrite (_ : l2 = 4) 1:/#.
+by done.
 qed.
 
 (* ---- fips202/common/subreadwrite_ASIZE.jinc (namespace A_1) ---- *)
@@ -1423,91 +1653,397 @@ qed.
 lemma __shake256_consider_permute_proof _state _b_state _offset :
   __shake256_consider_permute_spec _state _b_state _offset.
 proof.
-admit.
+hint +safety.
+rewrite /__shake256_consider_permute_spec.
+proc.
+wp.
+sp.
+
+if.
+
+(* the rate is full: permute and restart at 0 *)
+wp.
+ecall (_keccakf1600_proof param (BArray200.init_arr (W8.of_int 255))).
+by auto.
+
+(* room left: offset < 136 already *)
+auto => /> _ h.
+by rewrite W64.ultNge.
 qed.
 
 lemma h_msg_proof _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len :
   h_msg_spec _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len.
 proof.
-admit.
+hint +safety.
+rewrite /h_msg_spec.
+proc.
+
+(* copy the 30 output bytes *)
+while (0 <= i <= 30 /\ BArray30.is_init b_out 0 i /\ valid trace_h_msg).
+- auto => /> &hr h0 _ hi hv hc.
+  split.
+  - by smt().
+  split.
+  - apply BI30.is_init_set8_grow.
+    - by rewrite /= hi.
+    by done.
+  by smt().
+
+(* finalise: separator byte, padding and the last permutation *)
+wp.
+ecall (_keccakf1600_proof param_6 (BArray200.init_arr (W8.of_int 255))).
+wp.
+ecall (__shake256_consider_permute_proof param_5 (BArray200.init_arr (W8.of_int 255)) param_4).
+wp.
+ecall (__shake256_consider_permute_proof param_3 (BArray200.init_arr (W8.of_int 255)) param_2).
+wp.
+
+(* absorb the message bytes: the offset stays at most the rate *)
+while (to_uint state_offset <= 136 /\ valid trace_h_msg
+       /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+       /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)).
+- seq 1 : (to_uint state_offset < 136 /\ valid trace_h_msg
+           /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+           /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)
+           /\ msg_offset \ult msg_len).
+
+  - if.
+
+    (* the rate is full: permute, restart at 0 *)
+    - wp.
+      ecall (_keccakf1600_proof param_1 (BArray200.init_arr (W8.of_int 255))).
+      by auto.
+
+    (* room left *)
+    auto => &hr [[[_ [hv [-> [-> hm]]]] ho] hn] /=.
+    rewrite hv hm ho /=.
+    move: hn.
+    by rewrite W64.uleNgt /= W64.ultE.
+  auto => &hr [hs [hv [-> [-> [hm ho]]]]] /=.
+  have hs1 : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.
+  - by rewrite W64.to_uintD_small /= /#.
+  have hb := is_valid_byte _ _ _ _ hm ho.
+  have [hs0 _] := W64.to_uint_cmp state_offset{hr}.
+  rewrite hs1 hv hb hm /=.
+  by smt().
+
+(* absorb the context bytes, the same way *)
+wp.
+while (to_uint state_offset <= 136 /\ valid trace_h_msg
+       /\ ctx_ptr = _ctx_ptr /\ ctx_len = _ctx_len /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+       /\ is_valid ptr_modulus Glob.mem_v (to_uint _ctx_ptr) (to_uint _ctx_len)
+       /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)).
+- seq 1 : (to_uint state_offset < 136 /\ valid trace_h_msg
+           /\ ctx_ptr = _ctx_ptr /\ ctx_len = _ctx_len /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+           /\ is_valid ptr_modulus Glob.mem_v (to_uint _ctx_ptr) (to_uint _ctx_len)
+           /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)
+           /\ ctx_offset \ult ctx_len).
+
+  - if.
+
+    (* the rate is full: permute, restart at 0 *)
+    - wp.
+      ecall (_keccakf1600_proof param_0 (BArray200.init_arr (W8.of_int 255))).
+      by auto.
+
+    (* room left *)
+    auto => &hr [[[_ [hv [-> [-> [-> [-> [hc hm]]]]]]] ho] hn] /=.
+    rewrite hv hc hm ho /=.
+    move: hn.
+    by rewrite W64.uleNgt /= W64.ultE.
+  auto => &hr [hs [hv [-> [-> [-> [-> [hc [hm ho]]]]]]]] /=.
+  have hs1 : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.
+  - by rewrite W64.to_uintD_small /= /#.
+  have hb := is_valid_byte _ _ _ _ hc ho.
+  have [hs0 _] := W64.to_uint_cmp state_offset{hr}.
+  rewrite hs1 hv hb hc hm /=.
+  by smt().
+
+(* initialise the state; the offset after the message is below the rate *)
+wp.
+ecall (__state_init_proof param b_param).
+auto => />.
+move=> &hr _ _ _ _ _ _ _ _ _ _ _ r0 _ _ c0 s0 t0 _ _ _ m0 s1 t1 _ _ _ r1 _.
+rewrite W64.ultE /=.
+move=> h1 _ r2 _ _ _ r3 _ _.
+have [h0 _] := W64.to_uint_cmp r1.`3.
+split.
+- by smt().
+move=> b i t hi0 _ hi1 hb _.
+have e : i = 30 by smt().
+by rewrite -e.
 qed.
 
 lemma __H_msg_proof _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len :
   __H_msg_spec _out _b_out _r _b_r _pkseed _b_pkseed _pkroot _b_pkroot _ctx_ptr _ctx_len _msg_ptr _msg_len.
 proof.
-admit.
+hint +safety.
+rewrite /__H_msg_spec.
+proc.
+wp.
+ecall (h_msg_proof param_6 b_param param_5 (BArray16.init_arr (W8.of_int 255)) param_4 (BArray16.init_arr (W8.of_int 255)) param_3 (BArray16.init_arr (W8.of_int 255)) param_2 param_1 param_0 param).
+by auto.
 qed.
 
 lemma pRF_msg_proof _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len :
   pRF_msg_spec _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len.
 proof.
-admit.
+hint +safety.
+rewrite /pRF_msg_spec.
+proc.
+
+(* finalise, and copy the 16 output bytes *)
+wp.
+ecall (_keccakf1600_proof param_6 (BArray200.init_arr (W8.of_int 255))).
+wp.
+ecall (__shake256_consider_permute_proof param_5 (BArray200.init_arr (W8.of_int 255)) param_4).
+wp.
+ecall (__shake256_consider_permute_proof param_3 (BArray200.init_arr (W8.of_int 255)) param_2).
+wp.
+
+(* absorb the message bytes: the offset stays at most the rate *)
+while (to_uint state_offset <= 136 /\ valid trace_pRF_msg
+       /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+       /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)).
+- seq 1 : (to_uint state_offset < 136 /\ valid trace_pRF_msg
+           /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+           /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)
+           /\ msg_offset \ult msg_len).
+
+  - if.
+
+    (* the rate is full: permute, restart at 0 *)
+    - wp.
+      ecall (_keccakf1600_proof param_1 (BArray200.init_arr (W8.of_int 255))).
+      by auto.
+
+    (* room left *)
+    auto => &hr [[[_ [hv [-> [-> hm]]]] ho] hn] /=.
+    rewrite hv hm ho /=.
+    move: hn.
+    by rewrite W64.uleNgt /= W64.ultE.
+  auto => &hr [hs [hv [-> [-> [hm ho]]]]] /=.
+  have hs1 : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.
+  - by rewrite W64.to_uintD_small /= /#.
+  have hb := is_valid_byte _ _ _ _ hm ho.
+  have [hs0 _] := W64.to_uint_cmp state_offset{hr}.
+  rewrite hs1 hv hb hm /=.
+  by smt().
+
+(* absorb the context bytes, the same way *)
+wp.
+while (to_uint state_offset <= 136 /\ valid trace_pRF_msg
+       /\ ctx_ptr = _ctx_ptr /\ ctx_len = _ctx_len /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+       /\ is_valid ptr_modulus Glob.mem_v (to_uint _ctx_ptr) (to_uint _ctx_len)
+       /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)).
+- seq 1 : (to_uint state_offset < 136 /\ valid trace_pRF_msg
+           /\ ctx_ptr = _ctx_ptr /\ ctx_len = _ctx_len /\ msg_ptr = _msg_ptr /\ msg_len = _msg_len
+           /\ is_valid ptr_modulus Glob.mem_v (to_uint _ctx_ptr) (to_uint _ctx_len)
+           /\ is_valid ptr_modulus Glob.mem_v (to_uint _msg_ptr) (to_uint _msg_len)
+           /\ ctx_offset \ult ctx_len).
+
+  - if.
+
+    (* the rate is full: permute, restart at 0 *)
+    - wp.
+      ecall (_keccakf1600_proof param_0 (BArray200.init_arr (W8.of_int 255))).
+      by auto.
+
+    (* room left *)
+    auto => &hr [[[_ [hv [-> [-> [-> [-> [hc hm]]]]]]] ho] hn] /=.
+    rewrite hv hc hm ho /=.
+    move: hn.
+    by rewrite W64.uleNgt /= W64.ultE.
+  auto => &hr [hs [hv [-> [-> [-> [-> [hc [hm ho]]]]]]]] /=.
+  have hs1 : to_uint (state_offset{hr} + W64.one) = to_uint state_offset{hr} + 1.
+  - by rewrite W64.to_uintD_small /= /#.
+  have hb := is_valid_byte _ _ _ _ hc ho.
+  have [hs0 _] := W64.to_uint_cmp state_offset{hr}.
+  rewrite hs1 hv hb hc hm /=.
+  by smt().
+
+(* initialise the state; the offset after the message is below the rate *)
+wp.
+ecall (__state_init_proof param b_param).
+auto => />.
+move=> &hr _ _ _ _ _ _ _ _ _ _ r0 _ _ c0 s0 t0 _ _ _ m0 s1 t1 _ _ _ r1 _.
+rewrite W64.ultE /=.
+move=> h1 _ r2 _ _ _ r3 _ _.
+have [h0 _] := W64.to_uint_cmp r1.`3.
+by smt().
 qed.
 
 lemma __PRF_msg_proof _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len :
   __PRF_msg_spec _out _b_out _skprf _b_skprf _optrand _b_optrand _ctx_ptr _ctx_len _msg_ptr _msg_len.
 proof.
-admit.
+hint +safety.
+rewrite /__PRF_msg_spec.
+proc.
+wp.
+ecall (pRF_msg_proof param_5 b_param param_4 (BArray16.init_arr (W8.of_int 255)) param_3 (BArray16.init_arr (W8.of_int 255)) param_2 param_1 param_0 param).
+by auto.
 qed.
 
 lemma pRF_proof _out _b_out _pkseed _b_pkseed _skseed _b_skseed _adrs _b_adrs :
   pRF_spec _out _b_out _pkseed _b_pkseed _skseed _b_skseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /pRF_spec.
+proc.
+wp.
+ecall (a_N____squeeze_avx2_proof param_18 (BArray224.init_arr (W8.of_int 255)) param_17 b_param param_16).
+wp.
+ecall (a_N____absorb_avx2_proof param_15 (BArray224.init_arr (W8.of_int 255)) param_14 param_13 (BArray16.init_arr (W8.of_int 255)) param_12 param_11).
+wp.
+ecall (a_32____absorb_avx2_proof param_10 (BArray224.init_arr (W8.of_int 255)) param_9 param_8 (BArray32.init_arr (W8.of_int 255)) param_7 param_6).
+wp.
+ecall (__adrs_to_bytes_proof param_5 b_param_0 param_4 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (a_N____absorb_avx2_proof param_3 (BArray224.init_arr (W8.of_int 255)) param_2 param_1 (BArray16.init_arr (W8.of_int 255)) param_0 param).
+wp.
+ecall (__state_init_avx2_proof).
+by auto.
 qed.
 
 lemma __PRF_proof _out _b_out _pkseed _b_pkseed _skseed _b_skseed _adrs _b_adrs :
   __PRF_spec _out _b_out _pkseed _b_pkseed _skseed _b_skseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__PRF_spec.
+proc.
+wp.
+ecall (pRF_proof param_2 b_param param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma f_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs :
   f_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /f_spec.
+proc.
+wp.
+ecall (a_N____squeeze_avx2_proof param_18 (BArray224.init_arr (W8.of_int 255)) param_17 (BArray16.init_arr (W8.of_int 255)) param_16).
+wp.
+ecall (a_N____absorb_avx2_proof param_15 (BArray224.init_arr (W8.of_int 255)) param_14 param_13 (BArray16.init_arr (W8.of_int 255)) param_12 param_11).
+wp.
+ecall (a_32____absorb_avx2_proof param_10 (BArray224.init_arr (W8.of_int 255)) param_9 param_8 (BArray32.init_arr (W8.of_int 255)) param_7 param_6).
+wp.
+ecall (__adrs_to_bytes_proof param_5 b_param param_4 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (a_N____absorb_avx2_proof param_3 (BArray224.init_arr (W8.of_int 255)) param_2 param_1 (BArray16.init_arr (W8.of_int 255)) param_0 param).
+wp.
+ecall (__state_init_avx2_proof).
+by auto.
 qed.
 
 lemma __F_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs :
   __F_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__F_spec.
+proc.
+wp.
+ecall (f_proof param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma h_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _in1 _b_in1 _in2 _b_in2 :
   h_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _in1 _b_in1 _in2 _b_in2.
 proof.
-admit.
+hint +safety.
+rewrite /h_spec.
+proc.
+wp.
+ecall (a_N____squeeze_avx2_proof param_23 (BArray224.init_arr (W8.of_int 255)) param_22 b_param param_21).
+wp.
+ecall (a_N____absorb_avx2_proof param_20 (BArray224.init_arr (W8.of_int 255)) param_19 param_18 (BArray16.init_arr (W8.of_int 255)) param_17 param_16).
+wp.
+ecall (a_N____absorb_avx2_proof param_15 (BArray224.init_arr (W8.of_int 255)) param_14 param_13 (BArray16.init_arr (W8.of_int 255)) param_12 param_11).
+wp.
+ecall (a_32____absorb_avx2_proof param_10 (BArray224.init_arr (W8.of_int 255)) param_9 param_8 (BArray32.init_arr (W8.of_int 255)) param_7 param_6).
+wp.
+ecall (__adrs_to_bytes_proof param_5 b_param_0 param_4 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (a_N____absorb_avx2_proof param_3 (BArray224.init_arr (W8.of_int 255)) param_2 param_1 (BArray16.init_arr (W8.of_int 255)) param_0 param).
+wp.
+ecall (__state_init_avx2_proof).
+by auto.
 qed.
 
 lemma __H_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _in1 _b_in1 _in2 _b_in2 :
   __H_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _in1 _b_in1 _in2 _b_in2.
 proof.
-admit.
+hint +safety.
+rewrite /__H_spec.
+proc.
+wp.
+ecall (h_proof param_3 b_param param_2 (BArray16.init_arr (W8.of_int 255)) param_1 (BArray32.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray16.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma t_len_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _chains _b_chains :
   t_len_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _chains _b_chains.
 proof.
-admit.
+hint +safety.
+rewrite /t_len_spec.
+proc.
+wp.
+ecall (a_N____squeeze_avx2_proof param_18 (BArray224.init_arr (W8.of_int 255)) param_17 b_param param_16).
+wp.
+ecall (a_LENN____absorb_avx2_proof param_15 (BArray224.init_arr (W8.of_int 255)) param_14 param_13 (BArray560.init_arr (W8.of_int 255)) param_12 param_11).
+wp.
+ecall (a_32____absorb_avx2_proof param_10 (BArray224.init_arr (W8.of_int 255)) param_9 param_8 (BArray32.init_arr (W8.of_int 255)) param_7 param_6).
+wp.
+ecall (__adrs_to_bytes_proof param_5 b_param_0 param_4 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (a_N____absorb_avx2_proof param_3 (BArray224.init_arr (W8.of_int 255)) param_2 param_1 (BArray16.init_arr (W8.of_int 255)) param_0 param).
+wp.
+ecall (__state_init_avx2_proof).
+by auto.
 qed.
 
 lemma __T_len_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _chains _b_chains :
   __T_len_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _chains _b_chains.
 proof.
-admit.
+hint +safety.
+rewrite /__T_len_spec.
+proc.
+wp.
+ecall (t_len_proof param_2 b_param param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param (BArray560.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma t_k_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _roots _b_roots :
   t_k_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _roots _b_roots.
 proof.
-admit.
+hint +safety.
+rewrite /t_k_spec.
+proc.
+wp.
+ecall (a_N____squeeze_avx2_proof param_18 (BArray224.init_arr (W8.of_int 255)) param_17 b_param param_16).
+wp.
+ecall (a_KN____absorb_avx2_proof param_15 (BArray224.init_arr (W8.of_int 255)) param_14 param_13 (BArray224.init_arr (W8.of_int 255)) param_12 param_11).
+wp.
+ecall (a_32____absorb_avx2_proof param_10 (BArray224.init_arr (W8.of_int 255)) param_9 param_8 (BArray32.init_arr (W8.of_int 255)) param_7 param_6).
+wp.
+ecall (__adrs_to_bytes_proof param_5 b_param_0 param_4 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (a_N____absorb_avx2_proof param_3 (BArray224.init_arr (W8.of_int 255)) param_2 param_1 (BArray16.init_arr (W8.of_int 255)) param_0 param).
+wp.
+ecall (__state_init_avx2_proof).
+by auto.
 qed.
 
 lemma __T_k_proof _out _b_out _pkseed _b_pkseed _adrs _b_adrs _roots _b_roots :
   __T_k_spec _out _b_out _pkseed _b_pkseed _adrs _b_adrs _roots _b_roots.
 proof.
-admit.
+hint +safety.
+rewrite /__T_k_spec.
+proc.
+wp.
+ecall (t_k_proof param_2 b_param param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param (BArray224.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/stdlib/memcpy/memcpy.jinc ---- *)
@@ -1515,7 +2051,11 @@ qed.
 lemma __copy_nbytes_proof _out _b_out _in _b_in :
   __copy_nbytes_spec _out _b_out _in _b_in.
 proof.
-admit.
+hint +safety.
+rewrite /__copy_nbytes_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/stdlib/memcmp/memcmp.jinc ---- *)
@@ -1523,7 +2063,11 @@ qed.
 lemma __memcmp_proof _a _b_a _b _b_b :
   __memcmp_spec _a _b_a _b _b_b.
 proof.
-admit.
+hint +safety.
+rewrite /__memcmp_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/misc/baseb.jinc (namespace baseb_wots_m) ---- *)
@@ -1531,7 +2075,61 @@ qed.
 lemma baseb_wots_m____base_b_proof _baseb _b_baseb _input _b_input :
   baseb_wots_m____base_b_spec _baseb _b_baseb _input _b_input.
 proof.
-admit.
+hint +safety.
+rewrite /baseb_wots_m____base_b_spec.
+proc.
+
+(* invariant: 8 bits per byte read = 4 bits per digit written + the bits
+   left in total *)
+while (0 <= out <= 32 /\ to_uint in_0 * 8 = out * 4 + to_uint bits /\ to_uint bits < 8
+       /\ BArray128.is_init b_baseb 0 (out * 4) /\ valid trace_baseb_wots_m____base_b).
+- wp.
+
+  (* refill: a byte is read only while fewer than 4 bits are left *)
+  while (0 <= out < 32 /\ to_uint in_0 * 8 = out * 4 + to_uint bits /\ to_uint bits < 12
+         /\ BArray128.is_init b_baseb 0 (out * 4) /\ valid trace_baseb_wots_m____base_b).
+  - auto => &hr [[[ho0 ho1] [he [hb [hi hv]]]] hc] /=.
+    rewrite W32.ultE /= in hc.
+    have hin : to_uint in_0{hr} <= 15 by smt().
+    have e1 : to_uint (in_0{hr} + W64.one) = to_uint in_0{hr} + 1.
+    - by rewrite W64.to_uintD_small /= /#.
+    have e2 : to_uint (bits{hr} + W32.of_int 8) = to_uint bits{hr} + 8.
+    - by rewrite W32.to_uintD_small /= /#.
+    have [hi0 _] := W64.to_uint_cmp in_0{hr}.
+    rewrite e1 e2 hi hv /=.
+    by smt().
+
+  (* take one digit *)
+  auto => &hr [[[ho0 ho1] [he [hb [hi hv]]]] hc] /=.
+  split.
+  - by smt().
+  move=> b i t hc2 [[_ _] [he2 [hb2 [_ hv2]]]].
+  have h4 : W32.of_int 4 \ule b by rewrite W32.uleNgt.
+  have e : to_uint (b - W32.of_int 4) = to_uint b - 4 by rewrite W32.to_uintB.
+  rewrite W32.uleE /= in h4.
+  rewrite e hv2 /=.
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - apply BI128.is_init_set32d_grow.
+    - by rewrite /= hi.
+    by smt().
+  by smt().
+
+(* all 32 digits written *)
+auto => &hr [[-> _] hin] /=.
+split.
+- by exact hin.
+move=> bb bits in0 o t ho [[_ ho1] [_ [_ [hi hv]]]].
+have ho32 : o = 32 by smt().
+rewrite hv /=.
+move: hi.
+rewrite ho32.
+by done.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/misc/baseb.jinc (namespace baseb_wots_c) ---- *)
@@ -1539,7 +2137,61 @@ qed.
 lemma baseb_wots_c____base_b_proof _baseb _b_baseb _input _b_input :
   baseb_wots_c____base_b_spec _baseb _b_baseb _input _b_input.
 proof.
-admit.
+hint +safety.
+rewrite /baseb_wots_c____base_b_spec.
+proc.
+
+(* invariant: 8 bits per byte read = 4 bits per digit written + the bits
+   left in total *)
+while (0 <= out <= 3 /\ to_uint in_0 * 8 = out * 4 + to_uint bits /\ to_uint bits < 8
+       /\ BArray12.is_init b_baseb 0 (out * 4) /\ valid trace_baseb_wots_c____base_b).
+- wp.
+
+  (* refill: a byte is read only while fewer than 4 bits are left *)
+  while (0 <= out < 3 /\ to_uint in_0 * 8 = out * 4 + to_uint bits /\ to_uint bits < 12
+         /\ BArray12.is_init b_baseb 0 (out * 4) /\ valid trace_baseb_wots_c____base_b).
+  - auto => &hr [[[ho0 ho1] [he [hb [hi hv]]]] hc] /=.
+    rewrite W32.ultE /= in hc.
+    have hin : to_uint in_0{hr} <= 1 by smt().
+    have e1 : to_uint (in_0{hr} + W64.one) = to_uint in_0{hr} + 1.
+    - by rewrite W64.to_uintD_small /= /#.
+    have e2 : to_uint (bits{hr} + W32.of_int 8) = to_uint bits{hr} + 8.
+    - by rewrite W32.to_uintD_small /= /#.
+    have [hi0 _] := W64.to_uint_cmp in_0{hr}.
+    rewrite e1 e2 hi hv /=.
+    by smt().
+
+  (* take one digit *)
+  auto => &hr [[[ho0 ho1] [he [hb [hi hv]]]] hc] /=.
+  split.
+  - by smt().
+  move=> b i t hc2 [[_ _] [he2 [hb2 [_ hv2]]]].
+  have h4 : W32.of_int 4 \ule b by rewrite W32.uleNgt.
+  have e : to_uint (b - W32.of_int 4) = to_uint b - 4 by rewrite W32.to_uintB.
+  rewrite W32.uleE /= in h4.
+  rewrite e hv2 /=.
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - apply BI12.is_init_set32d_grow.
+    - by rewrite /= hi.
+    by smt().
+  by smt().
+
+(* all 3 digits written *)
+auto => &hr [[-> _] hin] /=.
+split.
+- by exact hin.
+move=> bb bits in0 o t ho [[_ ho1] [_ [_ [hi hv]]]].
+have ho3 : o = 3 by smt().
+rewrite hv /=.
+move: hi.
+rewrite ho3.
+by done.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/wots/wots_shake.jinc ---- *)
@@ -1547,13 +2199,27 @@ qed.
 lemma __csum_proof _msg _b_msg :
   __csum_spec _msg _b_msg.
 proof.
-admit.
+hint +safety.
+rewrite /__csum_spec.
+proc.
+unroll for ^while.
+by auto.
 qed.
 
 lemma __chain_lengths_proof _lengths _b_lengths _msg _b_msg :
   __chain_lengths_spec _lengths _b_lengths _msg _b_msg.
 proof.
-admit.
+hint +safety.
+rewrite /__chain_lengths_spec.
+proc.
+unroll for ^while.
+wp.
+ecall (baseb_wots_c____base_b_proof param_3 b_param_0 param_2 b_param).
+wp.
+ecall (__csum_proof param_1 b_param_1).
+wp.
+ecall (baseb_wots_m____base_b_proof param_0 b_param_2 param (BArray16.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma wots_chains_x4_proof _chains _b_chains _pkseed _b_pkseed _adrs _b_adrs :
