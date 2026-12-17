@@ -78,6 +78,42 @@ apply (StdOrder.IntOrder.ler_lt_trans (to_uint p + to_uint n)).
 by exact hl.
 qed.
 
+(* x xor 1 stays below 2^n (n >= 1): only bit 0 changes; the sibling
+   index of the authentication paths (xmss_sign, fors_sign). *)
+lemma xor1_lt (x : W32.t) (n : int) : 1 <= n <= 32 =>
+  to_uint x < 2 ^ n => to_uint (x `^` W32.one) < 2 ^ n.
+proof.
+move=> hn hx.
+have e : bits (x `^` W32.one) n (32 - n) = bits x n (32 - n).
+- rewrite !W32.bitsE.
+  apply List.eq_in_mkseq => i hi /=.
+  rewrite W32.nth_one (_ : (n + i = 0) = false) 1:/#.
+  by rewrite Bool.xor_false.
+have h1 := W32.bits_divmod (x `^` W32.one) n (32 - n) _ _.
+- by smt().
+- by smt().
+have h2 := W32.bits_divmod x n (32 - n) _ _.
+- by smt().
+- by smt().
+move: h1 h2.
+rewrite e => -> h2.
+have hx0 : to_uint x %/ 2 ^ n = 0.
+- rewrite divz_small //.
+  by smt(W32.to_uint_cmp).
+have [hy0 hy1] := W32.to_uint_cmp (x `^` W32.one).
+have hq : to_uint (x `^` W32.one) %/ 2 ^ n < 2 ^ (32 - n).
+- rewrite ltz_divLR.
+  - by smt(StdOrder.IntOrder.expr_gt0).
+  rewrite -exprD_nneg 1,2:/# (_ : 32 - n + n = 32) 1:/#.
+  by done.
+have hq0 : to_uint (x `^` W32.one) %/ 2 ^ n = 0.
+- move: h2.
+  rewrite hx0 /= modz_small.
+  - by smt(divz_ge0 StdOrder.IntOrder.expr_gt0).
+  by done.
+by smt(divz_eq StdOrder.IntOrder.expr_gt0).
+qed.
+
 (* Writes into a byte array through a sub-array that never lose an
    initialised range: an initialised chunk, or the chunk read back from the
    same place (xmss_node puts the children it hashed back unchanged). *)

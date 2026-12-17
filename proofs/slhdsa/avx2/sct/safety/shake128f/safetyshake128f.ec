@@ -3238,7 +3238,87 @@ qed.
 lemma xmss_sign_proof _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs :
   xmss_sign_spec _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /xmss_sign_spec.
+proc.
+wp.
+ecall (__wots_sign_proof param_13 b_param param_12 (BArray16.init_arr (W8.of_int 255)) param_11 (BArray16.init_arr (W8.of_int 255)) param_10 (BArray16.init_arr (W8.of_int 255)) param_9 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_8 (BArray32.init_arr (W8.of_int 255)) param_7).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_6 (BArray32.init_arr (W8.of_int 255)) param_5).
+wp.
+
+(* the authentication path: one node at offset 560 + 16 j per height j,
+   the sibling index k below 2^(h' - j) *)
+while (to_uint j <= 3 /\ to_uint offset = 560 + 16 * to_uint j
+       /\ (to_uint j < 3 => to_uint k < 2 ^ (3 - to_uint j))
+       /\ is_init b_sig_xmss 560 (16 * to_uint j) /\ valid trace_xmss_sign).
+- wp.
+  ecall (__xmss_node_proof param_4 b_param_0 param_3 (BArray16.init_arr (W8.of_int 255)) param_2 param_1 param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+  auto => &hr [[hj [ho [hk [hi hv]]]] hlt] /=.
+  move: hlt.
+  rewrite W32.ultE /= => hlt.
+  have hj1 : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1.
+  - rewrite W32.to_uintD_small /=.
+    - by smt().
+    by done.
+  have ho1 : to_uint (offset{hr} + W64.of_int 16) = to_uint offset{hr} + 16.
+  - rewrite W64.to_uintD_small /=.
+    - by smt().
+    by done.
+  have hsh : to_uint (k{hr} `>>` W8.one) = to_uint k{hr} %/ 2.
+  - rewrite /(`>>`) W32.to_uint_shr /=.
+    - by done.
+    by done.
+  rewrite hj1 ho1 (shl1E (3 - to_uint j{hr})) 1:/#.
+  split.
+  - have := W32.to_uint_cmp j{hr}.
+    by smt(pow2_small).
+  move=> _ r [[hr1 hr2] hvr].
+  rewrite hv hvr hr1 hr2 /=.
+  have hk' := hk hlt.
+  have [hj0 _] := W32.to_uint_cmp j{hr}.
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - move=> h2.
+    apply xor1_lt.
+    - by smt().
+    rewrite hsh ltz_divLR 1://.
+    rewrite (_ : 3 - (to_uint j{hr} + 1) = 2 - to_uint j{hr}) 1:/#.
+    rewrite (_ : 2 ^ (2 - to_uint j{hr}) * 2 = 2 ^ (3 - to_uint j{hr})).
+    - rewrite (_ : 3 - to_uint j{hr} = 2 - to_uint j{hr} + 1) 1:/# exprS 1:/#.
+      by ring.
+    by exact hk'.
+  split.
+  - rewrite /is_init => i hi1 hi2.
+    rewrite SBArray608_16.is_init_cell_set.
+    by smt(BArray16.init_arrP).
+  by smt().
+
+(* the start, and the WOTS+ signature before the path *)
+auto => &hr h /=.
+move: h => [[e1 [e2 [e3 [e4 [e5 [e6 [e7 [e8 [e9 [e10 e11]]]]]]]]]] [hinit hidx]].
+move: hinit hidx.
+rewrite e3 e5 e8 => hinit hidx.
+move: hinit.
+rewrite e1 e6 => hinit.
+rewrite hinit hidx /=.
+split.
+- apply (xor1_lt _ 3).
+  - by done.
+  by exact hidx.
+move=> b_sig j0 k0 off0 tr0 hexit [hj [ho [hk [hi hv]]]] r0 [hr0 hv0] r1 [hr1 hv1] r2 [[hr2 hr2'] hv2].
+rewrite hv hv0 hv1 hv2 hr0 hr1 hr2 hr2' /=.
+have hj3 : to_uint j0 = 3.
+- move: hexit.
+  rewrite W32.ultE /=.
+  by smt().
+move: hi.
+by rewrite hj3.
 qed.
 
 lemma __xmss_sign_proof _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs :
