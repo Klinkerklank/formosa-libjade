@@ -2347,10 +2347,565 @@ ecall (wots_chains_x4_proof param_1 (BArray560.init_arr (W8.of_int 255)) param_0
 by auto.
 qed.
 
+(* -------------------------------------------------------------------- *)
+(* wots_chains_refill_x4: the lane-chain offset 16 c of a chain c <= 35
+   (the dummy chain is 35), and the counters of the chain queue *)
+lemma refill_off (c : W32.t) :
+  to_uint c <= 35 => to_uint (zeroextu64 c * W64.of_int 16) = 16 * to_uint c.
+proof.
+move=> hc.
+rewrite W64.to_uintM_small W2u32.to_uint_zeroextu64 /=.
+- by smt(W32.to_uint_cmp).
+by smt().
+qed.
+
+lemma refill_offw (off : W64.t) (w : int) :
+  to_uint off <= 560 => 0 <= w < 2 =>
+  to_uint (off + W64.of_int (8 * w)) = to_uint off + 8 * w.
+proof.
+move=> ho hw.
+rewrite W64.to_uintD_small W64.of_uintK /=.
+- by smt(W64.to_uint_cmp).
+by smt().
+qed.
+
+lemma refill_add01 (x : W32.t) (b : bool) :
+  to_uint x <= 35 =>
+  to_uint (x + (b ? W32.of_int 1 : W32.of_int 0)) <= to_uint x + 1.
+proof.
+move=> hx.
+case: b => _ /=.
+- rewrite W32.to_uintD_small /=.
+  - by smt().
+  by smt().
+by smt().
+qed.
+
+lemma refill_and01 (b1 b2 : bool) :
+  (b1 ? W32.of_int 1 : W32.of_int 0) `&` (b2 ? W32.of_int 1 : W32.of_int 0)
+  = ((b1 /\ b2) ? W32.of_int 1 : W32.of_int 0).
+proof.
+case: b1 => _.
+- case: b2 => _.
+  - by done.
+  by done.
+by done.
+qed.
+
+(* the queue index only moves when a chain is left (q < nq) *)
+lemma refill_qstep (q nq : W32.t) (b : bool) :
+  to_uint q <= to_uint nq => to_uint nq <= 35 =>
+  to_uint (q + ((b /\ q \ult nq) ? W32.of_int 1 : W32.of_int 0)) <= to_uint nq.
+proof.
+move=> hq hn.
+case: (b /\ q \ult nq) => hb /=.
+- rewrite W32.to_uintD_small /=.
+  - by smt().
+  by smt(W32.ultE).
+by done.
+qed.
+
 lemma wots_chains_refill_x4_proof _chains _b_chains _start _b_start _stop _b_stop _pkseed _b_pkseed _adrs _b_adrs :
   wots_chains_refill_x4_spec _chains _b_chains _start _b_start _stop _b_stop _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /wots_chains_refill_x4_spec.
+proc.
+
+(* the chains back from the work array *)
+wp.
+while (0 <= i <= 70 /\ is_init b_work 0 576 /\ valid trace_wots_chains_refill_x4).
+- auto => &hr [[hi [hw hv]] hlt] /=.
+  rewrite hv /=.
+  split.
+  - by smt(BI576.is_init_sub).
+  by smt().
+wp.
+
+(* the steps: every array is fully initialised, the queue counters stay
+   below 36 and every queue entry and lane chain is a chain (<= 35) *)
+while (is_init b_work 0 576 /\ is_init b_cur 0 64 /\ is_init b_lpos 0 16
+       /\ is_init b_lstop 0 16 /\ is_init b_lchain 0 16 /\ is_init b_queue 0 144
+       /\ is_init b_st 0 144 /\ is_init b_en 0 144
+       /\ to_uint q_s <= to_uint nq_s <= 35
+       /\ (forall n, 0 <= n < 36 => to_uint (BArray144.get32 queue n) <= 35)
+       /\ (forall n, 0 <= n < 4 => to_uint (BArray16.get32 lchain n) <= 35)
+       /\ valid trace_wots_chains_refill_x4).
+- wp.
+  while (0 <= j <= 4 /\ one = W32.of_int 1 /\ nq = nq_s /\ to_uint q <= to_uint nq_s <= 35
+         /\ is_init b_work 0 576 /\ is_init b_cur 0 64 /\ is_init b_lpos 0 16
+         /\ is_init b_lstop 0 16 /\ is_init b_lchain 0 16 /\ is_init b_queue 0 144
+         /\ is_init b_st 0 144 /\ is_init b_en 0 144
+         /\ (forall n, 0 <= n < 36 => to_uint (BArray144.get32 queue n) <= 35)
+         /\ (forall n, 0 <= n < 4 => to_uint (BArray16.get32 lchain n) <= 35)
+         /\ valid trace_wots_chains_refill_x4).
+  + unroll for ^while.
+    unroll for ^while.
+    wp.
+    skip => &hr [[hj [h1 [hnq [hq [hw [hc [hp [hs [hl [hqu [hst [hen [hqb [hlb hv]]]]]]]]]]]]]] hlt].
+    have hc0 := hlb j{hr} _.
+    - by smt().
+    have hqq : to_uint q{hr} <= 35.
+    - by smt().
+    have hnc := hqb (to_uint q{hr}) _.
+    - by smt(W32.to_uint_cmp).
+    rewrite /SLH64.protect_32 h1 hnq /=.
+    rewrite !W2u32.to_uint_zeroextu64 (refill_off _ hc0) (refill_off _ hnc) /=.
+    have ho0 : to_uint (zeroextu64 (get32d lchain{hr} (4 * j{hr})) * W64.of_int 16 + W64.of_int 8)
+               = 16 * to_uint (get32d lchain{hr} (4 * j{hr})) + 8.
+    - have := refill_offw (zeroextu64 (get32d lchain{hr} (4 * j{hr})) * W64.of_int 16) 1 _ _.
+      - rewrite refill_off //.
+        by smt().
+      - by done.
+      by rewrite refill_off.
+    have ho1 : to_uint (zeroextu64 (get32d queue{hr} (4 * to_uint q{hr})) * W64.of_int 16 + W64.of_int 8)
+               = 16 * to_uint (get32d queue{hr} (4 * to_uint q{hr})) + 8.
+    - have := refill_offw (zeroextu64 (get32d queue{hr} (4 * to_uint q{hr})) * W64.of_int 16) 1 _ _.
+      - rewrite refill_off //.
+        by smt().
+      - by done.
+      by rewrite refill_off.
+    rewrite ho0 ho1 hv /=.
+    have hw2 : is_init (set64d (set64d b_work{hr} (16 * to_uint (get32d lchain{hr} (4 * j{hr})))
+                         (W64.of_int 18446744073709551615))
+                         (16 * to_uint (get32d lchain{hr} (4 * j{hr})) + 8)
+                         (W64.of_int 18446744073709551615)) 0 576.
+    - apply BI576.is_init_set64d_mono.
+      apply BI576.is_init_set64d_mono.
+      by exact hw.
+    rewrite hw2 /=.
+    split.
+    - by smt().
+    split.
+    - split.
+      - rewrite refill_and01.
+        apply refill_qstep.
+        - by smt().
+        by smt().
+      by smt().
+    have hr1 := BI16.is_init_sub _ _ _ (j{hr} * 4) 4 hp _ _.
+    - by smt().
+    - by smt().
+    have hr2 := BI16.is_init_sub _ _ _ (j{hr} * 4) 4 hs _ _.
+    - by smt().
+    - by smt().
+    have hr3 := BI16.is_init_sub _ _ _ (j{hr} * 4) 4 hl _ _.
+    - by smt().
+    - by smt().
+    have hr4 := BI64.is_init_sub _ _ _ (j{hr} * 16) 8 hc _ _.
+    - by smt().
+    - by smt().
+    have hr5 := BI64.is_init_sub _ _ _ (j{hr} * 16 + 8) 8 hc _ _.
+    - by smt().
+    - by smt().
+    have hr6 := BI144.is_init_sub _ _ _ (to_uint q{hr} * 4) 4 hqu _ _.
+    - by smt(W32.to_uint_cmp).
+    - by smt().
+    have hr7 := BI144.is_init_sub _ _ _ (to_uint (get32d queue{hr} (4 * to_uint q{hr})) * 4) 4 hst _ _.
+    - by smt(W32.to_uint_cmp).
+    - by smt().
+    have hr8 := BI144.is_init_sub _ _ _ (to_uint (get32d queue{hr} (4 * to_uint q{hr})) * 4) 4 hen _ _.
+    - by smt(W32.to_uint_cmp).
+    - by smt().
+    have hr9 := BI576.is_init_sub _ _ _ (16 * to_uint (get32d queue{hr} (4 * to_uint q{hr}))) 8 hw2 _ _.
+    - by smt(W32.to_uint_cmp).
+    - by smt().
+    have hr10 := BI576.is_init_sub _ _ _ (16 * to_uint (get32d queue{hr} (4 * to_uint q{hr})) + 8) 8 hw2 _ _.
+    - by smt(W32.to_uint_cmp).
+    - by smt().
+    rewrite hr1 hr2 hr3 hr4 hr5 hr6 hr7 hr8 hr9 hr10 hqu hst hen /=.
+    split.
+    - apply BI64.is_init_set64d_mono.
+      apply BI64.is_init_set64d_mono.
+      by exact hc.
+    split.
+    - apply BI16.is_init_set32d_mono.
+      by exact hp.
+    split.
+    - apply BI16.is_init_set32d_mono.
+      by exact hs.
+    split.
+    - apply BI16.is_init_set32d_mono.
+      by exact hl.
+    split.
+    - by exact hqb.
+    split.
+    - move=> n hn.
+      rewrite BArray16.get_set32E.
+      - by smt().
+      - by smt().
+      case: (j{hr} = n) => hjn /=.
+      - by smt().
+      by smt().
+    by smt(W32.to_uint_cmp).
+  wp.
+  ecall (thash_x4_n__thash_x4_io_proof param_6 b_param_0 param_5 (BArray16.init_arr (W8.of_int 255))
+           param_4 (BArray32.init_arr (W8.of_int 255)) param_3 b_param).
+  wp.
+  while (0 <= j <= 4 /\ is_init b_w67 0 (8 * j)
+         /\ is_init b_work 0 576 /\ is_init b_cur 0 64 /\ is_init b_lpos 0 16
+         /\ is_init b_lstop 0 16 /\ is_init b_lchain 0 16 /\ is_init b_queue 0 144
+         /\ is_init b_st 0 144 /\ is_init b_en 0 144
+         /\ to_uint q_s <= to_uint nq_s <= 35
+         /\ (forall n, 0 <= n < 36 => to_uint (BArray144.get32 queue n) <= 35)
+         /\ (forall n, 0 <= n < 4 => to_uint (BArray16.get32 lchain n) <= 35)
+         /\ valid trace_wots_chains_refill_x4).
+  + auto => &hr [[hj [hw67 [hw [hc [hp [hs [hl [hqu [hst [hen [hq [hqb [hlb hv]]]]]]]]]]]]] hlt] /=.
+    have hr1 := BI16.is_init_sub _ _ _ (j{hr} * 4) 4 hp _ _.
+    - by smt().
+    - by smt().
+    have hr3 := BI16.is_init_sub _ _ _ (j{hr} * 4) 4 hl _ _.
+    - by smt().
+    - by smt().
+    rewrite hr1 hr3 hw hc hp hs hl hqu hst hen hv /=.
+    split.
+    - by smt().
+    split.
+    - apply BI32.is_init_set32d_grow.
+      - apply BI32.is_init_set32d_grow.
+        - by smt().
+        by smt().
+      by smt().
+    by smt().
+  auto => &hr [[hw [hc [hp [hs [hl [hqu [hst [hen [hq [hqb [hlb hv]]]]]]]]]]] _] /=.
+  split.
+  - by smt().
+  move=> bw j0 t0 hj0 [hj0r [hbw [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ [_ hv0]]]]]]]]]]]]].
+  have hj4 : j0 = 4.
+  - by smt().
+  move: hbw.
+  rewrite hj4 /= => hbw.
+  rewrite hbw hc /=.
+  move=> r [hr hvr].
+  rewrite hv0 hvr hr /=.
+  by smt().
+
+(* the first fill of the lanes *)
+wp.
+while (0 <= j <= 4 /\ one = W32.of_int 1 /\ nq = nq_s /\ to_uint q <= to_uint nq_s <= 35
+       /\ is_init b_work 0 576 /\ is_init b_cur 0 64 /\ is_init b_lpos 0 16
+       /\ is_init b_lstop 0 16 /\ is_init b_lchain 0 16 /\ is_init b_queue 0 144
+       /\ is_init b_st 0 144 /\ is_init b_en 0 144
+       /\ (forall n, 0 <= n < 36 => to_uint (BArray144.get32 queue n) <= 35)
+       /\ (forall n, 0 <= n < 4 => to_uint (BArray16.get32 lchain n) <= 35)
+       /\ valid trace_wots_chains_refill_x4).
+- unroll for ^while.
+  unroll for ^while.
+  wp.
+  skip => &hr [[hj [h1 [hnq [hq [hw [hc [hp [hs [hl [hqu [hst [hen [hqb [hlb hv]]]]]]]]]]]]]] hlt].
+  have hc0 := hlb j{hr} _.
+  - by smt().
+  have hqq : to_uint q{hr} <= 35.
+  - by smt().
+  have hnc := hqb (to_uint q{hr}) _.
+  - by smt(W32.to_uint_cmp).
+  rewrite /SLH64.protect_32 h1 hnq /=.
+  rewrite !W2u32.to_uint_zeroextu64 (refill_off _ hc0) (refill_off _ hnc) /=.
+  have ho0 : to_uint (zeroextu64 (get32d lchain{hr} (4 * j{hr})) * W64.of_int 16 + W64.of_int 8)
+             = 16 * to_uint (get32d lchain{hr} (4 * j{hr})) + 8.
+  - have := refill_offw (zeroextu64 (get32d lchain{hr} (4 * j{hr})) * W64.of_int 16) 1 _ _.
+    - rewrite refill_off //.
+      by smt().
+    - by done.
+    by rewrite refill_off.
+  have ho1 : to_uint (zeroextu64 (get32d queue{hr} (4 * to_uint q{hr})) * W64.of_int 16 + W64.of_int 8)
+             = 16 * to_uint (get32d queue{hr} (4 * to_uint q{hr})) + 8.
+  - have := refill_offw (zeroextu64 (get32d queue{hr} (4 * to_uint q{hr})) * W64.of_int 16) 1 _ _.
+    - rewrite refill_off //.
+      by smt().
+    - by done.
+    by rewrite refill_off.
+  rewrite ho0 ho1 hv /=.
+  have hw2 : is_init (set64d (set64d b_work{hr} (16 * to_uint (get32d lchain{hr} (4 * j{hr})))
+                       (W64.of_int 18446744073709551615))
+                       (16 * to_uint (get32d lchain{hr} (4 * j{hr})) + 8)
+                       (W64.of_int 18446744073709551615)) 0 576.
+  - apply BI576.is_init_set64d_mono.
+    apply BI576.is_init_set64d_mono.
+    by exact hw.
+  rewrite hw2 /=.
+  split.
+  - by smt().
+  split.
+  - split.
+    - rewrite refill_and01.
+      apply refill_qstep.
+      - by smt().
+      by smt().
+    by smt().
+  have hr1 := BI16.is_init_sub _ _ _ (j{hr} * 4) 4 hp _ _.
+  - by smt().
+  - by smt().
+  have hr2 := BI16.is_init_sub _ _ _ (j{hr} * 4) 4 hs _ _.
+  - by smt().
+  - by smt().
+  have hr3 := BI16.is_init_sub _ _ _ (j{hr} * 4) 4 hl _ _.
+  - by smt().
+  - by smt().
+  have hr4 := BI64.is_init_sub _ _ _ (j{hr} * 16) 8 hc _ _.
+  - by smt().
+  - by smt().
+  have hr5 := BI64.is_init_sub _ _ _ (j{hr} * 16 + 8) 8 hc _ _.
+  - by smt().
+  - by smt().
+  have hr6 := BI144.is_init_sub _ _ _ (to_uint q{hr} * 4) 4 hqu _ _.
+  - by smt(W32.to_uint_cmp).
+  - by smt().
+  have hr7 := BI144.is_init_sub _ _ _ (to_uint (get32d queue{hr} (4 * to_uint q{hr})) * 4) 4 hst _ _.
+  - by smt(W32.to_uint_cmp).
+  - by smt().
+  have hr8 := BI144.is_init_sub _ _ _ (to_uint (get32d queue{hr} (4 * to_uint q{hr})) * 4) 4 hen _ _.
+  - by smt(W32.to_uint_cmp).
+  - by smt().
+  have hr9 := BI576.is_init_sub _ _ _ (16 * to_uint (get32d queue{hr} (4 * to_uint q{hr}))) 8 hw2 _ _.
+  - by smt(W32.to_uint_cmp).
+  - by smt().
+  have hr10 := BI576.is_init_sub _ _ _ (16 * to_uint (get32d queue{hr} (4 * to_uint q{hr})) + 8) 8 hw2 _ _.
+  - by smt(W32.to_uint_cmp).
+  - by smt().
+  rewrite hr1 hr2 hr3 hr4 hr5 hr6 hr7 hr8 hr9 hr10 hqu hst hen /=.
+  split.
+  - apply BI64.is_init_set64d_mono.
+    apply BI64.is_init_set64d_mono.
+    by exact hc.
+  split.
+  - apply BI16.is_init_set32d_mono.
+    by exact hp.
+  split.
+  - apply BI16.is_init_set32d_mono.
+    by exact hs.
+  split.
+  - apply BI16.is_init_set32d_mono.
+    by exact hl.
+  split.
+  - by exact hqb.
+  split.
+  - move=> n hn.
+    rewrite BArray16.get_set32E.
+    - by smt().
+    - by smt().
+    case: (j{hr} = n) => hjn /=.
+    - by smt().
+    by smt().
+  by smt(W32.to_uint_cmp).
+wp.
+ecall (__adrs_clone_proof param_2 b_param_1 param_1 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_2 param (BArray16.init_arr (W8.of_int 255))).
+wp.
+
+(* the lanes start on the dummy chain *)
+while (0 <= j <= 4 /\ is_init b_lpos 0 (4 * j) /\ is_init b_lstop 0 (4 * j)
+       /\ is_init b_lchain 0 (4 * j) /\ is_init b_cur 0 (16 * j)
+       /\ (forall n, 0 <= n < j => to_uint (BArray16.get32 lchain n) <= 35)
+       /\ is_init b_work 0 576 /\ is_init b_queue 0 144 /\ is_init b_st 0 144
+       /\ is_init b_en 0 144 /\ to_uint nq_s <= 35 /\ q_s = W32.zero
+       /\ (forall n, 0 <= n < 36 => to_uint (BArray144.get32 queue n) <= 35)
+       /\ valid trace_wots_chains_refill_x4).
+- unroll for ^while.
+  wp.
+  skip => &hr [[hj [hp [hs [hl [hc [hlb [hw [hqu [hst [hen [hn [hq0 [hqb hv]]]]]]]]]]]]] hlt].
+  simplify.
+  rewrite hv hw hqu hst hen hn hq0 /=.
+  split.
+  - by smt().
+  split.
+  - apply BI16.is_init_set32d_grow.
+    - by smt().
+    by smt().
+  split.
+  - apply BI16.is_init_set32d_grow.
+    - by smt().
+    by smt().
+  split.
+  - apply BI16.is_init_set32d_grow.
+    - by smt().
+    by smt().
+  split.
+  - apply BI64.is_init_set64d_grow.
+    - apply BI64.is_init_set64d_grow.
+      - by smt().
+      by smt().
+    by smt().
+  split.
+  - move=> n hn2.
+    rewrite BArray16.get_set32E.
+    - by smt().
+    - by smt().
+    case: (j{hr} = n) => hjn /=.
+    - by done.
+    by smt().
+  split.
+  - by exact hqb.
+  by smt().
+
+(* the work array: the chains, then the dummy chain *)
+wp.
+while (70 <= i <= 72 /\ is_init b_work 0 (8 * i)
+       /\ is_init b_queue 0 144 /\ is_init b_st 0 144
+       /\ is_init b_en 0 144 /\ to_uint nq_s <= 35 /\ q_s = W32.zero
+       /\ (forall n, 0 <= n < 36 => to_uint (BArray144.get32 queue n) <= 35)
+       /\ valid trace_wots_chains_refill_x4).
+- auto => &hr [[hi [hw [hqu [hst [hen [hn [hq0 [hqb hv]]]]]]]] hlt] /=.
+  rewrite hv hqu hst hen hn hq0 /=.
+  split.
+  - by smt().
+  split.
+  - apply BI576.is_init_set64d_grow.
+    - by smt().
+    by smt().
+  split.
+  - by exact hqb.
+  by smt().
+wp.
+while (0 <= i <= 70 /\ is_init b_work 0 (8 * i) /\ is_init b_chains 0 560
+       /\ is_init b_queue 0 144 /\ is_init b_st 0 144
+       /\ is_init b_en 0 144 /\ to_uint nq_s <= 35 /\ q_s = W32.zero
+       /\ (forall n, 0 <= n < 36 => to_uint (BArray144.get32 queue n) <= 35)
+       /\ valid trace_wots_chains_refill_x4).
+- auto => &hr [[hi [hw [hch [hqu [hst [hen [hn [hq0 [hqb hv]]]]]]]]] hlt] /=.
+  rewrite hv hch hqu hst hen hn hq0 /=.
+  split.
+  - by smt().
+  split.
+  - apply BI576.is_init_set64d_grow.
+    - by smt().
+    by smt().
+  split.
+  - by exact hqb.
+  by smt().
+wp.
+
+(* the queue: nq <= i chains with steps so far, every entry a chain *)
+while (0 <= i <= 35 /\ one = W32.one /\ to_uint nq <= i /\ is_init b_queue 0 144
+       /\ is_init b_st 0 (4 * i) /\ is_init b_en 0 (4 * i) /\ is_init b_chains 0 560
+       /\ is_init b_start 0 140 /\ is_init b_stop 0 140
+       /\ (forall n, 0 <= n < 36 => to_uint (BArray144.get32 queue n) <= 35)
+       /\ valid trace_wots_chains_refill_x4).
+- auto => &hr [[hi [h1 [hn [hqu [hst [hen [hch [hsa [hso [hqb hv]]]]]]]]]] hlt] /=.
+  rewrite /SLH64.protect_32 h1 !W2u32.to_uint_zeroextu64 /=.
+  rewrite hv hch hsa hso /=.
+  split.
+  - by smt().
+  split.
+  - have := refill_add01 nq{hr} (get32d start{hr} (4 * i{hr}) \ult get32d stop{hr} (4 * i{hr})) _.
+    - by smt().
+    by smt().
+  split.
+  - apply BI144.is_init_set32d_mono.
+    by exact hqu.
+  split.
+  - apply BI144.is_init_set32d_grow.
+    - by smt().
+    by smt().
+  split.
+  - apply BI144.is_init_set32d_grow.
+    - by smt().
+    by smt().
+  split.
+  - move=> n hn2.
+    rewrite BArray144.get_set32E.
+    - by smt(W32.to_uint_cmp).
+    - by smt().
+    case: (to_uint nq{hr} = n) => hnn /=.
+    - rewrite W32.of_uintK.
+      by smt().
+    by smt().
+  by smt(W32.to_uint_cmp).
+wp.
+while (0 <= i <= 36 /\ is_init b_queue 0 (4 * i)
+       /\ (forall n, 0 <= n < i => to_uint (BArray144.get32 queue n) <= 35)
+       /\ is_init b_chains 0 560 /\ is_init b_start 0 140 /\ is_init b_stop 0 140
+       /\ valid trace_wots_chains_refill_x4).
+- auto => &hr [[hi [hqu [hqb [hch [hsa [hso hv]]]]]] hlt] /=.
+  rewrite hv hch hsa hso /=.
+  split.
+  - by smt().
+  split.
+  - apply BI144.is_init_set32d_grow.
+    - by smt().
+    by smt().
+  split.
+  - move=> n hn2.
+    rewrite BArray144.get_set32E.
+    - by smt().
+    - by smt().
+    case: (i{hr} = n) => hin /=.
+    - by done.
+    by smt().
+  by smt().
+
+(* the loops chain up *)
+auto => &hr [[e1 [_ [e3 [_ [e5 [_ [e7 [_ [e9 _]]]]]]]]] [had [hpk [hso [hsa hch]]]]] /=.
+rewrite -e1 -e3 -e5 -e7 -e9 had hpk hso hsa hch /=.
+split.
+- by smt().
+move=> bq0 i0 qu0 t0 hi0 [hi0r [hbq [hqb0 hv0]]].
+have hi36 : i0 = 36.
+- by smt().
+move: hbq hqb0.
+rewrite hi36 /= => hbq hqb0.
+rewrite hbq hv0 /=.
+split.
+- by exact hqb0.
+move=> be0 bq1 bs0 i1 nq0 qu1 t1 hi1 [hi1r [hn0 [hbq1 [hbs [hbe [hqb1 hv1]]]]]].
+have hi35 : i1 = 35.
+- by smt().
+move: hbs hbe.
+rewrite hi35 /= => hbs hbe.
+have hnq : to_uint nq0 <= 35.
+- by smt().
+have hqb2 : forall n, 0 <= n < 36 =>
+  to_uint (get32d (set32d qu1 (4 * to_uint (zeroextu64 nq0)) (W32.of_int 35)) (4 * n)) <= 35.
+- move=> n hn.
+  rewrite BArray144.get_set32E.
+  - by smt(W32.to_uint_cmp W2u32.to_uint_zeroextu64).
+  - by smt(W2u32.to_uint_zeroextu64).
+  case: (to_uint (zeroextu64 nq0) = n) => hn2 /=.
+  - by done.
+  by smt().
+have hbq2 : is_init (set32d bq1 (to_uint (zeroextu64 nq0) * 4) (W32.of_int 4294967295)) 0 144.
+- apply BI144.is_init_set32d_mono.
+  by exact hbq1.
+rewrite hbq2 hbs hbe hnq hv1 W2u32.to_uint_zeroextu64 /=.
+move: hqb2.
+rewrite W2u32.to_uint_zeroextu64 => hqb2.
+split.
+- split.
+  - by exact hqb2.
+  by smt(W32.to_uint_cmp).
+move=> bw0 i2 t2 hi2 [hi2r [hbw0 [_ hv2]]].
+have hi70 : i2 = 70.
+- by smt().
+move: hbw0.
+rewrite hi70 /= => hbw0.
+rewrite hbw0 hv2 /=.
+split.
+- by exact hqb2.
+move=> bw1 i3 t3 hi3 [hi3r [hbw1 [_ hv3]]].
+have hi72 : i3 = 72.
+- by smt().
+move: hbw1.
+rewrite hi72 /= => hbw1.
+rewrite hbw1 hv3 /=.
+split.
+- split.
+  - by smt().
+  by exact hqb2.
+move=> bc0 bl0 bp0 bs1 j0 lc0 t4 hj0 [hj0r [hbp [hbs1 [hbl [hbc [hlb0 [_ hv4]]]]]]].
+have hj4 : j0 = 4.
+- by smt().
+move: hbp hbs1 hbl hbc hlb0.
+rewrite hj4 /= => hbp hbs1 hbl hbc hlb0.
+move=> r0 [hr0 hvr0] r1 [hr1 hvr1].
+rewrite hbp hbs1 hbl hbc hv4 hvr0 hr0 hvr1 hr1 /=.
+split.
+- split.
+  - by smt(W32.to_uint_cmp).
+  split.
+  - by exact hqb2.
+  by exact hlb0.
+by smt().
 qed.
 
 lemma __wots_chains_refill_x4_proof _chains _b_chains _start _b_start _stop _b_stop _pkseed _b_pkseed _adrs _b_adrs :
