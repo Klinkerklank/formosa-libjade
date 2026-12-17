@@ -173,11 +173,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
    XMSS signatures, from the bottom layer (signing M, the FORS public key)
-   to the top one (each signing the root of the tree below).
-
-   formosa-xmss: none: formosa-xmss proves single-tree XMSS only (XMSS^MT is
-   specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
-   shows how a tree signature is placed in the output. *)
+   to the top one (each signing the root of the tree below). *)
 
 (* (SHAKE) Termination: ht_sign always terminates. *)
 lemma ht_sign_inner_terminates : islossless M.ht_sign.
@@ -334,11 +330,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
    XMSS signatures, from the bottom layer (signing M, the FORS public key)
-   to the top one (each signing the root of the tree below).
-
-   formosa-xmss: none: formosa-xmss proves single-tree XMSS only (XMSS^MT is
-   specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
-   shows how a tree signature is placed in the output. *)
+   to the top one (each signing the root of the tree below). *)
 
 (* (SHAKE) Correctness: if __ht_sign terminates, its result is the one of the
    specification (partial correctness). *)
@@ -581,10 +573,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 13: ht_verify(M, SIG_HT, PK.seed, idx_tree, idx_leaf, PK.root):
    whether the d XMSS signatures lead to PK.root. The procedure returns 0
-   exactly when they do.
-
-   formosa-xmss: VerifyProof.verify_correctness for the final comparison of
-   roots (one layer only there). *)
+   exactly when they do. *)
 
 (* (SHAKE) Termination: ht_verify always terminates. *)
 lemma ht_verify_inner_terminates : islossless M.ht_verify.
@@ -680,10 +669,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 13: ht_verify(M, SIG_HT, PK.seed, idx_tree, idx_leaf, PK.root):
    whether the d XMSS signatures lead to PK.root. The procedure returns 0
-   exactly when they do.
-
-   formosa-xmss: VerifyProof.verify_correctness for the final comparison of
-   roots (one layer only there). *)
+   exactly when they do. *)
 
 (* (SHAKE) Correctness: if __ht_verify terminates, its result is the one of
    the specification (partial correctness). *)
@@ -938,11 +924,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
    XMSS signatures, from the bottom layer (signing M, the FORS public key)
-   to the top one (each signing the root of the tree below).
-
-   formosa-xmss: none: formosa-xmss proves single-tree XMSS only (XMSS^MT is
-   specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
-   shows how a tree signature is placed in the output. *)
+   to the top one (each signing the root of the tree below). *)
 
 (* (SHA2-128) Termination: ht_sign always terminates. *)
 lemma ht_sign_inner_terminates : islossless M.ht_sign.
@@ -1011,10 +993,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 13: ht_verify(M, SIG_HT, PK.seed, idx_tree, idx_leaf, PK.root):
    whether the d XMSS signatures lead to PK.root. The procedure returns 0
-   exactly when they do.
-
-   formosa-xmss: VerifyProof.verify_correctness for the final comparison of
-   roots (one layer only there). *)
+   exactly when they do. *)
 
 (* (SHA2-128) Termination: ht_verify always terminates. *)
 lemma ht_verify_inner_terminates : islossless M.ht_verify.
@@ -1178,11 +1157,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 12: ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf): the d
    XMSS signatures, from the bottom layer (signing M, the FORS public key)
-   to the top one (each signing the root of the tree below).
-
-   formosa-xmss: none: formosa-xmss proves single-tree XMSS only (XMSS^MT is
-   specified in specs/concrete/xmss_mt, not proved). SignProof.sign_correct
-   shows how a tree signature is placed in the output. *)
+   to the top one (each signing the root of the tree below). *)
 
 (* (SHA2-192/256) Termination: ht_sign always terminates. *)
 lemma ht_sign_inner_terminates : islossless M.ht_sign.
@@ -1251,10 +1226,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 13: ht_verify(M, SIG_HT, PK.seed, idx_tree, idx_leaf, PK.root):
    whether the d XMSS signatures lead to PK.root. The procedure returns 0
-   exactly when they do.
-
-   formosa-xmss: VerifyProof.verify_correctness for the final comparison of
-   roots (one layer only there). *)
+   exactly when they do. *)
 
 (* (SHA2-192/256) Termination: ht_verify always terminates. *)
 lemma ht_verify_inner_terminates : islossless M.ht_verify.

@@ -115,10 +115,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(M, lg_w, len_1): the len_1 base-w digits of the
-   n-byte message a WOTS+ key signs (Algorithms 7 and 8, line 2).
-
-   formosa-xmss: Correctness_WOTS.base_w_results_64 (64 digits of 32 bytes,
-   w = 16): adapt the length to len_1 = 2n. *)
+   n-byte message a WOTS+ key signs (Algorithms 7 and 8, line 2). *)
 
 (* (SHAKE) Termination: baseb_wots_m____base_b always terminates. *)
 lemma base_2b_wots_msg_terminates : islossless M.baseb_wots_m____base_b.
@@ -287,10 +284,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(toByte(csum, 2), lg_w, len_2): the len_2 = 3 base-w
-   digits of the checksum (Algorithms 7 and 8, line 7).
-
-   formosa-xmss: Correctness_WOTS.base_w_results_3 (3 digits of 2 bytes):
-   reusable almost as is. *)
+   digits of the checksum (Algorithms 7 and 8, line 7). *)
 
 (* (SHAKE) Termination: baseb_wots_c____base_b always terminates. *)
 lemma base_2b_wots_csum_terminates : islossless M.baseb_wots_c____base_b.
@@ -457,10 +451,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(md, a, k): the k FORS indices of a bits each
-   (Algorithms 16 and 17, line 2 resp. 1).
-
-   formosa-xmss: none (XMSS has no FORS); the loop structure is the one of
-   Correctness_WOTS.base_w_results_64 with b = a instead of 4. *)
+   (Algorithms 16 and 17, line 2 resp. 1). *)
 
 (* (SHAKE) Termination: baseb_fors____base_b always terminates. *)
 lemma base_2b_fors_terminates : islossless M.baseb_fors____base_b.
@@ -643,11 +634,7 @@ qed.
 (* Algorithms 7 and 8, lines 1 to 7: the len base-w digits that Algorithms 7
    and 8 sign: those of the message, then those of the shifted checksum
    (lines 1 to 7). The implementation computes them in __chain_lengths, from
-   base_2b and __csum.
-
-   formosa-xmss: Correctness_WOTS.wots_checksum_results (__csum ~
-   WOTS.checksum) and the two base_w lemmas; XMSS composes them inside
-   pk_from_sig_correct. *)
+   base_2b and __csum. *)
 
 (* (SHAKE) Termination: __csum always terminates. A supporting lemma
    only: no specification function. *)
@@ -933,10 +920,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(M, lg_w, len_1): the len_1 base-w digits of the
-   n-byte message a WOTS+ key signs (Algorithms 7 and 8, line 2).
-
-   formosa-xmss: Correctness_WOTS.base_w_results_64 (64 digits of 32 bytes,
-   w = 16): adapt the length to len_1 = 2n. *)
+   n-byte message a WOTS+ key signs (Algorithms 7 and 8, line 2). *)
 
 (* (SHA2-128) Termination: baseb_wots_m____base_b always terminates. *)
 lemma base_2b_wots_msg_terminates : islossless M.baseb_wots_m____base_b.
@@ -1104,10 +1088,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(toByte(csum, 2), lg_w, len_2): the len_2 = 3 base-w
-   digits of the checksum (Algorithms 7 and 8, line 7).
-
-   formosa-xmss: Correctness_WOTS.base_w_results_3 (3 digits of 2 bytes):
-   reusable almost as is. *)
+   digits of the checksum (Algorithms 7 and 8, line 7). *)
 
 (* (SHA2-128) Termination: baseb_wots_c____base_b always terminates. *)
 lemma base_2b_wots_csum_terminates : islossless M.baseb_wots_c____base_b.
@@ -1274,10 +1255,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(md, a, k): the k FORS indices of a bits each
-   (Algorithms 16 and 17, line 2 resp. 1).
-
-   formosa-xmss: none (XMSS has no FORS); the loop structure is the one of
-   Correctness_WOTS.base_w_results_64 with b = a instead of 4. *)
+   (Algorithms 16 and 17, line 2 resp. 1). *)
 
 (* (SHA2-128) Termination: baseb_fors____base_b always terminates. *)
 lemma base_2b_fors_terminates : islossless M.baseb_fors____base_b.
@@ -1460,11 +1438,7 @@ qed.
 (* Algorithms 7 and 8, lines 1 to 7: the len base-w digits that Algorithms 7
    and 8 sign: those of the message, then those of the shifted checksum
    (lines 1 to 7). The implementation computes them in __chain_lengths, from
-   base_2b and __csum.
-
-   formosa-xmss: Correctness_WOTS.wots_checksum_results (__csum ~
-   WOTS.checksum) and the two base_w lemmas; XMSS composes them inside
-   pk_from_sig_correct. *)
+   base_2b and __csum. *)
 
 (* (SHA2-128) Termination: __csum always terminates. A supporting lemma
    only: no specification function. *)
@@ -1755,10 +1729,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(M, lg_w, len_1): the len_1 base-w digits of the
-   n-byte message a WOTS+ key signs (Algorithms 7 and 8, line 2).
-
-   formosa-xmss: Correctness_WOTS.base_w_results_64 (64 digits of 32 bytes,
-   w = 16): adapt the length to len_1 = 2n. *)
+   n-byte message a WOTS+ key signs (Algorithms 7 and 8, line 2). *)
 
 (* (SHA2-192/256) Termination: baseb_wots_m____base_b always terminates. *)
 lemma base_2b_wots_msg_terminates : islossless M.baseb_wots_m____base_b.
@@ -1927,10 +1898,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(toByte(csum, 2), lg_w, len_2): the len_2 = 3 base-w
-   digits of the checksum (Algorithms 7 and 8, line 7).
-
-   formosa-xmss: Correctness_WOTS.base_w_results_3 (3 digits of 2 bytes):
-   reusable almost as is. *)
+   digits of the checksum (Algorithms 7 and 8, line 7). *)
 
 (* (SHA2-192/256) Termination: baseb_wots_c____base_b always terminates. *)
 lemma base_2b_wots_csum_terminates : islossless M.baseb_wots_c____base_b.
@@ -2097,10 +2065,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 4: base_2b(md, a, k): the k FORS indices of a bits each
-   (Algorithms 16 and 17, line 2 resp. 1).
-
-   formosa-xmss: none (XMSS has no FORS); the loop structure is the one of
-   Correctness_WOTS.base_w_results_64 with b = a instead of 4. *)
+   (Algorithms 16 and 17, line 2 resp. 1). *)
 
 (* (SHA2-192/256) Termination: baseb_fors____base_b always terminates. *)
 lemma base_2b_fors_terminates : islossless M.baseb_fors____base_b.
@@ -2283,11 +2248,7 @@ qed.
 (* Algorithms 7 and 8, lines 1 to 7: the len base-w digits that Algorithms 7
    and 8 sign: those of the message, then those of the shifted checksum
    (lines 1 to 7). The implementation computes them in __chain_lengths, from
-   base_2b and __csum.
-
-   formosa-xmss: Correctness_WOTS.wots_checksum_results (__csum ~
-   WOTS.checksum) and the two base_w lemmas; XMSS composes them inside
-   pk_from_sig_correct. *)
+   base_2b and __csum. *)
 
 (* (SHA2-192/256) Termination: __csum always terminates. A supporting lemma
    only: no specification function. *)

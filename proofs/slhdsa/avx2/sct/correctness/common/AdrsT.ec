@@ -51,10 +51,7 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 
 (* ------------------------------------------------------------------ *)
 (* ADRS <- toByte(0, 32): the zero address that Algorithms 12, 13, 18, 19
-   and 20 start from.
-
-   formosa-xmss: Correctness_Address.zero_addr_res (__zero_address_; the
-   same eight zero words). *)
+   and 20 start from. *)
 
 (* (SHAKE) Termination: __adrs_init always terminates. *)
 lemma adrs_init_terminates : islossless M.__adrs_init.
@@ -100,11 +97,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setLayerAddress(l) sets the layer address (bytes 0 to 3,
-   word 0).
-
-   formosa-xmss: none as a lemma (set_layer_addr is inlined in its proofs);
-   the word layout is the one of RFC 8391, so the address lemmas of
-   Correctness_Address carry over. *)
+   word 0). *)
 
 (* (SHAKE) Termination: __adrs_set_layer_addr always terminates. *)
 lemma adrs_set_layer_addr_terminates : islossless M.__adrs_set_layer_addr.
@@ -147,10 +140,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeAddress(t) sets the 12-byte tree address (bytes 4 to
-   15, words 1 to 3, most significant word first).
-
-   formosa-xmss: none (XMSS has a 64-bit tree address, set_tree_addr is
-   inlined). *)
+   15, words 1 to 3, most significant word first). *)
 
 (* (SHAKE) Termination: __adrs_set_tree_addr always terminates. *)
 lemma adrs_set_tree_addr_terminates : islossless M.__adrs_set_tree_addr.
@@ -198,10 +188,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTypeAndClear(Y) sets the type (bytes 16 to 19, word 4)
-   and clears the last 12 bytes (words 5 to 7).
-
-   formosa-xmss: none (set_type does not clear in RFC 8391; the proof is a
-   word-by-word computation as in Correctness_Address). *)
+   and clears the last 12 bytes (words 5 to 7). *)
 
 (* (SHAKE) Termination: __adrs_set_type_and_clear always terminates. *)
 lemma adrs_set_type_and_clear_terminates : islossless M.__adrs_set_type_and_clear.
@@ -253,10 +240,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setKeyPairAddress(i) sets the key pair address (bytes 20 to
-   23, word 5).
-
-   formosa-xmss: none (RFC 8391's set_ots_addr is the same word; inlined
-   there). *)
+   23, word 5). *)
 
 (* (SHAKE) Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma adrs_set_key_pair_addr_terminates : islossless M.__adrs_set_key_pair_addr.
@@ -302,9 +286,7 @@ qed.
 (* Table 1: ADRS.setTreeHeight(z), that is setChainAddress(z): bytes 24 to
    27, word 6. The implementation's __adrs_set_chain_addr writes the same
    word, but no extracted procedure calls it (the WOTS+ chains set the chain
-   address in their x4/x8 lanes), so this lemma covers both.
-
-   formosa-xmss: none (set_tree_height is inlined). *)
+   address in their x4/x8 lanes), so this lemma covers both. *)
 
 (* (SHAKE) Termination: __adrs_set_tree_height always terminates. *)
 lemma adrs_set_tree_height_terminates : islossless M.__adrs_set_tree_height.
@@ -348,9 +330,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeIndex(i), that is setHashAddress(i): bytes 28 to 31,
-   word 7. As for setTreeHeight, this lemma also covers setHashAddress.
-
-   formosa-xmss: none (set_tree_index is inlined). *)
+   word 7. As for setTreeHeight, this lemma also covers setHashAddress. *)
 
 (* (SHAKE) Termination: __adrs_set_tree_index always terminates. *)
 lemma adrs_set_tree_index_terminates : islossless M.__adrs_set_tree_index.
@@ -434,9 +414,7 @@ proof.
 qed.
 
 (* ------------------------------------------------------------------ *)
-(* Table 1: ADRS.getTreeIndex() reads the tree index.
-
-   formosa-xmss: Address.get_tree_index (an op, no lemma about the code). *)
+(* Table 1: ADRS.getTreeIndex() reads the tree index. *)
 
 (* (SHAKE) Termination: __adrs_get_tree_index always terminates. *)
 lemma adrs_get_tree_index_terminates : islossless M.__adrs_get_tree_index.
@@ -479,11 +457,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 4.2: ADRS as the 32-byte string the specification hashes: every
    word byte-swapped to big-endian (the specification's ADRS is that byte
-   string already).
-
-   formosa-xmss: Correctness_Address.addr_to_bytes_correctness
-   (__addr_to_bytes, the same eight big-endian words): reusable almost as
-   is. *)
+   string already). *)
 
 (* (SHAKE) Termination: __adrs_to_bytes always terminates. *)
 lemma adrs_to_bytes_terminates : islossless M.__adrs_to_bytes.
@@ -597,10 +571,7 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
 
 (* ------------------------------------------------------------------ *)
 (* ADRS <- toByte(0, 32): the zero address that Algorithms 12, 13, 18, 19
-   and 20 start from.
-
-   formosa-xmss: Correctness_Address.zero_addr_res (__zero_address_; the
-   same eight zero words). *)
+   and 20 start from. *)
 
 (* (SHA2-128) Termination: __adrs_init always terminates. *)
 lemma adrs_init_terminates : islossless M.__adrs_init.
@@ -646,11 +617,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setLayerAddress(l) sets the layer address (bytes 0 to 3,
-   word 0).
-
-   formosa-xmss: none as a lemma (set_layer_addr is inlined in its proofs);
-   the word layout is the one of RFC 8391, so the address lemmas of
-   Correctness_Address carry over. *)
+   word 0). *)
 
 (* (SHA2-128) Termination: __adrs_set_layer_addr always terminates. *)
 lemma adrs_set_layer_addr_terminates : islossless M.__adrs_set_layer_addr.
@@ -693,10 +660,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeAddress(t) sets the 12-byte tree address (bytes 4 to
-   15, words 1 to 3, most significant word first).
-
-   formosa-xmss: none (XMSS has a 64-bit tree address, set_tree_addr is
-   inlined). *)
+   15, words 1 to 3, most significant word first). *)
 
 (* (SHA2-128) Termination: __adrs_set_tree_addr always terminates. *)
 lemma adrs_set_tree_addr_terminates : islossless M.__adrs_set_tree_addr.
@@ -744,10 +708,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTypeAndClear(Y) sets the type (bytes 16 to 19, word 4)
-   and clears the last 12 bytes (words 5 to 7).
-
-   formosa-xmss: none (set_type does not clear in RFC 8391; the proof is a
-   word-by-word computation as in Correctness_Address). *)
+   and clears the last 12 bytes (words 5 to 7). *)
 
 (* (SHA2-128) Termination: __adrs_set_type_and_clear always terminates. *)
 lemma adrs_set_type_and_clear_terminates : islossless M.__adrs_set_type_and_clear.
@@ -799,10 +760,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setKeyPairAddress(i) sets the key pair address (bytes 20 to
-   23, word 5).
-
-   formosa-xmss: none (RFC 8391's set_ots_addr is the same word; inlined
-   there). *)
+   23, word 5). *)
 
 (* (SHA2-128) Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma adrs_set_key_pair_addr_terminates : islossless M.__adrs_set_key_pair_addr.
@@ -848,9 +806,7 @@ qed.
 (* Table 1: ADRS.setTreeHeight(z), that is setChainAddress(z): bytes 24 to
    27, word 6. The implementation's __adrs_set_chain_addr writes the same
    word, but no extracted procedure calls it (the WOTS+ chains set the chain
-   address in their x4/x8 lanes), so this lemma covers both.
-
-   formosa-xmss: none (set_tree_height is inlined). *)
+   address in their x4/x8 lanes), so this lemma covers both. *)
 
 (* (SHA2-128) Termination: __adrs_set_tree_height always terminates. *)
 lemma adrs_set_tree_height_terminates : islossless M.__adrs_set_tree_height.
@@ -894,9 +850,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeIndex(i), that is setHashAddress(i): bytes 28 to 31,
-   word 7. As for setTreeHeight, this lemma also covers setHashAddress.
-
-   formosa-xmss: none (set_tree_index is inlined). *)
+   word 7. As for setTreeHeight, this lemma also covers setHashAddress. *)
 
 (* (SHA2-128) Termination: __adrs_set_tree_index always terminates. *)
 lemma adrs_set_tree_index_terminates : islossless M.__adrs_set_tree_index.
@@ -980,9 +934,7 @@ proof.
 qed.
 
 (* ------------------------------------------------------------------ *)
-(* Table 1: ADRS.getTreeIndex() reads the tree index.
-
-   formosa-xmss: Address.get_tree_index (an op, no lemma about the code). *)
+(* Table 1: ADRS.getTreeIndex() reads the tree index. *)
 
 (* (SHA2-128) Termination: __adrs_get_tree_index always terminates. *)
 lemma adrs_get_tree_index_terminates : islossless M.__adrs_get_tree_index.
@@ -1025,9 +977,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 11.2: ADRS^c, the 22-byte compressed address of the SHA2
    instantiations: layer byte, 8 tree address bytes, type byte, last 12
-   bytes.
-
-   formosa-xmss: none (RFC 8391 does not compress addresses). *)
+   bytes. *)
 
 (* (SHA2-128) Termination: __adrs_compress always terminates. *)
 lemma adrs_compress_terminates : islossless M.__adrs_compress.
@@ -1204,10 +1154,7 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
 
 (* ------------------------------------------------------------------ *)
 (* ADRS <- toByte(0, 32): the zero address that Algorithms 12, 13, 18, 19
-   and 20 start from.
-
-   formosa-xmss: Correctness_Address.zero_addr_res (__zero_address_; the
-   same eight zero words). *)
+   and 20 start from. *)
 
 (* (SHA2-192/256) Termination: __adrs_init always terminates. *)
 lemma adrs_init_terminates : islossless M.__adrs_init.
@@ -1253,11 +1200,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setLayerAddress(l) sets the layer address (bytes 0 to 3,
-   word 0).
-
-   formosa-xmss: none as a lemma (set_layer_addr is inlined in its proofs);
-   the word layout is the one of RFC 8391, so the address lemmas of
-   Correctness_Address carry over. *)
+   word 0). *)
 
 (* (SHA2-192/256) Termination: __adrs_set_layer_addr always terminates. *)
 lemma adrs_set_layer_addr_terminates : islossless M.__adrs_set_layer_addr.
@@ -1300,10 +1243,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeAddress(t) sets the 12-byte tree address (bytes 4 to
-   15, words 1 to 3, most significant word first).
-
-   formosa-xmss: none (XMSS has a 64-bit tree address, set_tree_addr is
-   inlined). *)
+   15, words 1 to 3, most significant word first). *)
 
 (* (SHA2-192/256) Termination: __adrs_set_tree_addr always terminates. *)
 lemma adrs_set_tree_addr_terminates : islossless M.__adrs_set_tree_addr.
@@ -1351,10 +1291,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTypeAndClear(Y) sets the type (bytes 16 to 19, word 4)
-   and clears the last 12 bytes (words 5 to 7).
-
-   formosa-xmss: none (set_type does not clear in RFC 8391; the proof is a
-   word-by-word computation as in Correctness_Address). *)
+   and clears the last 12 bytes (words 5 to 7). *)
 
 (* (SHA2-192/256) Termination: __adrs_set_type_and_clear always terminates. *)
 lemma adrs_set_type_and_clear_terminates : islossless M.__adrs_set_type_and_clear.
@@ -1406,10 +1343,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setKeyPairAddress(i) sets the key pair address (bytes 20 to
-   23, word 5).
-
-   formosa-xmss: none (RFC 8391's set_ots_addr is the same word; inlined
-   there). *)
+   23, word 5). *)
 
 (* (SHA2-192/256) Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma adrs_set_key_pair_addr_terminates : islossless M.__adrs_set_key_pair_addr.
@@ -1455,9 +1389,7 @@ qed.
 (* Table 1: ADRS.setTreeHeight(z), that is setChainAddress(z): bytes 24 to
    27, word 6. The implementation's __adrs_set_chain_addr writes the same
    word, but no extracted procedure calls it (the WOTS+ chains set the chain
-   address in their x4/x8 lanes), so this lemma covers both.
-
-   formosa-xmss: none (set_tree_height is inlined). *)
+   address in their x4/x8 lanes), so this lemma covers both. *)
 
 (* (SHA2-192/256) Termination: __adrs_set_tree_height always terminates. *)
 lemma adrs_set_tree_height_terminates : islossless M.__adrs_set_tree_height.
@@ -1501,9 +1433,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeIndex(i), that is setHashAddress(i): bytes 28 to 31,
-   word 7. As for setTreeHeight, this lemma also covers setHashAddress.
-
-   formosa-xmss: none (set_tree_index is inlined). *)
+   word 7. As for setTreeHeight, this lemma also covers setHashAddress. *)
 
 (* (SHA2-192/256) Termination: __adrs_set_tree_index always terminates. *)
 lemma adrs_set_tree_index_terminates : islossless M.__adrs_set_tree_index.
@@ -1587,9 +1517,7 @@ proof.
 qed.
 
 (* ------------------------------------------------------------------ *)
-(* Table 1: ADRS.getTreeIndex() reads the tree index.
-
-   formosa-xmss: Address.get_tree_index (an op, no lemma about the code). *)
+(* Table 1: ADRS.getTreeIndex() reads the tree index. *)
 
 (* (SHA2-192/256) Termination: __adrs_get_tree_index always terminates. *)
 lemma adrs_get_tree_index_terminates : islossless M.__adrs_get_tree_index.
@@ -1632,9 +1560,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 11.2: ADRS^c, the 22-byte compressed address of the SHA2
    instantiations: layer byte, 8 tree address bytes, type byte, last 12
-   bytes.
-
-   formosa-xmss: none (RFC 8391 does not compress addresses). *)
+   bytes. *)
 
 (* (SHA2-192/256) Termination: __adrs_compress always terminates. *)
 lemma adrs_compress_terminates : islossless M.__adrs_compress.

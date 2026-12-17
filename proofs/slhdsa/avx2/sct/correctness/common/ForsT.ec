@@ -57,10 +57,7 @@ clone EncodingT.EncodingShakeT as Encoding with theory B <- B.
 clone XmssT.XmssShakeT         as Xmss     with theory B <- B.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 14: fors_skGen(SK.seed, PK.seed, ADRS, idx): the FORS secret
-   value of leaf idx, a PRF output.
-
-   formosa-xmss: Correctness_WOTS.expand_seed_correct derives the WOTS+
-   secret values the same way (PRF of SK.seed under an address). *)
+   value of leaf idx, a PRF output. *)
 
 (* (SHAKE) Termination: fors_skgen always terminates. *)
 lemma fors_skgen_inner_terminates : islossless M.fors_skgen.
@@ -708,10 +705,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 15: fors_node(SK.seed, i, z, PK.seed, ADRS): the node at height
-   z and index i of the FORS forest, from its 2^z leaves F(skGen(..)).
-
-   formosa-xmss: TreeHashProof.treehash_correct: the same tree computation,
-   with leaves F(PRF(..)) instead of WOTS+ public keys. *)
+   z and index i of the FORS forest, from its 2^z leaves F(skGen(..)). *)
 
 (* (SHAKE) Termination: fors_node terminates for every height z <= a. This
    is a phoare lemma and not islossless, because the layer loop runs while
@@ -1970,10 +1964,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 16: fors_sign(md, SK.seed, PK.seed, ADRS): for each of the k
    trees, the secret value of the leaf md selects and its authentication
-   path.
-
-   formosa-xmss: TreeSigAuthPathProof.build_auth_path_correct, for the
-   authentication path of each tree. *)
+   path. *)
 
 (* (SHAKE) Termination: fors_sign always terminates. *)
 lemma fors_sign_inner_terminates : islossless M.fors_sign.
@@ -2644,10 +2635,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 17: fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS): the FORS
-   public key, T_k of the k roots computed from the signature.
-
-   formosa-xmss: RootFromSigProof.compute_root_equiv, for the authentication
-   path loop of each tree. *)
+   public key, T_k of the k roots computed from the signature. *)
 
 (* (SHAKE) Termination: fors_pkfromsig always terminates. *)
 lemma fors_pkFromSig_inner_terminates : islossless M.fors_pkfromsig.
@@ -4479,10 +4467,7 @@ clone HashT.HashSha2sT         as Hash     with theory B <- B.
 clone EncodingT.EncodingSha2sT as Encoding with theory B <- B.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 14: fors_skGen(SK.seed, PK.seed, ADRS, idx): the FORS secret
-   value of leaf idx, a PRF output.
-
-   formosa-xmss: Correctness_WOTS.expand_seed_correct derives the WOTS+
-   secret values the same way (PRF of SK.seed under an address). *)
+   value of leaf idx, a PRF output. *)
 
 (* (SHA2-128) Termination: fors_skgen always terminates. *)
 lemma fors_skgen_inner_terminates : islossless M.fors_skgen.
@@ -4687,10 +4672,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 15: fors_node(SK.seed, i, z, PK.seed, ADRS): the node at height
-   z and index i of the FORS forest, from its 2^z leaves F(skGen(..)).
-
-   formosa-xmss: TreeHashProof.treehash_correct: the same tree computation,
-   with leaves F(PRF(..)) instead of WOTS+ public keys. *)
+   z and index i of the FORS forest, from its 2^z leaves F(skGen(..)). *)
 
 (* (SHA2-128) Termination: fors_node always terminates, for heights z <= a. *)
 lemma fors_node_inner_terminates : phoare [M.fors_node : to_uint z <= spx_a ==> true] = 1%r.
@@ -4841,10 +4823,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 16: fors_sign(md, SK.seed, PK.seed, ADRS): for each of the k
    trees, the secret value of the leaf md selects and its authentication
-   path.
-
-   formosa-xmss: TreeSigAuthPathProof.build_auth_path_correct, for the
-   authentication path of each tree. *)
+   path. *)
 
 (* (SHA2-128) Termination: fors_sign always terminates. *)
 lemma fors_sign_inner_terminates : islossless M.fors_sign.
@@ -4913,10 +4892,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 17: fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS): the FORS
-   public key, T_k of the k roots computed from the signature.
-
-   formosa-xmss: RootFromSigProof.compute_root_equiv, for the authentication
-   path loop of each tree. *)
+   public key, T_k of the k roots computed from the signature. *)
 
 (* (SHA2-128) Termination: fors_pkfromsig always terminates. *)
 lemma fors_pkFromSig_inner_terminates : islossless M.fors_pkfromsig.
@@ -5118,10 +5094,7 @@ clone HashT.HashSha2lT         as Hash     with theory B <- B.
 clone EncodingT.EncodingSha2lT as Encoding with theory B <- B.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 14: fors_skGen(SK.seed, PK.seed, ADRS, idx): the FORS secret
-   value of leaf idx, a PRF output.
-
-   formosa-xmss: Correctness_WOTS.expand_seed_correct derives the WOTS+
-   secret values the same way (PRF of SK.seed under an address). *)
+   value of leaf idx, a PRF output. *)
 
 (* (SHA2-192/256) Termination: fors_skgen always terminates. *)
 lemma fors_skgen_inner_terminates : islossless M.fors_skgen.
@@ -5328,10 +5301,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 15: fors_node(SK.seed, i, z, PK.seed, ADRS): the node at height
-   z and index i of the FORS forest, from its 2^z leaves F(skGen(..)).
-
-   formosa-xmss: TreeHashProof.treehash_correct: the same tree computation,
-   with leaves F(PRF(..)) instead of WOTS+ public keys. *)
+   z and index i of the FORS forest, from its 2^z leaves F(skGen(..)). *)
 
 (* (SHA2-192/256) Termination: fors_node always terminates, for heights z <= a. *)
 lemma fors_node_inner_terminates : phoare [M.fors_node : to_uint z <= spx_a ==> true] = 1%r.
@@ -5482,10 +5452,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 16: fors_sign(md, SK.seed, PK.seed, ADRS): for each of the k
    trees, the secret value of the leaf md selects and its authentication
-   path.
-
-   formosa-xmss: TreeSigAuthPathProof.build_auth_path_correct, for the
-   authentication path of each tree. *)
+   path. *)
 
 (* (SHA2-192/256) Termination: fors_sign always terminates. *)
 lemma fors_sign_inner_terminates : islossless M.fors_sign.
@@ -5554,10 +5521,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 17: fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS): the FORS
-   public key, T_k of the k roots computed from the signature.
-
-   formosa-xmss: RootFromSigProof.compute_root_equiv, for the authentication
-   path loop of each tree. *)
+   public key, T_k of the k roots computed from the signature. *)
 
 (* (SHA2-192/256) Termination: fors_pkfromsig always terminates. *)
 lemma fors_pkFromSig_inner_terminates : islossless M.fors_pkfromsig.

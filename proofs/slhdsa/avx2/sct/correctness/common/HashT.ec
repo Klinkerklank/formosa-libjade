@@ -1039,11 +1039,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: H_msg(R, PK.seed, PK.root, M'), the m-byte digest of
    Algorithms 19 and 20 (line 5 resp. 8): SHAKE256 for SHAKE, MGF1-SHA-256
-   (n = 16) or MGF1-SHA-512 (n = 24, 32) of a SHA-2 digest for SHA2.
-
-   formosa-xmss: Correctness_Hash.hash_message_correct (__hash_message ~
-   M_Hash.hash): the reading of the message from memory carries over; the
-   hash differs (and SHA-256 itself is axiomatised there). *)
+   (n = 16) or MGF1-SHA-512 (n = 24, 32) of a SHA-2 digest for SHA2. *)
 
 (* (SHAKE) Termination: M.h_msg always terminates. *)
 lemma h_msg_terminates : islossless M.h_msg.
@@ -1623,11 +1619,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: PRF(PK.seed, SK.seed, ADRS): the n-byte secret values
-   of WOTS+ (Algorithms 6 and 7) and FORS (Algorithm 14).
-
-   formosa-xmss: Correctness_Hash.prf_keygen_correctness (__prf_keygen ~
-   Hash.prf_keygen, PRF(SK.seed, PK.seed || ADRS) of the RFC 8391 errata):
-   the closest one. *)
+   of WOTS+ (Algorithms 6 and 7) and FORS (Algorithm 14). *)
 
 (* (SHAKE) Termination: M.pRF always terminates. *)
 lemma pRF_terminates : islossless M.pRF.
@@ -1714,11 +1706,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: F(PK.seed, ADRS, M_1), the n-byte chaining function of
    WOTS+ (Algorithm 5) and the FORS leaves (Algorithms 15 and 17). The input
-   M_1 is the initial content of out (the function hashes in place).
-
-   formosa-xmss: GenChainProof.thash_f_equiv (__thash_f ~ ThashF.thash_f):
-   same shape, but RFC 8391 F derives a key and a bitmask with the PRF
-   first; SLH-DSA has neither, so the proof gets simpler. *)
+   M_1 is the initial content of out (the function hashes in place). *)
 
 (* (SHAKE) Termination: M.f always terminates. *)
 lemma f_terminates : islossless M.f.
@@ -1803,11 +1791,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: H(PK.seed, ADRS, M_2), the 2n-to-n tree hash of XMSS
-   (Algorithms 9 and 11) and FORS (Algorithms 15 and 17): M_2 = in1 || in2.
-
-   formosa-xmss: Correctness_Hash.rand_hash_results (__thash_h ~
-   Hash.rand_hash): same inputs, minus the two bitmasks and the key of RFC
-   8391. *)
+   (Algorithms 9 and 11) and FORS (Algorithms 15 and 17): M_2 = in1 || in2. *)
 
 (* (SHAKE) Termination: M.h always terminates. *)
 lemma h_terminates : islossless M.h.
@@ -1904,10 +1888,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = len: the compression
    of the len WOTS+ chain ends into the WOTS+ public key (Algorithms 6 and
-   8).
-
-   formosa-xmss: none: XMSS compresses the WOTS+ public key with an L-tree
-   of H calls (LTReeProof.ltree_correct), SLH-DSA with one call of T_len. *)
+   8). *)
 
 (* (SHAKE) Termination: M.t_len always terminates. *)
 lemma t_len_terminates : islossless M.t_len.
@@ -1993,9 +1974,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = k: the compression of
-   the k FORS roots into the FORS public key (Algorithm 17, line 24).
-
-   formosa-xmss: none (XMSS has no FORS). *)
+   the k FORS roots into the FORS public key (Algorithm 17, line 24). *)
 
 (* (SHAKE) Termination: M.t_k always terminates. *)
 lemma t_k_terminates : islossless M.t_k.
@@ -5672,11 +5651,7 @@ qed.
 (* Section 10 / 11.2: PRF_msg(SK.prf, opt_rand, M') with M' = toByte(0, 1)
    || toByte(|ctx|, 1) || ctx || M read from memory: the randomizer R of
    Algorithm 19 line 3. SHAKE256 for SHAKE, HMAC-SHA-256 (n = 16) or HMAC-
-   SHA-512 (n = 24, 32) for SHA2.
-
-   formosa-xmss: none (XMSS derives r with its PRF,
-   Correctness_Hash.prf_correctness, and has no HMAC); the memory reading is
-   the one of hash_message_correct. *)
+   SHA-512 (n = 24, 32) for SHA2. *)
 
 (* (SHA2-128) Termination: pRF_msg always terminates. *)
 lemma pRF_msg_terminates : islossless M.pRF_msg.
@@ -5765,11 +5740,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: H_msg(R, PK.seed, PK.root, M'), the m-byte digest of
    Algorithms 19 and 20 (line 5 resp. 8): SHAKE256 for SHAKE, MGF1-SHA-256
-   (n = 16) or MGF1-SHA-512 (n = 24, 32) of a SHA-2 digest for SHA2.
-
-   formosa-xmss: Correctness_Hash.hash_message_correct (__hash_message ~
-   M_Hash.hash): the reading of the message from memory carries over; the
-   hash differs (and SHA-256 itself is axiomatised there). *)
+   (n = 16) or MGF1-SHA-512 (n = 24, 32) of a SHA-2 digest for SHA2. *)
 
 (* (SHA2-128) Termination: h_msg always terminates. *)
 lemma h_msg_terminates : islossless M.h_msg.
@@ -5861,11 +5832,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: PRF(PK.seed, SK.seed, ADRS): the n-byte secret values
-   of WOTS+ (Algorithms 6 and 7) and FORS (Algorithm 14).
-
-   formosa-xmss: Correctness_Hash.prf_keygen_correctness (__prf_keygen ~
-   Hash.prf_keygen, PRF(SK.seed, PK.seed || ADRS) of the RFC 8391 errata):
-   the closest one. *)
+   of WOTS+ (Algorithms 6 and 7) and FORS (Algorithm 14). *)
 
 (* (SHA2-128) Termination: pRF always terminates. *)
 lemma pRF_terminates : islossless M.pRF.
@@ -5915,11 +5882,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: F(PK.seed, ADRS, M_1), the n-byte chaining function of
    WOTS+ (Algorithm 5) and the FORS leaves (Algorithms 15 and 17). The input
-   M_1 is the initial content of out (the function hashes in place).
-
-   formosa-xmss: GenChainProof.thash_f_equiv (__thash_f ~ ThashF.thash_f):
-   same shape, but RFC 8391 F derives a key and a bitmask with the PRF
-   first; SLH-DSA has neither, so the proof gets simpler. *)
+   M_1 is the initial content of out (the function hashes in place). *)
 
 (* (SHA2-128) Termination: f always terminates. *)
 lemma f_terminates : islossless M.f.
@@ -5967,11 +5930,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: H(PK.seed, ADRS, M_2), the 2n-to-n tree hash of XMSS
-   (Algorithms 9 and 11) and FORS (Algorithms 15 and 17): M_2 = in1 || in2.
-
-   formosa-xmss: Correctness_Hash.rand_hash_results (__thash_h ~
-   Hash.rand_hash): same inputs, minus the two bitmasks and the key of RFC
-   8391. *)
+   (Algorithms 9 and 11) and FORS (Algorithms 15 and 17): M_2 = in1 || in2. *)
 
 (* (SHA2-128) Termination: h always terminates. *)
 lemma h_terminates : islossless M.h.
@@ -6023,10 +5982,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = len: the compression
    of the len WOTS+ chain ends into the WOTS+ public key (Algorithms 6 and
-   8).
-
-   formosa-xmss: none: XMSS compresses the WOTS+ public key with an L-tree
-   of H calls (LTReeProof.ltree_correct), SLH-DSA with one call of T_len. *)
+   8). *)
 
 (* (SHA2-128) Termination: t_len always terminates. *)
 lemma t_len_terminates : islossless M.t_len.
@@ -6085,9 +6041,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = k: the compression of
-   the k FORS roots into the FORS public key (Algorithm 17, line 24).
-
-   formosa-xmss: none (XMSS has no FORS). *)
+   the k FORS roots into the FORS public key (Algorithm 17, line 24). *)
 
 (* (SHA2-128) Termination: t_k always terminates. *)
 lemma t_k_terminates : islossless M.t_k.
@@ -10255,11 +10209,7 @@ qed.
 (* Section 10 / 11.2: PRF_msg(SK.prf, opt_rand, M') with M' = toByte(0, 1)
    || toByte(|ctx|, 1) || ctx || M read from memory: the randomizer R of
    Algorithm 19 line 3. SHAKE256 for SHAKE, HMAC-SHA-256 (n = 16) or HMAC-
-   SHA-512 (n = 24, 32) for SHA2.
-
-   formosa-xmss: none (XMSS derives r with its PRF,
-   Correctness_Hash.prf_correctness, and has no HMAC); the memory reading is
-   the one of hash_message_correct. *)
+   SHA-512 (n = 24, 32) for SHA2. *)
 
 (* (SHA2-192/256) Termination: pRF_msg always terminates. *)
 lemma pRF_msg_terminates : islossless M.pRF_msg.
@@ -10348,11 +10298,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: H_msg(R, PK.seed, PK.root, M'), the m-byte digest of
    Algorithms 19 and 20 (line 5 resp. 8): SHAKE256 for SHAKE, MGF1-SHA-256
-   (n = 16) or MGF1-SHA-512 (n = 24, 32) of a SHA-2 digest for SHA2.
-
-   formosa-xmss: Correctness_Hash.hash_message_correct (__hash_message ~
-   M_Hash.hash): the reading of the message from memory carries over; the
-   hash differs (and SHA-256 itself is axiomatised there). *)
+   (n = 16) or MGF1-SHA-512 (n = 24, 32) of a SHA-2 digest for SHA2. *)
 
 (* (SHA2-192/256) Termination: h_msg always terminates. *)
 lemma h_msg_terminates : islossless M.h_msg.
@@ -10444,11 +10390,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: PRF(PK.seed, SK.seed, ADRS): the n-byte secret values
-   of WOTS+ (Algorithms 6 and 7) and FORS (Algorithm 14).
-
-   formosa-xmss: Correctness_Hash.prf_keygen_correctness (__prf_keygen ~
-   Hash.prf_keygen, PRF(SK.seed, PK.seed || ADRS) of the RFC 8391 errata):
-   the closest one. *)
+   of WOTS+ (Algorithms 6 and 7) and FORS (Algorithm 14). *)
 
 (* (SHA2-192/256) Termination: pRF always terminates. *)
 lemma pRF_terminates : islossless M.pRF.
@@ -10498,11 +10440,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: F(PK.seed, ADRS, M_1), the n-byte chaining function of
    WOTS+ (Algorithm 5) and the FORS leaves (Algorithms 15 and 17). The input
-   M_1 is the initial content of out (the function hashes in place).
-
-   formosa-xmss: GenChainProof.thash_f_equiv (__thash_f ~ ThashF.thash_f):
-   same shape, but RFC 8391 F derives a key and a bitmask with the PRF
-   first; SLH-DSA has neither, so the proof gets simpler. *)
+   M_1 is the initial content of out (the function hashes in place). *)
 
 (* (SHA2-192/256) Termination: f always terminates. *)
 lemma f_terminates : islossless M.f.
@@ -10550,11 +10488,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: H(PK.seed, ADRS, M_2), the 2n-to-n tree hash of XMSS
-   (Algorithms 9 and 11) and FORS (Algorithms 15 and 17): M_2 = in1 || in2.
-
-   formosa-xmss: Correctness_Hash.rand_hash_results (__thash_h ~
-   Hash.rand_hash): same inputs, minus the two bitmasks and the key of RFC
-   8391. *)
+   (Algorithms 9 and 11) and FORS (Algorithms 15 and 17): M_2 = in1 || in2. *)
 
 (* (SHA2-192/256) Termination: h always terminates. *)
 lemma h_terminates : islossless M.h.
@@ -10606,10 +10540,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = len: the compression
    of the len WOTS+ chain ends into the WOTS+ public key (Algorithms 6 and
-   8).
-
-   formosa-xmss: none: XMSS compresses the WOTS+ public key with an L-tree
-   of H calls (LTReeProof.ltree_correct), SLH-DSA with one call of T_len. *)
+   8). *)
 
 (* (SHA2-192/256) Termination: t_len always terminates. *)
 lemma t_len_terminates : islossless M.t_len.
@@ -10668,9 +10599,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Section 10 / 11.2: T_l(PK.seed, ADRS, M_l) for l = k: the compression of
-   the k FORS roots into the FORS public key (Algorithm 17, line 24).
-
-   formosa-xmss: none (XMSS has no FORS). *)
+   the k FORS roots into the FORS public key (Algorithm 17, line 24). *)
 
 (* (SHA2-192/256) Termination: t_k always terminates. *)
 lemma t_k_terminates : islossless M.t_k.

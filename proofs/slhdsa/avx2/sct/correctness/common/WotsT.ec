@@ -36,9 +36,7 @@ require BaseShakeT BaseSha2sT BaseSha2lT AdrsT MiscT HashT EncodingT.
 (* chain (Algorithm 5) has no procedure of its own: the implementation runs
    all len chains at once, 4 (SHAKE) or 8 (SHA2) lanes wide, in
    wots_chains_x4 / wots_chains_x8 and their refill variants. Its lemma,
-   "each lane computes chain", is a supporting lemma of the three below.
-   formosa-xmss: GenChainProof.gen_chain_correct (__gen_chain_inplace ~
-   Chain.chain) is the one-lane version. *)
+   "each lane computes chain", is a supporting lemma of the three below. *)
 
 (* ==================================================================== *)
 (* Termination of the refill loop of the WOTS+ chains.
@@ -1077,12 +1075,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 6: wots_pkGen(SK.seed, PK.seed, ADRS): the WOTS+ public key,
-   T_len of the len chain ends from the PRF-derived secret values.
-
-   formosa-xmss: Correctness_WOTS.pkgen_correct (__wots_pkgen ~ WOTS.pkGen),
-   with expand_seed_correct for the secret values and
-   GenChainProof.gen_chain_correct for the chains. SLH-DSA has no L-tree:
-   the end is one T_len call. *)
+   T_len of the len chain ends from the PRF-derived secret values. *)
 
 (* (SHAKE) Termination: wots_pkgen always terminates. *)
 lemma wots_pkGen_inner_terminates : islossless M.wots_pkgen.
@@ -1562,8 +1555,7 @@ qed.
 (* The len chains (wots_chains_x4): chain c of the result is chain c of
    the input taken w - 1 = 15 steps, with chain address c in ADRS
    (Algorithm 6, lines 7-8). Four chains per batch, each step a thash_x4
-   lane (HashT); the chain invariant of formosa-xmss
-   GenChainProof.gen_chain_correct, per lane. *)
+   lane (HashT). *)
 lemma wots_chains_x4_correct (_ch : W8.t Array_wots_sig.t) (_ps : W8.t Array_spx_n.t) (_a : W32.t Array8.t) :
   hoare [ M.wots_chains_x4 :
        chains = _ch /\ pkseed = _ps /\ adrs = _a
@@ -1897,12 +1889,7 @@ proof.
 qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 6: wots_pkGen(SK.seed, PK.seed, ADRS): the WOTS+ public key,
-   T_len of the len chain ends from the PRF-derived secret values.
-
-   formosa-xmss: Correctness_WOTS.pkgen_correct (__wots_pkgen ~ WOTS.pkGen),
-   with expand_seed_correct for the secret values and
-   GenChainProof.gen_chain_correct for the chains. SLH-DSA has no L-tree:
-   the end is one T_len call. *)
+   T_len of the len chain ends from the PRF-derived secret values. *)
 
 (* (SHAKE) Correctness: if __wots_pkgen terminates, its result is the one of
    the specification (partial correctness). *)
@@ -1964,11 +1951,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 7: wots_sign(M, SK.seed, PK.seed, ADRS): the len chain values,
-   chain i advanced by the i-th digit of wots_digits M.
-
-   formosa-xmss: Correctness_WOTS.wots_sign_seed_addr (__wots_sign ~
-   WOTS.sign_seed): the closest one; the secret values come from the PRF as
-   in SLH-DSA. *)
+   chain i advanced by the i-th digit of wots_digits M. *)
 
 (* (SHAKE) Termination: wots_sign always terminates. *)
 lemma wots_sign_inner_terminates : islossless M.wots_sign.
@@ -3597,11 +3580,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 7: wots_sign(M, SK.seed, PK.seed, ADRS): the len chain values,
-   chain i advanced by the i-th digit of wots_digits M.
-
-   formosa-xmss: Correctness_WOTS.wots_sign_seed_addr (__wots_sign ~
-   WOTS.sign_seed): the closest one; the secret values come from the PRF as
-   in SLH-DSA. *)
+   chain i advanced by the i-th digit of wots_digits M. *)
 
 (* (SHAKE) Correctness: if __wots_sign terminates, its result is the one of
    the specification (partial correctness). *)
@@ -3685,11 +3664,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 8: wots_pkFromSig(sig, M, PK.seed, ADRS): the WOTS+ public key
-   from a signature, each chain completed to w - 1 steps, then T_len.
-
-   formosa-xmss: Correctness_WOTS.pk_from_sig_correct (__wots_pk_from_sig ~
-   WOTS.pkFromSig); the signature is an array here, not a pointer into
-   memory as there. *)
+   from a signature, each chain completed to w - 1 steps, then T_len. *)
 
 (* (SHAKE) Termination: wots_pkfromsig always terminates. *)
 lemma wots_pkFromSig_inner_terminates : islossless M.wots_pkfromsig.
@@ -4252,12 +4227,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 6: wots_pkGen(SK.seed, PK.seed, ADRS): the WOTS+ public key,
-   T_len of the len chain ends from the PRF-derived secret values.
-
-   formosa-xmss: Correctness_WOTS.pkgen_correct (__wots_pkgen ~ WOTS.pkGen),
-   with expand_seed_correct for the secret values and
-   GenChainProof.gen_chain_correct for the chains. SLH-DSA has no L-tree:
-   the end is one T_len call. *)
+   T_len of the len chain ends from the PRF-derived secret values. *)
 
 (* (SHA2-128) Termination: wots_pkgen always terminates. *)
 lemma wots_pkGen_inner_terminates : islossless M.wots_pkgen.
@@ -4311,11 +4281,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 7: wots_sign(M, SK.seed, PK.seed, ADRS): the len chain values,
-   chain i advanced by the i-th digit of wots_digits M.
-
-   formosa-xmss: Correctness_WOTS.wots_sign_seed_addr (__wots_sign ~
-   WOTS.sign_seed): the closest one; the secret values come from the PRF as
-   in SLH-DSA. *)
+   chain i advanced by the i-th digit of wots_digits M. *)
 
 (* (SHA2-128) Termination: wots_sign always terminates. *)
 lemma wots_sign_inner_terminates : islossless M.wots_sign.
@@ -4377,11 +4343,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 8: wots_pkFromSig(sig, M, PK.seed, ADRS): the WOTS+ public key
-   from a signature, each chain completed to w - 1 steps, then T_len.
-
-   formosa-xmss: Correctness_WOTS.pk_from_sig_correct (__wots_pk_from_sig ~
-   WOTS.pkFromSig); the signature is an array here, not a pointer into
-   memory as there. *)
+   from a signature, each chain completed to w - 1 steps, then T_len. *)
 
 (* (SHA2-128) Termination: wots_pkfromsig always terminates. *)
 lemma wots_pkFromSig_inner_terminates : islossless M.wots_pkfromsig.
@@ -4905,12 +4867,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 6: wots_pkGen(SK.seed, PK.seed, ADRS): the WOTS+ public key,
-   T_len of the len chain ends from the PRF-derived secret values.
-
-   formosa-xmss: Correctness_WOTS.pkgen_correct (__wots_pkgen ~ WOTS.pkGen),
-   with expand_seed_correct for the secret values and
-   GenChainProof.gen_chain_correct for the chains. SLH-DSA has no L-tree:
-   the end is one T_len call. *)
+   T_len of the len chain ends from the PRF-derived secret values. *)
 
 (* (SHA2-192/256) Termination: wots_pkgen always terminates. *)
 lemma wots_pkGen_inner_terminates : islossless M.wots_pkgen.
@@ -4964,11 +4921,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 7: wots_sign(M, SK.seed, PK.seed, ADRS): the len chain values,
-   chain i advanced by the i-th digit of wots_digits M.
-
-   formosa-xmss: Correctness_WOTS.wots_sign_seed_addr (__wots_sign ~
-   WOTS.sign_seed): the closest one; the secret values come from the PRF as
-   in SLH-DSA. *)
+   chain i advanced by the i-th digit of wots_digits M. *)
 
 (* (SHA2-192/256) Termination: wots_sign always terminates. *)
 lemma wots_sign_inner_terminates : islossless M.wots_sign.
@@ -5030,11 +4983,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Algorithm 8: wots_pkFromSig(sig, M, PK.seed, ADRS): the WOTS+ public key
-   from a signature, each chain completed to w - 1 steps, then T_len.
-
-   formosa-xmss: Correctness_WOTS.pk_from_sig_correct (__wots_pk_from_sig ~
-   WOTS.pkFromSig); the signature is an array here, not a pointer into
-   memory as there. *)
+   from a signature, each chain completed to w - 1 steps, then T_len. *)
 
 (* (SHA2-192/256) Termination: wots_pkfromsig always terminates. *)
 lemma wots_pkFromSig_inner_terminates : islossless M.wots_pkfromsig.

@@ -73,10 +73,7 @@ clone HtT.HtShakeT     as Ht   with theory B <- B. (* HT procedures *)
 (* ------------------------------------------------------------------ *)
 (* Algorithms 19 and 20: the tree and leaf indices of Algorithms 19 and 20
    (lines 7 to 10 resp. 10 to 13): toInt of their digest bytes, reduced mod
-   2^(h - h/d) resp. 2^(h/d).
-
-   formosa-xmss: Correctness_Bytes.bytes_to_ull_correct (bytes_to_ull ~ the
-   big-endian value of the index bytes). *)
+   2^(h - h/d) resp. 2^(h/d). *)
 
 (* (SHAKE) Termination: __indices_to_regs always terminates. *)
 lemma split_digest_terminates : islossless M.__indices_to_regs.
@@ -342,10 +339,7 @@ qed.
 (* Algorithm 18: slh_keygen_internal(SK.seed, SK.prf, PK.seed), with the
    three seeds read from keyrnd: SK = SK.seed || SK.prf || PK.seed ||
    PK.root and PK = PK.seed || PK.root, PK.root the root of the top XMSS
-   tree. The procedure returns 0.
-
-   formosa-xmss: KeyGenProof.xmss_kg_correct (key generation of single-tree
-   XMSS: the root through treehash). *)
+   tree. The procedure returns 0. *)
 
 (* (SHAKE) Termination: slh_keygen_internal_ always terminates. *)
 lemma slh_keygen_internal_terminates : islossless M.slh_keygen_internal_.
@@ -514,10 +508,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 19: slh_sign_internal(M', SK, addrnd) with M' = toByte(0, 1) ||
    toByte(|ctx|, 1) || ctx || M read from memory: R || SIG_FORS || SIG_HT.
-   The procedure returns 0 and leaves memory unchanged.
-
-   formosa-xmss: SignProof.sign_correct (XMSS signing with the message in
-   memory). *)
+   The procedure returns 0 and leaves memory unchanged. *)
 
 (* (SHAKE) Termination: slh_sign_internal_ always terminates. *)
 lemma slh_sign_internal_terminates : islossless M.slh_sign_internal_.
@@ -723,10 +714,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 20: slh_verify_internal(M', SIG, PK) with M' as for signing:
    whether SIG is a valid signature of M' under PK. The procedure returns 0
-   exactly when it is, and leaves memory unchanged.
-
-   formosa-xmss: VerifyProof.verify_correctness (XMSS verification, message
-   in memory). *)
+   exactly when it is, and leaves memory unchanged. *)
 
 (* (SHAKE) Termination: slh_verify_internal_ always terminates. *)
 lemma slh_verify_internal_terminates : islossless M.slh_verify_internal_.
@@ -1208,10 +1196,7 @@ clone HtT.HtSha2sT   as Ht   with theory B <- B.
 (* ------------------------------------------------------------------ *)
 (* Algorithms 19 and 20: the tree and leaf indices of Algorithms 19 and 20
    (lines 7 to 10 resp. 10 to 13): toInt of their digest bytes, reduced mod
-   2^(h - h/d) resp. 2^(h/d).
-
-   formosa-xmss: Correctness_Bytes.bytes_to_ull_correct (bytes_to_ull ~ the
-   big-endian value of the index bytes). *)
+   2^(h - h/d) resp. 2^(h/d). *)
 
 (* (SHA2-128) Termination: __indices_to_regs always terminates. *)
 lemma split_digest_terminates : islossless M.__indices_to_regs.
@@ -1269,10 +1254,7 @@ qed.
 (* Algorithm 18: slh_keygen_internal(SK.seed, SK.prf, PK.seed), with the
    three seeds read from keyrnd: SK = SK.seed || SK.prf || PK.seed ||
    PK.root and PK = PK.seed || PK.root, PK.root the root of the top XMSS
-   tree. The procedure returns 0.
-
-   formosa-xmss: KeyGenProof.xmss_kg_correct (key generation of single-tree
-   XMSS: the root through treehash). *)
+   tree. The procedure returns 0. *)
 
 (* (SHA2-128) Termination: slh_keygen_internal_ always terminates. *)
 lemma slh_keygen_internal_terminates : islossless M.slh_keygen_internal_.
@@ -1324,10 +1306,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 19: slh_sign_internal(M', SK, addrnd) with M' = toByte(0, 1) ||
    toByte(|ctx|, 1) || ctx || M read from memory: R || SIG_FORS || SIG_HT.
-   The procedure returns 0 and leaves memory unchanged.
-
-   formosa-xmss: SignProof.sign_correct (XMSS signing with the message in
-   memory). *)
+   The procedure returns 0 and leaves memory unchanged. *)
 
 (* (SHA2-128) Termination: slh_sign_internal_ always terminates. *)
 lemma slh_sign_internal_terminates : islossless M.slh_sign_internal_.
@@ -1387,10 +1366,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 20: slh_verify_internal(M', SIG, PK) with M' as for signing:
    whether SIG is a valid signature of M' under PK. The procedure returns 0
-   exactly when it is, and leaves memory unchanged.
-
-   formosa-xmss: VerifyProof.verify_correctness (XMSS verification, message
-   in memory). *)
+   exactly when it is, and leaves memory unchanged. *)
 
 (* (SHA2-128) Termination: slh_verify_internal_ always terminates. *)
 lemma slh_verify_internal_terminates : islossless M.slh_verify_internal_.
@@ -1477,10 +1453,7 @@ clone HtT.HtSha2lT   as Ht   with theory B <- B.
 (* ------------------------------------------------------------------ *)
 (* Algorithms 19 and 20: the tree and leaf indices of Algorithms 19 and 20
    (lines 7 to 10 resp. 10 to 13): toInt of their digest bytes, reduced mod
-   2^(h - h/d) resp. 2^(h/d).
-
-   formosa-xmss: Correctness_Bytes.bytes_to_ull_correct (bytes_to_ull ~ the
-   big-endian value of the index bytes). *)
+   2^(h - h/d) resp. 2^(h/d). *)
 
 (* (SHA2-192/256) Termination: __indices_to_regs always terminates. *)
 lemma split_digest_terminates : islossless M.__indices_to_regs.
@@ -1538,10 +1511,7 @@ qed.
 (* Algorithm 18: slh_keygen_internal(SK.seed, SK.prf, PK.seed), with the
    three seeds read from keyrnd: SK = SK.seed || SK.prf || PK.seed ||
    PK.root and PK = PK.seed || PK.root, PK.root the root of the top XMSS
-   tree. The procedure returns 0.
-
-   formosa-xmss: KeyGenProof.xmss_kg_correct (key generation of single-tree
-   XMSS: the root through treehash). *)
+   tree. The procedure returns 0. *)
 
 (* (SHA2-192/256) Termination: slh_keygen_internal_ always terminates. *)
 lemma slh_keygen_internal_terminates : islossless M.slh_keygen_internal_.
@@ -1593,10 +1563,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 19: slh_sign_internal(M', SK, addrnd) with M' = toByte(0, 1) ||
    toByte(|ctx|, 1) || ctx || M read from memory: R || SIG_FORS || SIG_HT.
-   The procedure returns 0 and leaves memory unchanged.
-
-   formosa-xmss: SignProof.sign_correct (XMSS signing with the message in
-   memory). *)
+   The procedure returns 0 and leaves memory unchanged. *)
 
 (* (SHA2-192/256) Termination: slh_sign_internal_ always terminates. *)
 lemma slh_sign_internal_terminates : islossless M.slh_sign_internal_.
@@ -1656,10 +1623,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 20: slh_verify_internal(M', SIG, PK) with M' as for signing:
    whether SIG is a valid signature of M' under PK. The procedure returns 0
-   exactly when it is, and leaves memory unchanged.
-
-   formosa-xmss: VerifyProof.verify_correctness (XMSS verification, message
-   in memory). *)
+   exactly when it is, and leaves memory unchanged. *)
 
 (* (SHA2-192/256) Termination: slh_verify_internal_ always terminates. *)
 lemma slh_verify_internal_terminates : islossless M.slh_verify_internal_.

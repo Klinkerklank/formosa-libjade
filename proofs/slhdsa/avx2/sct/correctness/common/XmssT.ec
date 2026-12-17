@@ -257,12 +257,7 @@ qed.
    implementation is iterative, the specification recursive).
 
    For SHA2 the procedure writes the root after an authentication path, at
-   offset h' * n of its (h' + 1) * n-byte output.
-
-   formosa-xmss: TreeHashProof.treehash_correct (~ TreeHash.treehash), with
-   gen_leaf_equiv for the leaves: the same iterative computation (RFC 8391
-   treehash), except that the leaves are WOTS+ keys compressed with T_len
-   instead of an L-tree. *)
+   offset h' * n of its (h' + 1) * n-byte output. *)
 
 (* (SHAKE) Termination: xmss_node always terminates, for z <= h'. *)
 lemma xmss_node_inner_terminates : phoare [M.xmss_node : to_uint z <= spx_hp ==> true] = 1%r.
@@ -4488,10 +4483,7 @@ qed.
    signature of M with leaf idx, followed by the authentication path of idx.
 
    For SHA2 the procedure also returns the root of the tree (xmss_node at i
-   = 0, z = h'), which Algorithm 12 then needs no xmss_pkFromSig for.
-
-   formosa-xmss: TreeSigAuthPathProof.treesig_correct (~ TreeSig.treesig)
-   and build_auth_path_correct (~ TreeSig.buildAuthPath). *)
+   = 0, z = h'), which Algorithm 12 then needs no xmss_pkFromSig for. *)
 
 (* (SHAKE) Termination: xmss_sign always terminates. *)
 lemma xmss_sign_inner_terminates : islossless M.xmss_sign.
@@ -4524,8 +4516,7 @@ proof.
   by auto.                             (* only simple assignments remain *)
 qed.
 
-(* The sibling of a node index is the index xor 1 (formosa-xmss
-   Utils.xor1_even / xor1_odd). *)
+(* The sibling of a node index is the index xor 1. *)
 lemma sib_xor (x : W32.t) : to_uint (x `^` W32.one) = sibling (to_uint x).
 proof.
   have hx := W32.to_uint_cmp x.                                    (* x is below 2^32 *)
@@ -4828,11 +4819,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 11: xmss_pkFromSig(idx, SIG_XMSS, M, PK.seed, ADRS): the root
    of the XMSS tree, from the WOTS+ public key of the signature and the
-   authentication path.
-
-   formosa-xmss: RootFromSigProof.compute_root_equiv (__new_compute_root_ ~
-   ComputeRoot.compute_root) for the authentication path loop, and
-   Correctness_WOTS.pk_from_sig_correct for the leaf. *)
+   authentication path. *)
 
 (* (SHAKE) Termination: xmss_pkfromsig always terminates. *)
 lemma xmss_pkFromSig_inner_terminates : islossless M.xmss_pkfromsig.
@@ -5406,12 +5393,7 @@ qed.
    implementation is iterative, the specification recursive).
 
    For SHA2 the procedure writes the root after an authentication path, at
-   offset h' * n of its (h' + 1) * n-byte output.
-
-   formosa-xmss: TreeHashProof.treehash_correct (~ TreeHash.treehash), with
-   gen_leaf_equiv for the leaves: the same iterative computation (RFC 8391
-   treehash), except that the leaves are WOTS+ keys compressed with T_len
-   instead of an L-tree. *)
+   offset h' * n of its (h' + 1) * n-byte output. *)
 
 (* (SHA2-128) Termination: xmss_node always terminates, for z <= h'. *)
 lemma xmss_node_inner_terminates : phoare [M.xmss_node : to_uint z <= spx_hp ==> true] = 1%r.
@@ -5593,10 +5575,7 @@ qed.
    signature of M with leaf idx, followed by the authentication path of idx.
 
    For SHA2 the procedure also returns the root of the tree (xmss_node at i
-   = 0, z = h'), which Algorithm 12 then needs no xmss_pkFromSig for.
-
-   formosa-xmss: TreeSigAuthPathProof.treesig_correct (~ TreeSig.treesig)
-   and build_auth_path_correct (~ TreeSig.buildAuthPath). *)
+   = 0, z = h'), which Algorithm 12 then needs no xmss_pkFromSig for. *)
 
 (* (SHA2-128) Termination: xmss_sign always terminates. *)
 lemma xmss_sign_inner_terminates : islossless M.xmss_sign.
@@ -5667,11 +5646,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 11: xmss_pkFromSig(idx, SIG_XMSS, M, PK.seed, ADRS): the root
    of the XMSS tree, from the WOTS+ public key of the signature and the
-   authentication path.
-
-   formosa-xmss: RootFromSigProof.compute_root_equiv (__new_compute_root_ ~
-   ComputeRoot.compute_root) for the authentication path loop, and
-   Correctness_WOTS.pk_from_sig_correct for the leaf. *)
+   authentication path. *)
 
 (* (SHA2-128) Termination: xmss_pkfromsig always terminates. *)
 lemma xmss_pkFromSig_inner_terminates : islossless M.xmss_pkfromsig.
@@ -5912,12 +5887,7 @@ qed.
    implementation is iterative, the specification recursive).
 
    For SHA2 the procedure writes the root after an authentication path, at
-   offset h' * n of its (h' + 1) * n-byte output.
-
-   formosa-xmss: TreeHashProof.treehash_correct (~ TreeHash.treehash), with
-   gen_leaf_equiv for the leaves: the same iterative computation (RFC 8391
-   treehash), except that the leaves are WOTS+ keys compressed with T_len
-   instead of an L-tree. *)
+   offset h' * n of its (h' + 1) * n-byte output. *)
 
 (* (SHA2-192/256) Termination: xmss_node always terminates, for z <= h'. *)
 lemma xmss_node_inner_terminates : phoare [M.xmss_node : to_uint z <= spx_hp ==> true] = 1%r.
@@ -6099,10 +6069,7 @@ qed.
    signature of M with leaf idx, followed by the authentication path of idx.
 
    For SHA2 the procedure also returns the root of the tree (xmss_node at i
-   = 0, z = h'), which Algorithm 12 then needs no xmss_pkFromSig for.
-
-   formosa-xmss: TreeSigAuthPathProof.treesig_correct (~ TreeSig.treesig)
-   and build_auth_path_correct (~ TreeSig.buildAuthPath). *)
+   = 0, z = h'), which Algorithm 12 then needs no xmss_pkFromSig for. *)
 
 (* (SHA2-192/256) Termination: xmss_sign always terminates. *)
 lemma xmss_sign_inner_terminates : islossless M.xmss_sign.
@@ -6173,11 +6140,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Algorithm 11: xmss_pkFromSig(idx, SIG_XMSS, M, PK.seed, ADRS): the root
    of the XMSS tree, from the WOTS+ public key of the signature and the
-   authentication path.
-
-   formosa-xmss: RootFromSigProof.compute_root_equiv (__new_compute_root_ ~
-   ComputeRoot.compute_root) for the authentication path loop, and
-   Correctness_WOTS.pk_from_sig_correct for the leaf. *)
+   authentication path. *)
 
 (* (SHA2-192/256) Termination: xmss_pkfromsig always terminates. *)
 lemma xmss_pkFromSig_inner_terminates : islossless M.xmss_pkfromsig.
