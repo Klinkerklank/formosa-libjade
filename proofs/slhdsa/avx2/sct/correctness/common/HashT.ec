@@ -581,9 +581,9 @@ qed.
 (* (SHAKE) Termination: __PRF_msg always terminates. *)
 lemma PRF_msg_terminates : islossless M.__PRF_msg.
 proof.
-  proc.
+  proc.                    (* replace M.__PRF_msg by its body *)
   wp.
-  call pRF_msg_terminates.
+  call pRF_msg_terminates. (* the inner PRF_msg always terminates *)
   by auto.
 qed.
 
@@ -1159,9 +1159,9 @@ qed.
 (* (SHAKE) Termination: __H_msg always terminates. *)
 lemma H_msg_terminates : islossless M.__H_msg.
 proof.
-  proc.
+  proc.                  (* replace M.__H_msg by its body *)
   wp.
-  call h_msg_terminates.
+  call h_msg_terminates. (* the inner H_msg always terminates *)
   by auto.
 qed.
 

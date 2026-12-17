@@ -633,10 +633,10 @@ proof.
   - rewrite /(`>>`) W8.to_uint1 /=.                                     (* a shift by 1 ... *)
     rewrite W64.to_uint_shr 1:// hp2 (_ : spx_a + 1 - _l = (spx_a - _l) + 1) 1:/# exprS 1:/# /= mulKz //. (* ... halves *)
   have hM : 1 <= 2 ^ (spx_a - _l) <= 2 ^ 14.                            (* the modulus *)
-  - split.
-    - apply StdOrder.IntOrder.exprn_ege1 => /#.
+  - split.                                                              (* both bounds *)
+    - apply StdOrder.IntOrder.exprn_ege1 => /#.                         (* a power of 2 is >= 1 *)
     - move=> _.
-      apply StdOrder.IntOrder.ler_weexpn2l => /#.
+      apply StdOrder.IntOrder.ler_weexpn2l => /#.                       (* a - l <= 14 *)
   have hum : to_uint (zeroextu64 i{hr} \umod ((SHL_64 W64.one (truncateu8 (W32.of_int (spx_a + 1) - z{hr}))).`6 `>>` W8.one)) = _j %% 2 ^ (spx_a - _l). (* i mod 2^(a - z) *)
   - rewrite W64.umodE /ulift2 hsr W2u32.to_uint_zeroextu64 hj W64.of_uintK modz_small //. (* as integers *)
     have h64 : 2 ^ 14 < W64.modulus.                                    (* 2^14 < 2^64 *)
@@ -666,9 +666,7 @@ proof.
   - done.
   apply (StdOrder.IntOrder.ler_lt_trans (2 ^ 15 + 2 ^ 14)) => //.       (* ... is below 2^15 + 2^14 *)
   move: hM h4 hm1 hp0.                                                  (* the powers as atoms *)
-  pose A := 2 ^ (spx_a + 1).
-  pose B := 2 ^ (spx_a + 1 - _l).
-  pose D := 2 ^ (spx_a - _l).
+  pose A := 2 ^ (spx_a + 1). pose B := 2 ^ (spx_a + 1 - _l). pose D := 2 ^ (spx_a - _l). (* the powers as atoms *)
   pose C := _j %% D.                                                    (* for smt *)
   pose P := 2 ^ 15.
   pose Q := 2 ^ 14.
@@ -884,9 +882,7 @@ proof.
     - by smt(StdOrder.IntOrder.expr_ge0).
     - smt(modz_ge0 StdOrder.IntOrder.expr_gt0).     (* ... times a remainder *)
   move: h1 h2.                                      (* the powers as atoms *)
-  pose P := 2 ^ (z - l).
-  pose M := i %% 2 ^ (spx_a - z).
-  pose Q := 2 ^ (spx_a - l).
+  pose P := 2 ^ (z - l). pose M := i %% 2 ^ (spx_a - z). pose Q := 2 ^ (spx_a - l). (* as atoms *)
   smt().                                            (* linear arithmetic *)
 qed.
 
@@ -1087,9 +1083,7 @@ proof.
                     - split.                                             (* node >= 0 *)
                       - by smt(W32.to_uint_cmp).
                       - move: hG hG20 h32 h4.                            (* node + 4 < 2^32 *)
-                        rewrite e20 hrt.
-                        pose P := 2 ^ _z * (_i + 1).
-                        pose R := spx_k * 2 ^ spx_a.
+                        rewrite e20 hrt. pose P := 2 ^ _z * (_i + 1). pose R := spx_k * 2 ^ spx_a. (* the products as atoms *)
                         smt().
             - move=> _ lv hlanes /=.                                     (* the four leaves *)
               have hL0 : to_uint layer{hr} = 0.                          (* height 0 *)
@@ -1201,9 +1195,7 @@ proof.
                 apply eq_in_mkseq => k hk /=.
                 rewrite Array_spx_n.initiE 1:// /= Array_fors_tree_bytes.initiE /=. (* the reads *)
                 - rewrite hna.                                           (* the local index as an atom *)
-                  move: hb0 hb1.
-                  pose N := to_uint node{hr} - off _t 0.
-                  move=> hb0 hb1.
+                  move: hb0 hb1. pose N := to_uint node{hr} - off _t 0. move=> hb0 hb1. (* N: the local index *)
                   have : 0 <= N * spx_n.                                 (* the start *)
                   - apply StdOrder.IntOrder.mulr_ge0 => //.
                   move: hb1.                                             (* in bounds *)
@@ -1322,9 +1314,7 @@ proof.
           have h2n : to_uint (node{hr} * W32.of_int 2) = 2 * to_uint node{hr}. (* nor 2 * node *)
           - rewrite W32.to_uintM_small /=.                              (* the product *)
             - move: hult hG hG20 h21.                                   (* is below 2^21 *)
-              rewrite e20.
-              pose P := 2 ^ (_z - to_uint layer{hr}) * (_i + 1).
-              pose R := spx_k * 2 ^ (spx_a - to_uint layer{hr}).
+              rewrite e20. pose P := 2 ^ (_z - to_uint layer{hr}) * (_i + 1). pose R := spx_k * 2 ^ (spx_a - to_uint layer{hr}). (* the products as atoms *)
               smt(W32.to_uint_cmp).
             - by ring.
           have hc0 : 2 ^ (_z - (to_uint layer{hr} - 1)) * _i <= 2 * to_uint node{hr} < 2 ^ (_z - (to_uint layer{hr} - 1)) * (_i + 1). (* the left child is in the subtree *)
@@ -1462,9 +1452,7 @@ proof.
                   - rewrite W32.uleE /= hav in h4.                       (* node + 4 <= rightmost *)
                     have hb : to_uint node{hr} + 4 <= 1048576.           (* the parents fit 2^20 *)
                     - move: hG hG20 h4.                                  (* node + 4 <= rightmost *)
-                      rewrite e20 hrt.
-                      pose P := 2 ^ (_z - to_uint layer{hr}) * (_i + 1).
-                      pose R := spx_k * 2 ^ (spx_a - to_uint layer{hr}).
+                      rewrite e20 hrt. pose P := 2 ^ (_z - to_uint layer{hr}) * (_i + 1). pose R := spx_k * 2 ^ (spx_a - to_uint layer{hr}). (* the products as atoms *)
                       smt().
                     move=> l hl.                                         (* lane l *)
                     have hN : to_uint (node{hr} + W32.of_int l) = to_uint node{hr} + l. (* node + l does not wrap *)
@@ -1654,9 +1642,9 @@ proof.
                                                       by ring.
                                                   - have := hpar (j1 - to_uint node{hr}) hl4. (* the lane *)
                                                     rewrite /Xmss.Hash.lane => ->. (* is the spec node *)
-                                                    congr.
+                                                    congr.               (* the same index *)
                                                     by ring.
-                                              - move=> hLz.
+                                              - move=> hLz.              (* the top layer: layer = z *)
                                                 move: hn0 h4.
                                                 by rewrite hrt hLz (_ : _z - _z = 0) 1:/# expr0 /#.
 
@@ -1793,66 +1781,64 @@ proof.
 
     (* while: code before the node loop *)
     - auto => &hr [#] hsk hps hi hz hz0 hz1 hi0 hi1 ht ha hadr hlay hft hna hle /=. (* the code before the nodes *)
-      rewrite W32.uleE hz in hle.                               (* layer <= z *)
-      pose L := to_uint layer{hr}.                              (* the height *)
-      have hL : 0 <= L.                                         (* a height is not negative *)
+      rewrite W32.uleE hz in hle.                                       (* layer <= z *)
+      pose L := to_uint layer{hr}.                                      (* the height *)
+      have hL : 0 <= L.                                                 (* a height is not negative *)
       - by smt(W32.to_uint_cmp).
-      have he : to_uint (z{hr} - layer{hr}) = _z - L.           (* z - layer does not wrap *)
+      have he : to_uint (z{hr} - layer{hr}) = _z - L.                   (* z - layer does not wrap *)
       - rewrite W32.to_uintB 1:W32.uleE /#.
-      have hp2 : 1 <= 2 ^ (_z - L) <= 2 ^ 14.                   (* the bounds of pow *)
-      - split.                                                  (* monotone in the exponent *)
+      have hp2 : 1 <= 2 ^ (_z - L) <= 2 ^ 14.                           (* the bounds of pow *)
+      - split.                                                          (* monotone in the exponent *)
         - by smt(StdOrder.IntOrder.exprn_ege1).
         - move=> _.
           apply StdOrder.IntOrder.ler_weexpn2l => /#.
-      have [hG hG20] := glob_bound _z _i L _ _ _.               (* the nodes fit 2^20 *)
+      have [hG hG20] := glob_bound _z _i L _ _ _.                       (* the nodes fit 2^20 *)
       - by done.
       - by done.
       - by done.
       have hpw : to_uint (truncateu32 (SHL_64 W64.one (truncateu8 (z{hr} - layer{hr}))).`6) = 2 ^ (_z - L). (* pow = 2^(z - layer) *)
       - rewrite W2u32.to_uint_truncateu32 XmssT.shl1 he 1:/# modz_small //. (* the shift (XmssT.shl1) *)
-        have h14 : 2 ^ 14 < W32.modulus.                        (* and it fits 32 bits *)
+        have h14 : 2 ^ 14 < W32.modulus.                                (* and it fits 32 bits *)
         - done.
-        move: hp2 h14.                                          (* the powers as atoms *)
+        move: hp2 h14.                                                  (* the powers as atoms *)
         pose P := 2 ^ (_z - L).
         pose Q := 2 ^ 14.
         smt().
-      have h20 : 2 ^ 20 < W32.modulus.                          (* 2^20 < 2^32 *)
+      have h20 : 2 ^ 20 < W32.modulus.                                  (* 2^20 < 2^32 *)
       - done.
-      have hK := spx_k_bounds.                                  (* 14 <= k <= 35 *)
+      have hK := spx_k_bounds.                                          (* 14 <= k <= 35 *)
       have hnd : to_uint (truncateu32 (SHL_64 W64.one (truncateu8 (z{hr} - layer{hr}))).`6 * i{hr}) = 2 ^ (_z - L) * _i. (* node = 2^(z - layer) * i *)
-      - rewrite W32.to_uintM_small hpw hi //.                   (* no wrap ... *)
-        have hb : 2 ^ (_z - L) * _i <= 2 ^ (_z - L) * (_i + 1). (* ... below the subtree end ... *)
+      - rewrite W32.to_uintM_small hpw hi //.                           (* no wrap ... *)
+        have hb : 2 ^ (_z - L) * _i <= 2 ^ (_z - L) * (_i + 1).         (* ... below the subtree end ... *)
         - apply StdOrder.IntOrder.ler_pmul2l => /#.
-        move: hb hG hG20 h20.                                   (* ... below 2^20 *)
-        pose P := 2 ^ (_z - L) * _i.
-        pose Q := 2 ^ (_z - L) * (_i + 1).
-        pose R := spx_k * 2 ^ (spx_a - L).
-        pose S := 2 ^ 20.
+        move: hb hG hG20 h20.                                           (* ... below 2^20 *)
+        pose P := 2 ^ (_z - L) * _i. pose Q := 2 ^ (_z - L) * (_i + 1). (* as atoms ... *)
+        pose R := spx_k * 2 ^ (spx_a - L). pose S := 2 ^ 20.            (* ... for smt *)
         smt().
       have hrt : to_uint (truncateu32 (SHL_64 W64.one (truncateu8 (z{hr} - layer{hr}))).`6 + truncateu32 (SHL_64 W64.one (truncateu8 (z{hr} - layer{hr}))).`6 * i{hr}) = 2 ^ (_z - L) * (_i + 1). (* rightmost = 2^(z - layer) * (i + 1) *)
-      - rewrite W32.to_uintD_small hpw hnd //.                  (* no wrap *)
-        - move: hG hG20 h20.                                    (* the subtree end *)
+      - rewrite W32.to_uintD_small hpw hnd //.                          (* no wrap *)
+        - move: hG hG20 h20.                                            (* the subtree end *)
           rewrite (_ : 2 ^ (_z - L) + 2 ^ (_z - L) * _i = 2 ^ (_z - L) * (_i + 1)) 1:/#.
-          pose Q := 2 ^ (_z - L) * (_i + 1).                    (* below 2^20 *)
+          pose Q := 2 ^ (_z - L) * (_i + 1).                            (* below 2^20 *)
           pose R := spx_k * 2 ^ (spx_a - L).
           pose S := 2 ^ 20.
           smt().
         - by ring.
-      rewrite hnd hrt /=.                                       (* node and rightmost *)
-      split.                                                    (* the invariant on entry, and the exit *)
-      - do ! split => //.                                       (* the facts that are not hypotheses *)
-        - by apply StdOrder.IntOrder.ler_pmul2l => /#.          (* node <= rightmost *)
-        - smt().                                                (* no node of this height is done yet *)
-        - move=> hLz.                                           (* at the top height node is i ... *)
+      rewrite hnd hrt /=.                                               (* node and rightmost *)
+      split.                                                            (* the invariant on entry, and the exit *)
+      - do ! split => //.                                               (* the facts that are not hypotheses *)
+        - by apply StdOrder.IntOrder.ler_pmul2l => /#.                  (* node <= rightmost *)
+        - smt().                                                        (* no node of this height is done yet *)
+        - move=> hLz.                                                   (* at the top height node is i ... *)
           have -> : _z - L = 0.
           - by smt().
-          by rewrite expr0 /#.                                  (* ... not i + 1 *)
+          by rewrite expr0 /#.                                          (* ... not i + 1 *)
       - move=> ad ft nd na hexit [#] _ _ _ _ _ _ _ _ _ hsl hlz hlow hnd0 hnd1 hcur hna' hna2. (* after the nodes of this height *)
-        rewrite W32.ultE hrt in hexit.                          (* node = rightmost *)
-        have hL1 : to_uint (layer{hr} + W32.one) = L + 1.       (* layer + 1 does not wrap *)
+        rewrite W32.ultE hrt in hexit.                                  (* node = rightmost *)
+        have hL1 : to_uint (layer{hr} + W32.one) = L + 1.               (* layer + 1 does not wrap *)
         - rewrite W32.to_uintD_small /= /#.
-        rewrite hL1 /=.                                         (* the next height *)
-        split.                                                  (* the unchanged facts *)
+        rewrite hL1 /=.                                                 (* the next height *)
+        split.                                                          (* the unchanged facts *)
         - by done.
         - split.
           - by done.
@@ -1870,27 +1856,27 @@ proof.
                       - by done.
                       - split.
                         - by done.
-                        - split.                                (* layer + 1 <= z + 1 *)
+                        - split.                                        (* layer + 1 <= z + 1 *)
                           - by smt().
-                          - split.                              (* the heights up to layer, and the root address *)
-                            - move=> l j0 hl hj.                (* a node of height l <= layer *)
-                              case: (l < L) => hlt.             (* below layer: unchanged *)
+                          - split.                                      (* the heights up to layer, and the root address *)
+                            - move=> l j0 hl hj.                        (* a node of height l <= layer *)
+                              case: (l < L) => hlt.                     (* below layer: unchanged *)
                               - by apply hnd0 => /#.
-                              - have hlL : l = L.               (* l = layer *)
+                              - have hlL : l = L.                       (* l = layer *)
                                 - by smt().
-                                rewrite hlL.                    (* height layer: just done *)
+                                rewrite hlL.                            (* height layer: just done *)
                                 apply hna'.
-                                move: hj.                       (* in range *)
+                                move: hj.                               (* in range *)
                                 rewrite hlL /#.
-                            - move=> hLz.                       (* the top height ... *)
+                            - move=> hLz.                               (* the top height ... *)
                               apply hna2 => //.
                               - by smt().
-                              - move: hexit hnd1.               (* ... has one node ... *)
+                              - move: hexit hnd1.                       (* ... has one node ... *)
                                 have -> : _z - L = 0.
                                 - by smt().
-                                have h0 : _z - L = 0.           (* ... as z - layer = 0 ... *)
+                                have h0 : _z - L = 0.                   (* ... as z - layer = 0 ... *)
                                 - by smt().
-                                move: hcur.                     (* ... so node = i + 1 *)
+                                move: hcur.                             (* ... so node = i + 1 *)
                                 rewrite h0 expr0 /= => /#.
 
   (* while: code before the layer loop *)
@@ -2070,7 +2056,7 @@ proof.
   rewrite (range_ltn 0 (spx_a + 1)) 1:/# map_cons flatten_cons. (* its first block, then a more *)
   have hd : forall q, 0 <= q <= spx_a => (i * (spx_a + 1) + q) %/ (spx_a + 1) = i /\ (i * (spx_a + 1) + q) %% (spx_a + 1) = q. (* block i (a + 1) + q *)
   - move=> q hq.                                                (* is in tree i, at q *)
-    split.
+    split.                                                      (* the quotient, then the remainder *)
     - rewrite divzMDl 1:/# divz_small /#.
     - rewrite modzMDl modz_small /#.
   congr.                                                        (* the secret value, then the path *)
@@ -2109,7 +2095,7 @@ proof.
   - move=> i.                                                          (* byte i *)
     rewrite Array_fors_sig.size_to_list hfs => hi.
     have hc : 0 <= i %/ spx_n < spx_k * (spx_a + 1).                   (* is in block i div n *)
-    - split.
+    - split.                                                           (* both bounds *)
       - by smt(divz_ge0).
       - move=> _.
         rewrite ltz_divLR /#.
@@ -2175,10 +2161,7 @@ proof.
     have e20 : 2 ^ 20 = 1048576.                                         (* 2^20 *)
     - done.
     rewrite e20.                                                         (* the power as an atom *)
-    move: hp hx h0.
-    rewrite e14.
-    pose P := 2 ^ spx_a.
-    move=> hp hx h0.
+    move: hp hx h0. rewrite e14. pose P := 2 ^ spx_a. move=> hp hx h0.   (* 2^a as an atom *)
     have : to_uint i * P <= 34 * 16384.                                  (* i 2^a <= 34 2^14 *)
     - apply StdOrder.IntOrder.ler_pmul => /#.
     smt().                                                               (* so the sum is small *)
@@ -2198,10 +2181,8 @@ proof.
       smt().
   rewrite W32.to_uintD_small hs //.                                      (* the sum does not wrap *)
   move: hb.                                                              (* below 2^20 *)
-  have := W32.to_uint_cmp x.
-  have := W32.to_uint_cmp (truncateu32 i `<<<` spx_a).
-  rewrite hs.
-  pose P := to_uint i * 2 ^ spx_a.
+  have := W32.to_uint_cmp x. have := W32.to_uint_cmp (truncateu32 i `<<<` spx_a). (* both are below 2^32 *)
+  rewrite hs. pose P := to_uint i * 2 ^ spx_a.                           (* the shift as a product *)
   smt().
 qed.
 
@@ -2209,50 +2190,44 @@ qed.
 lemma sib_idx (i : W64.t) (j s : W32.t) : to_uint i < spx_k => to_uint j < spx_a => to_uint s < 2 ^ (spx_a - to_uint j) =>
   to_uint (truncateu32 (SHL_64 i (truncateu8 (W32.of_int spx_a - j))).`6 + s) = to_uint i * 2 ^ (spx_a - to_uint j) + to_uint s.
 proof.
-  move=> hi hj hs.                                              (* a tree, a height, a node of that height *)
-  have hA := spx_a_bounds.                                      (* the bounds *)
+  move=> hi hj hs.                                                       (* a tree, a height, a node of that height *)
+  have hA := spx_a_bounds.                                               (* the bounds *)
   have hK := spx_k_bounds.
-  have hj0 := W32.to_uint_cmp j.                                (* the words are >= 0 *)
+  have hj0 := W32.to_uint_cmp j.                                         (* the words are >= 0 *)
   have hi0 := W64.to_uint_cmp i.
   have hs0 := W32.to_uint_cmp s.
-  have he : to_uint (W32.of_int spx_a - j) = spx_a - to_uint j. (* a - j does not wrap *)
+  have he : to_uint (W32.of_int spx_a - j) = spx_a - to_uint j.          (* a - j does not wrap *)
   - rewrite W32.to_uintB 1:W32.uleE W32.of_uintK modz_small /#.
-  have hp : 1 <= 2 ^ (spx_a - to_uint j) <= 2 ^ 14.             (* 2^(a - j) is 1 .. 2^14 *)
-  - split.                                                      (* monotone in the exponent *)
+  have hp : 1 <= 2 ^ (spx_a - to_uint j) <= 2 ^ 14.                      (* 2^(a - j) is 1 .. 2^14 *)
+  - split.                                                               (* monotone in the exponent *)
     - by smt(StdOrder.IntOrder.exprn_ege1).
     - move=> _.
       apply StdOrder.IntOrder.ler_weexpn2l => /#.
-  have e14 : 2 ^ 14 = 16384.                                    (* 2^14 *)
+  have e14 : 2 ^ 14 = 16384.                                             (* 2^14 *)
   - done.
-  have hb : to_uint i * 2 ^ (spx_a - to_uint j) <= 34 * 16384.  (* i 2^(a - j) is small *)
-  - move: hp.                                                   (* the power as an atom *)
-    rewrite e14.
-    pose P := 2 ^ (spx_a - to_uint j).
-    move=> hp.
-    by apply StdOrder.IntOrder.ler_pmul => /#.                  (* i <= 34 *)
-  have hsh := shl64_small i (W32.of_int spx_a - j) _ _.         (* the shift *)
+  have hb : to_uint i * 2 ^ (spx_a - to_uint j) <= 34 * 16384.           (* i 2^(a - j) is small *)
+  - move: hp. rewrite e14. pose P := 2 ^ (spx_a - to_uint j). move=> hp. (* the power as an atom *)
+    by apply StdOrder.IntOrder.ler_pmul => /#.                           (* i <= 34 *)
+  have hsh := shl64_small i (W32.of_int spx_a - j) _ _.                  (* the shift *)
   - by rewrite he /#.
-  - rewrite he.                                                 (* does not overflow *)
+  - rewrite he.                                                          (* does not overflow *)
     move: hb.
     pose P := to_uint i * 2 ^ (spx_a - to_uint j).
     smt().
-  rewrite he in hsh.                                            (* i 2^(a - j) *)
+  rewrite he in hsh.                                                     (* i 2^(a - j) *)
   rewrite W32.to_uintD_small W2u32.to_uint_truncateu32 hsh modz_small //. (* the sum does not wrap *)
-  - move: hb.                                                   (* the bound *)
+  - move: hb.                                                            (* the bound *)
     pose P := to_uint i * 2 ^ (spx_a - to_uint j).
     smt().
-  - move: hb hs hp.                                             (* the power as an atom *)
-    rewrite e14.
-    pose P := 2 ^ (spx_a - to_uint j).
-    move=> hb hs hp.
-    smt().                                                      (* the sum is below 2^32 *)
-    rewrite StdOrder.IntOrder.ger0_norm //.                     (* the modulus is positive *)
-    split.                                                      (* i 2^(a - j) >= 0 *)
+  - move: hb hs hp. rewrite e14. pose P := 2 ^ (spx_a - to_uint j). move=> hb hs hp. (* the power as an atom *)
+    smt().                                                               (* the sum is below 2^32 *)
+    rewrite StdOrder.IntOrder.ger0_norm //.                              (* the modulus is positive *)
+    split.                                                               (* i 2^(a - j) >= 0 *)
     - apply StdOrder.IntOrder.mulr_ge0.
       - by smt(StdOrder.IntOrder.expr_ge0).
       - by smt(StdOrder.IntOrder.expr_ge0).
     - move=> _.
-      move: hb.                                                 (* and below 2^32 *)
+      move: hb.                                                          (* and below 2^32 *)
       pose P := to_uint i * 2 ^ (spx_a - to_uint j).
       smt().
 qed.
@@ -2339,10 +2314,7 @@ proof.
   - rewrite ltz_divLR 1:StdOrder.IntOrder.expr_gt0 // hpw /#.
   have hev : 2 ^ (spx_a - j) %% 2 = 0.            (* 2^(a-j) is even *)
   - by rewrite (_ : spx_a - j = (spx_a - j - 1) + 1) 1:/# exprS 1:/# modzMr.
-  move: hx0 hx1 hev.                              (* as atoms *)
-  pose y := x %/ 2 ^ j.
-  pose P := 2 ^ (spx_a - j).
-  move=> hx0 hx1 hev.
+  move: hx0 hx1 hev. pose y := x %/ 2 ^ j. pose P := 2 ^ (spx_a - j). move=> hx0 hx1 hev. (* as atoms *)
   rewrite /sibling => /#.                         (* so its sibling is in range too *)
 qed.
 
@@ -2464,10 +2436,7 @@ proof.
           - apply StdOrder.IntOrder.ler_wpmul2r => /#.
           have h0 : 0 <= to_uint i{hr} * 2 ^ (spx_a - J).                (* its first node is >= 0 *)
           - by apply StdOrder.IntOrder.mulr_ge0.
-          move: hsb hle h0 hP.                                           (* the power as an atom *)
-          rewrite -/S.
-          pose P := 2 ^ (spx_a - J).
-          move=> hsb hle h0 hP.
+          move: hsb hle h0 hP. rewrite -/S. pose P := 2 ^ (spx_a - J). move=> hsb hle h0 hP. (* the power as an atom *)
           smt().                                                         (* the sibling is in the forest *)
       - move=> _ [r ad] /= [hr hra].                                     (* the node and its address *)
         pose C := to_uint i{hr} * (spx_a + 1) + 1 + J.                   (* its block *)
@@ -2480,7 +2449,7 @@ proof.
         have hnode : to_list r = fpiece _md _sk _ps _a C.                (* the node is block C *)
         - have hd : C %/ (spx_a + 1) = to_uint i{hr} /\ C %% (spx_a + 1) = J + 1. (* tree i, position j + 1 *)
           - rewrite /C -addrA.                                           (* i (a + 1) + (1 + j) *)
-            split.
+            split.                                                       (* the quotient, then the remainder *)
             - rewrite divzMDl 1:/# divz_small /#.
             - rewrite modzMDl modz_small /#.
           case: hd => hd1 hd2.                                           (* the two parts *)
@@ -2877,10 +2846,7 @@ proof.
     have h0 : 0 <= 2 ^ spx_a.                                            (* 2^a >= 0 *)
     - by apply StdOrder.IntOrder.expr_ge0.
     rewrite /fx e20.                                                     (* the power as an atom *)
-    move: hp hfx h0.
-    rewrite e14.
-    pose P := 2 ^ spx_a.
-    move=> hp hfx h0.
+    move: hp hfx h0. rewrite e14. pose P := 2 ^ spx_a. move=> hp hfx h0. (* 2^a as an atom *)
     have : i * P <= 34 * 16384.                                          (* i 2^a *)
     - apply StdOrder.IntOrder.ler_pmul => /#.
     have : 0 <= i * P.                                                   (* is >= 0 *)
@@ -3130,9 +3096,7 @@ lemma off_leaf (t : W64.t) (w : int) : to_uint t < spx_k => 0 <= w < spx_n %/ 8 
   to_uint (t * W64.of_int ((spx_a + 1) * spx_n) + W64.of_int (8 * w)) = to_uint t * (spx_a + 1) * spx_n + 8 * w.
 proof.
   move=> ht hw.                                     (* the bounds *)
-  have hA := spx_a_bounds.
-  have hK := spx_k_bounds.
-  have hn := Xmss.Hash.spx_n_bounds.
+  have hA := spx_a_bounds. have hK := spx_k_bounds. have hn := Xmss.Hash.spx_n_bounds. (* the parameter bounds *)
   have ht0 := W64.to_uint_cmp t.                    (* the signature is small *)
   have [hs hse] := fors_sig_small.
   have h1 : to_uint t * ((spx_a + 1) * spx_n) <= spx_k * (spx_a + 1) * spx_n. (* inside the signature *)
@@ -3146,7 +3110,7 @@ proof.
     - apply StdOrder.IntOrder.mulr_ge0 => /#.
   have hm : to_uint (W64.of_int ((spx_a + 1) * spx_n)) = (spx_a + 1) * spx_n. (* (a + 1) n *)
   - rewrite W64.of_uintK modz_small //.             (* is small *)
-    split.
+    split.                                          (* both bounds *)
     - apply StdOrder.IntOrder.mulr_ge0 => /#.
     - move=> _.
       have : (spx_a + 1) * spx_n <= 15 * 32.        (* <= 15 32 *)
@@ -3167,9 +3131,7 @@ lemma off_auth (t : W64.t) (j : W32.t) (w : int) : to_uint t < spx_k => to_uint 
   = (to_uint t * (spx_a + 1) + 1 + to_uint j) * spx_n + 8 * w.
 proof.
   move=> ht hj hw.                                  (* the bounds *)
-  have hA := spx_a_bounds.
-  have hK := spx_k_bounds.
-  have hn := Xmss.Hash.spx_n_bounds.
+  have hA := spx_a_bounds. have hK := spx_k_bounds. have hn := Xmss.Hash.spx_n_bounds. (* the parameter bounds *)
   have ht0 := W64.to_uint_cmp t.                    (* the signature is small *)
   have hj0 := W32.to_uint_cmp j.
   have [hs hse] := fors_sig_small.
@@ -3188,7 +3150,7 @@ proof.
   - apply StdOrder.IntOrder.mulr_ge0 => /#.
   have hm : to_uint (W64.of_int ((spx_a + 1) * spx_n)) = (spx_a + 1) * spx_n. (* (a + 1) n *)
   - rewrite W64.of_uintK modz_small //.             (* is small *)
-    split.
+    split.                                          (* both bounds *)
     - apply StdOrder.IntOrder.mulr_ge0 => /#.
     - move=> _.
       have : (spx_a + 1) * spx_n <= 15 * 32.        (* <= 15 32 *)
@@ -3233,7 +3195,7 @@ proof.
   - move=> i.                                                         (* byte i *)
     rewrite Array_fors_roots.size_to_list hfr => hi.
     have hc : 0 <= i %/ spx_n < spx_k.                                (* is in root i div n *)
-    - split.
+    - split.                                                          (* both bounds *)
       - by smt(divz_ge0).
       - move=> _.
         rewrite ltz_divLR /#.
@@ -3476,7 +3438,7 @@ proof.
           do ! (split; 1: by smt()).                                   (* the unchanged invariant parts *)
           move=> k hk.                                                 (* a byte k *)
           have hl : 0 <= k %/ spx_n < 4.                               (* the lane of byte k *)
-          - split.
+          - split.                                                     (* both bounds *)
             - by smt(divz_ge0).
             - move=> _.
               rewrite ltz_divLR /#.
@@ -4116,7 +4078,7 @@ proof.
                                   - by smt().
                                   - move=> k hk.                        (* a byte k *)
                                     have hl : 0 <= k %/ spx_n < 4.      (* the lane of byte k *)
-                                    - split.
+                                    - split.                            (* both bounds *)
                                       - by smt(divz_ge0).
                                       - move=> _.
                                         rewrite ltz_divLR /#.
@@ -4333,9 +4295,9 @@ proof.
                   split.                                               (* the easy part *)
                   - by smt().
                   - split.                                             (* the invariant parts *)
-                    - move=> t0 q ht hq.
+                    - move=> t0 q ht hq.                               (* the nodes stored so far *)
                       apply hrr => /#.
-                    - move=> t0 ht.
+                    - move=> t0 ht.                                    (* their sizes *)
                       apply size_fnode => /#.
 
     (* while: code before the batch loop *)
@@ -4412,8 +4374,7 @@ proof.
       by rewrite /slice drop0 /= drop_take.
     by rewrite !e h.                                                    (* of the same bytes *)
   rewrite /getKeyPairAddress hk (Xmss.clear_top a b) //.                (* the ADRS of T_k *)
-  congr.                                                                (* root by root *)
-  congr.
+  congr. congr.                                                         (* root by root; tree by tree *)
   congr.
   apply fun_ext => i /=.
   rewrite /fnode /fstep (tree_top24 a b) //.                            (* the leaf *)
@@ -4616,10 +4577,10 @@ proof.
   - rewrite /(`>>`) W8.to_uint1 /=.                                     (* a shift by 1 ... *)
     rewrite W64.to_uint_shr 1:// hp2 (_ : spx_a + 1 - _l = (spx_a - _l) + 1) 1:/# exprS 1:/# /= mulKz //. (* ... halves *)
   have hM : 1 <= 2 ^ (spx_a - _l) <= 2 ^ 14.                            (* the modulus *)
-  - split.
-    - apply StdOrder.IntOrder.exprn_ege1 => /#.
+  - split.                                                              (* both bounds *)
+    - apply StdOrder.IntOrder.exprn_ege1 => /#.                         (* a power of 2 is >= 1 *)
     - move=> _.
-      apply StdOrder.IntOrder.ler_weexpn2l => /#.
+      apply StdOrder.IntOrder.ler_weexpn2l => /#.                       (* a - l <= 14 *)
   have hum : to_uint (zeroextu64 i{hr} \umod ((SHL_64 W64.one (truncateu8 (W32.of_int (spx_a + 1) - z{hr}))).`6 `>>` W8.one)) = _j %% 2 ^ (spx_a - _l). (* i mod 2^(a - z) *)
   - rewrite W64.umodE /ulift2 hsr W2u32.to_uint_zeroextu64 hj W64.of_uintK modz_small //. (* as integers *)
     have h64 : 2 ^ 14 < W64.modulus.                                    (* 2^14 < 2^64 *)
@@ -4649,9 +4610,7 @@ proof.
   - done.
   apply (StdOrder.IntOrder.ler_lt_trans (2 ^ 15 + 2 ^ 14)) => //.       (* ... is below 2^15 + 2^14 *)
   move: hM h4 hm1 hp0.                                                  (* the powers as atoms *)
-  pose A := 2 ^ (spx_a + 1).
-  pose B := 2 ^ (spx_a + 1 - _l).
-  pose D := 2 ^ (spx_a - _l).
+  pose A := 2 ^ (spx_a + 1). pose B := 2 ^ (spx_a + 1 - _l). pose D := 2 ^ (spx_a - _l). (* the powers as atoms *)
   pose C := _j %% D.                                                    (* for smt *)
   pose P := 2 ^ 15.
   pose Q := 2 ^ 14.
@@ -5259,10 +5218,10 @@ proof.
   - rewrite /(`>>`) W8.to_uint1 /=.                                     (* a shift by 1 ... *)
     rewrite W64.to_uint_shr 1:// hp2 (_ : spx_a + 1 - _l = (spx_a - _l) + 1) 1:/# exprS 1:/# /= mulKz //. (* ... halves *)
   have hM : 1 <= 2 ^ (spx_a - _l) <= 2 ^ 14.                            (* the modulus *)
-  - split.
-    - apply StdOrder.IntOrder.exprn_ege1 => /#.
+  - split.                                                              (* both bounds *)
+    - apply StdOrder.IntOrder.exprn_ege1 => /#.                         (* a power of 2 is >= 1 *)
     - move=> _.
-      apply StdOrder.IntOrder.ler_weexpn2l => /#.
+      apply StdOrder.IntOrder.ler_weexpn2l => /#.                       (* a - l <= 14 *)
   have hum : to_uint (zeroextu64 i{hr} \umod ((SHL_64 W64.one (truncateu8 (W32.of_int (spx_a + 1) - z{hr}))).`6 `>>` W8.one)) = _j %% 2 ^ (spx_a - _l). (* i mod 2^(a - z) *)
   - rewrite W64.umodE /ulift2 hsr W2u32.to_uint_zeroextu64 hj W64.of_uintK modz_small //. (* as integers *)
     have h64 : 2 ^ 14 < W64.modulus.                                    (* 2^14 < 2^64 *)
@@ -5292,9 +5251,7 @@ proof.
   - done.
   apply (StdOrder.IntOrder.ler_lt_trans (2 ^ 15 + 2 ^ 14)) => //.       (* ... is below 2^15 + 2^14 *)
   move: hM h4 hm1 hp0.                                                  (* the powers as atoms *)
-  pose A := 2 ^ (spx_a + 1).
-  pose B := 2 ^ (spx_a + 1 - _l).
-  pose D := 2 ^ (spx_a - _l).
+  pose A := 2 ^ (spx_a + 1). pose B := 2 ^ (spx_a + 1 - _l). pose D := 2 ^ (spx_a - _l). (* the powers as atoms *)
   pose C := _j %% D.                                                    (* for smt *)
   pose P := 2 ^ 15.
   pose Q := 2 ^ 14.

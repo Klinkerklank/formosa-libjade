@@ -269,9 +269,7 @@ qed.
 lemma ht_sig_bounds : xmss_sig <= ht_sig <= 22 * 2432.
 proof.
   have hd := spx_d_bounds.                  (* the parameters *)
-  have hw := Xmss.wots_sig_bounds.
-  have hH := Xmss.spx_hp_bounds.
-  have hn := Xmss.Hash.spx_n_bounds.
+  have hw := Xmss.wots_sig_bounds. have hH := Xmss.spx_hp_bounds. have hn := Xmss.Hash.spx_n_bounds.
   have hx : xmss_sig <= 2432.               (* len n + h' n *)
   - rewrite /xmss_sig => /#.
   rewrite /ht_sig.                          (* d >= 1 *)

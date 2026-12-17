@@ -759,29 +759,20 @@ lemma wots_pkGen_adrs (_sk _ps : bytes) (_a : W32.t Array8.t) :
     to_list res.`1 = wots_pkGen R.p _sk _ps (adrs_of _a) /\ res.`2 = _a ].
 proof.
   conseq (Wots.wots_pkGen_correct _sk _ps (adrs_of _a)) (_ : adrs = _a ==> res.`2 = _a) => //. (* the key (WotsT), and ADRS *)
-  proc.                  (* the body *)
+  proc.                      (* the body *)
   inline M.wots_pkgen.
-  wp.                    (* the copies of the result *)
-  call (_ : true) => //. (* T_len does not touch ADRS ... *)
-  wp.                    (* ... nor do the other calls *)
-  call (_ : true) => //.
-  wp.
-  call (_ : true) => //.
-  wp.
-  call (_ : true) => //.
-  wp.
-  call (_ : true) => //.
-  wp.
-  call (_ : true) => //.
-  wp.
-  call (_ : true) => //.
-  wp.
-  call (_ : true) => //.
-  wp.
-  call (_ : true) => //.
-  wp.
-  call (_ : true) => //.
-  by auto.               (* ADRS is never assigned *)
+  wp.                        (* the copies of the result *)
+  call (_ : true) => //.     (* no call touches ADRS: __T_len ... *)
+  wp. call (_ : true) => //. (* __adrs_set_key_pair_addr *)
+  wp. call (_ : true) => //. (* __adrs_get_key_pair_addr *)
+  wp. call (_ : true) => //. (* __adrs_set_type_and_clear *)
+  wp. call (_ : true) => //. (* __wots_chains_x4 *)
+  wp. call (_ : true) => //. (* __wots_sk_x4 *)
+  wp. call (_ : true) => //. (* __adrs_set_key_pair_addr *)
+  wp. call (_ : true) => //. (* __adrs_get_key_pair_addr *)
+  wp. call (_ : true) => //. (* __adrs_set_type_and_clear *)
+  wp. call (_ : true) => //. (* ... __adrs_clone *)
+  by auto.                   (* ADRS is never assigned *)
 qed.
 
 (* The 2n bytes of lane l of a 4-lane buffer of node pairs. *)
@@ -3103,9 +3094,9 @@ proof.
             rewrite Array_sk_bytes.initiE /sk_bytes 1:/# /=. (* byte i *)
             have hle : (l' + 1) * spx_n <= l{hr} * spx_n \/ (l{hr} + 1) * spx_n <= l' * spx_n. (* lies outside lane l *)
             - case: (l' < l{hr}) => h.                       (* before or after it *)
-              - left.
+              - left.                                        (* l' < l: lane l' ends before lane l *)
                 apply StdOrder.IntOrder.ler_wpmul2r => /#.
-              - right.
+              - right.                                       (* lane l' starts after lane l *)
                 apply StdOrder.IntOrder.ler_wpmul2r => /#.
             by rewrite (_ : !(l{hr} * spx_n <= l' * spx_n + i < l{hr} * spx_n + spx_n)) 1:/#. (* is kept *)
 
@@ -3403,115 +3394,115 @@ proof.
               - auto => &hr [#] hc0 hc1 hnx hoff hold hl0 hl1 hcur -> hw0 hw1 hwk hlt /=. (* one word *)
                 have hidx : to_uint (W64.of_int (l{hr} * spx_len * spx_n) + off{hr} + W64.of_int (8 * w{hr})) = l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr}. (* the store offset *)
                 - rewrite /wots_sig !W64.to_uintD_small !W64.of_uintK hoff. (* as integers ... *)
-                  - have := hcs.                                     (* ... without overflow *)
-                    case=> [|[|]] [hn hlen].
-                    - rewrite hn hlen /= !modz_small => /#.
-                    - rewrite hn hlen /= !modz_small => /#.
-                    - rewrite hn hlen /= !modz_small => /#.
-                  - have := hcs.                                     (* ... without overflow *)
-                    case=> [|[|]] [hn hlen].
-                    - rewrite hn hlen /= !modz_small => /#.
-                    - rewrite hn hlen /= !modz_small => /#.
-                    - rewrite hn hlen /= !modz_small => /#.
-                  - have := hcs.                                     (* ... without overflow *)
-                    case=> [|[|]] [hn hlen].
-                    - rewrite hn hlen /= !modz_small => /#.
-                    - rewrite hn hlen /= !modz_small => /#.
-                    - rewrite hn hlen /= !modz_small => /#.
-                  - have := hcs.                                     (* is l * W + c * n + 8 * w *)
-                    case=> [|[|]] [hn hlen].
-                    - rewrite hn hlen /= !modz_small => /#.
-                    - rewrite hn hlen /= !modz_small => /#.
-                    - rewrite hn hlen /= !modz_small => /#.
+                  - have := hcs.                                      (* ... without overflow *)
+                    case=> [|[|]] [hn hlen].                          (* one goal per n *)
+                    - rewrite hn hlen /= !modz_small => /#.           (* n = 16 *)
+                    - rewrite hn hlen /= !modz_small => /#.           (* n = 24 *)
+                    - rewrite hn hlen /= !modz_small => /#.           (* n = 32 *)
+                  - have := hcs.                                      (* ... without overflow *)
+                    case=> [|[|]] [hn hlen].                          (* one goal per n *)
+                    - rewrite hn hlen /= !modz_small => /#.           (* n = 16 *)
+                    - rewrite hn hlen /= !modz_small => /#.           (* n = 24 *)
+                    - rewrite hn hlen /= !modz_small => /#.           (* n = 32 *)
+                  - have := hcs.                                      (* ... without overflow *)
+                    case=> [|[|]] [hn hlen].                          (* one goal per n *)
+                    - rewrite hn hlen /= !modz_small => /#.           (* n = 16 *)
+                    - rewrite hn hlen /= !modz_small => /#.           (* n = 24 *)
+                    - rewrite hn hlen /= !modz_small => /#.           (* n = 32 *)
+                  - have := hcs.                                      (* is l * W + c * n + 8 * w *)
+                    case=> [|[|]] [hn hlen].                          (* one goal per n *)
+                    - rewrite hn hlen /= !modz_small => /#.           (* n = 16 *)
+                    - rewrite hn hlen /= !modz_small => /#.           (* n = 24 *)
+                    - rewrite hn hlen /= !modz_small => /#.           (* n = 32 *)
                 have hout : forall j, 0 <= j < wots_sig4 =>
                   (Array_wots_sig4.init (WArray_wots_sig4.get8 (WArray_wots_sig4.set64_direct (WArray_wots_sig4.init8 (fun i => pks{hr}.[i])) (to_uint (W64.of_int (l{hr} * spx_len * spx_n) + off{hr} + W64.of_int (8 * w{hr}))) (WArray_sk_bytes.get64_direct (WArray_sk_bytes.init8 (fun i => next{hr}.[i])) (l{hr} * spx_n + 8 * w{hr}))))).[j]
                   = if l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} <= j < l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} + 8
                     then nth W8.zero (wl_ch _sk _ps _a (_k + l{hr}) (to_uint chain{hr}) 15) (j - (l{hr} * wots_sig + to_uint chain{hr} * spx_n))
-                    else pks{hr}.[j].                                (* the store, bytewise *)
-                - move=> j hj.                                       (* byte j *)
+                    else pks{hr}.[j].                                 (* the store, bytewise *)
+                - move=> j hj.                                        (* byte j *)
                   rewrite Array_wots_sig4.initiE 1:// /= hidx WArray_wots_sig4.get8_set64_directE. (* of the store *)
-                  - have := hcs.                                     (* from 0 ... *)
-                    case=> [|[|]] [hn hlen].
-                    - rewrite /wots_sig hn hlen /= => /#.
-                    - rewrite /wots_sig hn hlen /= => /#.
-                    - rewrite /wots_sig hn hlen /= => /#.
-                  - have := hcs.                                     (* ... in the buffer *)
-                    case=> [|[|]] [hn hlen].
-                    - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.
-                    - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.
-                    - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.
+                  - have := hcs.                                      (* from 0 ... *)
+                    case=> [|[|]] [hn hlen].                          (* one goal per n *)
+                    - rewrite /wots_sig hn hlen /= => /#.             (* n = 16 *)
+                    - rewrite /wots_sig hn hlen /= => /#.             (* n = 24 *)
+                    - rewrite /wots_sig hn hlen /= => /#.             (* n = 32 *)
+                  - have := hcs.                                      (* ... in the buffer *)
+                    case=> [|[|]] [hn hlen].                          (* one goal per n *)
+                    - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.  (* n = 16 *)
+                    - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.  (* n = 24 *)
+                    - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.  (* n = 32 *)
                   - case: (l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} <= j < l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} + 8) => hin /=. (* outside the word: the old byte *)
                     - rewrite /get64_direct W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /= WArray_sk_bytes.initiE. (* inside: a byte of next ... *)
-                      - have := hcs.                                 (* ... in the buffer *)
-                        case=> [|[|]] [hn hlen].
-                        - rewrite /sk_bytes hn /= => /#.
-                        - rewrite /sk_bytes hn /= => /#.
-                        - rewrite /sk_bytes hn /= => /#.
-                      - rewrite -hnx 1:// /Hash.lane nth_mkseq 1:/#. (* ... of lane l *)
-                        beta.                                        (* at the same position *)
+                      - have := hcs.                                  (* ... in the buffer *)
+                        case=> [|[|]] [hn hlen].                      (* one goal per n *)
+                        - rewrite /sk_bytes hn /= => /#.              (* n = 16 *)
+                        - rewrite /sk_bytes hn /= => /#.              (* n = 24 *)
+                        - rewrite /sk_bytes hn /= => /#.              (* n = 32 *)
+                      - rewrite -hnx 1:// /Hash.lane nth_mkseq 1:/#.  (* ... of lane l *)
+                        beta.                                         (* at the same position *)
                         congr.
                         by ring.
                     - by rewrite /get8 WArray_wots_sig4.initiE.
-                split.                                               (* the chain bounds *)
+                split.                                                (* the chain bounds *)
                 - by smt().
-                - split.                                             (* next and the offset *)
+                - split.                                              (* next and the offset *)
                   - done.
                   - split.
                     - done.
-                    - split.                                         (* the chains c < chain ... *)
-                      - move=> l0 c t hl hc ht.                      (* byte t of chain c in lane l0 *)
-                        rewrite hout.                                (* the store ... *)
-                        - have := hcs.                               (* (in the buffer) *)
-                          case=> [|[|]] [hn hlen].
-                          - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.
-                          - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.
-                          - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.
+                    - split.                                          (* the chains c < chain ... *)
+                      - move=> l0 c t hl hc ht.                       (* byte t of chain c in lane l0 *)
+                        rewrite hout.                                 (* the store ... *)
+                        - have := hcs.                                (* (in the buffer) *)
+                          case=> [|[|]] [hn hlen].                    (* one goal per n *)
+                          - rewrite /wots_sig4 /wots_sig hn hlen /= => /#. (* n = 16 *)
+                          - rewrite /wots_sig4 /wots_sig hn hlen /= => /#. (* n = 24 *)
+                          - rewrite /wots_sig4 /wots_sig hn hlen /= => /#. (* n = 32 *)
                         - rewrite (_ : !(l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} <= l0 * wots_sig + c * spx_n + t < l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} + 8)) /=. (* ... misses it *)
-                          - have := hcs.                             (* (an earlier chain) *)
-                            case=> [|[|]] [hn hlen].
-                            - rewrite /wots_sig hn hlen /= => /#.
-                            - rewrite /wots_sig hn hlen /= => /#.
-                            - rewrite /wots_sig hn hlen /= => /#.
-                          - by apply hold.                           (* as before *)
-                      - split.                                       (* the lane bounds *)
+                          - have := hcs.                              (* (an earlier chain) *)
+                            case=> [|[|]] [hn hlen].                  (* one goal per n *)
+                            - rewrite /wots_sig hn hlen /= => /#.     (* n = 16 *)
+                            - rewrite /wots_sig hn hlen /= => /#.     (* n = 24 *)
+                            - rewrite /wots_sig hn hlen /= => /#.     (* n = 32 *)
+                          - by apply hold.                            (* as before *)
+                      - split.                                        (* the lane bounds *)
                         - by done.
-                        - split.                                     (* chain c in the lanes l' < l ... *)
-                          - move=> l' t hl ht.                       (* byte t of lane l' *)
-                            rewrite hout.                            (* the store ... *)
-                            - have := hcs.                           (* (in the buffer) *)
-                              case=> [|[|]] [hn hlen].
-                              - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.
-                              - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.
-                              - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.
+                        - split.                                      (* chain c in the lanes l' < l ... *)
+                          - move=> l' t hl ht.                        (* byte t of lane l' *)
+                            rewrite hout.                             (* the store ... *)
+                            - have := hcs.                            (* (in the buffer) *)
+                              case=> [|[|]] [hn hlen].                (* one goal per n *)
+                              - rewrite /wots_sig4 /wots_sig hn hlen /= => /#. (* n = 16 *)
+                              - rewrite /wots_sig4 /wots_sig hn hlen /= => /#. (* n = 24 *)
+                              - rewrite /wots_sig4 /wots_sig hn hlen /= => /#. (* n = 32 *)
                             - rewrite (_ : !(l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} <= l' * wots_sig + to_uint chain{hr} * spx_n + t < l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} + 8)) /=. (* ... misses it *)
-                              - have := hcs.                         (* (an earlier lane) *)
-                                case=> [|[|]] [hn hlen].
-                                - rewrite /wots_sig hn hlen /= => /#.
-                                - rewrite /wots_sig hn hlen /= => /#.
-                                - rewrite /wots_sig hn hlen /= => /#.
-                              - by apply hcur.                       (* as before *)
-                          - split.                                   (* the word counter *)
+                              - have := hcs.                          (* (an earlier lane) *)
+                                case=> [|[|]] [hn hlen].              (* one goal per n *)
+                                - rewrite /wots_sig hn hlen /= => /#. (* n = 16 *)
+                                - rewrite /wots_sig hn hlen /= => /#. (* n = 24 *)
+                                - rewrite /wots_sig hn hlen /= => /#. (* n = 32 *)
+                              - by apply hcur.                        (* as before *)
+                          - split.                                    (* the word counter *)
                             - by smt().
-                            - move=> t ht.                           (* byte t of chain c in lane l *)
-                              rewrite hout.                          (* the store *)
-                              - have := hcs.                         (* (in the buffer) *)
-                                case=> [|[|]] [hn hlen].
-                                - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.
-                                - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.
-                                - rewrite /wots_sig4 /wots_sig hn hlen /= => /#.
-                              - case: (8 * w{hr} <= t) => hwt.       (* the new word or an old one *)
+                            - move=> t ht.                            (* byte t of chain c in lane l *)
+                              rewrite hout.                           (* the store *)
+                              - have := hcs.                          (* (in the buffer) *)
+                                case=> [|[|]] [hn hlen].              (* one goal per n *)
+                                - rewrite /wots_sig4 /wots_sig hn hlen /= => /#. (* n = 16 *)
+                                - rewrite /wots_sig4 /wots_sig hn hlen /= => /#. (* n = 24 *)
+                                - rewrite /wots_sig4 /wots_sig hn hlen /= => /#. (* n = 32 *)
+                              - case: (8 * w{hr} <= t) => hwt.        (* the new word or an old one *)
                                 - rewrite (_ : l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} <= l{hr} * wots_sig + to_uint chain{hr} * spx_n + t < l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} + 8) 1:/# /=. (* new: inside the store *)
                                   congr.
                                   by ring.
                                 - rewrite (_ : !(l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} <= l{hr} * wots_sig + to_uint chain{hr} * spx_n + t < l{hr} * wots_sig + to_uint chain{hr} * spx_n + 8 * w{hr} + 8)) 1:/# /=. (* old: outside the store *)
-                                  apply hwk => /#.                   (* as before *)
+                                  apply hwk => /#.                    (* as before *)
 
               (* while: code before the word loop *)
               - auto => &hr [#] ha hk0 hk1 hseed hseeds hah hapr hapk hw hc0 hc1 hnx hoff hold hl0 hl1 hcur hlt /=. (* one lane *)
-                split.                                            (* the word loop starts *)
-                - split.                                          (* the chain bounds *)
+                split.                                                   (* the word loop starts *)
+                - split.                                                 (* the chain bounds *)
                   - by done.
-                  - split.                                        (* the lanes before *)
+                  - split.                                               (* the lanes before *)
                     - done.
                     - split.
                       - done.
@@ -3521,15 +3512,15 @@ proof.
                           - done.
                           - split.
                             - done.
-                            - split.                              (* n / 8 words *)
+                            - split.                                     (* n / 8 words *)
                               - have := hcs.
                                 case=> [|[|]] [hn hlen].
                                 - by rewrite hn.
                                 - by rewrite hn.
                                 - by rewrite hn.
-                              - smt().                            (* none written yet *)
+                              - smt().                                   (* none written yet *)
                 - move=> pks0 w0 hw0 [#] _ _ _ _ hold0 _ _ hcur0 _ _ hwk0. (* it ends *)
-                  split.                                          (* the frame *)
+                  split.                                                 (* the frame *)
                   - done.
                   - split.
                     - done.
@@ -3547,26 +3538,26 @@ proof.
                                 - done.
                                 - split.
                                   - done.
-                                  - split.                        (* the chain bounds *)
+                                  - split.                               (* the chain bounds *)
                                     - by done.
-                                    - split.                      (* next, the offset, the chains before *)
+                                    - split.                             (* next, the offset, the chains before *)
                                       - done.
                                       - split.
                                         - done.
                                         - split.
                                           - done.
-                                          - split.                (* the lane counter *)
+                                          - split.                       (* the lane counter *)
                                             - by smt().
-                                            - move=> l' t hl' ht. (* byte t of lane l' <= l *)
+                                            - move=> l' t hl' ht.        (* byte t of lane l' <= l *)
                                               case: (l' = l{hr}) => [->|hne]. (* an old lane is kept *)
-                                              - apply hwk0.       (* lane l: all n / 8 words *)
-                                                have := hcs.
-                                                case=> [|[|]] [hn hlen].
-                                                - move: hw0 ht.
+                                              - apply hwk0.              (* lane l: all n / 8 words *)
+                                                have := hcs.             (* by cases on n *)
+                                                case=> [|[|]] [hn hlen]. (* one goal per n *)
+                                                - move: hw0 ht.          (* n = 16 *)
                                                   rewrite hn /= => /#.
-                                                - move: hw0 ht.
+                                                - move: hw0 ht.          (* n = 24 *)
                                                   rewrite hn /= => /#.
-                                                - move: hw0 ht.
+                                                - move: hw0 ht.          (* n = 32 *)
                                                   rewrite hn /= => /#.
                                               - by apply hcur0 => /#.
 
@@ -4218,9 +4209,9 @@ proof.
                                                     by ring.
                                                 - have := hpar (j1 - to_uint node{hr}) hl4. (* the lane *)
                                                   rewrite /Hash.lane => ->. (* is the spec node *)
-                                                  congr.
+                                                  congr.               (* the same index *)
                                                   by ring.
-                                            - move=> hLz.
+                                            - move=> hLz.              (* the top layer: layer = z *)
                                               move: hn0 h4.
                                               by rewrite hrt hLz (_ : _z - _z = 0) 1:/# expr0 /#.
 
@@ -4630,15 +4621,12 @@ proof.
 
   (* while: code before the start loop *)
   - wp.                            (* nothing *)
-    call (_ : true) => //.         (* the secret key, its ADRS copy *)
+    call (_ : true) => //.         (* no call touches ADRS: __wots_sk_x4 ... *)
+    wp. call (_ : true) => //.     (* __adrs_set_key_pair_addr *)
+    wp. call (_ : true) => //.     (* __adrs_get_key_pair_addr *)
+    wp. call (_ : true) => //.     (* __adrs_set_type_and_clear *)
     wp.
-    call (_ : true) => //.
-    wp.
-    call (_ : true) => //.
-    wp.
-    call (_ : true) => //.
-    wp.
-    do 2! (call (_ : true) => //). (* the lengths, the ADRS clone *)
+    do 2! (call (_ : true) => //). (* ... __adrs_clone, __chain_lengths *)
     by auto.                       (* ADRS is the argument *)
 qed.
 
@@ -5034,21 +5022,16 @@ lemma wots_pkFromSig_adrs (_s _m _ps : bytes) (_a : W32.t Array8.t) :
     to_list res.`1 = wots_pkFromSig R.p _s _m _ps (adrs_of _a) /\ res.`2 = _a ].
 proof.
   conseq (Wots.wots_pkFromSig_correct _s _m _ps (adrs_of _a)) (_ : adrs = _a ==> res.`2 = _a) => //. (* the key (WotsT), and ADRS *)
-  proc. (* the body *)
+  proc.                      (* the body *)
   inline M.wots_pkfromsig.
-  wp.   (* the copies of the result *)
-  wp.   (* T_len, the ADRS calls and the chains do not touch ADRS *)
-  call (_ : true) => //.
+  wp.                        (* the copies of the result *)
   wp.
-  call (_ : true) => //.
-  wp.
-  call (_ : true) => //.
-  wp.
-  call (_ : true) => //.
-  wp.
-  call (_ : true) => //.
-  wp.
-  call (_ : true) => //.
+  call (_ : true) => //.     (* no call touches ADRS: __T_len ... *)
+  wp. call (_ : true) => //. (* __adrs_set_key_pair_addr *)
+  wp. call (_ : true) => //. (* __adrs_get_key_pair_addr *)
+  wp. call (_ : true) => //. (* __adrs_set_type_and_clear *)
+  wp. call (_ : true) => //. (* __adrs_clone *)
+  wp. call (_ : true) => //. (* ... __wots_chains_refill_x4 *)
 
   while (adrs0 = _a). (* nor does the stop loop ... *)
 
@@ -5199,7 +5182,7 @@ proof.
           have := W32.to_uint_cmp idx_auth{hr} => //.
         have hpar : (_idx %/ 2 ^ to_uint K) %% 2 <> 0.                   (* it is odd *)
         - rewrite -hc.
-          apply/negP => hc1.
+          apply/negP => hc1.                                             (* else the bit would be zero *)
           apply hc0.
           apply W32.to_uint_eq => /=.
           by rewrite hc1.

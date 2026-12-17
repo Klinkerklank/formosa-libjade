@@ -230,9 +230,9 @@ proof.
         have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
         - by smt().
         - by done.
-        move: hdig => /= hdig.
-        rewrite hx ht1 hbs hb1 /=.
-        split.
+        move: hdig => /= hdig.                                 (* simplify the digit fact *)
+        rewrite hx ht1 hbs hb1 /=.                             (* the state after the round *)
+        split.                                                 (* the counter bound, then the digits *)
         - by smt().                                            (* out + 1 <= N *)
         - rewrite hi /=.
           split.
@@ -400,9 +400,9 @@ proof.
         have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
         - by smt().
         - by done.
-        move: hdig => /= hdig.
-        rewrite hx ht1 hbs hb1 /=.
-        split.
+        move: hdig => /= hdig.                                 (* simplify the digit fact *)
+        rewrite hx ht1 hbs hb1 /=.                             (* the state after the round *)
+        split.                                                 (* the counter bound, then the digits *)
         - by smt().                                            (* out + 1 <= N *)
         - rewrite hi /=.
           split.
@@ -758,9 +758,9 @@ proof.
         /\ (forall i, 0 <= i < spx_len1 => lengths.[i] = aux.[i])).
   - wp.
     ecall (base_2b_wots_msg_correct _msg).        (* ENCODING: base_2b of the message *)
-    auto.
-    move=> &hr hx /=.
-    split.
+    auto.                                         (* the code before the call *)
+    move=> &hr hx /=.                             (* hx: msg is the message *)
+    split.                                        (* its precondition, then its result *)
     - done.                                       (* its precondition: msg is the message *)
     - move=> _ r hr.                              (* r: the digits it returns *)
       rewrite p_lgw len1E in hr.
@@ -771,15 +771,15 @@ proof.
   (* then the checksum *)
   - seq 1 : (#pre /\ W32.to_uint csum = 16 * csum_spec (base_2b _msg 4 spx_len1) spx_len1).
     - ecall (csum_correct (base_2b _msg 4 spx_len1)). (* ENCODING: __csum *)
-      skip.
-      move=> &hr [#] hx hd hla /=.
-      have hsx : size _msg = spx_n.
+      skip.                                           (* nothing before the call *)
+      move=> &hr [#] hx hd hla /=.                    (* the state after base_2b *)
+      have hsx : size _msg = spx_n.                   (* the message has n bytes *)
       - by rewrite -hx Array_spx_n.size_to_list.
       have -> : Array_spx_len1.init (fun i => lengths{hr}.[0 + i]) = aux{hr}. (* its argument is aux *)
-      - apply Array_spx_len1.tP => i hi.
+      - apply Array_spx_len1.tP => i hi.              (* element by element *)
         by rewrite Array_spx_len1.initiE 1:// /= hla.
-      rewrite hx hd /=.
-      split.
+      rewrite hx hd /=.                               (* the message and its digits *)
+      split.                                          (* its precondition, then its result *)
       - move=> i hi.                                  (* the digits are below 16 *)
         apply (base_2b_range _msg 4 spx_len1 i).
         - done.
@@ -795,32 +795,32 @@ proof.
             /\ (forall j, 0 <= j < k => csum_basew.[1 - j] = W8.of_int (W32.to_uint csum %/ 256 ^ j))).
 
         (* while: code in the byte loop *)
-        - auto.                                              (* one byte *)
-          move=> &hr [#] hx hd hla hc hinc hk0 hk2 hj hk /=. (* the invariant, k < 2 *)
+        - auto.                                                         (* one byte *)
+          move=> &hr [#] hx hd hla hc hinc hk0 hk2 hj hk /=.            (* the invariant, k < 2 *)
           have hbyte : truncateu8 ((csum{hr} `>>` W8.of_int (k{hr} * 8)) `&` W32.of_int 255)
                        = W8.of_int (W32.to_uint csum{hr} %/ 256 ^ k{hr}). (* the byte stored is csum / 256^k *)
-          - rewrite W32.shr_shrw 1:/# (_ : 255 = 2 ^ 8 - 1) // W32.and_mod //.
-            rewrite /W4u8.truncateu8 W32.of_uintK W32.to_uint_shr 1:/#.
-            rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus).
-            - by smt(modz_ge0 ltz_pmod).                     (* the byte is below 2^32 *)
-            - by rewrite W8.of_int_mod mulzC exprM.          (* 2^(8k) = 256^k *)
+          - rewrite W32.shr_shrw 1:/# (_ : 255 = 2 ^ 8 - 1) // W32.and_mod //. (* the mask is a mod 2^8 *)
+            rewrite /W4u8.truncateu8 W32.of_uintK W32.to_uint_shr 1:/#. (* the truncation and the shift as integers *)
+            rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus). (* drop the outer mod 2^32 *)
+            - by smt(modz_ge0 ltz_pmod).                                (* the byte is below 2^32 *)
+            - by rewrite W8.of_int_mod mulzC exprM.                     (* 2^(8k) = 256^k *)
           rewrite hx hd hc hinc /=.
           split.
           - exact hla.
           - split.
-            - by smt().                                      (* k + 1 <= 2 *)
-            - move=> j hj1.                                  (* byte 1 - j ... *)
+            - by smt().                                                 (* k + 1 <= 2 *)
+            - move=> j hj1.                                             (* byte 1 - j ... *)
               rewrite Array2.get_setE 1:/#.
               case: (1 - j = 1 - k{hr}) => hjk.
-              - by rewrite hbyte -hc (_ : j = k{hr}) 1:/#.   (* ... the one just stored *)
-              - by rewrite hj 1:/# hc.                       (* ... an earlier one *)
+              - by rewrite hbyte -hc (_ : j = k{hr}) 1:/#.              (* ... the one just stored *)
+              - by rewrite hj 1:/# hc.                                  (* ... an earlier one *)
 
         (* while: code before the byte loop *)
         - auto.
-          move=> &hr [#] hx hd hla hc /=.
-          rewrite hx hd hc /=.
-          split.
-          - split.
+          move=> &hr [#] hx hd hla hc /=.        (* the state before the byte loop *)
+          rewrite hx hd hc /=.                   (* the message, digits and checksum *)
+          split.                                 (* the invariant at entry, then the loop exit *)
+          - split.                               (* the invariant at entry *)
             - exact hla.
             - by smt().                          (* no byte yet *)
           - move=> bw k0 hstop [#] _ hk0 hk2 hj. (* at the exit, k = 2 *)
@@ -834,9 +834,9 @@ proof.
       (* then the checksum digits, copied into lengths[len_1 .. len) *)
       - wp.
         ecall (base_2b_wots_csum_correct (toByte (16 * csum_spec (base_2b _msg 4 spx_len1) spx_len1) 2)). (* ENCODING: base_2b of the checksum *)
-        auto.
-        move=> &hr [#] hx hd hla hc hb /=.
-        split.
+        auto.                                                       (* the code before the call *)
+        move=> &hr [#] hx hd hla hc hb /=.                          (* the state after the checksum bytes *)
+        split.                                                      (* its precondition, then its result *)
         - by rewrite hb hc.                                         (* its precondition: the checksum bytes *)
         - move=> _ r hr.                                            (* r: the three checksum digits *)
           rewrite p_lgw len2E in hr.
@@ -1049,9 +1049,9 @@ proof.
         have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
         - by smt().
         - by done.
-        move: hdig => /= hdig.
-        rewrite hx ht1 hbs hb1 /=.
-        split.
+        move: hdig => /= hdig.                                 (* simplify the digit fact *)
+        rewrite hx ht1 hbs hb1 /=.                             (* the state after the round *)
+        split.                                                 (* the counter bound, then the digits *)
         - by smt().                                            (* out + 1 <= N *)
         - rewrite hi /=.
           split.
@@ -1219,9 +1219,9 @@ proof.
         have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
         - by smt().
         - by done.
-        move: hdig => /= hdig.
-        rewrite hx ht1 hbs hb1 /=.
-        split.
+        move: hdig => /= hdig.                                 (* simplify the digit fact *)
+        rewrite hx ht1 hbs hb1 /=.                             (* the state after the round *)
+        split.                                                 (* the counter bound, then the digits *)
         - by smt().                                            (* out + 1 <= N *)
         - rewrite hi /=.
           split.
@@ -1569,9 +1569,9 @@ proof.
         /\ (forall i, 0 <= i < 32 => lengths.[i] = aux.[i])).
   - wp.
     ecall (base_2b_wots_msg_correct _msg).  (* ENCODING: base_2b of the message *)
-    auto.
-    move=> &hr hx /=.
-    split.
+    auto.                                   (* the code before the call *)
+    move=> &hr hx /=.                       (* hx: msg is the message *)
+    split.                                  (* its precondition, then its result *)
     - done.                                 (* its precondition: msg is the message *)
     - move=> _ r hr.                        (* r: the digits it returns *)
       rewrite p_lgw len1E in hr.
@@ -1582,15 +1582,15 @@ proof.
   (* then the checksum *)
   - seq 1 : (#pre /\ W32.to_uint csum = 16 * csum_spec (base_2b _msg 4 32) 32).
     - ecall (csum_correct (base_2b _msg 4 32)).                        (* ENCODING: __csum *)
-      skip.
-      move=> &hr [#] hx hd hla /=.
-      have hsx : size _msg = 16.
+      skip.                                                            (* nothing before the call *)
+      move=> &hr [#] hx hd hla /=.                                     (* the state after base_2b *)
+      have hsx : size _msg = 16.                                       (* the message has n bytes *)
       - by rewrite -hx Array16.size_to_list.
       have -> : Array32.init (fun i => lengths{hr}.[0 + i]) = aux{hr}. (* its argument is aux *)
-      - apply Array32.tP => i hi.
+      - apply Array32.tP => i hi.                                      (* element by element *)
         by rewrite Array32.initiE 1:// /= hla.
-      rewrite hx hd /=.
-      split.
+      rewrite hx hd /=.                                                (* the message and its digits *)
+      split.                                                           (* its precondition, then its result *)
       - move=> i hi.                                                   (* the digits are below 16 *)
         apply (base_2b_range _msg 4 32 i).
         - done.
@@ -1606,32 +1606,32 @@ proof.
             /\ (forall j, 0 <= j < k => csum_basew.[1 - j] = W8.of_int (W32.to_uint csum %/ 256 ^ j))).
 
         (* while: code in the byte loop *)
-        - auto.                                              (* one byte *)
-          move=> &hr [#] hx hd hla hc hinc hk0 hk2 hj hk /=. (* the invariant, k < 2 *)
+        - auto.                                                         (* one byte *)
+          move=> &hr [#] hx hd hla hc hinc hk0 hk2 hj hk /=.            (* the invariant, k < 2 *)
           have hbyte : truncateu8 ((csum{hr} `>>` W8.of_int (k{hr} * 8)) `&` W32.of_int 255)
                        = W8.of_int (W32.to_uint csum{hr} %/ 256 ^ k{hr}). (* the byte stored is csum / 256^k *)
-          - rewrite W32.shr_shrw 1:/# (_ : 255 = 2 ^ 8 - 1) // W32.and_mod //.
-            rewrite /W4u8.truncateu8 W32.of_uintK W32.to_uint_shr 1:/#.
-            rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus).
-            - by smt(modz_ge0 ltz_pmod).                     (* the byte is below 2^32 *)
-            - by rewrite W8.of_int_mod mulzC exprM.          (* 2^(8k) = 256^k *)
+          - rewrite W32.shr_shrw 1:/# (_ : 255 = 2 ^ 8 - 1) // W32.and_mod //. (* the mask is a mod 2^8 *)
+            rewrite /W4u8.truncateu8 W32.of_uintK W32.to_uint_shr 1:/#. (* the truncation and the shift as integers *)
+            rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus). (* drop the outer mod 2^32 *)
+            - by smt(modz_ge0 ltz_pmod).                                (* the byte is below 2^32 *)
+            - by rewrite W8.of_int_mod mulzC exprM.                     (* 2^(8k) = 256^k *)
           rewrite hx hd hc hinc /=.
           split.
           - exact hla.
           - split.
-            - by smt().                                      (* k + 1 <= 2 *)
-            - move=> j hj1.                                  (* byte 1 - j ... *)
+            - by smt().                                                 (* k + 1 <= 2 *)
+            - move=> j hj1.                                             (* byte 1 - j ... *)
               rewrite Array2.get_setE 1:/#.
               case: (1 - j = 1 - k{hr}) => hjk.
-              - by rewrite hbyte -hc (_ : j = k{hr}) 1:/#.   (* ... the one just stored *)
-              - by rewrite hj 1:/# hc.                       (* ... an earlier one *)
+              - by rewrite hbyte -hc (_ : j = k{hr}) 1:/#.              (* ... the one just stored *)
+              - by rewrite hj 1:/# hc.                                  (* ... an earlier one *)
 
         (* while: code before the byte loop *)
         - auto.
-          move=> &hr [#] hx hd hla hc /=.
-          rewrite hx hd hc /=.
-          split.
-          - split.
+          move=> &hr [#] hx hd hla hc /=.        (* the state before the byte loop *)
+          rewrite hx hd hc /=.                   (* the message, digits and checksum *)
+          split.                                 (* the invariant at entry, then the loop exit *)
+          - split.                               (* the invariant at entry *)
             - exact hla.
             - by smt().                          (* no byte yet *)
           - move=> bw k0 hstop [#] _ hk0 hk2 hj. (* at the exit, k = 2 *)
@@ -1645,9 +1645,9 @@ proof.
       (* then the checksum digits, copied into lengths[len_1 .. len) *)
       - wp.
         ecall (base_2b_wots_csum_correct (toByte (16 * csum_spec (base_2b _msg 4 32) 32) 2)). (* ENCODING: base_2b of the checksum *)
-        auto.
-        move=> &hr [#] hx hd hla hc hb /=.
-        split.
+        auto.                                                       (* the code before the call *)
+        move=> &hr [#] hx hd hla hc hb /=.                          (* the state after the checksum bytes *)
+        split.                                                      (* its precondition, then its result *)
         - by rewrite hb hc.                                         (* its precondition: the checksum bytes *)
         - move=> _ r hr.                                            (* r: the three checksum digits *)
           rewrite p_lgw len2E in hr.
@@ -1874,9 +1874,9 @@ proof.
         have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
         - by smt().
         - by done.
-        move: hdig => /= hdig.
-        rewrite hx ht1 hbs hb1 /=.
-        split.
+        move: hdig => /= hdig.                                 (* simplify the digit fact *)
+        rewrite hx ht1 hbs hb1 /=.                             (* the state after the round *)
+        split.                                                 (* the counter bound, then the digits *)
         - by smt().                                            (* out + 1 <= N *)
         - rewrite hi /=.
           split.
@@ -2044,9 +2044,9 @@ proof.
         have hdig := digit_word t1 (b1 - W32.of_int 4) 4 _ _.  (* the digit written: total / 2^(bits - b) mod 2^b *)
         - by smt().
         - by done.
-        move: hdig => /= hdig.
-        rewrite hx ht1 hbs hb1 /=.
-        split.
+        move: hdig => /= hdig.                                 (* simplify the digit fact *)
+        rewrite hx ht1 hbs hb1 /=.                             (* the state after the round *)
+        split.                                                 (* the counter bound, then the digits *)
         - by smt().                                            (* out + 1 <= N *)
         - rewrite hi /=.
           split.
@@ -2402,9 +2402,9 @@ proof.
         /\ (forall i, 0 <= i < spx_len1 => lengths.[i] = aux.[i])).
   - wp.
     ecall (base_2b_wots_msg_correct _msg).        (* ENCODING: base_2b of the message *)
-    auto.
-    move=> &hr hx /=.
-    split.
+    auto.                                         (* the code before the call *)
+    move=> &hr hx /=.                             (* hx: msg is the message *)
+    split.                                        (* its precondition, then its result *)
     - done.                                       (* its precondition: msg is the message *)
     - move=> _ r hr.                              (* r: the digits it returns *)
       rewrite p_lgw len1E in hr.
@@ -2415,15 +2415,15 @@ proof.
   (* then the checksum *)
   - seq 1 : (#pre /\ W32.to_uint csum = 16 * csum_spec (base_2b _msg 4 spx_len1) spx_len1).
     - ecall (csum_correct (base_2b _msg 4 spx_len1)). (* ENCODING: __csum *)
-      skip.
-      move=> &hr [#] hx hd hla /=.
-      have hsx : size _msg = spx_n.
+      skip.                                           (* nothing before the call *)
+      move=> &hr [#] hx hd hla /=.                    (* the state after base_2b *)
+      have hsx : size _msg = spx_n.                   (* the message has n bytes *)
       - by rewrite -hx Array_spx_n.size_to_list.
       have -> : Array_spx_len1.init (fun i => lengths{hr}.[0 + i]) = aux{hr}. (* its argument is aux *)
-      - apply Array_spx_len1.tP => i hi.
+      - apply Array_spx_len1.tP => i hi.              (* element by element *)
         by rewrite Array_spx_len1.initiE 1:// /= hla.
-      rewrite hx hd /=.
-      split.
+      rewrite hx hd /=.                               (* the message and its digits *)
+      split.                                          (* its precondition, then its result *)
       - move=> i hi.                                  (* the digits are below 16 *)
         apply (base_2b_range _msg 4 spx_len1 i).
         - done.
@@ -2439,32 +2439,32 @@ proof.
             /\ (forall j, 0 <= j < k => csum_basew.[1 - j] = W8.of_int (W32.to_uint csum %/ 256 ^ j))).
 
         (* while: code in the byte loop *)
-        - auto.                                              (* one byte *)
-          move=> &hr [#] hx hd hla hc hinc hk0 hk2 hj hk /=. (* the invariant, k < 2 *)
+        - auto.                                                         (* one byte *)
+          move=> &hr [#] hx hd hla hc hinc hk0 hk2 hj hk /=.            (* the invariant, k < 2 *)
           have hbyte : truncateu8 ((csum{hr} `>>` W8.of_int (k{hr} * 8)) `&` W32.of_int 255)
                        = W8.of_int (W32.to_uint csum{hr} %/ 256 ^ k{hr}). (* the byte stored is csum / 256^k *)
-          - rewrite W32.shr_shrw 1:/# (_ : 255 = 2 ^ 8 - 1) // W32.and_mod //.
-            rewrite /W4u8.truncateu8 W32.of_uintK W32.to_uint_shr 1:/#.
-            rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus).
-            - by smt(modz_ge0 ltz_pmod).                     (* the byte is below 2^32 *)
-            - by rewrite W8.of_int_mod mulzC exprM.          (* 2^(8k) = 256^k *)
+          - rewrite W32.shr_shrw 1:/# (_ : 255 = 2 ^ 8 - 1) // W32.and_mod //. (* the mask is a mod 2^8 *)
+            rewrite /W4u8.truncateu8 W32.of_uintK W32.to_uint_shr 1:/#. (* the truncation and the shift as integers *)
+            rewrite (modz_small (W32.to_uint csum{hr} %/ 2 ^ (k{hr} * 8) %% W8.modulus) W32.modulus). (* drop the outer mod 2^32 *)
+            - by smt(modz_ge0 ltz_pmod).                                (* the byte is below 2^32 *)
+            - by rewrite W8.of_int_mod mulzC exprM.                     (* 2^(8k) = 256^k *)
           rewrite hx hd hc hinc /=.
           split.
           - exact hla.
           - split.
-            - by smt().                                      (* k + 1 <= 2 *)
-            - move=> j hj1.                                  (* byte 1 - j ... *)
+            - by smt().                                                 (* k + 1 <= 2 *)
+            - move=> j hj1.                                             (* byte 1 - j ... *)
               rewrite Array2.get_setE 1:/#.
               case: (1 - j = 1 - k{hr}) => hjk.
-              - by rewrite hbyte -hc (_ : j = k{hr}) 1:/#.   (* ... the one just stored *)
-              - by rewrite hj 1:/# hc.                       (* ... an earlier one *)
+              - by rewrite hbyte -hc (_ : j = k{hr}) 1:/#.              (* ... the one just stored *)
+              - by rewrite hj 1:/# hc.                                  (* ... an earlier one *)
 
         (* while: code before the byte loop *)
         - auto.
-          move=> &hr [#] hx hd hla hc /=.
-          rewrite hx hd hc /=.
-          split.
-          - split.
+          move=> &hr [#] hx hd hla hc /=.        (* the state before the byte loop *)
+          rewrite hx hd hc /=.                   (* the message, digits and checksum *)
+          split.                                 (* the invariant at entry, then the loop exit *)
+          - split.                               (* the invariant at entry *)
             - exact hla.
             - by smt().                          (* no byte yet *)
           - move=> bw k0 hstop [#] _ hk0 hk2 hj. (* at the exit, k = 2 *)
@@ -2478,9 +2478,9 @@ proof.
       (* then the checksum digits, copied into lengths[len_1 .. len) *)
       - wp.
         ecall (base_2b_wots_csum_correct (toByte (16 * csum_spec (base_2b _msg 4 spx_len1) spx_len1) 2)). (* ENCODING: base_2b of the checksum *)
-        auto.
-        move=> &hr [#] hx hd hla hc hb /=.
-        split.
+        auto.                                                       (* the code before the call *)
+        move=> &hr [#] hx hd hla hc hb /=.                          (* the state after the checksum bytes *)
+        split.                                                      (* its precondition, then its result *)
         - by rewrite hb hc.                                         (* its precondition: the checksum bytes *)
         - move=> _ r hr.                                            (* r: the three checksum digits *)
           rewrite p_lgw len2E in hr.

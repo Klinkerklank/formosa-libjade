@@ -226,26 +226,22 @@ lemma lane_step (lp ls : int -> W32.t) (sn en : W32.t) (q nq : W32.t) (n j : int
   <= measure lp ls q nq n - b2i (busy lp ls j).
 proof.
   move=> hj hq hend /=.
-  rewrite /measure (lsum_setl _ _ _ _ _ _ hj).    (* only lane j changes *)
-  have hp := W32.to_uint_cmp (lp j).
-  have he := W32.to_uint_cmp (ls j).
-  have hs := W32.to_uint_cmp sn.
-  have hn := W32.to_uint_cmp en.
-  have hnq := W32.to_uint_cmp nq.
+  rewrite /measure (lsum_setl _ _ _ _ _ _ hj).                          (* only lane j changes *)
+  have hp := W32.to_uint_cmp (lp j). have he := W32.to_uint_cmp (ls j). (* every word is below 2^32 *)
+  have hs := W32.to_uint_cmp sn. have hn := W32.to_uint_cmp en. have hnq := W32.to_uint_cmp nq.
   have hp1 : to_uint (lp j + if lp j \ult ls j then W32.one else W32.zero)
-           = to_uint (lp j) + b2i (busy lp ls j). (* the step does not wrap around *)
-  - rewrite w32_flagc.
+           = to_uint (lp j) + b2i (busy lp ls j).                       (* the step does not wrap around *)
+  - rewrite w32_flagc.                                                  (* no wrap around, then the flag *)
     - rewrite W32.ultE. move=> h. have hm := W32.max_uintS. move: he hm h. by smt().
     - by rewrite /busy W32.ultE.
   have hq1 : to_uint (q + if (lp j + (if lp j \ult ls j then W32.one else W32.zero) = ls j) /\ q \ult nq
                           then W32.one else W32.zero)
-           = to_uint q + b2i ((lp j + (if lp j \ult ls j then W32.one else W32.zero) = ls j) /\ q \ult nq).
-  - rewrite w32_flagc.                            (* the queue head does not wrap around *)
+           = to_uint q + b2i ((lp j + (if lp j \ult ls j then W32.one else W32.zero) = ls j) /\ q \ult nq). (* the queue head steps when lane j finishes *)
+  - rewrite w32_flagc.                                                  (* the queue head does not wrap around *)
     - rewrite W32.ultE. move=> h. have hm := W32.max_uintS. move: hnq hm h. by smt().
     - done.
-  rewrite hq1.
-  move: hp1. rewrite /left /busy.
-  case: (lp j + (if lp j \ult ls j then W32.one else W32.zero) = ls j) => hf /= hp1.
+  rewrite hq1. move: hp1. rewrite /left /busy.                          (* the new counters *)
+  case: (lp j + (if lp j \ult ls j then W32.one else W32.zero) = ls j) => hf /= hp1. (* lane j finished or not *)
 
   (* if: lane j is done after the step *)
   - case: (q \ult nq) => hlt /=.
@@ -266,9 +262,8 @@ lemma measure_stop (lp ls : int -> W32.t) (q nq : W32.t) (n : int) :
   to_uint q <= to_uint nq => measure lp ls q nq n <= 0 => bcnt lp ls n = 0.
 proof.
   rewrite /measure. move=> hq hm.
-  have h1 := bcnt_le_lsum lp ls n.
-  have h2 := bcnt_ge0 lp ls n.
-  have h3 : 0 <= (to_uint nq - to_uint q) * W32.modulus. (* the queue part is nonnegative *)
+  have h1 := bcnt_le_lsum lp ls n. have h2 := bcnt_ge0 lp ls n. (* 0 <= busy lanes <= the lane sum *)
+  have h3 : 0 <= (to_uint nq - to_uint q) * W32.modulus.        (* the queue part is nonnegative *)
   - have -> : W32.modulus = 4294967296 by done.
     by smt().
   by smt().
@@ -316,11 +311,11 @@ proof.
           - by rewrite hact W32.ultE.
       - have hl := lane_step lpos lstop sn en q nq n j hj hq hend. (* the measure drops ... *)
         move: hl => /= hl.
-        have hb := bcnt_recr lp0 ls0 j _.
+        have hb := bcnt_recr lp0 ls0 j _.                          (* the busy count up to j + 1 *)
         - by smt().
-        have [hp he] := hk j _.
+        have [hp he] := hk j _.                                    (* lane j is not changed yet *)
         - by smt().
-        move: hb. rewrite /busy -hp -he. move=> hb.
+        move: hb. rewrite /busy -hp -he. move=> hb.                (* in terms of the old lanes *)
         move: hl hm hb. rewrite /busy /=. by smt().                (* ... by 1 if lane j was busy *)
 qed.
 
@@ -873,9 +868,9 @@ proof.
             - move=> _ w1. split.
               - exact lt_stop.                                   (* the load loop stops once its variant is <= 0 *)
               - move=> _.
-                have hend := queue_end queue{hr} st{hr} en{hr} q{hr} nq_s{hr} hq hqu hst hen.
-                move: hend.
-                move: (st{hr}.[to_uint queue{hr}.[to_uint q{hr}]]) (en{hr}.[to_uint queue{hr}.[to_uint q{hr}]]).
+                have hend := queue_end queue{hr} st{hr} en{hr} q{hr} nq_s{hr} hq hqu hst hen. (* past the queue end, the next chain is empty *)
+                move: hend.                                      (* generalize ... *)
+                move: (st{hr}.[to_uint queue{hr}.[to_uint q{hr}]]) (en{hr}.[to_uint queue{hr}.[to_uint q{hr}]]). (* ... the start and the stop of the next chain *)
                 move=> sn es hend.                               (* the next chain in the queue: start sn, stop es *)
                 have := round_step4 lpos{hr} lstop{hr} lp0 ls0 q{hr} nq_s{hr} act{hr} sn es j{hr}
                           (measure ("_.[_]" lp0) ("_.[_]" ls0) q0 nq_s{hr} 4) _ hq hend hk hact hm.
@@ -895,23 +890,23 @@ proof.
 
         (* while: code before the tweak loop *)
         - auto. move=> &hr [#] <- <- <- hq hqu hst hen hact hnz <- j0. split.
-          - exact lt_stop.                                      (* the tweak loop stops once its variant is <= 0 *)
+          - exact lt_stop.                                          (* the tweak loop stops once its variant is <= 0 *)
           - move=> _.
-            have hpos : 0 < bcnt ("_.[_]" lp0) ("_.[_]" ls0) 4. (* a lane is busy, as act <> 0 *)
+            have hpos : 0 < bcnt ("_.[_]" lp0) ("_.[_]" ls0) 4.     (* a lane is busy, as act <> 0 *)
             - rewrite -hact.
-              have : to_uint act{hr} <> 0.
+              have : to_uint act{hr} <> 0.                          (* act is nonzero as an integer *)
               - apply/negP. move=> h0. apply hnz. apply W32.to_uint_eq. by rewrite h0 W32.to_uint0.
               have := W32.to_uint_cmp act{hr}. by smt().
-            split.
-            - rewrite !bcnt0 /=. by rewrite hq hqu hst hen.     (* the round invariant holds for j = 0 *)
+            split.                                                  (* the round loop: entry, then exit *)
+            - rewrite !bcnt0 /=. by rewrite hq hqu hst hen.         (* the round invariant holds for j = 0 *)
             - move=> act0 j1 lpos0 lstop0 q1. split.
-              - by smt().                                       (* the round loop stops once its variant is <= 0 *)
-              - move=> hj1 [#] hj10 hj14 hq1 _ _ _ _ hact0 hm0.
-                have hj4 : j1 = 4.
+              - by smt().                                           (* the round loop stops once its variant is <= 0 *)
+              - move=> hj1 [#] hj10 hj14 hq1 _ _ _ _ hact0 hm0.     (* the round loop exit *)
+                have hj4 : j1 = 4.                                  (* all lanes were visited *)
                 - by smt().
-                move: hact0 hm0. rewrite hj4. move=> hact0 hm0.
-                rewrite /SLH64.protect_32 hq1 hqu hst hen hact0 /=.
-                by smt().                                       (* the measure dropped by the busy lanes, at least 1 *)
+                move: hact0 hm0. rewrite hj4. move=> hact0 hm0.     (* at j = 4 *)
+                rewrite /SLH64.protect_32 hq1 hqu hst hen hact0 /=. (* protect_32 is the identity *)
+                by smt().                                           (* the measure dropped by the busy lanes, at least 1 *)
 
     (* while: code before the refill loop *)
     - wp.
@@ -950,9 +945,9 @@ proof.
             - move=> _ w1. split.
               - exact lt_stop.                                   (* the load loop stops once its variant is <= 0 *)
               - move=> _.
-                have hend := queue_end queue{hr} st{hr} en{hr} q{hr} nq_s{hr} hq hqu hst hen.
-                move: hend.
-                move: (st{hr}.[to_uint queue{hr}.[to_uint q{hr}]]) (en{hr}.[to_uint queue{hr}.[to_uint q{hr}]]).
+                have hend := queue_end queue{hr} st{hr} en{hr} q{hr} nq_s{hr} hq hqu hst hen. (* past the queue end, the next chain is empty *)
+                move: hend.                                      (* generalize ... *)
+                move: (st{hr}.[to_uint queue{hr}.[to_uint q{hr}]]) (en{hr}.[to_uint queue{hr}.[to_uint q{hr}]]). (* ... the start and the stop of the next chain *)
                 move=> sn es hend.                               (* the next chain in the queue: start sn, stop es *)
                 have := round_step4 lpos{hr} lstop{hr} lpos{hr} lstop{hr} q{hr} nq_s{hr} act{hr} sn es j{hr}
                           (measure ("_.[_]" lpos{hr}) ("_.[_]" lstop{hr}) q{hr} nq_s{hr} 4
@@ -1040,20 +1035,20 @@ proof.
                                        = W32.of_int spx_len.     (* the end-of-queue mark at nq <= spx_len *)
                             - rewrite W2u32.to_uint_zeroextu64 Array_wots_lanes.set_eqiE //.
                               have := lt_spx_len_lanes. have := W32.to_uint_cmp nq0. by smt().
-                            have hst : forall (a : W32.t Array_wots_lanes.t), a.[spx_len <- W32.zero].[spx_len] = W32.zero.
+                            have hst : forall (a : W32.t Array_wots_lanes.t), a.[spx_len <- W32.zero].[spx_len] = W32.zero. (* entry spx_len of the cleared start and stop *)
                             - move=> a. rewrite Array_wots_lanes.set_eqiE //. (* the empty chain at spx_len *)
                               have := lt_spx_len_lanes. have := ge0_spx_len. by smt().
-                            rewrite hqu !hst /=.
-                            split.
-                            - split.
+                            rewrite hqu !hst /=.                 (* the end mark and the empty chain *)
+                            split.                               (* the first round loop: entry, then exit *)
+                            - split.                             (* entry *)
                               - by have := W32.to_uint_cmp nq0.
                               - by rewrite bcnt0.                (* the first round invariant holds for j = 0 *)
                             - move=> act j lpos lstop q. split.
                               - by smt().                        (* the first round loop stops once its variant is <= 0 *)
-                              - move=> hj [#] hj0 hj4 hq hact.
-                                have hj' : j = 4.
+                              - move=> hj [#] hj0 hj4 hq hact.   (* the first round loop exit *)
+                                have hj' : j = 4.                (* all lanes were filled *)
                                 - by smt().
-                                split.
+                                split.                           (* the refill loop: entry, then exit *)
                                 - rewrite /SLH64.protect_32 hq hact hj'. done. (* the refill invariant holds *)
                                 - move=> act0 lpos1 lstop1 q_s. split.
                                   - move=> [hqs hact0] hm. apply W32.to_uint_eq. (* the refill loop stops once its measure is <= 0 *)
@@ -1505,7 +1500,7 @@ proof.
   - move=> i.                                                           (* byte i *)
     rewrite Array_wots_sig.size_to_list wots_sigE => hi.
     have hc : 0 <= i %/ spx_n < spx_len.                                (* is in block i div n *)
-    - split.
+    - split.                                                            (* both bounds *)
       - by smt(divz_ge0).
       - move=> _.
         rewrite ltz_divLR /#.
@@ -2597,16 +2592,14 @@ lemma wots_chains_refill_x4_correct (_ch : W8.t Array_wots_sig.t) (_st _en : W32
        forall c, 0 <= c < spx_len =>
          mkseq (fun t => res.[c * spx_n + t]) spx_n = cval _ch _st (to_list _ps) (adrs_of _a) c (to_uint _en.[c]) ].
 proof.
-  proc.
-  have hl := spx_len_bounds.
-  have hn := Hash.spx_n_cases.
-  have hwl : wots_lanes = spx_len + 1.
-  - have := Hash.spx_n_cases.
-    rewrite /wots_lanes /spx_len /spx_len1.
+  proc.                                                             (* replace M.wots_chains_refill_x4 by its body *)
+  have hl := spx_len_bounds. have hn := Hash.spx_n_cases.           (* the parameters *)
+  have hwl : wots_lanes = spx_len + 1.                              (* one lane slot more than chains *)
+  - have := Hash.spx_n_cases. rewrite /wots_lanes /spx_len /spx_len1.
     smt().
   seq 15 : (chains = _ch /\ start = _st /\ stop = _en /\ pkseed = _ps /\ adrs = _a
       /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
-      /\ forall k, 0 <= k < spx_len + 1 => queue.[k] = W32.of_int spx_len).
+      /\ forall k, 0 <= k < spx_len + 1 => queue.[k] = W32.of_int spx_len). (* the queue loop: every entry is the end mark *)
   - while (chains = _ch /\ start = _st /\ stop = _en /\ pkseed = _ps /\ adrs = _a
         /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
         /\ inc = spx_len + 1 /\ 0 <= i <= inc
@@ -2614,28 +2607,28 @@ proof.
 
     (* while: code in the queue loop *)
     - auto => &hr [#] -> -> -> -> -> hse -> hi0 hi1 hq hi /=.
-      do! split.
+      do! split.                                (* the invariant parts *)
       - by done.
       - by smt().
       - by smt().
-      - move=> k hk.
-        rewrite Array_wots_lanes.get_setE 1:/#.
+      - move=> k hk.                            (* entry k of the queue *)
+        rewrite Array_wots_lanes.get_setE 1:/#. (* the entry just written, or an older one *)
         smt().
 
     (* while: code before the queue loop *)
     - auto => &hr [#] -> -> -> -> -> hse /=.
-      split.
+      split.                                                   (* the invariant at entry, then the loop exit *)
       - by smt().
-      - move=> i0 queue0 hi [#] _ hi0 hi1 hq.
-        split.
+      - move=> i0 queue0 hi [#] _ hi0 hi1 hq.                  (* the loop exit *)
+        split.                                                 (* the old facts, then the queue *)
         - by exact hse.
-        - move=> k hk.
+        - move=> k hk.                                         (* entry k of the queue *)
           apply hq.
           smt().
   - seq 10 : (chains = _ch /\ pkseed = _ps /\ adrs = _a
         /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
-        /\ qbuilt queue st en nq_s _st _en /\ q_s = W32.zero).
-    - wp. (* q_s <- 0, queue[nq] <- len, st/en[len] <- 0 *)
+        /\ qbuilt queue st en nq_s _st _en /\ q_s = W32.zero). (* the queue of the chains to walk, built *)
+    - wp.                                                      (* q_s <- 0, queue[nq] <- len, st/en[len] <- 0 *)
 
       while (chains = _ch /\ start = _st /\ stop = _en /\ pkseed = _ps /\ adrs = _a
           /\ (forall c, 0 <= c < spx_len => to_uint _st.[c] <= to_uint _en.[c])
@@ -4056,9 +4049,9 @@ proof.
             - move=> _ w1. split.
               - exact lt_stop.                                   (* the load loop stops once its variant is <= 0 *)
               - move=> _.
-                have hend := queue_end queue{hr} st{hr} en{hr} q{hr} nq_s{hr} hq hqu hst hen.
-                move: hend.
-                move: (st{hr}.[to_uint queue{hr}.[to_uint q{hr}]]) (en{hr}.[to_uint queue{hr}.[to_uint q{hr}]]).
+                have hend := queue_end queue{hr} st{hr} en{hr} q{hr} nq_s{hr} hq hqu hst hen. (* past the queue end, the next chain is empty *)
+                move: hend.                                      (* generalize ... *)
+                move: (st{hr}.[to_uint queue{hr}.[to_uint q{hr}]]) (en{hr}.[to_uint queue{hr}.[to_uint q{hr}]]). (* ... the start and the stop of the next chain *)
                 move=> sn es hend.                               (* the next chain in the queue: start sn, stop es *)
                 have := round_step8 lpos{hr} lstop{hr} lp0 ls0 q{hr} nq_s{hr} act{hr} sn es j{hr}
                           (measure ("_.[_]" lp0) ("_.[_]" ls0) q0 nq_s{hr} 8) _ hq hend hk hact hm.
@@ -4078,23 +4071,23 @@ proof.
 
         (* while: code before the tweak loop *)
         - auto. move=> &hr [#] <- <- <- hq hqu hst hen hact hnz <- j0. split.
-          - exact lt_stop.                                      (* the tweak loop stops once its variant is <= 0 *)
+          - exact lt_stop.                                          (* the tweak loop stops once its variant is <= 0 *)
           - move=> _.
-            have hpos : 0 < bcnt ("_.[_]" lp0) ("_.[_]" ls0) 8. (* a lane is busy, as act <> 0 *)
+            have hpos : 0 < bcnt ("_.[_]" lp0) ("_.[_]" ls0) 8.     (* a lane is busy, as act <> 0 *)
             - rewrite -hact.
-              have : to_uint act{hr} <> 0.
+              have : to_uint act{hr} <> 0.                          (* act is nonzero as an integer *)
               - apply/negP. move=> h0. apply hnz. apply W32.to_uint_eq. by rewrite h0 W32.to_uint0.
               have := W32.to_uint_cmp act{hr}. by smt().
-            split.
-            - rewrite !bcnt0 /=. by rewrite hq hqu hst hen.     (* the round invariant holds for j = 0 *)
+            split.                                                  (* the round loop: entry, then exit *)
+            - rewrite !bcnt0 /=. by rewrite hq hqu hst hen.         (* the round invariant holds for j = 0 *)
             - move=> act0 j1 lpos0 lstop0 q1. split.
-              - by smt().                                       (* the round loop stops once its variant is <= 0 *)
-              - move=> hj1 [#] hj10 hj14 hq1 _ _ _ _ hact0 hm0.
-                have hj4 : j1 = 8.
+              - by smt().                                           (* the round loop stops once its variant is <= 0 *)
+              - move=> hj1 [#] hj10 hj14 hq1 _ _ _ _ hact0 hm0.     (* the round loop exit *)
+                have hj4 : j1 = 8.                                  (* all lanes were visited *)
                 - by smt().
-                move: hact0 hm0. rewrite hj4. move=> hact0 hm0.
-                rewrite /SLH64.protect_32 hq1 hqu hst hen hact0 /=.
-                by smt().                                       (* the measure dropped by the busy lanes, at least 1 *)
+                move: hact0 hm0. rewrite hj4. move=> hact0 hm0.     (* at j = 8 *)
+                rewrite /SLH64.protect_32 hq1 hqu hst hen hact0 /=. (* protect_32 is the identity *)
+                by smt().                                           (* the measure dropped by the busy lanes, at least 1 *)
 
     (* while: code before the refill loop *)
     - wp.
@@ -4133,9 +4126,9 @@ proof.
             - move=> _ w1. split.
               - exact lt_stop.                                   (* the load loop stops once its variant is <= 0 *)
               - move=> _.
-                have hend := queue_end queue{hr} st{hr} en{hr} q{hr} nq_s{hr} hq hqu hst hen.
-                move: hend.
-                move: (st{hr}.[to_uint queue{hr}.[to_uint q{hr}]]) (en{hr}.[to_uint queue{hr}.[to_uint q{hr}]]).
+                have hend := queue_end queue{hr} st{hr} en{hr} q{hr} nq_s{hr} hq hqu hst hen. (* past the queue end, the next chain is empty *)
+                move: hend.                                      (* generalize ... *)
+                move: (st{hr}.[to_uint queue{hr}.[to_uint q{hr}]]) (en{hr}.[to_uint queue{hr}.[to_uint q{hr}]]). (* ... the start and the stop of the next chain *)
                 move=> sn es hend.                               (* the next chain in the queue: start sn, stop es *)
                 have := round_step8 lpos{hr} lstop{hr} lpos{hr} lstop{hr} q{hr} nq_s{hr} act{hr} sn es j{hr}
                           (measure ("_.[_]" lpos{hr}) ("_.[_]" lstop{hr}) q{hr} nq_s{hr} 8
@@ -4230,10 +4223,10 @@ proof.
                               - by rewrite bcnt0.                (* the first round invariant holds for j = 0 *)
                             - move=> act j lpos lstop q. split.
                               - by smt().                        (* the first round loop stops once its variant is <= 0 *)
-                              - move=> hj [#] hj0 hj4 hq hact.
-                                have hj' : j = 8.
+                              - move=> hj [#] hj0 hj4 hq hact.   (* the first round loop exit *)
+                                have hj' : j = 8.                (* all lanes were filled *)
                                 - by smt().
-                                split.
+                                split.                           (* the refill loop: entry, then exit *)
                                 - rewrite /SLH64.protect_32 hq hact hj'. done. (* the refill invariant holds *)
                                 - move=> act0 lpos1 lstop1 q_s. split.
                                   - move=> [hqs hact0] hm. apply W32.to_uint_eq. (* the refill loop stops once its measure is <= 0 *)
@@ -4702,9 +4695,9 @@ proof.
             - move=> _ w1. split.
               - exact lt_stop.                                   (* the load loop stops once its variant is <= 0 *)
               - move=> _.
-                have hend := queue_end queue{hr} st{hr} en{hr} q{hr} nq_s{hr} hq hqu hst hen.
-                move: hend.
-                move: (st{hr}.[to_uint queue{hr}.[to_uint q{hr}]]) (en{hr}.[to_uint queue{hr}.[to_uint q{hr}]]).
+                have hend := queue_end queue{hr} st{hr} en{hr} q{hr} nq_s{hr} hq hqu hst hen. (* past the queue end, the next chain is empty *)
+                move: hend.                                      (* generalize ... *)
+                move: (st{hr}.[to_uint queue{hr}.[to_uint q{hr}]]) (en{hr}.[to_uint queue{hr}.[to_uint q{hr}]]). (* ... the start and the stop of the next chain *)
                 move=> sn es hend.                               (* the next chain in the queue: start sn, stop es *)
                 have := round_step8 lpos{hr} lstop{hr} lp0 ls0 q{hr} nq_s{hr} act{hr} sn es j{hr}
                           (measure ("_.[_]" lp0) ("_.[_]" ls0) q0 nq_s{hr} 8) _ hq hend hk hact hm.
@@ -4724,23 +4717,23 @@ proof.
 
         (* while: code before the tweak loop *)
         - auto. move=> &hr [#] <- <- <- hq hqu hst hen hact hnz <- j0. split.
-          - exact lt_stop.                                      (* the tweak loop stops once its variant is <= 0 *)
+          - exact lt_stop.                                          (* the tweak loop stops once its variant is <= 0 *)
           - move=> _.
-            have hpos : 0 < bcnt ("_.[_]" lp0) ("_.[_]" ls0) 8. (* a lane is busy, as act <> 0 *)
+            have hpos : 0 < bcnt ("_.[_]" lp0) ("_.[_]" ls0) 8.     (* a lane is busy, as act <> 0 *)
             - rewrite -hact.
-              have : to_uint act{hr} <> 0.
+              have : to_uint act{hr} <> 0.                          (* act is nonzero as an integer *)
               - apply/negP. move=> h0. apply hnz. apply W32.to_uint_eq. by rewrite h0 W32.to_uint0.
               have := W32.to_uint_cmp act{hr}. by smt().
-            split.
-            - rewrite !bcnt0 /=. by rewrite hq hqu hst hen.     (* the round invariant holds for j = 0 *)
+            split.                                                  (* the round loop: entry, then exit *)
+            - rewrite !bcnt0 /=. by rewrite hq hqu hst hen.         (* the round invariant holds for j = 0 *)
             - move=> act0 j1 lpos0 lstop0 q1. split.
-              - by smt().                                       (* the round loop stops once its variant is <= 0 *)
-              - move=> hj1 [#] hj10 hj14 hq1 _ _ _ _ hact0 hm0.
-                have hj4 : j1 = 8.
+              - by smt().                                           (* the round loop stops once its variant is <= 0 *)
+              - move=> hj1 [#] hj10 hj14 hq1 _ _ _ _ hact0 hm0.     (* the round loop exit *)
+                have hj4 : j1 = 8.                                  (* all lanes were visited *)
                 - by smt().
-                move: hact0 hm0. rewrite hj4. move=> hact0 hm0.
-                rewrite /SLH64.protect_32 hq1 hqu hst hen hact0 /=.
-                by smt().                                       (* the measure dropped by the busy lanes, at least 1 *)
+                move: hact0 hm0. rewrite hj4. move=> hact0 hm0.     (* at j = 8 *)
+                rewrite /SLH64.protect_32 hq1 hqu hst hen hact0 /=. (* protect_32 is the identity *)
+                by smt().                                           (* the measure dropped by the busy lanes, at least 1 *)
 
     (* while: code before the refill loop *)
     - wp.
@@ -4779,9 +4772,9 @@ proof.
             - move=> _ w1. split.
               - exact lt_stop.                                   (* the load loop stops once its variant is <= 0 *)
               - move=> _.
-                have hend := queue_end queue{hr} st{hr} en{hr} q{hr} nq_s{hr} hq hqu hst hen.
-                move: hend.
-                move: (st{hr}.[to_uint queue{hr}.[to_uint q{hr}]]) (en{hr}.[to_uint queue{hr}.[to_uint q{hr}]]).
+                have hend := queue_end queue{hr} st{hr} en{hr} q{hr} nq_s{hr} hq hqu hst hen. (* past the queue end, the next chain is empty *)
+                move: hend.                                      (* generalize ... *)
+                move: (st{hr}.[to_uint queue{hr}.[to_uint q{hr}]]) (en{hr}.[to_uint queue{hr}.[to_uint q{hr}]]). (* ... the start and the stop of the next chain *)
                 move=> sn es hend.                               (* the next chain in the queue: start sn, stop es *)
                 have := round_step8 lpos{hr} lstop{hr} lpos{hr} lstop{hr} q{hr} nq_s{hr} act{hr} sn es j{hr}
                           (measure ("_.[_]" lpos{hr}) ("_.[_]" lstop{hr}) q{hr} nq_s{hr} 8
@@ -4869,20 +4862,20 @@ proof.
                                        = W32.of_int spx_len.     (* the end-of-queue mark at nq <= spx_len *)
                             - rewrite W2u32.to_uint_zeroextu64 Array_wots_lanes.set_eqiE //.
                               have := lt_spx_len_lanes. have := W32.to_uint_cmp nq0. by smt().
-                            have hst : forall (a : W32.t Array_wots_lanes.t), a.[spx_len <- W32.zero].[spx_len] = W32.zero.
+                            have hst : forall (a : W32.t Array_wots_lanes.t), a.[spx_len <- W32.zero].[spx_len] = W32.zero. (* entry spx_len of the cleared start and stop *)
                             - move=> a. rewrite Array_wots_lanes.set_eqiE //. (* the empty chain at spx_len *)
                               have := lt_spx_len_lanes. have := ge0_spx_len. by smt().
-                            rewrite hqu !hst /=.
-                            split.
-                            - split.
+                            rewrite hqu !hst /=.                 (* the end mark and the empty chain *)
+                            split.                               (* the first round loop: entry, then exit *)
+                            - split.                             (* entry *)
                               - by have := W32.to_uint_cmp nq0.
                               - by rewrite bcnt0.                (* the first round invariant holds for j = 0 *)
                             - move=> act j lpos lstop q. split.
                               - by smt().                        (* the first round loop stops once its variant is <= 0 *)
-                              - move=> hj [#] hj0 hj4 hq hact.
-                                have hj' : j = 8.
+                              - move=> hj [#] hj0 hj4 hq hact.   (* the first round loop exit *)
+                                have hj' : j = 8.                (* all lanes were filled *)
                                 - by smt().
-                                split.
+                                split.                           (* the refill loop: entry, then exit *)
                                 - rewrite /SLH64.protect_32 hq hact hj'. done. (* the refill invariant holds *)
                                 - move=> act0 lpos1 lstop1 q_s. split.
                                   - move=> [hqs hact0] hm. apply W32.to_uint_eq. (* the refill loop stops once its measure is <= 0 *)

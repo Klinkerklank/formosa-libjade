@@ -91,7 +91,7 @@ module M = {
     tmp <- (VPADD_4u32 x.[3] k);
     return (x, tmp);
   }
-  proc sha256_avx__load_data (data:W8.t Array64.t, sch:W32.t Array16.t) : 
+  proc sha256_avx__load_data (data:W8.t Array64.t, sch:W32.t Array16.t) :
   W128.t Array4.t * W32.t Array16.t = {
     var inc:int;
     var x:W128.t Array4.t;
@@ -176,7 +176,7 @@ module M = {
     state.[0] <- w7;
     return state;
   }
-  proc sha256_avx__sha_round (state:W32.t Array8.t, x:W32.t, k:int) : 
+  proc sha256_avx__sha_round (state:W32.t Array8.t, x:W32.t, k:int) :
   W32.t Array8.t = {
     var t:W32.t;
     var w0:W32.t;
@@ -205,7 +205,7 @@ module M = {
     state <@ sha256_avx__rotate_state (state);
     return state;
   }
-  proc sha256_avx__accumulate_state (out:W32.t Array8.t, in_0:W32.t Array8.t) : 
+  proc sha256_avx__accumulate_state (out:W32.t Array8.t, in_0:W32.t Array8.t) :
   W32.t Array8.t = {
     var inc:int;
     var i:int;
@@ -269,7 +269,7 @@ module M = {
     }
     return (state, sch);
   }
-  proc sha256_avx__round_48_63 (state:W32.t Array8.t, sch:W32.t Array16.t) : 
+  proc sha256_avx__round_48_63 (state:W32.t Array8.t, sch:W32.t Array16.t) :
   W32.t Array8.t = {
     var i:int;
     var x:W32.t;
@@ -281,7 +281,7 @@ module M = {
     }
     return state;
   }
-  proc sha256_avx__copy_state (out:W32.t Array8.t, in_0:W32.t Array8.t) : 
+  proc sha256_avx__copy_state (out:W32.t Array8.t, in_0:W32.t Array8.t) :
   W32.t Array8.t = {
     var inc:int;
     var i:int;
@@ -460,7 +460,7 @@ module M = {
     state.[0] <- w7;
     return state;
   }
-  proc sha256_avx2__sha_round (state:W32.t Array8.t, x:W32.t, k:int) : 
+  proc sha256_avx2__sha_round (state:W32.t Array8.t, x:W32.t, k:int) :
   W32.t Array8.t = {
     var t:W32.t;
     var w0:W32.t;
@@ -489,7 +489,7 @@ module M = {
     state <@ sha256_avx2__rotate_state (state);
     return state;
   }
-  proc sha256_avx2__accumulate_state (out:W32.t Array8.t, in_0:W32.t Array8.t) : 
+  proc sha256_avx2__accumulate_state (out:W32.t Array8.t, in_0:W32.t Array8.t) :
   W32.t Array8.t = {
     var inc:int;
     var i:int;
@@ -508,7 +508,7 @@ module M = {
     }
     return out;
   }
-  proc sha256_avx2__copy_state (out:W32.t Array8.t, in_0:W32.t Array8.t) : 
+  proc sha256_avx2__copy_state (out:W32.t Array8.t, in_0:W32.t Array8.t) :
   W32.t Array8.t = {
     var inc:int;
     var i:int;
@@ -526,7 +526,7 @@ module M = {
     return out;
   }
   proc sha256_avx2__round_0_47 (state:W32.t Array8.t, x:W256.t Array4.t,
-                                sch1:W32.t Array16.t, sch2:W32.t Array64.t) : 
+                                sch1:W32.t Array16.t, sch2:W32.t Array64.t) :
   W32.t Array8.t * W32.t Array16.t * W32.t Array64.t = {
     var lomask:W256.t;
     var himask:W256.t;
@@ -585,7 +585,7 @@ module M = {
     }
     return (state, sch1, sch2);
   }
-  proc sha256_avx2__round_48_63_b1 (state:W32.t Array8.t, sch:W32.t Array16.t) : 
+  proc sha256_avx2__round_48_63_b1 (state:W32.t Array8.t, sch:W32.t Array16.t) :
   W32.t Array8.t = {
     var i:int;
     var x:W32.t;
@@ -597,7 +597,7 @@ module M = {
     }
     return state;
   }
-  proc sha256_avx2__round_0_63_b2 (state:W32.t Array8.t, sch2:W32.t Array64.t) : 
+  proc sha256_avx2__round_0_63_b2 (state:W32.t Array8.t, sch2:W32.t Array64.t) :
   W32.t Array8.t = {
     var i:int;
     var x:W32.t;
@@ -665,7 +665,7 @@ module M = {
   }
   proc __store_H_ref (h_0:W32.t Array8.t, a:W32.t, b:W32.t, c:W32.t, d:W32.t,
                       e:W32.t, f_0:W32.t, g:W32.t, h_1:W32.t) : W32.t Array8.t = {
-    
+
     h_0.[0] <- a;
     h_0.[1] <- b;
     h_0.[2] <- c;
@@ -823,13 +823,13 @@ module M = {
       out <-
       (Array32.init
       (WArray32.get8
-      (WArray32.set32_direct (WArray32.init8 (fun i_0 => out.[i_0])) 
+      (WArray32.set32_direct (WArray32.init8 (fun i_0 => out.[i_0]))
       (4 * i) v)));
       i <- (i + 1);
     }
     return out;
   }
-  proc sha256_hmac_inner__compress (_H:W32.t Array8.t, w:W32.t Array64.t) : 
+  proc sha256_hmac_inner__compress (_H:W32.t Array8.t, w:W32.t Array64.t) :
   W32.t Array8.t * W32.t Array64.t = {
     var kp:W32.t Array64.t;
     var hp:W32.t Array8.t;
@@ -907,7 +907,7 @@ module M = {
   }
   proc sha256_hmac_inner__absorb_pointer (hp:W32.t Array8.t,
                                           w:W32.t Array64.t, idx_W:W64.t,
-                                          in_ptr:W64.t, in_len:W64.t) : 
+                                          in_ptr:W64.t, in_len:W64.t) :
   W32.t Array8.t * W32.t Array64.t * W64.t = {
     var avail:W64.t;
     var target:W64.t;
@@ -932,7 +932,7 @@ module M = {
       idx_W <- (W64.of_int 0);
       in_len <- (in_len - avail);
     } else {
-      
+
     }
     while (((W64.of_int 64) \ule in_len)) {
       while ((idx_W \ult (W64.of_int 64))) {
@@ -965,7 +965,7 @@ module M = {
     return (hp, w, idx_W);
   }
   proc sha256_hmac_inner__absorb_fixed (hp:W32.t Array8.t, w:W32.t Array64.t,
-                                        idx_W:W64.t, prefix:W8.t Array80.t) : 
+                                        idx_W:W64.t, prefix:W8.t Array80.t) :
   W32.t Array8.t * W32.t Array64.t * W64.t = {
     var in_ptr:W64.t;
     var in_len:W64.t;
@@ -994,7 +994,7 @@ module M = {
       idx_W <- (W64.of_int 0);
       in_len <- (in_len - avail);
     } else {
-      
+
     }
     while (((W64.of_int 64) \ule in_len)) {
       while ((idx_W \ult (W64.of_int 64))) {
@@ -1041,7 +1041,7 @@ module M = {
       (hp, w) <@ sha256_hmac_inner__compress (hp, w);
       idx_W <- (W64.of_int 0);
     } else {
-      
+
     }
     if ((idx_W \ult (W64.of_int (64 - 8)))) {
       while ((idx_W \ult (W64.of_int (64 - 8)))) {
@@ -1090,7 +1090,7 @@ module M = {
   proc sha256_hmac_inner__sha256_absorb (out:W8.t Array32.t,
                                          prefix:W8.t Array80.t,
                                          ctx_ptr:W64.t, ctx_len:W64.t,
-                                         msg_ptr:W64.t, msg_len:W64.t) : 
+                                         msg_ptr:W64.t, msg_len:W64.t) :
   W8.t Array32.t = {
     var bits:W64.t;
     var h_0:W32.t Array8.t;
@@ -1127,7 +1127,7 @@ module M = {
       (hp, w) <@ sha256_hmac_inner__compress (hp, w);
       idx_W <- (W64.of_int 0);
     } else {
-      
+
     }
     (* Erased call to unspill *)
      _0 <- (init_msf);
@@ -1141,7 +1141,7 @@ module M = {
       (hp, w) <@ sha256_hmac_inner__compress (hp, w);
       idx_W <- (W64.of_int 0);
     } else {
-      
+
     }
     (* Erased call to unspill *)
      _1 <- (init_msf);
@@ -1214,7 +1214,7 @@ module M = {
     }
     return (sblocks, nblocks);
   }
-  proc sha256_hmac_outer__sha256 (out:W8.t Array32.t, in_0:W8.t Array96.t) : 
+  proc sha256_hmac_outer__sha256 (out:W8.t Array32.t, in_0:W8.t Array96.t) :
   W8.t Array32.t = {
     var inc:int;
     var bits:W64.t;
@@ -1269,7 +1269,7 @@ module M = {
     out <@ __store_ref_array (out, h_0);
     return out;
   }
-  proc sha256_mgf1_msg__compress (_H:W32.t Array8.t, w:W32.t Array64.t) : 
+  proc sha256_mgf1_msg__compress (_H:W32.t Array8.t, w:W32.t Array64.t) :
   W32.t Array8.t * W32.t Array64.t = {
     var kp:W32.t Array64.t;
     var hp:W32.t Array8.t;
@@ -1373,7 +1373,7 @@ module M = {
       idx_W <- (W64.of_int 0);
       in_len <- (in_len - avail);
     } else {
-      
+
     }
     while (((W64.of_int 64) \ule in_len)) {
       while ((idx_W \ult (W64.of_int 64))) {
@@ -1406,7 +1406,7 @@ module M = {
     return (hp, w, idx_W);
   }
   proc sha256_mgf1_msg__absorb_fixed (hp:W32.t Array8.t, w:W32.t Array64.t,
-                                      idx_W:W64.t, prefix:W8.t Array48.t) : 
+                                      idx_W:W64.t, prefix:W8.t Array48.t) :
   W32.t Array8.t * W32.t Array64.t * W64.t = {
     var in_ptr:W64.t;
     var in_len:W64.t;
@@ -1435,7 +1435,7 @@ module M = {
       idx_W <- (W64.of_int 0);
       in_len <- (in_len - avail);
     } else {
-      
+
     }
     while (((W64.of_int 64) \ule in_len)) {
       while ((idx_W \ult (W64.of_int 64))) {
@@ -1482,7 +1482,7 @@ module M = {
       (hp, w) <@ sha256_mgf1_msg__compress (hp, w);
       idx_W <- (W64.of_int 0);
     } else {
-      
+
     }
     if ((idx_W \ult (W64.of_int (64 - 8)))) {
       while ((idx_W \ult (W64.of_int (64 - 8)))) {
@@ -1567,7 +1567,7 @@ module M = {
       (hp, w) <@ sha256_mgf1_msg__compress (hp, w);
       idx_W <- (W64.of_int 0);
     } else {
-      
+
     }
     (* Erased call to unspill *)
      _0 <- (init_msf);
@@ -1581,15 +1581,15 @@ module M = {
       (hp, w) <@ sha256_mgf1_msg__compress (hp, w);
       idx_W <- (W64.of_int 0);
     } else {
-      
+
     }
     (* Erased call to unspill *)
      _1 <- (init_msf);
-    (hp, w, idx_W) <@ sha256_mgf1_msg__absorb_pointer (hp, w, idx_W, 
+    (hp, w, idx_W) <@ sha256_mgf1_msg__absorb_pointer (hp, w, idx_W,
     ctx_ptr, ctx_len);
     (* Erased call to unspill *)
      _2 <- (init_msf);
-    (hp, w, idx_W) <@ sha256_mgf1_msg__absorb_pointer (hp, w, idx_W, 
+    (hp, w, idx_W) <@ sha256_mgf1_msg__absorb_pointer (hp, w, idx_W,
     msg_ptr, msg_len);
     (* Erased call to unspill *)
      _3 <- (init_msf);
@@ -1654,7 +1654,7 @@ module M = {
     }
     return (sblocks, nblocks);
   }
-  proc sha256_mgf1_seed__sha256 (out:W8.t Array32.t, in_0:W8.t Array68.t) : 
+  proc sha256_mgf1_seed__sha256 (out:W8.t Array32.t, in_0:W8.t Array68.t) :
   W8.t Array32.t = {
     var inc:int;
     var bits:W64.t;
@@ -1753,7 +1753,7 @@ module M = {
         inlen <- (inlen - (W64.of_int 128));
       }
     } else {
-      
+
     }
     if ((64 <= ((22 + 16) %% 128))) {
       t <- 0;
@@ -1772,7 +1772,7 @@ module M = {
        _1 <- (init_msf);
       offset <- (offset + (W64.of_int 64));
     } else {
-      
+
     }
     _H <- h_0;
     return (_H, offset);
@@ -1862,7 +1862,7 @@ module M = {
     bits <- (bits + (W64.of_int 64));
     bits <- (bits `<<` (W8.of_int 3));
     inlen <- (W64.of_int ((22 + 16) %% 64));
-    (sblocks, nblocks) <@ sha256_tl_1n____lastblocks_ref_array (in_0, 
+    (sblocks, nblocks) <@ sha256_tl_1n____lastblocks_ref_array (in_0,
     inlen, offset, bits);
     sblocksp <- sblocks;
     (hp,  _0) <@ _blocks_1_ref (hp, sblocksp, nblocks);
@@ -1915,7 +1915,7 @@ module M = {
         inlen <- (inlen - (W64.of_int 128));
       }
     } else {
-      
+
     }
     if ((64 <= ((22 + (2 * 16)) %% 128))) {
       t <- 0;
@@ -1934,7 +1934,7 @@ module M = {
        _1 <- (init_msf);
       offset <- (offset + (W64.of_int 64));
     } else {
-      
+
     }
     _H <- h_0;
     return (_H, offset);
@@ -2024,7 +2024,7 @@ module M = {
     bits <- (bits + (W64.of_int 64));
     bits <- (bits `<<` (W8.of_int 3));
     inlen <- (W64.of_int ((22 + (2 * 16)) %% 64));
-    (sblocks, nblocks) <@ sha256_tl_2n____lastblocks_ref_array (in_0, 
+    (sblocks, nblocks) <@ sha256_tl_2n____lastblocks_ref_array (in_0,
     inlen, offset, bits);
     sblocksp <- sblocks;
     (hp,  _0) <@ _blocks_1_ref (hp, sblocksp, nblocks);
@@ -2034,7 +2034,7 @@ module M = {
     return out;
   }
   proc sha256_compress_wots___blocks_0_ref_array (_H:W32.t Array8.t,
-                                                  in_0:W8.t Array582.t) : 
+                                                  in_0:W8.t Array582.t) :
   W32.t Array8.t * W64.t = {
     var offset:W64.t;
     var inlen:W64.t;
@@ -2077,7 +2077,7 @@ module M = {
         inlen <- (inlen - (W64.of_int 128));
       }
     } else {
-      
+
     }
     if ((64 <= ((22 + (35 * 16)) %% 128))) {
       t <- 0;
@@ -2096,14 +2096,14 @@ module M = {
        _1 <- (init_msf);
       offset <- (offset + (W64.of_int 64));
     } else {
-      
+
     }
     _H <- h_0;
     return (_H, offset);
   }
   proc sha256_compress_wots____lastblocks_ref_array (in_0:W8.t Array582.t,
                                                      inlen:W64.t,
-                                                     offset:W64.t, bits:W64.t) : 
+                                                     offset:W64.t, bits:W64.t) :
   W32.t Array32.t * W64.t = {
     var sblocks:W32.t Array32.t;
     var nblocks:W64.t;
@@ -2197,7 +2197,7 @@ module M = {
     return out;
   }
   proc sha256_compress_fors___blocks_0_ref_array (_H:W32.t Array8.t,
-                                                  in_0:W8.t Array_adrsc_fors.t) : 
+                                                  in_0:W8.t Array_adrsc_fors.t) :
   W32.t Array8.t * W64.t = {
     var offset:W64.t;
     var inlen:W64.t;
@@ -2240,7 +2240,7 @@ module M = {
         inlen <- (inlen - (W64.of_int 128));
       }
     } else {
-      
+
     }
     if ((64 <= ((22 + (spx_k * 16)) %% 128))) {
       t <- 0;
@@ -2259,14 +2259,14 @@ module M = {
        _1 <- (init_msf);
       offset <- (offset + (W64.of_int 64));
     } else {
-      
+
     }
     _H <- h_0;
     return (_H, offset);
   }
   proc sha256_compress_fors____lastblocks_ref_array (in_0:W8.t Array_adrsc_fors.t,
                                                      inlen:W64.t,
-                                                     offset:W64.t, bits:W64.t) : 
+                                                     offset:W64.t, bits:W64.t) :
   W32.t Array32.t * W64.t = {
     var sblocks:W32.t Array32.t;
     var nblocks:W64.t;
@@ -2435,7 +2435,7 @@ module M = {
     u <- (u `^` v);
     return u;
   }
-  proc sha256_parallel__compute_word (schedule:W256.t Array64.t, word_idx:int) : 
+  proc sha256_parallel__compute_word (schedule:W256.t Array64.t, word_idx:int) :
   W256.t Array64.t = {
     var w:W256.t;
     var v:W256.t;
@@ -2451,7 +2451,7 @@ module M = {
     schedule.[word_idx] <- w;
     return schedule;
   }
-  proc sha256_parallel__complete_schedule (schedule:W256.t Array64.t) : 
+  proc sha256_parallel__complete_schedule (schedule:W256.t Array64.t) :
   W256.t Array64.t = {
     var word_idx:int;
     word_idx <- (64 %/ 4);
@@ -2462,7 +2462,7 @@ module M = {
     return schedule;
   }
   proc sha256_parallel__round (state:W256.t Array8.t,
-                               schedule:W256.t Array64.t, round_nr:int) : 
+                               schedule:W256.t Array64.t, round_nr:int) :
   W256.t Array8.t * W256.t Array64.t = {
     var t1:W256.t;
     var t:W256.t;
@@ -2610,7 +2610,7 @@ module M = {
   }
   proc sha256_parallel__init_cache (state:W256.t Array8.t,
                                     schedule:W256.t Array64.t, sch_idx:W64.t,
-                                    bits:W64.t, state_cache:W256.t Array8.t) : 
+                                    bits:W64.t, state_cache:W256.t Array8.t) :
   W256.t Array8.t * W256.t Array64.t * W64.t * W64.t = {
     var inc:int;
     var i:int;
@@ -2698,7 +2698,7 @@ module M = {
     if (((W64.of_int ((64 %/ 4) - 2)) \ult idx_word)) {
       (ihvs, schedule) <@ sha256_parallel__compress (ihvs, schedule);
     } else {
-      
+
     }
     idx_word <- (W64.of_int ((64 %/ 4) - 2));
     length_hi <- bits;
@@ -2716,7 +2716,7 @@ module M = {
       (WArray2048.init256 (fun i_0 => schedule.[i_0]))
       (W64.to_uint idx_offset) vector)));
     } else {
-      
+
     }
     idx_word <- (idx_word + (W64.of_int 1));
     length_reg <- (truncateu32 bits);
@@ -2732,7 +2732,7 @@ module M = {
       (WArray2048.init256 (fun i_0 => schedule.[i_0]))
       (W64.to_uint idx_offset) vector)));
     } else {
-      
+
     }
     (ihvs, schedule) <@ sha256_parallel__compress (ihvs, schedule);
     (out0, out1, out2, out3, out4, out5, out6, out7) <@ sha256_parallel__unpack_state (
@@ -2866,7 +2866,7 @@ module M = {
         if ((vec_idx = (W64.of_int 2))) {
           vector <- (VPSLL_8u32 vector (W128.of_int 8));
         } else {
-          
+
         }
       }
     }
@@ -2949,10 +2949,10 @@ module M = {
         (W64.to_uint idx_offset) vector)));
         idx_word <- (idx_word + (W64.of_int 1));
       } else {
-        
+
       }
       while ((idx_word \ult (W64.of_int (64 %/ 4)))) {
-        vector <@ sha256_parallel_adrsc__pack_word (vector, in_byte_idx, 
+        vector <@ sha256_parallel_adrsc__pack_word (vector, in_byte_idx,
         in0, in1, in2, in3, in4, in5, in6, in7);
         idx_offset <- idx_word;
         idx_offset <- (idx_offset `<<` (W8.of_int 5));
@@ -2988,7 +2988,7 @@ module M = {
       idx_word <- (W64.of_int 0);
       idx_byte <- (W64.of_int 0);
     } else {
-      
+
     }
     if (((W64.of_int 0) \ult in_byte_nr)) {
       target <- (W64.of_int (32 %/ 8));
@@ -3020,7 +3020,7 @@ module M = {
           idx_byte <- (W64.of_int 0);
           idx_word <- (idx_word + (W64.of_int 1));
         } else {
-          
+
         }
         while (((W64.of_int (32 %/ 8)) \ule in_byte_nr)) {
           (* Erased call to spill *)
@@ -3041,7 +3041,7 @@ module M = {
           idx_word <- (idx_word + (W64.of_int 1));
         }
       } else {
-        
+
       }
       if (((W64.of_int 0) \ult in_byte_nr)) {
         idx_offset <- idx_word;
@@ -3067,10 +3067,10 @@ module M = {
         (WArray2048.init256 (fun i_0 => schedule.[i_0]))
         (W64.to_uint idx_offset) vector)));
       } else {
-        
+
       }
     } else {
-      
+
     }
     (* Erased call to unspill *)
      _5 <- (init_msf);
@@ -3094,7 +3094,7 @@ module M = {
                                      in0:W8.t Array16.t, in1:W8.t Array16.t,
                                      in2:W8.t Array16.t, in3:W8.t Array16.t,
                                      in4:W8.t Array16.t, in5:W8.t Array16.t,
-                                     in6:W8.t Array16.t, in7:W8.t Array16.t) : 
+                                     in6:W8.t Array16.t, in7:W8.t Array16.t) :
   W256.t = {
     var lower128:W128.t;
     var word:W32.t;
@@ -3211,7 +3211,7 @@ module M = {
         if ((vec_idx = (W64.of_int 2))) {
           vector <- (VPSLL_8u32 vector (W128.of_int 8));
         } else {
-          
+
         }
       }
     }
@@ -3293,10 +3293,10 @@ module M = {
         (W64.to_uint idx_offset) vector)));
         idx_word <- (idx_word + (W64.of_int 1));
       } else {
-        
+
       }
       while ((idx_word \ult (W64.of_int (64 %/ 4)))) {
-        vector <@ sha256_parallel_n__pack_word (vector, in_byte_idx, 
+        vector <@ sha256_parallel_n__pack_word (vector, in_byte_idx,
         in0, in1, in2, in3, in4, in5, in6, in7);
         idx_offset <- idx_word;
         idx_offset <- (idx_offset `<<` (W8.of_int 5));
@@ -3318,7 +3318,7 @@ module M = {
         inc <- (64 %/ 4);
         i <- 0;
         while ((i < inc)) {
-          vector <@ sha256_parallel_n__pack_word (vector, in_byte_idx, 
+          vector <@ sha256_parallel_n__pack_word (vector, in_byte_idx,
           in0, in1, in2, in3, in4, in5, in6, in7);
           schedule.[i] <- vector;
           in_byte_idx <- (in_byte_idx + (W64.of_int (32 %/ 8)));
@@ -3332,7 +3332,7 @@ module M = {
       idx_word <- (W64.of_int 0);
       idx_byte <- (W64.of_int 0);
     } else {
-      
+
     }
     if (((W64.of_int 0) \ult in_byte_nr)) {
       target <- (W64.of_int (32 %/ 8));
@@ -3364,11 +3364,11 @@ module M = {
           idx_byte <- (W64.of_int 0);
           idx_word <- (idx_word + (W64.of_int 1));
         } else {
-          
+
         }
         while (((W64.of_int (32 %/ 8)) \ule in_byte_nr)) {
           (* Erased call to spill *)
-          vector <@ sha256_parallel_n__pack_word (vector, in_byte_idx, 
+          vector <@ sha256_parallel_n__pack_word (vector, in_byte_idx,
           in0, in1, in2, in3, in4, in5, in6, in7);
           idx_offset <- idx_word;
           idx_offset <- (idx_offset `<<` (W8.of_int 5));
@@ -3385,7 +3385,7 @@ module M = {
           idx_word <- (idx_word + (W64.of_int 1));
         }
       } else {
-        
+
       }
       if (((W64.of_int 0) \ult in_byte_nr)) {
         idx_offset <- idx_word;
@@ -3411,10 +3411,10 @@ module M = {
         (WArray2048.init256 (fun i_0 => schedule.[i_0]))
         (W64.to_uint idx_offset) vector)));
       } else {
-        
+
       }
     } else {
-      
+
     }
     (* Erased call to unspill *)
      _5 <- (init_msf);
@@ -3561,7 +3561,7 @@ module M = {
         if ((vec_idx = (W64.of_int 2))) {
           vector <- (VPSLL_8u32 vector (W128.of_int 8));
         } else {
-          
+
         }
       }
     }
@@ -3644,10 +3644,10 @@ module M = {
         (W64.to_uint idx_offset) vector)));
         idx_word <- (idx_word + (W64.of_int 1));
       } else {
-        
+
       }
       while ((idx_word \ult (W64.of_int (64 %/ 4)))) {
-        vector <@ sha256_parallel_tlen__pack_word (vector, in_byte_idx, 
+        vector <@ sha256_parallel_tlen__pack_word (vector, in_byte_idx,
         in0, in1, in2, in3, in4, in5, in6, in7);
         idx_offset <- idx_word;
         idx_offset <- (idx_offset `<<` (W8.of_int 5));
@@ -3683,7 +3683,7 @@ module M = {
       idx_word <- (W64.of_int 0);
       idx_byte <- (W64.of_int 0);
     } else {
-      
+
     }
     if (((W64.of_int 0) \ult in_byte_nr)) {
       target <- (W64.of_int (32 %/ 8));
@@ -3715,7 +3715,7 @@ module M = {
           idx_byte <- (W64.of_int 0);
           idx_word <- (idx_word + (W64.of_int 1));
         } else {
-          
+
         }
         while (((W64.of_int (32 %/ 8)) \ule in_byte_nr)) {
           (* Erased call to spill *)
@@ -3736,7 +3736,7 @@ module M = {
           idx_word <- (idx_word + (W64.of_int 1));
         }
       } else {
-        
+
       }
       if (((W64.of_int 0) \ult in_byte_nr)) {
         idx_offset <- idx_word;
@@ -3762,10 +3762,10 @@ module M = {
         (WArray2048.init256 (fun i_0 => schedule.[i_0]))
         (W64.to_uint idx_offset) vector)));
       } else {
-        
+
       }
     } else {
-      
+
     }
     (* Erased call to unspill *)
      _5 <- (init_msf);
@@ -3798,7 +3798,7 @@ module M = {
     }
     return adrs;
   }
-  proc __adrs_clone (adrs_new:W32.t Array8.t, adrs:W32.t Array8.t) : 
+  proc __adrs_clone (adrs_new:W32.t Array8.t, adrs:W32.t Array8.t) :
   W32.t Array8.t = {
     var i:int;
     i <- 0;
@@ -3813,11 +3813,11 @@ module M = {
     return adrs_new;
   }
   proc __adrs_set_layer_addr (adrs:W32.t Array8.t, layer:W32.t) : W32.t Array8.t = {
-    
+
     adrs.[0] <- layer;
     return adrs;
   }
-  proc __adrs_set_tree_addr (adrs:W32.t Array8.t, tree:W32.t Array3.t) : 
+  proc __adrs_set_tree_addr (adrs:W32.t Array8.t, tree:W32.t Array3.t) :
   W32.t Array8.t = {
     var i:int;
     i <- 0;
@@ -3841,20 +3841,20 @@ module M = {
     adrs.[4] <- (W32.of_int t);
     return adrs;
   }
-  proc __adrs_set_key_pair_addr (adrs:W32.t Array8.t, keypair:W32.t) : 
+  proc __adrs_set_key_pair_addr (adrs:W32.t Array8.t, keypair:W32.t) :
   W32.t Array8.t = {
-    
+
     adrs.[5] <- keypair;
     return adrs;
   }
   proc __adrs_set_tree_height (adrs:W32.t Array8.t, height:W32.t) : W32.t Array8.t = {
-    
+
     adrs.[6] <- height;
     return adrs;
   }
-  proc __adrs_set_tree_index (adrs:W32.t Array8.t, treeindex:W32.t) : 
+  proc __adrs_set_tree_index (adrs:W32.t Array8.t, treeindex:W32.t) :
   W32.t Array8.t = {
-    
+
     adrs.[7] <- treeindex;
     return adrs;
   }
@@ -3906,7 +3906,7 @@ module M = {
     (WArray22.set32_direct (WArray22.init8 (fun i => out.[i])) 18 w)));
     return out;
   }
-  proc __adrsc_set_tree_index (adrsc:W8.t Array22.t, treeindex:W32.t) : 
+  proc __adrsc_set_tree_index (adrsc:W8.t Array22.t, treeindex:W32.t) :
   W8.t Array22.t = {
     var swap_0:W32.t;
     swap_0 <- treeindex;
@@ -3926,7 +3926,7 @@ module M = {
       out <-
       (Array16.init
       (WArray16.get8
-      (WArray16.set64_direct (WArray16.init8 (fun i_0 => out.[i_0])) 
+      (WArray16.set64_direct (WArray16.init8 (fun i_0 => out.[i_0]))
       (8 * i) (get64_direct (WArray16.init8 (fun i_0 => in_0.[i_0])) (8 * i))
       )));
       i <- (i + 1);
@@ -3963,14 +3963,14 @@ module M = {
     pkseed);
     buf <-
     (Array48.init
-    (fun i_0 => (if (16 <= i_0 < (16 + 16)) then aux.[(i_0 - 16)] else 
+    (fun i_0 => (if (16 <= i_0 < (16 + 16)) then aux.[(i_0 - 16)] else
                 buf.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => seed.[(16 + i_0)])),
     pkseed);
     seed <-
     (Array68.init
-    (fun i_0 => (if (16 <= i_0 < (16 + 16)) then aux.[(i_0 - 16)] else 
+    (fun i_0 => (if (16 <= i_0 < (16 + 16)) then aux.[(i_0 - 16)] else
                 seed.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => buf.[((2 * 16) + i_0)])),
@@ -3978,7 +3978,7 @@ module M = {
     buf <-
     (Array48.init
     (fun i_0 => (if ((2 * 16) <= i_0 < ((2 * 16) + 16)) then aux.[(i_0 -
-                                                                  (2 * 16))] else 
+                                                                  (2 * 16))] else
                 buf.[i_0]))
     );
     aux_0 <@ sha256_mgf1_msg__sha256_absorb ((Array32.init
@@ -3990,7 +3990,7 @@ module M = {
     (Array68.init
     (fun i_0 => (if ((2 * 16) <= i_0 < ((2 * 16) + 32)) then aux_0.[(
                                                                     i_0 -
-                                                                    (2 * 16))] else 
+                                                                    (2 * 16))] else
                 seed.[i_0]))
     );
     i <- 0;
@@ -4009,7 +4009,7 @@ module M = {
       seed);
       concat <-
       (Array_mgf1_out256.init
-      (fun i_0 => (if ((hash_nr * 32) <= i_0 < ((hash_nr * 32) + 32)) then 
+      (fun i_0 => (if ((hash_nr * 32) <= i_0 < ((hash_nr * 32) + 32)) then
                   aux_0.[(i_0 - (hash_nr * 32))] else concat.[i_0]))
       );
       hash_nr <- (hash_nr + 1);
@@ -4025,7 +4025,7 @@ module M = {
   proc __H_msg (out:W8.t Array_spx_m.t, r:W8.t Array16.t, pkseed:W8.t Array16.t,
                 pkroot:W8.t Array16.t, ctx_ptr:W64.t, ctx_len:W64.t,
                 msg_ptr:W64.t, msg_len:W64.t) : W8.t Array_spx_m.t = {
-    
+
     out <- out;
     r <- r;
     pkseed <- pkseed;
@@ -4093,7 +4093,7 @@ module M = {
     optrand);
     ibuf <-
     (Array80.init
-    (fun i_0 => (if (64 <= i_0 < (64 + 16)) then aux.[(i_0 - 64)] else 
+    (fun i_0 => (if (64 <= i_0 < (64 + 16)) then aux.[(i_0 - 64)] else
                 ibuf.[i_0]))
     );
     aux_0 <@ sha256_hmac_inner__sha256_absorb ((Array32.init
@@ -4102,7 +4102,7 @@ module M = {
     ibuf, ctx_ptr, ctx_len, msg_ptr, msg_len);
     obuf <-
     (Array96.init
-    (fun i_0 => (if (64 <= i_0 < (64 + 32)) then aux_0.[(i_0 - 64)] else 
+    (fun i_0 => (if (64 <= i_0 < (64 + 32)) then aux_0.[(i_0 - 64)] else
                 obuf.[i_0]))
     );
     hmac <@ sha256_hmac_outer__sha256 (hmac, obuf);
@@ -4113,7 +4113,7 @@ module M = {
   proc __PRF_msg (out:W8.t Array16.t, skprf:W8.t Array16.t,
                   optrand:W8.t Array16.t, ctx_ptr:W64.t, ctx_len:W64.t,
                   msg_ptr:W64.t, msg_len:W64.t) : W8.t Array16.t = {
-    
+
     out <- out;
     skprf <- skprf;
     optrand <- optrand;
@@ -4150,7 +4150,7 @@ module M = {
   }
   proc __PRF (out:W8.t Array16.t, skseed:W8.t Array16.t, adrs:W32.t Array8.t,
               h_cache:W8.t Array96.t) : W8.t Array16.t = {
-    
+
     out <- out;
     skseed <- skseed;
     adrs <- adrs;
@@ -4159,7 +4159,7 @@ module M = {
     out <- out;
     return out;
   }
-  proc f (out:W8.t Array16.t, adrs:W32.t Array8.t, h_cache:W8.t Array96.t) : 
+  proc f (out:W8.t Array16.t, adrs:W32.t Array8.t, h_cache:W8.t Array96.t) :
   W8.t Array16.t = {
     var aux_0:W8.t Array16.t;
     var aux:W8.t Array22.t;
@@ -4181,9 +4181,9 @@ module M = {
     out <@ __copy_nbytes (out, (Array16.init (fun i => digest.[(0 + i)])));
     return out;
   }
-  proc __F (out:W8.t Array16.t, adrs:W32.t Array8.t, h_cache:W8.t Array96.t) : 
+  proc __F (out:W8.t Array16.t, adrs:W32.t Array8.t, h_cache:W8.t Array96.t) :
   W8.t Array16.t = {
-    
+
     out <- out;
     adrs <- adrs;
     h_cache <- h_cache;
@@ -4213,7 +4213,7 @@ module M = {
     buf <-
     (Array54.init
     (fun i => (if ((22 + 16) <= i < ((22 + 16) + 16)) then aux_0.[(i -
-                                                                  (22 + 16))] else 
+                                                                  (22 + 16))] else
               buf.[i]))
     );
     digest <@ sha256_tl_2n__sha256_cached (digest, buf, h_cache);
@@ -4223,7 +4223,7 @@ module M = {
   }
   proc __H (out:W8.t Array16.t, adrs:W32.t Array8.t, in1:W8.t Array16.t,
             in2:W8.t Array16.t, h_cache:W8.t Array96.t) : W8.t Array16.t = {
-    
+
     out <- out;
     adrs <- adrs;
     in1 <- in1;
@@ -4256,7 +4256,7 @@ module M = {
       (Array16.init (fun i_0 => chains.[((i * 16) + i_0)])));
       buf <-
       (Array582.init
-      (fun i_0 => (if ((22 + (i * 16)) <= i_0 < ((22 + (i * 16)) + 16)) then 
+      (fun i_0 => (if ((22 + (i * 16)) <= i_0 < ((22 + (i * 16)) + 16)) then
                   aux_0.[(i_0 - (22 + (i * 16)))] else buf.[i_0]))
       );
       i <- (i + 1);
@@ -4269,7 +4269,7 @@ module M = {
   }
   proc __T_len (out:W8.t Array16.t, adrs:W32.t Array8.t,
                 chains:W8.t Array560.t, h_cache:W8.t Array96.t) : W8.t Array16.t = {
-    
+
     out <- out;
     adrs <- adrs;
     chains <- chains;
@@ -4301,7 +4301,7 @@ module M = {
       (Array16.init (fun i_0 => roots.[((i * 16) + i_0)])));
       buf <-
       (Array_adrsc_fors.init
-      (fun i_0 => (if ((22 + (i * 16)) <= i_0 < ((22 + (i * 16)) + 16)) then 
+      (fun i_0 => (if ((22 + (i * 16)) <= i_0 < ((22 + (i * 16)) + 16)) then
                   aux_0.[(i_0 - (22 + (i * 16)))] else buf.[i_0]))
       );
       i <- (i + 1);
@@ -4314,7 +4314,7 @@ module M = {
   }
   proc __T_k (out:W8.t Array16.t, adrs:W32.t Array8.t, roots:W8.t Array_fors_roots.t,
               h_cache:W8.t Array96.t) : W8.t Array16.t = {
-    
+
     out <- out;
     adrs <- adrs;
     roots <- roots;
@@ -4387,7 +4387,7 @@ module M = {
       adrscs <-
       (Array176.init
       (fun i => (if ((j * 22) <= i < ((j * 22) + 22)) then aux.[(i -
-                                                                (j * 22))] else 
+                                                                (j * 22))] else
                 adrscs.[i]))
       );
       j <- (j + 1);
@@ -4409,7 +4409,7 @@ module M = {
                  adrs:W32.t Array8.t, tree_index:W32.t) : W256.t Array8.t *
                                                           W256.t Array64.t *
                                                           W64.t * W64.t = {
-    
+
     state <- state;
     schedule <- schedule;
     sch_idx <- sch_idx;
@@ -4426,7 +4426,7 @@ module M = {
     return (state, schedule, sch_idx, bits);
   }
   proc h_children (state:W256.t Array8.t, schedule:W256.t Array64.t,
-                   sch_idx:W64.t, bits:W64.t, children:W8.t Array256.t) : 
+                   sch_idx:W64.t, bits:W64.t, children:W8.t Array256.t) :
   W256.t Array8.t * W256.t Array64.t * W64.t * W64.t = {
     var lnode0:W8.t Array16.t;
     var lnode1:W8.t Array16.t;
@@ -4503,15 +4503,15 @@ module M = {
     return (state, schedule, sch_idx, bits);
   }
   proc __H_children (state:W256.t Array8.t, schedule:W256.t Array64.t,
-                     sch_idx:W64.t, bits:W64.t, children:W8.t Array256.t) : 
+                     sch_idx:W64.t, bits:W64.t, children:W8.t Array256.t) :
   W256.t Array8.t * W256.t Array64.t * W64.t * W64.t = {
-    
+
     state <- state;
     schedule <- schedule;
     sch_idx <- sch_idx;
     bits <- bits;
     children <- children;
-    (state, schedule, sch_idx, bits) <@ h_children (state, schedule, 
+    (state, schedule, sch_idx, bits) <@ h_children (state, schedule,
     sch_idx, bits, children);
     state <- state;
     schedule <- schedule;
@@ -4520,7 +4520,7 @@ module M = {
     return (state, schedule, sch_idx, bits);
   }
   proc h_digests (state:W256.t Array8.t, schedule:W256.t Array64.t,
-                  sch_idx:W64.t, bits:W64.t, nodes:W8.t Array128.t) : 
+                  sch_idx:W64.t, bits:W64.t, nodes:W8.t Array128.t) :
   W8.t Array128.t * W256.t Array64.t = {
     var aux:W8.t Array16.t;
     var node0:W8.t Array32.t;
@@ -4540,72 +4540,72 @@ module M = {
     node6 <- witness;
     node7 <- witness;
     (* Erased call to spill *)
-    (schedule, node0, node1, node2, node3, node4, node5, node6, node7) <@ 
-    sha256_parallel__finalise (state, schedule, sch_idx, bits, node0, 
+    (schedule, node0, node1, node2, node3, node4, node5, node6, node7) <@
+    sha256_parallel__finalise (state, schedule, sch_idx, bits, node0,
     node1, node2, node3, node4, node5, node6, node7);
     (* Erased call to unspill *)
     aux <@ __copy_nbytes ((Array16.init (fun i => nodes.[((0 * 16) + i)])),
     (Array16.init (fun i => node0.[(0 + i)])));
     nodes <-
     (Array128.init
-    (fun i => (if ((0 * 16) <= i < ((0 * 16) + 16)) then aux.[(i - (0 * 16))] else 
+    (fun i => (if ((0 * 16) <= i < ((0 * 16) + 16)) then aux.[(i - (0 * 16))] else
               nodes.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => nodes.[((1 * 16) + i)])),
     (Array16.init (fun i => node1.[(0 + i)])));
     nodes <-
     (Array128.init
-    (fun i => (if ((1 * 16) <= i < ((1 * 16) + 16)) then aux.[(i - (1 * 16))] else 
+    (fun i => (if ((1 * 16) <= i < ((1 * 16) + 16)) then aux.[(i - (1 * 16))] else
               nodes.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => nodes.[((2 * 16) + i)])),
     (Array16.init (fun i => node2.[(0 + i)])));
     nodes <-
     (Array128.init
-    (fun i => (if ((2 * 16) <= i < ((2 * 16) + 16)) then aux.[(i - (2 * 16))] else 
+    (fun i => (if ((2 * 16) <= i < ((2 * 16) + 16)) then aux.[(i - (2 * 16))] else
               nodes.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => nodes.[((3 * 16) + i)])),
     (Array16.init (fun i => node3.[(0 + i)])));
     nodes <-
     (Array128.init
-    (fun i => (if ((3 * 16) <= i < ((3 * 16) + 16)) then aux.[(i - (3 * 16))] else 
+    (fun i => (if ((3 * 16) <= i < ((3 * 16) + 16)) then aux.[(i - (3 * 16))] else
               nodes.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => nodes.[((4 * 16) + i)])),
     (Array16.init (fun i => node4.[(0 + i)])));
     nodes <-
     (Array128.init
-    (fun i => (if ((4 * 16) <= i < ((4 * 16) + 16)) then aux.[(i - (4 * 16))] else 
+    (fun i => (if ((4 * 16) <= i < ((4 * 16) + 16)) then aux.[(i - (4 * 16))] else
               nodes.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => nodes.[((5 * 16) + i)])),
     (Array16.init (fun i => node5.[(0 + i)])));
     nodes <-
     (Array128.init
-    (fun i => (if ((5 * 16) <= i < ((5 * 16) + 16)) then aux.[(i - (5 * 16))] else 
+    (fun i => (if ((5 * 16) <= i < ((5 * 16) + 16)) then aux.[(i - (5 * 16))] else
               nodes.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => nodes.[((6 * 16) + i)])),
     (Array16.init (fun i => node6.[(0 + i)])));
     nodes <-
     (Array128.init
-    (fun i => (if ((6 * 16) <= i < ((6 * 16) + 16)) then aux.[(i - (6 * 16))] else 
+    (fun i => (if ((6 * 16) <= i < ((6 * 16) + 16)) then aux.[(i - (6 * 16))] else
               nodes.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => nodes.[((7 * 16) + i)])),
     (Array16.init (fun i => node7.[(0 + i)])));
     nodes <-
     (Array128.init
-    (fun i => (if ((7 * 16) <= i < ((7 * 16) + 16)) then aux.[(i - (7 * 16))] else 
+    (fun i => (if ((7 * 16) <= i < ((7 * 16) + 16)) then aux.[(i - (7 * 16))] else
               nodes.[i]))
     );
     return (nodes, schedule);
   }
   proc __H_digests (state:W256.t Array8.t, schedule:W256.t Array64.t,
-                    sch_idx:W64.t, bits:W64.t, nodes:W8.t Array128.t) : 
+                    sch_idx:W64.t, bits:W64.t, nodes:W8.t Array128.t) :
   W8.t Array128.t * W256.t Array64.t = {
-    
+
     state <- state;
     schedule <- schedule;
     sch_idx <- sch_idx;
@@ -4617,7 +4617,7 @@ module M = {
     return (nodes, schedule);
   }
   proc h_lanes (nodes:W8.t Array128.t, children:W8.t Array256.t,
-                adrscs:W8.t Array176.t, sha2_state_caches:W8.t Array96.t) : 
+                adrscs:W8.t Array176.t, sha2_state_caches:W8.t Array96.t) :
   W8.t Array128.t = {
     var i:int;
     var state_word:W32.t;
@@ -4666,9 +4666,9 @@ module M = {
     return nodes;
   }
   proc __H_lanes (nodes:W8.t Array128.t, children:W8.t Array256.t,
-                  adrscs:W8.t Array176.t, sha2_state_caches:W8.t Array96.t) : 
+                  adrscs:W8.t Array176.t, sha2_state_caches:W8.t Array96.t) :
   W8.t Array128.t = {
-    
+
     nodes <- nodes;
     children <- children;
     adrscs <- adrscs;
@@ -4678,7 +4678,7 @@ module M = {
     return nodes;
   }
   proc t_len_x8 (out:W8.t Array128.t, in_0:W8.t Array4480.t,
-                 adrscs:W8.t Array176.t, sha2_state_caches:W8.t Array96.t) : 
+                 adrscs:W8.t Array176.t, sha2_state_caches:W8.t Array96.t) :
   W8.t Array128.t = {
     var aux:W8.t Array16.t;
     var inc:int;
@@ -4757,7 +4757,7 @@ module M = {
     out <-
     (Array128.init
     (fun i_0 => (if ((0 * 16) <= i_0 < ((0 * 16) + 16)) then aux.[(i_0 -
-                                                                  (0 * 16))] else 
+                                                                  (0 * 16))] else
                 out.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => out.[((1 * 16) + i_0)])),
@@ -4765,7 +4765,7 @@ module M = {
     out <-
     (Array128.init
     (fun i_0 => (if ((1 * 16) <= i_0 < ((1 * 16) + 16)) then aux.[(i_0 -
-                                                                  (1 * 16))] else 
+                                                                  (1 * 16))] else
                 out.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => out.[((2 * 16) + i_0)])),
@@ -4773,7 +4773,7 @@ module M = {
     out <-
     (Array128.init
     (fun i_0 => (if ((2 * 16) <= i_0 < ((2 * 16) + 16)) then aux.[(i_0 -
-                                                                  (2 * 16))] else 
+                                                                  (2 * 16))] else
                 out.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => out.[((3 * 16) + i_0)])),
@@ -4781,7 +4781,7 @@ module M = {
     out <-
     (Array128.init
     (fun i_0 => (if ((3 * 16) <= i_0 < ((3 * 16) + 16)) then aux.[(i_0 -
-                                                                  (3 * 16))] else 
+                                                                  (3 * 16))] else
                 out.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => out.[((4 * 16) + i_0)])),
@@ -4789,7 +4789,7 @@ module M = {
     out <-
     (Array128.init
     (fun i_0 => (if ((4 * 16) <= i_0 < ((4 * 16) + 16)) then aux.[(i_0 -
-                                                                  (4 * 16))] else 
+                                                                  (4 * 16))] else
                 out.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => out.[((5 * 16) + i_0)])),
@@ -4797,7 +4797,7 @@ module M = {
     out <-
     (Array128.init
     (fun i_0 => (if ((5 * 16) <= i_0 < ((5 * 16) + 16)) then aux.[(i_0 -
-                                                                  (5 * 16))] else 
+                                                                  (5 * 16))] else
                 out.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => out.[((6 * 16) + i_0)])),
@@ -4805,7 +4805,7 @@ module M = {
     out <-
     (Array128.init
     (fun i_0 => (if ((6 * 16) <= i_0 < ((6 * 16) + 16)) then aux.[(i_0 -
-                                                                  (6 * 16))] else 
+                                                                  (6 * 16))] else
                 out.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => out.[((7 * 16) + i_0)])),
@@ -4813,15 +4813,15 @@ module M = {
     out <-
     (Array128.init
     (fun i_0 => (if ((7 * 16) <= i_0 < ((7 * 16) + 16)) then aux.[(i_0 -
-                                                                  (7 * 16))] else 
+                                                                  (7 * 16))] else
                 out.[i_0]))
     );
     return out;
   }
   proc __T_len_x8 (out:W8.t Array128.t, in_0:W8.t Array4480.t,
-                   adrscs:W8.t Array176.t, sha2_state_caches:W8.t Array96.t) : 
+                   adrscs:W8.t Array176.t, sha2_state_caches:W8.t Array96.t) :
   W8.t Array128.t = {
-    
+
     out <- out;
     in_0 <- in_0;
     adrscs <- adrscs;
@@ -4831,7 +4831,7 @@ module M = {
     return out;
   }
   proc sha256_firstblock___blocks_0_ref_array (_H:W32.t Array8.t,
-                                               in_0:W8.t Array64.t) : 
+                                               in_0:W8.t Array64.t) :
   W32.t Array8.t * W64.t = {
     var offset:W64.t;
     var inlen:W64.t;
@@ -4874,7 +4874,7 @@ module M = {
         inlen <- (inlen - (W64.of_int 128));
       }
     } else {
-      
+
     }
     if ((64 <= (64 %% 128))) {
       t <- 0;
@@ -4893,13 +4893,13 @@ module M = {
        _1 <- (init_msf);
       offset <- (offset + (W64.of_int 64));
     } else {
-      
+
     }
     _H <- h_0;
     return (_H, offset);
   }
   proc sha256_firstblock__sha256_initH_cache (hc:W8.t Array96.t,
-                                              pkseed:W8.t Array16.t) : 
+                                              pkseed:W8.t Array16.t) :
   W8.t Array96.t = {
     var inc:int;
     var i:int;
@@ -4939,7 +4939,7 @@ module M = {
     return hc;
   }
   proc init_cache (hc:W8.t Array96.t, pkseed:W8.t Array16.t) : W8.t Array96.t = {
-    
+
     hc <@ sha256_firstblock__sha256_initH_cache (hc, pkseed);
     return hc;
   }
@@ -4957,7 +4957,7 @@ module M = {
     }
     return acc;
   }
-  proc baseb_wots_m____base_b (baseb:W32.t Array32.t, input:W8.t Array16.t) : 
+  proc baseb_wots_m____base_b (baseb:W32.t Array32.t, input:W8.t Array16.t) :
   W32.t Array32.t = {
     var in_0:W64.t;
     var bits:W32.t;
@@ -4991,7 +4991,7 @@ module M = {
     }
     return baseb;
   }
-  proc baseb_wots_c____base_b (baseb:W32.t Array3.t, input:W8.t Array2.t) : 
+  proc baseb_wots_c____base_b (baseb:W32.t Array3.t, input:W8.t Array2.t) :
   W32.t Array3.t = {
     var in_0:W64.t;
     var bits:W32.t;
@@ -5037,7 +5037,7 @@ module M = {
     csum <- (csum `<<` (W8.of_int ((8 - ((3 * 4) %% 8)) %% 8)));
     return csum;
   }
-  proc __chain_lengths (lengths:W32.t Array35.t, msg:W8.t Array16.t) : 
+  proc __chain_lengths (lengths:W32.t Array35.t, msg:W8.t Array16.t) :
   W32.t Array35.t = {
     var aux_0:W32.t Array3.t;
     var aux:W32.t Array32.t;
@@ -5133,7 +5133,7 @@ module M = {
     }
     return adrscs;
   }
-  proc __adrsc_x8_set_chain_addr (adrscs:W8.t Array176.t, batch:W64.t) : 
+  proc __adrsc_x8_set_chain_addr (adrscs:W8.t Array176.t, batch:W64.t) :
   W8.t Array176.t = {
     var chain:W32.t;
     var swap_0:W32.t;
@@ -5154,7 +5154,7 @@ module M = {
     }
     return adrscs;
   }
-  proc __adrsc_x8_set_hash_addr (adrscs:W8.t Array176.t, hashaddr:W32.t) : 
+  proc __adrsc_x8_set_hash_addr (adrscs:W8.t Array176.t, hashaddr:W32.t) :
   W8.t Array176.t = {
     var swap_0:W32.t;
     var j:int;
@@ -5171,7 +5171,7 @@ module M = {
     }
     return adrscs;
   }
-  proc __adrsc_x8_set_keypair_addr (adrscs:W8.t Array176.t, first_0:W32.t) : 
+  proc __adrsc_x8_set_keypair_addr (adrscs:W8.t Array176.t, first_0:W32.t) :
   W8.t Array176.t = {
     var swap_0:W32.t;
     var j:int;
@@ -5189,7 +5189,7 @@ module M = {
     }
     return adrscs;
   }
-  proc __adrsc_x8_set_same_chain_addr (adrscs:W8.t Array176.t, chain:W32.t) : 
+  proc __adrsc_x8_set_same_chain_addr (adrscs:W8.t Array176.t, chain:W32.t) :
   W8.t Array176.t = {
     var swap_0:W32.t;
     var j:int;
@@ -5206,7 +5206,7 @@ module M = {
     }
     return adrscs;
   }
-  proc __adrsc_x8_set_tree_index (adrscs:W8.t Array176.t, first_0:W32.t) : 
+  proc __adrsc_x8_set_tree_index (adrscs:W8.t Array176.t, first_0:W32.t) :
   W8.t Array176.t = {
     var swap_0:W32.t;
     var j:int;
@@ -5225,7 +5225,7 @@ module M = {
     return adrscs;
   }
   proc __F_x8 (out:W8.t Array128.t, in_0:W8.t Array128.t,
-               adrscs:W8.t Array176.t, state_cache:W256.t Array8.t) : 
+               adrscs:W8.t Array176.t, state_cache:W256.t Array8.t) :
   W8.t Array128.t = {
     var aux:W8.t Array16.t;
     var sch_idx:W64.t;
@@ -5284,69 +5284,69 @@ module M = {
     (Array16.init (fun i => d0.[(0 + i)])));
     out <-
     (Array128.init
-    (fun i => (if ((0 * 16) <= i < ((0 * 16) + 16)) then aux.[(i - (0 * 16))] else 
+    (fun i => (if ((0 * 16) <= i < ((0 * 16) + 16)) then aux.[(i - (0 * 16))] else
               out.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => out.[((1 * 16) + i)])),
     (Array16.init (fun i => d1.[(0 + i)])));
     out <-
     (Array128.init
-    (fun i => (if ((1 * 16) <= i < ((1 * 16) + 16)) then aux.[(i - (1 * 16))] else 
+    (fun i => (if ((1 * 16) <= i < ((1 * 16) + 16)) then aux.[(i - (1 * 16))] else
               out.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => out.[((2 * 16) + i)])),
     (Array16.init (fun i => d2.[(0 + i)])));
     out <-
     (Array128.init
-    (fun i => (if ((2 * 16) <= i < ((2 * 16) + 16)) then aux.[(i - (2 * 16))] else 
+    (fun i => (if ((2 * 16) <= i < ((2 * 16) + 16)) then aux.[(i - (2 * 16))] else
               out.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => out.[((3 * 16) + i)])),
     (Array16.init (fun i => d3.[(0 + i)])));
     out <-
     (Array128.init
-    (fun i => (if ((3 * 16) <= i < ((3 * 16) + 16)) then aux.[(i - (3 * 16))] else 
+    (fun i => (if ((3 * 16) <= i < ((3 * 16) + 16)) then aux.[(i - (3 * 16))] else
               out.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => out.[((4 * 16) + i)])),
     (Array16.init (fun i => d4.[(0 + i)])));
     out <-
     (Array128.init
-    (fun i => (if ((4 * 16) <= i < ((4 * 16) + 16)) then aux.[(i - (4 * 16))] else 
+    (fun i => (if ((4 * 16) <= i < ((4 * 16) + 16)) then aux.[(i - (4 * 16))] else
               out.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => out.[((5 * 16) + i)])),
     (Array16.init (fun i => d5.[(0 + i)])));
     out <-
     (Array128.init
-    (fun i => (if ((5 * 16) <= i < ((5 * 16) + 16)) then aux.[(i - (5 * 16))] else 
+    (fun i => (if ((5 * 16) <= i < ((5 * 16) + 16)) then aux.[(i - (5 * 16))] else
               out.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => out.[((6 * 16) + i)])),
     (Array16.init (fun i => d6.[(0 + i)])));
     out <-
     (Array128.init
-    (fun i => (if ((6 * 16) <= i < ((6 * 16) + 16)) then aux.[(i - (6 * 16))] else 
+    (fun i => (if ((6 * 16) <= i < ((6 * 16) + 16)) then aux.[(i - (6 * 16))] else
               out.[i]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i => out.[((7 * 16) + i)])),
     (Array16.init (fun i => d7.[(0 + i)])));
     out <-
     (Array128.init
-    (fun i => (if ((7 * 16) <= i < ((7 * 16) + 16)) then aux.[(i - (7 * 16))] else 
+    (fun i => (if ((7 * 16) <= i < ((7 * 16) + 16)) then aux.[(i - (7 * 16))] else
               out.[i]))
     );
     return out;
   }
   proc f_x8 (out:W8.t Array128.t, in_0:W8.t Array128.t,
              adrscs:W8.t Array176.t, state_cache:W256.t Array8.t) : W8.t Array128.t = {
-    
+
     out <@ __F_x8 (out, in_0, adrscs, state_cache);
     return out;
   }
   proc f_x8_io (io:W8.t Array128.t, adrscs:W8.t Array176.t,
                 state_cache:W256.t Array8.t) : W8.t Array128.t = {
-    
+
     io <@ __F_x8 (io, io, adrscs, state_cache);
     return io;
   }
@@ -5411,7 +5411,7 @@ module M = {
                                                      128)) then lanes.[
                                                                 (i_0 -
                                                                 (W64.to_uint
-                                                                boff))] else 
+                                                                boff))] else
                     work.[i_0]))
         );
         (* Erased call to unspill *)
@@ -5437,7 +5437,7 @@ module M = {
   }
   proc __wots_chains_x8 (chains:W8.t Array560.t, adrs:W32.t Array8.t,
                          h_cache:W8.t Array96.t) : W8.t Array560.t = {
-    
+
     chains <- chains;
     adrs <- adrs;
     h_cache <- h_cache;
@@ -5753,9 +5753,9 @@ module M = {
   }
   proc __wots_chains_refill_x8 (chains:W8.t Array560.t,
                                 start:W32.t Array35.t, stop:W32.t Array35.t,
-                                adrs:W32.t Array8.t, h_cache:W8.t Array96.t) : 
+                                adrs:W32.t Array8.t, h_cache:W8.t Array96.t) :
   W8.t Array560.t = {
-    
+
     chains <- chains;
     start <- start;
     stop <- stop;
@@ -5796,7 +5796,7 @@ module M = {
       (Array128.init
       (fun i_0 => (if ((j * 16) <= i_0 < ((j * 16) + 16)) then aux.[(
                                                                     i_0 -
-                                                                    (j * 16))] else 
+                                                                    (j * 16))] else
                   seeds.[i_0]))
       );
       j <- (j + 1);
@@ -5816,7 +5816,7 @@ module M = {
        _0 <- (init_msf);
       work <-
       (Array640.init
-      (fun i_0 => (if ((W64.to_uint boff) <= i_0 < ((W64.to_uint boff) + 128)) then 
+      (fun i_0 => (if ((W64.to_uint boff) <= i_0 < ((W64.to_uint boff) + 128)) then
                   lanes.[(i_0 - (W64.to_uint boff))] else work.[i_0]))
       );
       batch <- (batch + (W64.of_int 1));
@@ -5837,9 +5837,9 @@ module M = {
     return chains;
   }
   proc __wots_sk_x8 (chains:W8.t Array560.t, skseed:W8.t Array16.t,
-                     skadrs:W32.t Array8.t, h_cache:W8.t Array96.t) : 
+                     skadrs:W32.t Array8.t, h_cache:W8.t Array96.t) :
   W8.t Array560.t = {
-    
+
     chains <- chains;
     skseed <- skseed;
     skadrs <- skadrs;
@@ -5849,7 +5849,7 @@ module M = {
     return chains;
   }
   proc wots_leaves_x8 (leaves:W8.t Array128.t, skseed:W8.t Array16.t,
-                       adrs:W32.t Array8.t, idx:W32.t, h_cache:W8.t Array96.t) : 
+                       adrs:W32.t Array8.t, idx:W32.t, h_cache:W8.t Array96.t) :
   W8.t Array128.t = {
     var aux:W8.t Array16.t;
     var inc:int;
@@ -5889,7 +5889,7 @@ module M = {
       seeds <-
       (Array128.init
       (fun i => (if ((l * 16) <= i < ((l * 16) + 16)) then aux.[(i -
-                                                                (l * 16))] else 
+                                                                (l * 16))] else
                 seeds.[i]))
       );
       l <- (l + 1);
@@ -5945,7 +5945,7 @@ module M = {
           (WArray4480.get8
           (WArray4480.set64_direct (WArray4480.init8 (fun i => pks.[i]))
           (W64.to_uint
-          (((W64.of_int ((l * 35) * 16)) + off) + (W64.of_int (8 * w)))) 
+          (((W64.of_int ((l * 35) * 16)) + off) + (W64.of_int (8 * w))))
           x)));
           w <- (w + 1);
         }
@@ -5961,7 +5961,7 @@ module M = {
   proc __wots_leaves_x8 (leaves:W8.t Array128.t, skseed:W8.t Array16.t,
                          adrs:W32.t Array8.t, idx:W32.t,
                          h_cache:W8.t Array96.t) : W8.t Array128.t = {
-    
+
     leaves <- leaves;
     skseed <- skseed;
     adrs <- adrs;
@@ -5972,7 +5972,7 @@ module M = {
     return leaves;
   }
   proc wots_pkgen (pk:W8.t Array16.t, skseed:W8.t Array16.t,
-                   adrs:W32.t Array8.t, cache_single:W8.t Array96.t) : 
+                   adrs:W32.t Array8.t, cache_single:W8.t Array96.t) :
   W8.t Array16.t * W32.t Array8.t = {
     var adrs_key:W32.t Array8.t;
     var kpa:W32.t;
@@ -6008,9 +6008,9 @@ module M = {
     return (pk, adrs);
   }
   proc __wots_pkgen (pk:W8.t Array16.t, skseed:W8.t Array16.t,
-                     adrs:W32.t Array8.t, cache_single:W8.t Array96.t) : 
+                     adrs:W32.t Array8.t, cache_single:W8.t Array96.t) :
   W8.t Array16.t * W32.t Array8.t = {
-    
+
     pk <- pk;
     skseed <- skseed;
     adrs <- adrs;
@@ -6061,7 +6061,7 @@ module M = {
                     skseed:W8.t Array16.t, adrs:W32.t Array8.t,
                     cache_single:W8.t Array96.t) : W8.t Array560.t *
                                                    W32.t Array8.t = {
-    
+
     sig_wots <- sig_wots;
     m <- m;
     skseed <- skseed;
@@ -6124,7 +6124,7 @@ module M = {
                          m:W8.t Array16.t, adrs:W32.t Array8.t,
                          cache_single:W8.t Array96.t) : W8.t Array16.t *
                                                         W32.t Array8.t = {
-    
+
     pk_wots <- pk_wots;
     sig_wots <- sig_wots;
     m <- m;
@@ -6232,7 +6232,7 @@ module M = {
     if (((2 * 8) <= xmss_tree_size)) {
       h_cache <@ __H_state_cache (h_cache, sha2_state_caches);
     } else {
-      
+
     }
     node_addr <- (W64.of_int 0);
     layer <- (W32.of_int 0);
@@ -6268,8 +6268,8 @@ module M = {
             (Array_xmss_tree_bytes.init
             (fun i_0 => (if ((W64.to_uint node_addr) <= i_0 < ((W64.to_uint
                                                                node_addr) +
-                                                              128)) then 
-                        leaves.[(i_0 - (W64.to_uint node_addr))] else 
+                                                              128)) then
+                        leaves.[(i_0 - (W64.to_uint node_addr))] else
                         flat_tree.[i_0]))
             );
             (* Erased call to unspill *)
@@ -6288,8 +6288,8 @@ module M = {
             (Array_xmss_tree_bytes.init
             (fun i_0 => (if ((W64.to_uint node_addr) <= i_0 < ((W64.to_uint
                                                                node_addr) +
-                                                              16)) then 
-                        wots_pk.[(i_0 - (W64.to_uint node_addr))] else 
+                                                              16)) then
+                        wots_pk.[(i_0 - (W64.to_uint node_addr))] else
                         flat_tree.[i_0]))
             );
             (* Erased call to unspill *)
@@ -6327,9 +6327,9 @@ module M = {
             schedule, sch_idx, bits, children);
             flat_tree <-
             (Array_xmss_tree_bytes.init
-            (fun i_0 => (if ((W64.to_uint lnode) <= i_0 < ((W64.to_uint 
+            (fun i_0 => (if ((W64.to_uint lnode) <= i_0 < ((W64.to_uint
                                                            lnode) +
-                                                          256)) then 
+                                                          256)) then
                         children.[(i_0 - (W64.to_uint lnode))] else flat_tree.[
                                                                     i_0]))
             );
@@ -6338,14 +6338,14 @@ module M = {
             nodes <-
             (Array128.init
             (fun i_0 => flat_tree.[((W64.to_uint node_addr) + i_0)]));
-            (nodes, schedule) <@ __H_digests (state, schedule, sch_idx, 
+            (nodes, schedule) <@ __H_digests (state, schedule, sch_idx,
             bits, nodes);
             flat_tree <-
             (Array_xmss_tree_bytes.init
             (fun i_0 => (if ((W64.to_uint node_addr) <= i_0 < ((W64.to_uint
                                                                node_addr) +
-                                                              128)) then 
-                        nodes.[(i_0 - (W64.to_uint node_addr))] else 
+                                                              128)) then
+                        nodes.[(i_0 - (W64.to_uint node_addr))] else
                         flat_tree.[i_0]))
             );
             (* Erased call to unspill *)
@@ -6372,7 +6372,7 @@ module M = {
             (Array_xmss_tree_bytes.init
             (fun i_0 => (if ((W64.to_uint node_addr) <= i_0 < ((W64.to_uint
                                                                node_addr) +
-                                                              16)) then 
+                                                              16)) then
                         aux.[(i_0 - (W64.to_uint node_addr))] else flat_tree.[
                                                                    i_0]))
             );
@@ -6428,7 +6428,7 @@ module M = {
     path_root <-
     (Array_xmss_stack_bytes.init
     (fun i_0 => (if ((spx_hp * 16) <= i_0 < ((spx_hp * 16) + 16)) then aux.[(i_0 -
-                                                                  (spx_hp * 16))] else 
+                                                                  (spx_hp * 16))] else
                 path_root.[i_0]))
     );
     return (path_root, adrs);
@@ -6437,7 +6437,7 @@ module M = {
                     z:W32.t, idx:W32.t, adrs:W32.t Array8.t,
                     sha2_state_caches:W8.t Array96.t) : W8.t Array_xmss_stack_bytes.t *
                                                         W32.t Array8.t = {
-    
+
     nodes <- nodes;
     skseed <- skseed;
     i <- i;
@@ -6453,7 +6453,7 @@ module M = {
   }
   proc xmss_sign (sig_xmss:W8.t Array_xmss_sig.t, root:W8.t Array16.t,
                   m:W8.t Array16.t, skseed:W8.t Array16.t, idx:W32.t,
-                  adrs:W32.t Array8.t, sha2_state_caches:W8.t Array96.t) : 
+                  adrs:W32.t Array8.t, sha2_state_caches:W8.t Array96.t) :
   W8.t Array_xmss_sig.t * W8.t Array16.t * W32.t Array8.t = {
     var inc:int;
     var zero:W32.t;
@@ -6517,9 +6517,9 @@ module M = {
   }
   proc __xmss_sign (sig_xmss:W8.t Array_xmss_sig.t, root:W8.t Array16.t,
                     m:W8.t Array16.t, skseed:W8.t Array16.t, idx:W32.t,
-                    adrs:W32.t Array8.t, sha2_state_caches:W8.t Array96.t) : 
+                    adrs:W32.t Array8.t, sha2_state_caches:W8.t Array96.t) :
   W8.t Array_xmss_sig.t * W8.t Array16.t * W32.t Array8.t = {
-    
+
     sig_xmss <- sig_xmss;
     root <- root;
     m <- m;
@@ -6536,7 +6536,7 @@ module M = {
   }
   proc xmss_pkfromsig (pk_xmss:W8.t Array16.t, idx:W32.t,
                        sig_xmss:W8.t Array_xmss_sig.t, m:W8.t Array16.t,
-                       adrs:W32.t Array8.t, sha2_state_caches:W8.t Array96.t) : 
+                       adrs:W32.t Array8.t, sha2_state_caches:W8.t Array96.t) :
   W8.t Array16.t * W32.t Array8.t = {
     var sig_wots:W8.t Array560.t;
     var node0:W8.t Array16.t;
@@ -6616,7 +6616,7 @@ module M = {
                          adrs:W32.t Array8.t,
                          sha2_state_caches:W8.t Array96.t) : W8.t Array16.t *
                                                              W32.t Array8.t = {
-    
+
     pk_xmss <- pk_xmss;
     idx <- idx;
     sig_xmss <- sig_xmss;
@@ -6683,7 +6683,7 @@ module M = {
      _0 <- (init_msf);
     sig_ht <-
     (Array_ht_sig.init
-    (fun i_0 => (if (0 <= i_0 < (0 + xmss_sig)) then sig_xmss.[(i_0 - 0)] else 
+    (fun i_0 => (if (0 <= i_0 < (0 + xmss_sig)) then sig_xmss.[(i_0 - 0)] else
                 sig_ht.[i_0]))
     );
     offset <- (W64.of_int xmss_sig);
@@ -6709,7 +6709,7 @@ module M = {
                                                      xmss_sig)) then sig_xmss.[
                                                                 (i_0 -
                                                                 (W64.to_uint
-                                                                offset))] else 
+                                                                offset))] else
                   sig_ht.[i_0]))
       );
       (* Erased call to unspill *)
@@ -6722,7 +6722,7 @@ module M = {
   proc __ht_sign (sig_ht:W8.t Array_ht_sig.t, pk_fors:W8.t Array16.t,
                   skseed:W8.t Array16.t, tree:W32.t Array3.t, leaf:W32.t,
                   sha2_state_caches:W8.t Array96.t) : W8.t Array_ht_sig.t = {
-    
+
     sig_ht <- sig_ht;
     pk_fors <- pk_fors;
     skseed <- skseed;
@@ -6813,7 +6813,7 @@ module M = {
     res_0 <- res_0;
     return res_0;
   }
-  proc baseb_fors____base_b (baseb:W32.t Array_spx_k.t, input:W8.t Array_md_len.t) : 
+  proc baseb_fors____base_b (baseb:W32.t Array_spx_k.t, input:W8.t Array_md_len.t) :
   W32.t Array_spx_k.t = {
     var in_0:W64.t;
     var bits:W32.t;
@@ -6893,7 +6893,7 @@ module M = {
   proc __fors_skgen (sk:W8.t Array16.t, skseed:W8.t Array16.t,
                      adrs:W32.t Array8.t, idx:W32.t,
                      sha2_state_caches:W8.t Array96.t) : W8.t Array16.t = {
-    
+
     sk <- sk;
     skseed <- skseed;
     adrs <- adrs;
@@ -6942,7 +6942,7 @@ module M = {
   proc __fors_leaves_x8 (leaves:W8.t Array128.t, seeds:W8.t Array128.t,
                          adrs:W32.t Array8.t, idx:W32.t,
                          state_cache:W256.t Array8.t) : W8.t Array128.t = {
-    
+
     leaves <- leaves;
     seeds <- seeds;
     adrs <- adrs;
@@ -7027,13 +7027,13 @@ module M = {
         (Array128.init
         (fun i_0 => (if ((j * 16) <= i_0 < ((j * 16) + 16)) then aux.[
                                                                  (i_0 -
-                                                                 (j * 16))] else 
+                                                                 (j * 16))] else
                     seeds.[i_0]))
         );
         j <- (j + 1);
       }
     } else {
-      
+
     }
     node_addr <- (W64.of_int 0);
     layer <- (W32.of_int 0);
@@ -7068,8 +7068,8 @@ module M = {
             (Array_fors_tree_bytes.init
             (fun i_0 => (if ((W64.to_uint node_addr) <= i_0 < ((W64.to_uint
                                                                node_addr) +
-                                                              128)) then 
-                        leaves.[(i_0 - (W64.to_uint node_addr))] else 
+                                                              128)) then
+                        leaves.[(i_0 - (W64.to_uint node_addr))] else
                         flat_tree.[i_0]))
             );
             (* Erased call to unspill *)
@@ -7087,7 +7087,7 @@ module M = {
             (Array_fors_tree_bytes.init
             (fun i_0 => (if ((W64.to_uint node_addr) <= i_0 < ((W64.to_uint
                                                                node_addr) +
-                                                              16)) then 
+                                                              16)) then
                         aux.[(i_0 - (W64.to_uint node_addr))] else flat_tree.[
                                                                    i_0]))
             );
@@ -7103,7 +7103,7 @@ module M = {
             (Array_fors_tree_bytes.init
             (fun i_0 => (if ((W64.to_uint node_addr) <= i_0 < ((W64.to_uint
                                                                node_addr) +
-                                                              16)) then 
+                                                              16)) then
                         aux.[(i_0 - (W64.to_uint node_addr))] else flat_tree.[
                                                                    i_0]))
             );
@@ -7144,9 +7144,9 @@ module M = {
             schedule, sch_idx, bits, children);
             flat_tree <-
             (Array_fors_tree_bytes.init
-            (fun i_0 => (if ((W64.to_uint lnode) <= i_0 < ((W64.to_uint 
+            (fun i_0 => (if ((W64.to_uint lnode) <= i_0 < ((W64.to_uint
                                                            lnode) +
-                                                          256)) then 
+                                                          256)) then
                         children.[(i_0 - (W64.to_uint lnode))] else flat_tree.[
                                                                     i_0]))
             );
@@ -7155,14 +7155,14 @@ module M = {
             nodes <-
             (Array128.init
             (fun i_0 => flat_tree.[((W64.to_uint node_addr) + i_0)]));
-            (nodes, schedule) <@ __H_digests (state, schedule, sch_idx, 
+            (nodes, schedule) <@ __H_digests (state, schedule, sch_idx,
             bits, nodes);
             flat_tree <-
             (Array_fors_tree_bytes.init
             (fun i_0 => (if ((W64.to_uint node_addr) <= i_0 < ((W64.to_uint
                                                                node_addr) +
-                                                              128)) then 
-                        nodes.[(i_0 - (W64.to_uint node_addr))] else 
+                                                              128)) then
+                        nodes.[(i_0 - (W64.to_uint node_addr))] else
                         flat_tree.[i_0]))
             );
             (* Erased call to unspill *)
@@ -7189,8 +7189,8 @@ module M = {
             (Array_fors_tree_bytes.init
             (fun i_0 => (if ((W64.to_uint node_addr) <= i_0 < ((W64.to_uint
                                                                node_addr) +
-                                                              16)) then 
-                        tree_node.[(i_0 - (W64.to_uint node_addr))] else 
+                                                              16)) then
+                        tree_node.[(i_0 - (W64.to_uint node_addr))] else
                         flat_tree.[i_0]))
             );
             (* Erased call to unspill *)
@@ -7217,7 +7217,7 @@ module M = {
                     z:W32.t, adrs:W32.t Array8.t,
                     sha2_state_caches:W8.t Array96.t) : W8.t Array16.t *
                                                         W32.t Array8.t = {
-    
+
     root <- root;
     skseed <- skseed;
     i <- i;
@@ -7275,7 +7275,7 @@ module M = {
                                                      16)) then node.[
                                                                (i_0 -
                                                                (W64.to_uint
-                                                               offset))] else 
+                                                               offset))] else
                   sig_fors.[i_0]))
       );
       offset <- (offset + (W64.of_int 16));
@@ -7304,7 +7304,7 @@ module M = {
                                                        16)) then node.[
                                                                  (i_0 -
                                                                  (W64.to_uint
-                                                                 offset))] else 
+                                                                 offset))] else
                     sig_fors.[i_0]))
         );
         (* Erased call to unspill *)
@@ -7322,7 +7322,7 @@ module M = {
                     skseed:W8.t Array16.t, adrs:W32.t Array8.t,
                     sha2_state_caches:W8.t Array96.t) : W8.t Array_fors_sig.t *
                                                         W32.t Array8.t = {
-    
+
     sig_fors <- sig_fors;
     md <- md;
     skseed <- skseed;
@@ -7594,7 +7594,7 @@ module M = {
                          md:W8.t Array_md_len.t, adrs:W32.t Array8.t,
                          sha2_state_caches:W8.t Array96.t) : W8.t Array16.t *
                                                              W32.t Array8.t = {
-    
+
     pk_fors <- pk_fors;
     sig_fors <- sig_fors;
     md <- md;
@@ -7687,7 +7687,7 @@ module M = {
     sk <-
     (Array64.init
     (fun i_0 => (if ((0 * 16) <= i_0 < ((0 * 16) + 16)) then aux.[(i_0 -
-                                                                  (0 * 16))] else 
+                                                                  (0 * 16))] else
                 sk.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => sk.[((1 * 16) + i_0)])),
@@ -7695,7 +7695,7 @@ module M = {
     sk <-
     (Array64.init
     (fun i_0 => (if ((1 * 16) <= i_0 < ((1 * 16) + 16)) then aux.[(i_0 -
-                                                                  (1 * 16))] else 
+                                                                  (1 * 16))] else
                 sk.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => sk.[((2 * 16) + i_0)])),
@@ -7703,7 +7703,7 @@ module M = {
     sk <-
     (Array64.init
     (fun i_0 => (if ((2 * 16) <= i_0 < ((2 * 16) + 16)) then aux.[(i_0 -
-                                                                  (2 * 16))] else 
+                                                                  (2 * 16))] else
                 sk.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => pk.[((0 * 16) + i_0)])),
@@ -7711,7 +7711,7 @@ module M = {
     pk <-
     (Array32.init
     (fun i_0 => (if ((0 * 16) <= i_0 < ((0 * 16) + 16)) then aux.[(i_0 -
-                                                                  (0 * 16))] else 
+                                                                  (0 * 16))] else
                 pk.[i_0]))
     );
     skseed <- (Array16.init (fun i_0 => sk.[((0 * 16) + i_0)]));
@@ -7737,14 +7737,14 @@ module M = {
     sk <-
     (Array64.init
     (fun i_0 => (if ((3 * 16) <= i_0 < ((3 * 16) + 16)) then pkroot.[
-                                                             (i_0 - (3 * 16))] else 
+                                                             (i_0 - (3 * 16))] else
                 sk.[i_0]))
     );
     aux <@ __copy_nbytes ((Array16.init (fun i_0 => pk.[(16 + i_0)])),
     (Array16.init (fun i_0 => pkroot.[(0 + i_0)])));
     pk <-
     (Array32.init
-    (fun i_0 => (if (16 <= i_0 < (16 + 16)) then aux.[(i_0 - 16)] else 
+    (fun i_0 => (if (16 <= i_0 < (16 + 16)) then aux.[(i_0 - 16)] else
                 pk.[i_0]))
     );
     (* Erased call to declassify *)
@@ -7766,7 +7766,7 @@ module M = {
   }
   proc slh_sign_internal_ (sig_slh:W8.t Array_spx_sig.t, ctx_ptr:W64.t,
                            ctx_len:W64.t, msg_ptr:W64.t, msg_len:W64.t,
-                           sk:W8.t Array64.t, addrnd:W8.t Array16.t) : 
+                           sk:W8.t Array64.t, addrnd:W8.t Array16.t) :
   W8.t Array_spx_sig.t * W64.t = {
     var res_0:W64.t;
     var adrs:W32.t Array8.t;
@@ -7850,7 +7850,7 @@ module M = {
      _4 <- (init_msf);
     sig_slh <-
     (Array_spx_sig.init
-    (fun i => (if (16 <= i < (16 + fors_sig)) then sig_fors.[(i - 16)] else 
+    (fun i => (if (16 <= i < (16 + fors_sig)) then sig_fors.[(i - 16)] else
               sig_slh.[i]))
     );
     (* Erased call to spill *)
@@ -7868,7 +7868,7 @@ module M = {
     (Array_spx_sig.init
     (fun i => (if ((16 + fors_sig) <= i < ((16 + fors_sig) + ht_sig)) then sig_ht.[
                                                                  (i -
-                                                                 (16 + fors_sig))] else 
+                                                                 (16 + fors_sig))] else
               sig_slh.[i]))
     );
     (* Erased call to declassify *)
@@ -7877,7 +7877,7 @@ module M = {
   }
   proc __slh_sign_internal (sig_slh:W8.t Array_spx_sig.t, ctx_ptr:W64.t,
                             ctx_len:W64.t, msg_ptr:W64.t, msg_len:W64.t,
-                            sk:W8.t Array64.t, addrnd:W8.t Array16.t) : 
+                            sk:W8.t Array64.t, addrnd:W8.t Array16.t) :
   W8.t Array_spx_sig.t * W64.t = {
     var res_0:W64.t;
     sig_slh <- sig_slh;
@@ -8010,7 +8010,7 @@ module M = {
   }
   proc __slh_dsa_verify (verification_key:W8.t Array32.t,
                          context:W64.t Array2.t, message_pointer:int,
-                         message_size:int, signature:W8.t Array_spx_sig.t) : 
+                         message_size:int, signature:W8.t Array_spx_sig.t) :
   W64.t = {
     var result:W64.t;
     var ctx_ptr:W64.t;
