@@ -2,10 +2,10 @@ require import AllCore List IntDiv RealExp.
 from Jasmin require import JModel_x86.
 require import CircuitBindings Bindings JWordExtra.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
-require import Array256 Array128 WArray128.
+from JazzEC require import Array256 Array128 WArray128.
 require import XArray256 XArray128 XWord4.
 require import ArrayExtra JWord_extra EclibExtra JWordList.
-require import WArray1024 WArray128.
+from JazzEC require import WArray1024 WArray128.
 require BaseT ErrorPolynomialT.
 
 (* the 32-bit reads of the encoding *)

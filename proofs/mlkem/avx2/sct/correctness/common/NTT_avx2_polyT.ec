@@ -379,6 +379,15 @@ move=> rgi; exists (i %/ 32) (i %% 16) (i %% 32 %/ 16).
 by rewrite bmiE //; smt().
 qed.
 
+lemma bmi_idx_rg (k l t : int) : 0 <= k < 8 => 0 <= l < 16 => 0 <= t < 2 =>
+  0 <= 2 * MLKEM_basemul_avx2.bmi k l + t < 256.
+proof.
+move=> rgk rgl rgt; rewrite /MLKEM_basemul_avx2.bmi.
+have hq : 0 <= k %/ 4 < 2 by rewrite divz_ge0 // ltz_divLR // /#.
+have hr : 0 <= k %% 4 < 4 by rewrite modz_ge0 // ltz_pmod.
+by smt().
+qed.
+
 (* the product of two polynomials of magnitude at most 2 q, coefficient
    by coefficient *)
 lemma bmres_lift (a b : W16.t Array256.t) (_a _b : poly) :
@@ -399,7 +408,7 @@ have hv := MLKEM_basemul_avx2.bmres_val a b _a _b _ _.
   have -> : j %% 32 %/ 16 = t by smt().
   by move=> <-; rewrite -!nttunpack_get // -hla -hlb /lift_array256 !mapiE.
 move=> i rgi; have [k l t [rgk [rgl [rgt [-> eu]]]]] := bmi_split _ rgi.
-rewrite nttunpack_get 1:/# eu /scale mapiE 1:/# /=.
+rewrite nttunpack_get 1:/# eu /scale mapiE 1:bmi_idx_rg //=.
 by have [-> hr] := hv k l t _ _ _.
 qed.
 

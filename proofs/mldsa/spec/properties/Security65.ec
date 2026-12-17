@@ -1,5 +1,5 @@
 require import AllCore Distr.
-require Spec65 MLDSA_Security.
+from Spec require Spec65 MLDSA_Security.
 
 (* The security of ML-DSA-65: the theorem mldsa_secure of the generic
    theory MLDSA_Security (EUF-CMA in the ROM, hedged signing, with leakage),

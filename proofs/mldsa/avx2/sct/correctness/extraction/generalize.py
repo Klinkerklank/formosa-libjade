@@ -154,7 +154,7 @@ def arrkey(nm):
     mo = ARRRE.match(nm); return (mo.group(1), int(mo.group(2)))
 
 def wrap_require(names):
-    line, lines = "require import", []
+    line, lines = "from JazzEC require import", []
     for nm in names:
         if len(line) + 1 + len(nm) > 78:
             lines.append(line); line = " " + nm
@@ -265,7 +265,7 @@ def emit_layout(needed, arrays):
     L = [GEN, "require import AllCore IntDiv List.\n",
          "require MinMaxSimplify.\n",
          "from Jasmin require import JArray JWord_array.\n",
-         "require Parameters.\n\n",
+         "from Spec require Parameters.\n\n",
          role_comment(needed), "\nabstract theory LayoutT.\n\n",
          "(* the specification parameters *)\n",
          "clone import Parameters.ParamsT as P.\n\n",
@@ -339,8 +339,8 @@ def emit_instance(k, needed, sym_arr, arrays):
          "(* extracted body.                                                  *)\n",
          "require import AllCore IntDiv CoreMap List Distr.\n",
          "from Jasmin require import JModel_x86.\n",
-         "require import Mldsa%d.\n" % k, wrap_require(arrs),
-         "require Spec%d MldsaT.\n\n" % k,
+         "from JazzEC require import Mldsa%d.\n" % k, wrap_require(arrs),
+         "from Spec require Spec%d.\nrequire MldsaT.\n\n" % k,
          "clone MldsaT.MldsaT as Mldsa%dI with\n" % k]
     items = ["  theory P <= Spec%d.Params%d" % (k, k)]
     for kind, role in arrays:

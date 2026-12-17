@@ -5,7 +5,8 @@
    Model: ../extracted/Keccak1600_Jazz_safety.ec (jasmin2ec -m safety).   *)
 (* -------------------------------------------------------------------- *)
 require import AllCore IntDiv CoreMap List Distr.
-require import Keccak1600_Jazz_safety Keccak1600_common_safety.
+from JazzEC require import Keccak1600_Jazz_safety.
+require import Keccak1600_common_safety.
 require import Keccak1600_safety_lib.
 from Jasmin require import JModel_x86 Jcheck JSafety.
 

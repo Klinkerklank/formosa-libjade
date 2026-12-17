@@ -69,15 +69,15 @@ def rel(path):
 
 def checked_dirs():
     """the directories of proofs/ that the proofs CI checks, as (path,
-    recursive): the okdirs of the tests.config scenarios that the default
-    target of proofs/Makefile runs"""
-    m = re.search(r"^SCENARIOS\s*:=(.*)$", (PROOFS / "Makefile").read_text(), re.M)
+    recursive): the okdirs of the scenarios of tests.config (its sections
+    [test-<name>]), which the default target of proofs/Makefile runs"""
     config = configparser.ConfigParser()
     config.read(PROOFS / "tests.config")
     dirs = []
-    for name in m.group(1).split() if m else []:
-        for d in config.get(f"test-{name}", "okdirs", fallback="").split():
-            dirs.append((PROOFS / d.lstrip("!"), d.startswith("!")))
+    for section in config.sections():
+        if section.startswith("test-"):
+            for d in config.get(section, "okdirs", fallback="").split():
+                dirs.append((PROOFS / d.lstrip("!"), d.startswith("!")))
     return dirs
 
 

@@ -24,7 +24,7 @@ require import AllCore List IntDiv BitEncoding StdOrder StdBigop.
 
 from Jasmin require import JWord.
 
-require import Array256.
+from JazzEC require import Array256.
 
 (* -------------------------------------------------------------------- *)
 require import Nttspec Nttzetas Inttalg.

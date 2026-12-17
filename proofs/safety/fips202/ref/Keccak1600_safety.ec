@@ -5,9 +5,10 @@
    Model: ../extracted/Keccak1600_Jazz_safety.ec (jasmin2ec -m safety).   *)
 (* -------------------------------------------------------------------- *)
 require import AllCore IntDiv CoreMap List Distr.
-require import Keccak1600_Jazz_safety Keccak1600_common_safety Keccakf1600_safety.
+from JazzEC require import Keccak1600_Jazz_safety.
+require import Keccak1600_common_safety Keccakf1600_safety.
 require import Keccak1600_safety_lib.
-require import SBArray208_200.
+from JazzEC require import SBArray208_200.
 from Jasmin require import JModel_x86 Jcheck JSafety JByte_array.
 import JWord JUtils.
 (* init_msf, in the MM blocks of the jasmin-nist streaming procedures *)

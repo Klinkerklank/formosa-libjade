@@ -1,10 +1,11 @@
 require import AllCore IntDiv List Distr FSet StdOrder StdBigop.
 from Jasmin require import JByte_array JWord.
-require import Array256.
+from JazzEC require import Array256.
 
-require import Parameters GFq Rq.
-require MLDSA_ROSep_Hop18.
-require import ConcreteDRing Leakage.
+from Spec require import Parameters GFq Rq.
+from Spec require MLDSA_ROSep_Hop18.
+from Spec require import ConcreteDRing.
+require import Leakage.
 require DS_ROM.
 import RealOrder.
 

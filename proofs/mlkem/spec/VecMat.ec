@@ -1,7 +1,7 @@
 require import AllCore List IntDiv.
 require MinMaxSimplify.
-require import Rq.
-require Parameters.
+from Spec require import Rq.
+from Spec require Parameters.
 import Rq.RqTheory.
 
 from Jasmin require import JArray.

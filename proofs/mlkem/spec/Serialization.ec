@@ -9,10 +9,10 @@ from JazzEC require import Array32 Array256 Array384.
 import BitEncoding BS2Int BitChunking.
 
 (* Imports of "lower-level" MLKEM spec parts *)
-require import GFq.
+from Spec require import GFq.
 import Zq.
-require import Rq.
-require VecMat.
+from Spec require import Rq.
+from Spec require VecMat.
 
 type ipoly = int Array256.t.
 op toipoly(p : poly) : ipoly = map asint p.

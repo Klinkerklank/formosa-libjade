@@ -9,7 +9,8 @@
 (* zero.  Every rejection sampler accepting a zero byte terminates.     *)
 (* -------------------------------------------------------------------- *)
 require import AllCore List Int IntDiv.
-require import Keccak1600_Spec Keccakf1600_Perm Periodic.
+from CryptoSpecs require import Keccak1600_Spec Keccakf1600_Perm.
+require import Periodic.
 
 (* -------------------------------------------------------------------- *)
 (* a single-block message absorbs into its padded block                 *)

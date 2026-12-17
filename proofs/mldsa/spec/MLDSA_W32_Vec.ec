@@ -1,8 +1,8 @@
 require import AllCore IntDiv List.
 from Jasmin require import JWord.
-require import Array256.
-require import Parameters GFq Rq MLDSA_W32_Rep.
-require VecMat.
+from JazzEC require import Array256.
+from Spec require import Parameters GFq Rq MLDSA_W32_Rep.
+from Spec require VecMat.
 
 (* The 32-bit representations of the vectors of polynomials *)
 abstract theory W32VecT.

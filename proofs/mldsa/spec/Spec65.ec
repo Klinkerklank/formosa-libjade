@@ -1,6 +1,6 @@
 require import AllCore IntDiv List.
-require import Parameters.
-require MLDSA.
+from Spec require import Parameters.
+from Spec require MLDSA.
 
 (* The ML-DSA-65 parameters. kappa_max, the bound on the signing
    attempts, stays abstract, with its axiom. *)

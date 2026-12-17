@@ -9,7 +9,7 @@ from JazzEC require import Keccak1600_Jazz_ASIZE.
 from JazzEC require Keccak1600_Jazz.
 from JazzEC require import Array999 WArray999.
 
-require import Keccak1600_updstate_ref.
+from Keccak require import Keccak1600_updstate_ref.
 
 clone import KeccakUpdstateRef as A999updstateref
  with op _ASIZE <- 999,

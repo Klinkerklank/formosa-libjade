@@ -2,7 +2,7 @@ require import AllCore CoreUtils List List_extra IntDiv StdOrder BitEncoding.
 from Jasmin require import JWord JModel_x86.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 from CryptoSpecs require import Keccak1600_Spec.
-require import Array4 Array25 Array64 Array136 Array256 Array680.
+from JazzEC require import Array4 Array25 Array64 Array136 Array256 Array680.
 require import Prefixarray.
 require BaseT PreludeT Gamma1T Sha3x4.
 

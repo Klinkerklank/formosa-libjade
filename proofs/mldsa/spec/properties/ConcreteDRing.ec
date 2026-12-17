@@ -2,8 +2,8 @@ require import AllCore List IntDiv Distr DInterval.
 require import Supplementary Nat.
 require DRing.
 require StdBigop.
-require import Array256.
-require import Parameters GFq Rq.
+from JazzEC require import Array256.
+from Spec require import Parameters GFq Rq.
 import Round ZModQ Zq PolyReduce.
 
 (* The ring of DRing realized by Zq[X]/(X^n + 1) and the rounding operations of ZqRounding *)

@@ -18,7 +18,7 @@ from Jasmin require import JWord JModel_x86.
 require import MldsaConstants.
 
 require import Avx2red.
-require import Array2048 WArray2048.
+from JazzEC require import Array2048 WArray2048.
 
 (* -------------------------------------------------------------------- *)
 (* the positions of the true entries of bs, in increasing order         *)

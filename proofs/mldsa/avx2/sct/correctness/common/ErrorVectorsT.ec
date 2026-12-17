@@ -1,7 +1,7 @@
 require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
-require import Array64 Array256.
+from JazzEC require import Array64 Array256.
 require BaseT PreludeT.
 
 (* -------------------------------------------------------------------- *)

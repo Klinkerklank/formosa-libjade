@@ -1,7 +1,7 @@
 require import AllCore List IntDiv RealExp StdBigop.
 from Jasmin require import JModel_x86.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
-require import Array8 Array256 Array512 WArray1024 WArray2048.
+from JazzEC require import Array8 Array256 Array512 WArray1024 WArray2048.
 require import JWordExtra JModelExtra W16extra.
 require BaseT JArrayExtra.
 

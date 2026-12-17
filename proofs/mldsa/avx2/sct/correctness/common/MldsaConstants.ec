@@ -4,8 +4,8 @@
 require import AllCore IntDiv CoreMap List Distr.
 from Jasmin require import JModel_x86.
 
-require import Array1 Array2 Array3 Array4 Array5 Array6 Array8 Array16
- Array24 Array2048.
+from JazzEC require import Array1 Array2 Array3 Array4 Array5 Array6 Array8
+ Array16 Array24 Array2048.
 
 abbrev commitment__ENCODING_CONSTANTS_TABLE_bits6 =
 ((Array4.of_list witness<:W256.t>)

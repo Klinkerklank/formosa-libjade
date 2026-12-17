@@ -14,7 +14,7 @@ from JazzEC require import Array5 Array24 Array25.
 
 require import Keccak_bindings.
 
-require import Keccakf1600_ref.
+from Keccak require import Keccakf1600_ref.
 
 op complement_lane i (st: W64.t Array25.t) =
  st.[i <- invw st.[i]].

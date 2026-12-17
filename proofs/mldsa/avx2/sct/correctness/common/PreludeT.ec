@@ -1,6 +1,6 @@
 require import AllCore List IntDiv BitEncoding JWordList.
 from Jasmin require import JWord.
-require import Array256 Array320 Array416.
+from JazzEC require import Array256 Array320 Array416.
 require BaseT JArrayExtra.
 
 (* The views of the implementation's flat arrays as vectors and matrices of

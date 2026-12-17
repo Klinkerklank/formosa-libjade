@@ -26,12 +26,13 @@ require import CircuitBindings.
 (* -------------------------------------------------------------------- *)
 from Jasmin require import JModel_x86.
 require import MldsaConstants.
-require Parameters MldsaT.
+from Spec require Parameters.
+require MldsaT.
 
 (* -------------------------------------------------------------------- *)
-require import WArray1024.
-require import Array2 WArray2.
-require import Array4 Array8 Array16 Array256.
+from JazzEC require import WArray1024.
+from JazzEC require import Array2 WArray2.
+from JazzEC require import Array4 Array8 Array16 Array256.
 require import XArray256.
 
 (* -------------------------------------------------------------------- *)

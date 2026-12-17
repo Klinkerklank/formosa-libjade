@@ -1,9 +1,11 @@
 require import AllCore IntDiv List.
 from Jasmin require import JModel_x86.
-require import Mldsa87.
+from JazzEC require import Mldsa87.
 from Spec require import Spec87.
-require import Array32 Array672 Array768 Array2592 Array4627 Array4896 JWordList.
-from JazzEC require Instances87.
+from JazzEC require import Array32 Array672 Array768 Array2592 Array4627
+  Array4896.
+require import JWordList.
+require Instances87.
 import MLDSA87.
 
 (* The correctness of the AVX2 implementation of ML-DSA-87: key

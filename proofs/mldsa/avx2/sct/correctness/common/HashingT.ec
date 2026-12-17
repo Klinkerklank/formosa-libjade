@@ -1,8 +1,9 @@
 require import AllCore IntDiv List.
 from Jasmin require import JModel_x86.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
-require import Array2 Array25 Array26 Array32 Array64 Array66 Array128 Array136.
-require import WArray2 Array7 WArray32 WArray64 WArray66 WArray128 WArray136 WArray200 WArray208.
+from JazzEC require import Array2 Array25 Array26 Array32 Array64 Array66 Array128 Array136.
+from JazzEC require import WArray2 Array7 WArray32 WArray64 WArray66 WArray128 WArray136
+  WArray200 WArray208.
 require import JWordList.
 from Keccak require import Keccakf1600.
 from Keccak require import Keccak1600_ref.

@@ -11,9 +11,10 @@ require import StdRing StdOrder.
 from Jasmin require import JWord JArray.
 from Jasmin require import JModel_x86.
 require import MldsaConstants.
-require Parameters MldsaT.
-require import WArray1024.
-require import Array4 Array8 Array16 Array256.
+from Spec require Parameters.
+require MldsaT.
+from JazzEC require import WArray1024.
+from JazzEC require import Array4 Array8 Array16 Array256.
 require import XArray256.
 require import Nttzetas Nttspec Nttlogspec Nttvec Nttqinv.
 require import Avx2red Listred.

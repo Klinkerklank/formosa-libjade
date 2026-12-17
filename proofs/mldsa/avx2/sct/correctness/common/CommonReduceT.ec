@@ -2,7 +2,8 @@ require import AllCore List IntDiv RealExp.
 from Jasmin require import JModel_x86.
 require import CircuitBindings Bindings.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
-require import XArray256 Array256.
+require import XArray256.
+from JazzEC require import Array256.
 require Nttspec.
 require import Nttlink.
 require BaseT.

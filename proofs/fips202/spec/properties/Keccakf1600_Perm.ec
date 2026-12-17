@@ -8,7 +8,7 @@
 (* periodic under keccak_f1600_op (Periodic.injective_periodic).        *)
 (* -------------------------------------------------------------------- *)
 require import AllCore List Int IntDiv Finite.
-require import Keccakf1600_Spec.
+from CryptoSpecs require import Keccakf1600_Spec.
 require import Periodic.
 require import CircuitBindings.
 
@@ -103,7 +103,7 @@ have /mapP [i [/mem_iota rgi ->]] : j \in map src (iota_ 0 25).
 - move: hall; rewrite allP => hall.
   by have /= := hall j _; [rewrite mem_iota /# | done].
 have := congr1 (fun s : state => s.[i]) _ _ h => /=.
-by rewrite /init_25_64 !Array25.initiE /#.
+by rewrite /init_25_64 !Array25.initiE 1,2:/# /src.
 qed.
 
 lemma keccak_DE (C : W64.t Array5.t) (x : int) : 0 <= x < 5 =>

@@ -1,5 +1,5 @@
 require import AllCore List.
-require import Array256.
+from JazzEC require import Array256.
 
 (* Move to array theory *)
 lemma all_tolist ['a] (p : 'a -> bool) (a : 'a Array256.t) :

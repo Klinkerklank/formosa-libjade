@@ -6,7 +6,8 @@
    (cnz) and how the sampler and the scans of the challenge change it. *)
 require import AllCore List IntDiv.
 from Jasmin require import JModel_x86.
-require import JWordExtra BArray1024.
+require import JWordExtra.
+from JazzEC require import BArray1024.
 
 (* the number of non-zero coefficients of a polynomial of 256 u32 *)
 op cnz (c : BArray1024.t) : int = size (ipos (fun k => BArray1024.get32 c k <> W32.zero) 256).

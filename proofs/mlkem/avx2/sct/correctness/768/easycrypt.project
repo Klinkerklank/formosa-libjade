@@ -10,7 +10,6 @@ pragmas = -Warn:unused_unfold
 rdirs = .
 
 idirs = JazzEC:../../../../../arrays
-rdirs = JazzEC:../../../../../core
 rdirs = ../../../../../core
 
 rdirs = Spec:../../../../spec

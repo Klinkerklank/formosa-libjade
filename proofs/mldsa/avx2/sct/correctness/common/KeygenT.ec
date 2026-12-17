@@ -1,7 +1,7 @@
 require import AllCore List IntDiv RealExp.
 from Jasmin require import JModel_x86.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
-require import Array2 Array32 Array64 Array128 Array256 Array320 Array416 WArray32.
+from JazzEC require import Array2 Array32 Array64 Array128 Array256 Array320 Array416 WArray32.
 require import Bindings.
 require import BitEncoding.
 require BaseT PreludeT PolynomialT CommonNttT CommonModularT ErrorPolynomialT.

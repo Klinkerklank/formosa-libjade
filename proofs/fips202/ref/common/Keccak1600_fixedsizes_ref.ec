@@ -23,8 +23,8 @@ from CryptoSpecs require import FIPS202_Keccakf1600.
 from CryptoSpecs require import FIPS202_SHA3_Spec Keccakf1600_Spec.
 
 
-require import Keccak1600_ref Keccakf1600_ref.
-require import Keccakf1600.
+from Keccak require import Keccak1600_ref Keccakf1600_ref.
+from Keccak require import Keccakf1600.
 require import Keccak1600_statebytes.
 require import Keccak1600_subreadwrite.
 

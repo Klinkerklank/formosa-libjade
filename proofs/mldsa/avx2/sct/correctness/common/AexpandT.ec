@@ -13,8 +13,8 @@ require import Prefixarray.
 require import Rejstream.
 require import Warraypack.
 require import JArrayExtra.
-require import Array2 Array4 Array25 Array32 Array168 Array256 Array848 Array2048.
-require import WArray2 WArray848 WArray1024 WArray2048.
+from JazzEC require import Array2 Array4 Array25 Array32 Array168 Array256 Array848 Array2048.
+from JazzEC require import WArray2 WArray848 WArray1024 WArray2048.
 require import MldsaConstants Compaction.
 require BaseT Sha3x4.
 

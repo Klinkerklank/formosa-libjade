@@ -28,7 +28,9 @@ from JazzEC require import Array25 Array101.
 require import JWordList.
 from CryptoSpecs require import FIPS202_Keccakf1600 Keccak1600_Spec.
 
-require import Keccak1600_updstate Keccak1600_fixedsizes_avx2x4 Keccak1600_updstate_avx2x4.
+require import Keccak1600_updstate.
+from Keccak require import Keccak1600_fixedsizes_avx2x4
+  Keccak1600_updstate_avx2x4.
 
 
 (* ========================================================================= *)

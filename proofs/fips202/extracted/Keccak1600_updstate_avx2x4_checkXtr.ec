@@ -9,7 +9,7 @@ from JazzEC require import Keccak1600_Jazz_ASIZE.
 from JazzEC require Keccak1600_Jazz.
 from JazzEC require import Array999 WArray999.
 
-require import Keccak1600_updstate_avx2x4.
+from Keccak require import Keccak1600_updstate_avx2x4.
 
 clone import KeccakUpdstateAvx2x4 as A999updstateavx2x4
  with op _ASIZE <- 999,

@@ -2,7 +2,7 @@ require import AllCore List IntDiv RealExp.
 from Jasmin require import JModel_x86.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 require import Nttlink.
-require import Array256.
+from JazzEC require import Array256.
 require BaseT Inttcorrect CommonReduceT.
 
 abstract theory CommonInvertNttT.

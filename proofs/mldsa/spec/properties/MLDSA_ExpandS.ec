@@ -1,10 +1,10 @@
 require import AllCore IntDiv List Distr DInterval DList Xreal StdBigop.
 from Jasmin require import JWord.
-require import Array256.
+from JazzEC require import Array256.
 
 require import DistrExtra JWordExtra.
-require import Parameters GFq Rq.
-require MLDSA.
+from Spec require import Parameters GFq Rq.
+from Spec require MLDSA.
 
 abstract theory MLDSA_ExpandS.
 

@@ -6,9 +6,9 @@ from Jasmin require import JWord.
 from JazzEC require import Array32 Array33.
 
 (* Imports of "lower-level" MLKEM spec parts *)
-require import Rq.
-require import Sampling.
-require import Serialization Symmetric.
+from Spec require import Rq.
+from Spec require import Sampling.
+from Spec require import Serialization Symmetric.
 
 (* ------------------------------------------------------------------ *)
 (* FIPS-203 K-PKE, parametric over the parameters (k, du, dv) of ParamsT. *)

@@ -5,12 +5,13 @@
 (* extracted body.                                                  *)
 require import AllCore IntDiv CoreMap List Distr.
 from Jasmin require import JModel_x86.
-require import Mldsa44.
-require import Array32 Array40 Array84 Array96 Array192 Array384 Array576
- Array768 Array1024 Array1280 Array1312 Array1664 Array2048 Array2304
+from JazzEC require import Mldsa44.
+from JazzEC require import Array32 Array40 Array84 Array96 Array192 Array384
+ Array576 Array768 Array1024 Array1280 Array1312 Array1664 Array2048 Array2304
  Array2420 Array2560 Array4096 WArray32 WArray96 WArray192 WArray576 WArray768
  WArray1312 WArray2420 WArray2560 WArray4096.
-require Spec44 MldsaT.
+from Spec require Spec44.
+require MldsaT.
 
 clone MldsaT.MldsaT as Mldsa44I with
   theory P <= Spec44.Params44,

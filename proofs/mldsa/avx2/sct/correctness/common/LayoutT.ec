@@ -2,7 +2,7 @@
 require import AllCore IntDiv List.
 require MinMaxSimplify.
 from Jasmin require import JArray JWord_array.
-require Parameters.
+from Spec require Parameters.
 
 (* Vocabulary: every leaf of the models that varies with the
    parameter set is one of these. Values for ML-DSA-44/65/87, and

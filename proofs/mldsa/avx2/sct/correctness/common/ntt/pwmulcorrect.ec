@@ -10,9 +10,10 @@ from Jasmin require import JWord JArray.
 require import JArrayExtra CircuitBindings.
 from Jasmin require import JModel_x86.
 require import MldsaConstants.
-require Parameters MldsaT.
-require import WArray1024.
-require import Array256.
+from Spec require Parameters.
+require MldsaT.
+from JazzEC require import WArray1024.
+from JazzEC require import Array256.
 require import XArray256.
 require import Nttspec.
 require import Avx2red Listred.

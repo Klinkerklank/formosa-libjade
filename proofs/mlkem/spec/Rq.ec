@@ -5,7 +5,7 @@ require import Ring.
 
 from JazzEC require import Array256.
 
-require import GFq.
+from Spec require import GFq.
 import Zq.
 
 (******************************************************)

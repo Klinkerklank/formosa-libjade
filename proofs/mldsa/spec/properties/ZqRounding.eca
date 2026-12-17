@@ -674,7 +674,7 @@ apply (round_unique alpha (r + z)
   rewrite modz_mod.
   have ->: (- (q - 2 * alpha - 1)) = (2 * alpha - (q - 1)) by ring.
   rewrite -modzDm.
-  have -> /=: 2 * alpha %% alpha = 0 by smt().
+  have -> /=: 2 * alpha %% alpha = 0 by exact modzMl.
   rewrite modz_mod.
   have ->: -(q - 1) = 0 + (-(q - 1) %/ alpha) * alpha by smt().
   exact modzMDr.
