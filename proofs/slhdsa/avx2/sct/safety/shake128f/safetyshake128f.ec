@@ -1159,7 +1159,157 @@ qed.
 lemma t_len_x4_proof _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _kp _b_kp :
   t_len_x4_spec _out _b_out _in _b_in _pkseed _b_pkseed _adrs _b_adrs _kp _b_kp.
 proof.
-admit.
+hint +safety.
+rewrite /t_len_x4_spec.
+proc.
+
+(* the four outputs, 16 bytes per lane *)
+while (0 <= l <= 4 /\ is_init b_out 0 (16 * l) /\ valid trace_t_len_x4).
+- wp.
+  while (0 <= k <= 2 /\ 0 <= l < 4 /\ is_init b_out 0 (16 * l + 8 * k)
+         /\ valid trace_t_len_x4).
+  + auto => &hr [[hk [hl [ho hv]]] hlt] /=.
+    rewrite hv /=.
+    split.
+    - by smt().
+    split.
+    - by smt().
+    split.
+    - apply BI64.is_init_set64d_grow.
+      - by smt().
+      by smt().
+    by smt().
+  by auto => /#.
+wp.
+ecall (_keccakf1600_avx2x4_proof param_1 (BArray800.init_arr (W8.of_int 255))).
+wp.
+
+(* the padding and the last block: bounds only *)
+while (0 <= l <= 4 /\ valid trace_t_len_x4).
+- by auto => /#.
+wp.
+while (0 <= k <= 8 /\ valid trace_t_len_x4).
+- wp.
+  while (0 <= l <= 4 /\ 0 <= k < 8 /\ valid trace_t_len_x4).
+  + by auto => /#.
+  by auto => /#.
+wp.
+
+(* the three full blocks: block blk starts at byte 88 + 136 blk of each
+   lane's 560 input bytes *)
+while (to_uint blk <= 3 /\ to_uint off = 88 + 136 * to_uint blk
+       /\ valid trace_t_len_x4).
+- wp.
+  ecall (_keccakf1600_avx2x4_proof param_0 (BArray800.init_arr (W8.of_int 255))).
+  wp.
+  while (0 <= k <= 17 /\ to_uint blk < 3 /\ to_uint off = 88 + 136 * to_uint blk
+         /\ valid trace_t_len_x4).
+  + wp.
+    while (0 <= l <= 4 /\ 0 <= k < 17 /\ to_uint blk < 3
+           /\ to_uint off = 88 + 136 * to_uint blk
+           /\ valid trace_t_len_x4).
+    * auto => &hr [[hl [hk [hb [ho hv]]]] hlt] /=.
+      have h1 : to_uint (W64.of_int (l{hr} * 560) + off{hr}) = l{hr} * 560 + to_uint off{hr}.
+      - rewrite W64.to_uintD_small W64.of_uintK /ptr_modulus /=.
+        - by smt().
+        by smt().
+      have hoff : to_uint (W64.of_int (l{hr} * 560) + off{hr} + W64.of_int (8 * k{hr}))
+                  = l{hr} * 560 + to_uint off{hr} + 8 * k{hr}.
+      - rewrite W64.to_uintD_small h1 W64.of_uintK /ptr_modulus /=.
+        - by smt().
+        by smt().
+      rewrite hoff hv /=.
+      by smt(W64.to_uint_cmp).
+    by auto => /#.
+  auto => &hr [[hb [ho hv]] hlt] /=.
+  move: hlt.
+  rewrite W64.ultE /= => hlt.
+  rewrite hv /=.
+  split.
+  - by smt().
+  move=> k0 t0 hexit [_ [_ [_ hv0]]] r [hr2 hvr].
+  rewrite hv0 hvr hr2 /=.
+  rewrite W64.to_uintD_small /=.
+  - by smt().
+  rewrite W64.to_uintD_small /=.
+  - by smt().
+  by smt().
+wp.
+ecall (_keccakf1600_avx2x4_proof param b_param).
+wp.
+
+(* the state is fully initialised by the zeroing loop; the writes of the
+   seed, the address, the key pair and the first input bytes keep it so *)
+while (0 <= k <= 11 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+- wp.
+  while (0 <= l <= 4 /\ 0 <= k < 11 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+  + auto => &hr [[hl [hk [hs hv]]] hlt] /=.
+    rewrite hv BI800.is_init_set64d_mono 1:// /=.
+    by smt().
+  by auto => /#.
+wp.
+while (0 <= l <= 4 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+- auto => &hr [[hl [hs hv]] hlt] /=.
+  rewrite hv BI800.is_init_set32d_mono 1:// /=.
+  by smt().
+wp.
+while (0 <= k <= 4 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+- wp.
+  while (0 <= l <= 4 /\ 0 <= k < 4 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+  + auto => &hr [[hl [hk [hs hv]]] hlt] /=.
+    rewrite hv !BI800.is_init_set32d_mono 1:// /=.
+    by smt().
+  by auto => /#.
+wp.
+while (0 <= k <= 2 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+- wp.
+  while (0 <= l <= 4 /\ 0 <= k < 2 /\ is_init b_st 0 800 /\ valid trace_t_len_x4).
+  + auto => &hr [[hl [hk [hs hv]]] hlt] /=.
+    rewrite hv BI800.is_init_set64d_mono 1:// /=.
+    by smt().
+  by auto => /#.
+wp.
+while (0 <= k <= 25 /\ is_init b_st 0 (32 * k) /\ valid trace_t_len_x4).
+- auto => &hr [[hk [hs hv]] hlt] /=.
+  rewrite hv /=.
+  split.
+  - by smt().
+  split.
+  - apply BI800.is_init_set256d_grow.
+    - by smt().
+    by smt().
+  by smt().
+
+(* the loops chain up *)
+auto => &hr [[e1 [_ [e3 [_ [e5 [_ [e7 _]]]]]]] [[[hin hpk] had] hkp]] /=.
+rewrite -e1 -e3 -e5 -e7 hin hpk had hkp /=.
+move=> s0 k0 t0 hexit [hk0 [hs0 hv0]].
+have hk25 : k0 = 25.
+- by smt().
+move: hs0.
+rewrite hk25 /= => hs0.
+rewrite hs0 hv0 /=.
+move=> s1 k1 t1 _ [_ [hs1 hv1]].
+rewrite hs1 hv1 /=.
+move=> s2 k2 t2 _ [_ [hs2 hv2]].
+rewrite hs2 hv2 /=.
+move=> s3 l0 t3 _ [_ [hs3 hv3]].
+rewrite hs3 hv3 /=.
+move=> s4 k3 t4 _ [_ [hs4 hv4]].
+rewrite hs4 /=.
+move=> r0 [hr0 hvr0].
+rewrite hv4 hvr0 hr0 /=.
+move=> b0 o0 t5 _ [_ [_ hv5]].
+rewrite hv5 /=.
+move=> k4 t6 _ [_ hv6].
+rewrite hv6 /=.
+move=> l1 t7 _ [_ hv7] r1 [hr1 hvr1].
+rewrite hv7 hvr1 hr1 /=.
+move=> bo0 l2 t8 hexit2 [hl2 [ho2 hv8]].
+rewrite hv8 /=.
+move: ho2.
+rewrite (_ : l2 = 4) 1:/#.
+by done.
 qed.
 
 (* ---- fips202/common/subreadwrite_ASIZE.jinc (namespace A_1) ---- *)
