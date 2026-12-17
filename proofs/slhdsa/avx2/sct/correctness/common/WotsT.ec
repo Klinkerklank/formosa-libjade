@@ -1,7 +1,6 @@
 (* WotsT.ec: the functional correctness of WOTS+ (FIPS 205 Algorithms 5 to
    8).
 
-
    Every specification function f gets three lemmas about the Jasmin
    procedure that implements it:
      f_terminates : the procedure is lossless (it always terminates);
@@ -409,7 +408,6 @@ proof.
   rewrite W32.to_uintD_small W32.to_uint1 /= /#. (* so a + 1 < 2^32 *)
 qed.
 
-
 (* One lane of the update loop, in parts. Lane j has pos lp j and stop
    ls j; the queue holds chain qu k at index k, with start st and stop en.
    The lane is busy while pos < stop; its step advances pos by one if it
@@ -420,13 +418,11 @@ op adv  (lp ls : int -> W32.t) (j : int) : W32.t = lp j + if lp j \ult ls j then
 (* lane j reaches its stop in this step *)
 op fin  (lp ls : int -> W32.t) (j : int) : bool  = adv lp ls j = ls j.
 
-
 (* The pos and stop of lane j after its step. *)
 op nposj  (lp ls qu st : int -> W32.t) (q : W32.t) (j : int) : W32.t =
   if fin lp ls j then st (to_uint (qu (to_uint q))) else adv lp ls j.
 op nstopj (lp ls qu en : int -> W32.t) (q : W32.t) (j : int) : W32.t =
   if fin lp ls j then en (to_uint (qu (to_uint q))) else ls j.
-
 
 (* The lanes and the queue head after the step of lane j. *)
 op npos  (lp ls qu st : int -> W32.t) (q : W32.t) (j : int) : int -> W32.t = setl lp j (nposj lp ls qu st q j).
@@ -2055,7 +2051,6 @@ proof.
     smt().                         (* so a = b *)
   by smt().
 qed.
-
 
 (* The two inner copy loops of a lane step: work with slot c set to lane j
    of cur, and cur with lane j set to slot c of work. *)
@@ -3707,7 +3702,6 @@ proof.
   wp. call wots_pkFromSig_inner_terminates. (* WOTS: wots_pkfromsig always terminates *)
   by auto.                                  (* only simple assignments remain *)
 qed.
-
 
 (* (SHAKE) Correctness: if __wots_pkfromsig terminates, its result is the one
    of the specification (partial correctness). *)

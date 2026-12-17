@@ -116,7 +116,6 @@ qed.
 op csum_spec (d : int list) (i : int) : int =
   foldl (fun (c j : int) => c + 16 - 1 - nth 0 d j) 0 (range 0 i).
 
-
 (* One more digit adds w - 1 - d[i]. *)
 lemma csum_specS (d : int list) (i : int) :
   0 <= i => csum_spec d (i + 1) = csum_spec d i + 15 - nth 0 d i.

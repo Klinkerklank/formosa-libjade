@@ -225,7 +225,6 @@ proof.
   by rewrite /truncateu8 W4u8.bits8_div //=. (* both are to_uint w, cut to 8 bits *)
 qed.
 
-
 (* Byte j of the ADRS bytes is byte 3 - j mod 4 of word j / 4: each word
    is stored big-endian. *)
 lemma nth_adrs_of (a : W32.t Array8.t) (j : int) :

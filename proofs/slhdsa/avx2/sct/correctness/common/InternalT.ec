@@ -62,7 +62,6 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
  Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
 
-
 (* The procedures of the layers below, in this same model M. *)
 clone AdrsT.AdrsShakeT as Adrs with theory B <- B. (* ADRS procedures *)
 clone MiscT.MiscShakeT as Misc with theory B <- B. (* Miscellaneous procedures *)
@@ -356,8 +355,6 @@ proof.
   wp. skip. move=> &hr _ r0 r1 r2 /=.                   (* xmss_node's precondition for the top node: z = h' *)
   rewrite W32.of_uintK. exact (le_modz _ _ ge0_spx_hp). (* h' mod 2^32 <= h', as h' >= 0 *)
 qed.
-
-
 
 (* (SHAKE) Correctness: if slh_keygen_internal_ terminates, its result is the
    one of the specification (partial correctness). *)
@@ -909,8 +906,6 @@ proof.
   by wp.                               (* only simple assignments remain *)
 qed.
 
-
-
 (* (SHAKE) Correctness: if __slh_dsa_keygen terminates, it returns (PK, SK)
    of the specification (partial correctness). *)
 lemma slh_keygen_correct (_sk_seed _sk_prf _pk_seed : bytes) :
@@ -970,8 +965,6 @@ proof.
     (* if: the context length is invalid *)
     - by wp. (* only simple assignments remain *)
 qed.
-
-
 
 (* (SHAKE) Correctness: if __slh_dsa_sign terminates, its result is the one
    of the specification (partial correctness). *)
@@ -1084,8 +1077,6 @@ proof.
     - by wp. (* only simple assignments remain *)
 qed.
 
-
-
 (* (SHAKE) Correctness: if __slh_dsa_verify terminates, its result is the one
    of the specification (partial correctness). *)
 lemma slh_verify_correct (_mem : global_mem_t) (_msg _ctx _sig _pk : bytes) :
@@ -1184,7 +1175,6 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
  Array_md_len Array_mgf1_out256 Array_spx_k Array_spx_m Array_spx_sig
  Array_xmss_sig WArray_xmss_sig Array_xmss_stack_bytes WArray_xmss_stack_bytes
  Array_xmss_tree_bytes WArray_xmss_tree_bytes.
-
 
 (* The procedures of the layers below, in this same model M. *)
 clone AdrsT.AdrsSha2sT as Adrs with theory B <- B.
@@ -1441,7 +1431,6 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
  Array_wots_sig8 WArray_wots_sig8 Array_xmss_sig WArray_xmss_sig
  Array_xmss_stack_bytes WArray_xmss_stack_bytes Array_xmss_tree_bytes
  WArray_xmss_tree_bytes.
-
 
 (* The procedures of the layers below, in this same model M. *)
 clone AdrsT.AdrsSha2lT as Adrs with theory B <- B.

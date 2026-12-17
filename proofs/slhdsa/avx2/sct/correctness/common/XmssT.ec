@@ -1,7 +1,6 @@
 (* XmssT.ec: the functional correctness of XMSS (FIPS 205 Algorithms 9 to
    11).
 
-
    Every specification function f gets three lemmas about the Jasmin
    procedure that implements it:
      f_terminates : the procedure is lossless (it always terminates);

@@ -1,7 +1,6 @@
 (* ForsT.ec: the functional correctness of FORS (FIPS 205 Algorithms 14 to
    17).
 
-
    Every specification function f gets three lemmas about the Jasmin
    procedure that implements it:
      f_terminates : the procedure is lossless (it always terminates);
@@ -47,7 +46,6 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
  Array_spx_n WArray_spx_n Array_spx_sig Array_wots_lanes
  Array_wots_lanes_bytes WArray_wots_lanes_bytes Array_wots_sig WArray_wots_sig
  Array_wots_sig4 WArray_wots_sig4 Array_xmss_sig Array_xmss_tree_bytes.
-
 
 (* The procedures of the layers below, in this same model M. *)
 clone AdrsT.AdrsShakeT         as Adrs     with theory B <- B.
@@ -358,7 +356,6 @@ proof.
     rewrite /Array_sk_bytes.to_list nth_mkseq 1:/# /=.             (* the byte of the result *)
     by rewrite {1}(divz_eq i spx_n) mulrC addrC.                   (* i = (i / n) n + i mod n *)
 qed.
-
 
 (* (SHAKE) Completeness: __fors_leaves_x4 always terminates, with the four
    leaves of the specification (total correctness: fors_leaves_x4_terminates
@@ -687,7 +684,6 @@ proof.
     rewrite hi hz hle /= -hz.         (* only 0 <= z is left ... *)
     by case: (W32.to_uint_cmp z{hr}). (* ... as z is a word *)
 qed.
-
 
 (* (SHAKE) Completeness: __forest_label always terminates, with the position
    of node (i, z) (total correctness: forest_label_terminates and
@@ -2034,8 +2030,6 @@ proof.
   done.                                                    (* k m + q *)
 qed.
 
-
-
 (* The FORS signature as k (a + 1) blocks of n bytes: block c is, in tree
    i = c / (a + 1), the secret value (c mod (a + 1) = 0) or the
    authentication node of height c mod (a + 1) - 1. *)
@@ -2778,14 +2772,6 @@ proof.
   proc.                                            (* replace M.__fors_pkfromsig by its body *)
   wp. call fors_pkFromSig_inner_terminates. by wp. (* FORS: fors_pkfromsig always terminates *)
 qed.
-
-
-
-
-
-
-
-
 
 (* The spec of fors_pkFromSig, tree by tree: in tree i, the leaf index is
    fx i, the secret value fsk i and the authentication node of height k
@@ -4459,7 +4445,6 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
  Array_xmss_sig WArray_xmss_sig Array_xmss_stack_bytes WArray_xmss_stack_bytes
  Array_xmss_tree_bytes WArray_xmss_tree_bytes.
 
-
 (* The procedures of the layers below, in this same model M. *)
 clone AdrsT.AdrsSha2sT         as Adrs     with theory B <- B.
 clone MiscT.MiscSha2sT         as Misc     with theory B <- B.
@@ -5085,7 +5070,6 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
  Array_wots_sig8 WArray_wots_sig8 Array_xmss_sig WArray_xmss_sig
  Array_xmss_stack_bytes WArray_xmss_stack_bytes Array_xmss_tree_bytes
  WArray_xmss_tree_bytes.
-
 
 (* The procedures of the layers below, in this same model M. *)
 clone AdrsT.AdrsSha2lT         as Adrs     with theory B <- B.
