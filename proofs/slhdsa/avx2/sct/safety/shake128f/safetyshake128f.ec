@@ -3335,7 +3335,115 @@ qed.
 lemma xmss_pkfromsig_proof _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
   xmss_pkfromsig_spec _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /xmss_pkfromsig_spec.
+proc.
+wp.
+ecall (__copy_nbytes_proof param_36 b_param param_35 (BArray16.init_arr (W8.of_int 255))).
+wp.
+
+(* up the tree: the authentication node k is read at 560 + 16 k *)
+while (to_uint k <= 3 /\ to_uint offset = 560 + 16 * to_uint k
+       /\ is_init b_sig_xmss 0 608 /\ valid trace_xmss_pkfromsig).
+- wp.
+  ecall (__copy_nbytes_proof param_34 (BArray16.init_arr (W8.of_int 255)) param_33 (BArray16.init_arr (W8.of_int 255))).
+  wp.
+  ecall (__H_proof param_32 b_param_0 param_31 (BArray16.init_arr (W8.of_int 255)) param_30 (BArray32.init_arr (W8.of_int 255)) param_29 (BArray16.init_arr (W8.of_int 255)) param_28 (BArray16.init_arr (W8.of_int 255))).
+  seq 12 : (to_uint k < 3 /\ to_uint offset = 560 + 16 * to_uint k
+            /\ is_init b_sig_xmss 0 608 /\ valid trace_xmss_pkfromsig).
+  - wp.
+    ecall (__adrs_set_tree_height_proof param_13 (BArray32.init_arr (W8.of_int 255)) param_12).
+    auto => &hr [[hk [ho [hi hv]]] hlt] /=.
+    move: hlt.
+    rewrite W32.ultE /= => hlt.
+    rewrite hi hv /=.
+    by smt().
+  seq 1 : (to_uint k < 3 /\ to_uint offset = 560 + 16 * to_uint k
+           /\ is_init b_sig_xmss 0 608 /\ valid trace_xmss_pkfromsig).
+
+  - if.
+
+    (* the authentication node is the right child *)
+    - wp.
+      ecall (__copy_nbytes_proof param_20 b_param_2 param_19 b_param_1).
+      wp.
+      ecall (__copy_nbytes_proof param_18 b_param_3 param_17 (BArray16.init_arr (W8.of_int 255))).
+      wp.
+      ecall (__adrs_set_tree_index_proof param_16 (BArray32.init_arr (W8.of_int 255)) param_15).
+      wp.
+      ecall (__adrs_get_tree_index_proof param_14 (BArray32.init_arr (W8.of_int 255))).
+      auto => &hr [[hk [ho [hi hv]]] _] /=.
+      rewrite hv /=.
+      move=> r0 hv0 r1 [hr1 hv1] r2 [hr2 hv2].
+      rewrite hk ho hi hv0 hv1 hv2 hr1 hr2 /=.
+      split.
+      - rewrite SBI608_16.is_init_get_sub //=.
+        - by smt(W32.to_uint_cmp).
+        - by smt(W32.to_uint_cmp).
+        apply (BI608.is_init_sub _ _ _ _ _ hi).
+        - by smt(W32.to_uint_cmp).
+        by smt(W32.to_uint_cmp).
+      move=> _ r3 [hr3 hv3].
+      rewrite hr3 hv3 /=.
+      by smt(W32.to_uint_cmp).
+
+    (* the authentication node is the left child *)
+    wp.
+    ecall (__copy_nbytes_proof param_27 b_param_4 param_26 (BArray16.init_arr (W8.of_int 255))).
+    wp.
+    ecall (__copy_nbytes_proof param_25 b_param_6 param_24 b_param_5).
+    wp.
+    ecall (__adrs_set_tree_index_proof param_23 (BArray32.init_arr (W8.of_int 255)) param_22).
+    wp.
+    ecall (__adrs_get_tree_index_proof param_21 (BArray32.init_arr (W8.of_int 255))).
+    auto => &hr [[hk [ho [hi hv]]] _] /=.
+    move=> r0 hv0 r1 [hr1 hv1].
+    rewrite ho hk hi hv hv0 hv1 hr1 /=.
+    split.
+    - rewrite SBI608_16.is_init_get_sub //=.
+      - by smt(W32.to_uint_cmp).
+      - by smt(W32.to_uint_cmp).
+      apply (BI608.is_init_sub _ _ _ _ _ hi).
+      - by smt(W32.to_uint_cmp).
+      by smt(W32.to_uint_cmp).
+    move=> _ r2 [hr2 hv2] r3 [hr3 hv3].
+    rewrite hr2 hv2 hr3 hv3 /=.
+    by smt(W32.to_uint_cmp).
+
+  (* the parent, and the next height *)
+  auto => &hr [hk [ho [hi hv]]] /=.
+  move=> r0 [hr0 hv0] r1 [hr1 hv1].
+  rewrite hi hv hv0 hv1 hr0 hr1 /=.
+  rewrite W32.to_uintD_small /=.
+  - by smt().
+  rewrite W64.to_uintD_small /=.
+  - by smt().
+  by smt().
+
+(* the WOTS+ public key, the leaf the path starts from *)
+wp.
+ecall (__adrs_set_tree_index_proof param_11 (BArray32.init_arr (W8.of_int 255)) param_10).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_9 (BArray32.init_arr (W8.of_int 255)) param_8).
+wp.
+ecall (__wots_pkfromsig_proof param_7 b_param_8 param_6 b_param_7 param_5 (BArray16.init_arr (W8.of_int 255)) param_4 (BArray16.init_arr (W8.of_int 255)) param_3 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_2 (BArray32.init_arr (W8.of_int 255)) param_1).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_0 (BArray32.init_arr (W8.of_int 255)) param).
+auto => &hr h /=.
+move: h => [[e1 [e2 [e3 [e4 [e5 [e6 [e7 [e8 [e9 [e10 e11]]]]]]]]]] [[[hs hm] hp] ha]].
+move: hs hm hp ha.
+rewrite e1 e3 e5 e7 => hs hm hp ha.
+move=> r0 [hr0 hv0] r1 [hr1 hv1].
+split.
+- apply (BI608.is_init_sub _ _ _ _ _ hs).
+  - by done.
+  by done.
+move=> _ r2 [[hr2 hr2'] hv2] r3 [hr3 hv3] r4 [hr4 hv4].
+rewrite hs hm hp ha hr0 hv0 hr1 hv1 hr2 hr2' hv2 hr3 hv3 hr4 hv4 /=.
+move=> k0 off0 tr0 _ [_ [_ hv]] r5 [hr5 hv5].
+by rewrite hv hv5 hr5.
 qed.
 
 lemma __xmss_pkfromsig_proof _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
