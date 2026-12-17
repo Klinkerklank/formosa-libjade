@@ -3950,25 +3950,225 @@ qed.
 lemma xmss_sign_proof _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs :
   xmss_sign_spec _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /xmss_sign_spec.
+proc.
+wp.
+ecall (__wots_sign_proof param_13 b_param param_12 (BArray16.init_arr (W8.of_int 255)) param_11 (BArray16.init_arr (W8.of_int 255)) param_10 (BArray16.init_arr (W8.of_int 255)) param_9 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_8 (BArray32.init_arr (W8.of_int 255)) param_7).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_6 (BArray32.init_arr (W8.of_int 255)) param_5).
+wp.
+
+(* the authentication path: one node at offset 560 + 16 j per height j,
+   the sibling index k below 2^(h' - j) *)
+while (to_uint j <= 9 /\ to_uint offset = 560 + 16 * to_uint j
+       /\ (to_uint j < 9 => to_uint k < 2 ^ (9 - to_uint j))
+       /\ is_init b_sig_xmss 560 (16 * to_uint j) /\ valid trace_xmss_sign).
+- wp.
+  ecall (__xmss_node_proof param_4 b_param_0 param_3 (BArray16.init_arr (W8.of_int 255)) param_2 param_1 param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+  auto => &hr [[hj [ho [hk [hi hv]]]] hlt] /=.
+  move: hlt.
+  rewrite W32.ultE /= => hlt.
+  have hj1 : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1.
+  - rewrite W32.to_uintD_small /=.
+    - by smt().
+    by done.
+  have ho1 : to_uint (offset{hr} + W64.of_int 16) = to_uint offset{hr} + 16.
+  - rewrite W64.to_uintD_small /=.
+    - by smt().
+    by done.
+  have hsh : to_uint (k{hr} `>>` W8.one) = to_uint k{hr} %/ 2.
+  - rewrite /(`>>`) W32.to_uint_shr /=.
+    - by done.
+    by done.
+  rewrite hj1 ho1 (shl1E (9 - to_uint j{hr})) 1:/#.
+  split.
+  - have := W32.to_uint_cmp j{hr}.
+    by smt(pow2_small).
+  move=> _ r [[hr1 hr2] hvr].
+  rewrite hv hvr hr1 hr2 /=.
+  have hk' := hk hlt.
+  have [hj0 _] := W32.to_uint_cmp j{hr}.
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - move=> h2.
+    apply xor1_lt.
+    - by smt().
+    rewrite hsh ltz_divLR 1://.
+    rewrite (_ : 9 - (to_uint j{hr} + 1) = 8 - to_uint j{hr}) 1:/#.
+    rewrite (_ : 2 ^ (8 - to_uint j{hr}) * 2 = 2 ^ (9 - to_uint j{hr})).
+    - rewrite (_ : 9 - to_uint j{hr} = 8 - to_uint j{hr} + 1) 1:/# exprS 1:/#.
+      by ring.
+    by exact hk'.
+  split.
+  - rewrite /is_init => i hi1 hi2.
+    rewrite SBArray704_16.is_init_cell_set.
+    by smt(BArray16.init_arrP).
+  by smt().
+
+(* the start, and the WOTS+ signature before the path *)
+auto => &hr h /=.
+move: h => [[e1 [e2 [e3 [e4 [e5 [e6 [e7 [e8 [e9 [e10 e11]]]]]]]]]] [_ [hinit hidx]]].
+move: hinit hidx.
+rewrite e3 e5 e8 => hinit hidx.
+move: hinit.
+rewrite e1 e6 => hinit.
+move: hidx.
+rewrite /(`<<`) /= => hidx.
+rewrite hinit hidx /=.
+split.
+- apply (xor1_lt _ 9).
+  - by done.
+  by exact hidx.
+move=> b_sig j0 k0 off0 tr0 hexit [hj [ho [hk [hi hv]]]] r0 [hr0 hv0] r1 [hr1 hv1] r2 [[hr2 hr2'] hv2].
+rewrite hv hv0 hv1 hv2 hr0 hr1 hr2 hr2' /=.
+have hj3 : to_uint j0 = 9.
+- move: hexit.
+  rewrite W32.ultE /=.
+  by smt().
+move: hi.
+by rewrite hj3.
 qed.
 
 lemma __xmss_sign_proof _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs :
   __xmss_sign_spec _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__xmss_sign_spec.
+proc.
+wp.
+ecall (xmss_sign_proof param_4 b_param param_3 (BArray16.init_arr (W8.of_int 255)) param_2 (BArray16.init_arr (W8.of_int 255)) param_1 param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma xmss_pkfromsig_proof _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
   xmss_pkfromsig_spec _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /xmss_pkfromsig_spec.
+proc.
+wp.
+ecall (__copy_nbytes_proof param_36 b_param param_35 (BArray16.init_arr (W8.of_int 255))).
+wp.
+
+(* up the tree: the authentication node k is read at 560 + 16 k *)
+while (to_uint k <= 9 /\ to_uint offset = 560 + 16 * to_uint k
+       /\ is_init b_sig_xmss 0 704 /\ valid trace_xmss_pkfromsig).
+- wp.
+  ecall (__copy_nbytes_proof param_34 (BArray16.init_arr (W8.of_int 255)) param_33 (BArray16.init_arr (W8.of_int 255))).
+  wp.
+  ecall (__H_proof param_32 b_param_0 param_31 (BArray16.init_arr (W8.of_int 255)) param_30 (BArray32.init_arr (W8.of_int 255)) param_29 (BArray16.init_arr (W8.of_int 255)) param_28 (BArray16.init_arr (W8.of_int 255))).
+  seq 12 : (to_uint k < 9 /\ to_uint offset = 560 + 16 * to_uint k
+            /\ is_init b_sig_xmss 0 704 /\ valid trace_xmss_pkfromsig).
+  - wp.
+    ecall (__adrs_set_tree_height_proof param_13 (BArray32.init_arr (W8.of_int 255)) param_12).
+    auto => &hr [[hk [ho [hi hv]]] hlt] /=.
+    move: hlt.
+    rewrite W32.ultE /= => hlt.
+    rewrite hi hv /=.
+    by smt().
+  seq 1 : (to_uint k < 9 /\ to_uint offset = 560 + 16 * to_uint k
+           /\ is_init b_sig_xmss 0 704 /\ valid trace_xmss_pkfromsig).
+
+  - if.
+
+    (* the authentication node is the right child *)
+    - wp.
+      ecall (__copy_nbytes_proof param_20 b_param_2 param_19 b_param_1).
+      wp.
+      ecall (__copy_nbytes_proof param_18 b_param_3 param_17 (BArray16.init_arr (W8.of_int 255))).
+      wp.
+      ecall (__adrs_set_tree_index_proof param_16 (BArray32.init_arr (W8.of_int 255)) param_15).
+      wp.
+      ecall (__adrs_get_tree_index_proof param_14 (BArray32.init_arr (W8.of_int 255))).
+      auto => &hr [[hk [ho [hi hv]]] _] /=.
+      rewrite hv /=.
+      move=> r0 hv0 r1 [hr1 hv1] r2 [hr2 hv2].
+      rewrite hk ho hi hv0 hv1 hv2 hr1 hr2 /=.
+      split.
+      - rewrite SBI704_16.is_init_get_sub //=.
+        - by smt(W32.to_uint_cmp).
+        - by smt(W32.to_uint_cmp).
+        apply (BI704.is_init_sub _ _ _ _ _ hi).
+        - by smt(W32.to_uint_cmp).
+        by smt(W32.to_uint_cmp).
+      move=> _ r3 [hr3 hv3].
+      rewrite hr3 hv3 /=.
+      by smt(W32.to_uint_cmp).
+
+    (* the authentication node is the left child *)
+    wp.
+    ecall (__copy_nbytes_proof param_27 b_param_4 param_26 (BArray16.init_arr (W8.of_int 255))).
+    wp.
+    ecall (__copy_nbytes_proof param_25 b_param_6 param_24 b_param_5).
+    wp.
+    ecall (__adrs_set_tree_index_proof param_23 (BArray32.init_arr (W8.of_int 255)) param_22).
+    wp.
+    ecall (__adrs_get_tree_index_proof param_21 (BArray32.init_arr (W8.of_int 255))).
+    auto => &hr [[hk [ho [hi hv]]] _] /=.
+    move=> r0 hv0 r1 [hr1 hv1].
+    rewrite ho hk hi hv hv0 hv1 hr1 /=.
+    split.
+    - rewrite SBI704_16.is_init_get_sub //=.
+      - by smt(W32.to_uint_cmp).
+      - by smt(W32.to_uint_cmp).
+      apply (BI704.is_init_sub _ _ _ _ _ hi).
+      - by smt(W32.to_uint_cmp).
+      by smt(W32.to_uint_cmp).
+    move=> _ r2 [hr2 hv2] r3 [hr3 hv3].
+    rewrite hr2 hv2 hr3 hv3 /=.
+    by smt(W32.to_uint_cmp).
+
+  (* the parent, and the next height *)
+  auto => &hr [hk [ho [hi hv]]] /=.
+  move=> r0 [hr0 hv0] r1 [hr1 hv1].
+  rewrite hi hv hv0 hv1 hr0 hr1 /=.
+  rewrite W32.to_uintD_small /=.
+  - by smt().
+  rewrite W64.to_uintD_small /=.
+  - by smt().
+  by smt().
+
+(* the WOTS+ public key, the leaf the path starts from *)
+wp.
+ecall (__adrs_set_tree_index_proof param_11 (BArray32.init_arr (W8.of_int 255)) param_10).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_9 (BArray32.init_arr (W8.of_int 255)) param_8).
+wp.
+ecall (__wots_pkfromsig_proof param_7 b_param_8 param_6 b_param_7 param_5 (BArray16.init_arr (W8.of_int 255)) param_4 (BArray16.init_arr (W8.of_int 255)) param_3 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_2 (BArray32.init_arr (W8.of_int 255)) param_1).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_0 (BArray32.init_arr (W8.of_int 255)) param).
+auto => &hr h /=.
+move: h => [[e1 [e2 [e3 [e4 [e5 [e6 [e7 [e8 [e9 [e10 e11]]]]]]]]]] [[[hs hm] hp] ha]].
+move: hs hm hp ha.
+rewrite e1 e3 e5 e7 => hs hm hp ha.
+move=> r0 [hr0 hv0] r1 [hr1 hv1].
+split.
+- apply (BI704.is_init_sub _ _ _ _ _ hs).
+  - by done.
+  by done.
+move=> _ r2 [[hr2 hr2'] hv2] r3 [hr3 hv3] r4 [hr4 hv4].
+rewrite hs hm hp ha hr0 hv0 hr1 hv1 hr2 hr2' hv2 hr3 hv3 hr4 hv4 /=.
+move=> k0 off0 tr0 _ [_ [_ hv]] r5 [hr5 hv5].
+by rewrite hv hv5 hr5.
 qed.
 
 lemma __xmss_pkfromsig_proof _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
   __xmss_pkfromsig_spec _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__xmss_pkfromsig_spec.
+proc.
+wp.
+ecall (xmss_pkfromsig_proof param_4 b_param param_3 param_2 (BArray704.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray16.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/ht/ht_shake.jinc ---- *)
@@ -3976,31 +4176,250 @@ qed.
 lemma __ht_update_idx_proof _idx_leaf _idx_tree _b_idx_tree :
   __ht_update_idx_spec _idx_leaf _idx_tree _b_idx_tree.
 proof.
-admit.
+hint +safety.
+rewrite /__ht_update_idx_spec.
+proc.
+auto => />.
+move=> _.
+rewrite W32.andwC.
+apply: (StdOrder.IntOrder.ler_lt_trans _ _ _ (W32.to_uint_ule_andw _ _)).
+by rewrite W32.of_uintK.
 qed.
 
 lemma ht_sign_proof _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf :
   ht_sign_spec _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf.
 proof.
-admit.
+hint +safety.
+rewrite /ht_sign_spec.
+proc.
+wp.
+
+(* layers 1 .. d - 1: one XMSS signature of 704 bytes each, at 704 j *)
+while (1 <= to_uint j <= 7 /\ to_uint offset = 704 * to_uint j
+       /\ is_init b_sig_ht 0 (704 * to_uint j) /\ is_init b_idx_tree 0 12
+       /\ valid trace_ht_sign).
+- seq 59 : (1 <= to_uint j < 7 /\ to_uint offset = 704 * to_uint j
+            /\ is_init b_sig_ht 0 (704 * to_uint j + 704) /\ is_init b_idx_tree 0 12
+            /\ valid trace_ht_sign).
+  - wp.
+    ecall (__xmss_sign_proof param_27 b_param param_26 (BArray16.init_arr (W8.of_int 255)) param_25 (BArray16.init_arr (W8.of_int 255)) param_24 param_23 (BArray16.init_arr (W8.of_int 255)) param_22 (BArray32.init_arr (W8.of_int 255))).
+    wp.
+    ecall (__copy_nbytes_proof param_21 b_param_0 param_20 (BArray16.init_arr (W8.of_int 255))).
+    wp.
+    ecall (__adrs_set_tree_addr_proof param_19 (BArray32.init_arr (W8.of_int 255)) param_18 (BArray12.init_arr (W8.of_int 255))).
+    wp.
+    ecall (__adrs_set_layer_addr_proof param_17 (BArray32.init_arr (W8.of_int 255)) param_16).
+    wp.
+    ecall (__ht_update_idx_proof param_15 param_14 b_param_1).
+    auto => &hr [[[hj1 hj2] [ho [hs [ht hv]]]] hlt] /=.
+    move: hlt.
+    rewrite W32.ultE /= => hlt.
+    rewrite ht /=.
+    move=> r0 [[_ [hr0 hl0]] hv0] r1 [hr1 hv1] r2 [hr2 hv2] r3 [hr3 hv3].
+    move: hl0.
+    rewrite /(`<<`) /= => hl0.
+    rewrite /(`<<`) /= hl0 /=.
+    move=> r4 [[hr4 hr4'] hv4].
+    rewrite hv hv0 hr0 hv1 hr1 hv2 hr2 hv3 hr3 hv4 hr4 hr4' ho /=.
+    split.
+    - by smt().
+    split.
+    - rewrite /is_init => i hi1 hi2.
+      rewrite SBArray4928_704.is_init_cell_set.
+      by smt(BArray704.init_arrP).
+    by smt().
+  seq 1 : (1 <= to_uint j < 7 /\ to_uint offset = 704 * to_uint j
+           /\ is_init b_sig_ht 0 (704 * to_uint j + 704) /\ is_init b_idx_tree 0 12
+           /\ valid trace_ht_sign).
+
+  - if.
+
+    (* below the top layer: the root of this XMSS tree *)
+    - wp.
+      ecall (__xmss_pkfromsig_proof param_33 (BArray16.init_arr (W8.of_int 255)) param_32 param_31 (BArray704.init_arr (W8.of_int 255)) param_30 (BArray16.init_arr (W8.of_int 255)) param_29 (BArray16.init_arr (W8.of_int 255)) param_28 (BArray32.init_arr (W8.of_int 255))).
+      by auto.
+
+    (* the top layer: its root is PK.root, not part of the signature *)
+    by auto.
+
+  (* the next layer *)
+  auto => &hr [[hj1 hj2] [ho [hs [ht hv]]]] /=.
+  rewrite ht hv /=.
+  have hj : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1.
+  - rewrite W32.to_uintD_small /=.
+    - by smt().
+    by done.
+  rewrite hj W64.to_uintD_small /=.
+  - by smt().
+  rewrite ho.
+  split.
+  - by smt().
+  split.
+  - by smt().
+  by rewrite (_ : 704 * (to_uint j{hr} + 1) = 704 * to_uint j{hr} + 704) 1:/#.
+
+(* layer 0: the XMSS signature on the FORS public key, and its root *)
+wp.
+ecall (__xmss_pkfromsig_proof param_13 b_param_2 param_12 param_11 (BArray704.init_arr (W8.of_int 255)) param_10 (BArray16.init_arr (W8.of_int 255)) param_9 (BArray16.init_arr (W8.of_int 255)) param_8 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__xmss_sign_proof param_7 b_param_3 param_6 (BArray16.init_arr (W8.of_int 255)) param_5 (BArray16.init_arr (W8.of_int 255)) param_4 param_3 (BArray16.init_arr (W8.of_int 255)) param_2 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_tree_addr_proof param_1 (BArray32.init_arr (W8.of_int 255)) param_0 b_param_4).
+wp.
+ecall (__adrs_init_proof param b_param_5).
+wp.
+
+(* copy the tree index, one 32-bit word at a time *)
+while (0 <= i <= 3 /\ is_init b_idx_tree 0 (4 * i) /\ valid trace_ht_sign).
+- auto => &hr [[hi [hb hv]] hlt] /=.
+  rewrite hv /=.
+  split.
+  - by smt().
+  split.
+  - rewrite (_ : 4 * (i{hr} + 1) = i{hr} * 4 + 4) 1:/#.
+    apply BI12.is_init_set32d_grow.
+    - by rewrite /= (_ : i{hr} * 4 = 4 * i{hr}) 1:/# hb.
+    by smt().
+  by smt().
+
+(* the start, and the exit of both loops; 1 << h' is 512 *)
+auto => &hr h /=.
+move: h.
+rewrite /(`<<`) /= => h.
+rewrite /(`<<`) /=.
+move: h => [[e1 [e2 [e3 [e4 [e5 [e6 [e7 [e8 [e9 [e10 e11]]]]]]]]]] [[[[hf hs] hp] ht] hl]].
+move: hf hs hp ht hl.
+rewrite e1 e2 e4 e6 e8 => hf hs hp ht hl.
+rewrite hf hs hp ht hl /=.
+move=> bt i0 tr0 hi0 [hi [hb hv]] r0 [hr0 hv0].
+have hi3 : i0 = 3.
+- by smt().
+move: hb.
+rewrite hi3 /= => hb.
+rewrite hb /=.
+move=> r1 [hr1 hv1] r2 [[hr2 hr2'] hv2] r3 [[hr3 hr3'] hv3].
+rewrite hv hv0 hr0 hv1 hr1 hv2 hr2 hr2' hv3 hr3 hr3' /=.
+move=> bt1 bs0 j0 off0 tr1 hj0 [[hj1 hj2] [_ [hs0 [_ hv']]]].
+have hj : to_uint j0 = 7.
+- move: hj0.
+  rewrite W32.ultE /=.
+  by smt().
+move: hs0.
+by rewrite hj hv'.
 qed.
 
 lemma __ht_sign_proof _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf :
   __ht_sign_spec _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf.
 proof.
-admit.
+hint +safety.
+rewrite /__ht_sign_spec.
+proc.
+wp.
+ecall (ht_sign_proof param_4 b_param param_3 (BArray16.init_arr (W8.of_int 255)) param_2 (BArray16.init_arr (W8.of_int 255)) param_1 (BArray16.init_arr (W8.of_int 255)) param_0 (BArray12.init_arr (W8.of_int 255)) param).
+by auto.
 qed.
 
 lemma ht_verify_proof _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot :
   ht_verify_spec _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot.
 proof.
-admit.
+hint +safety.
+rewrite /ht_verify_spec.
+proc.
+wp.
+ecall (__memcmp_proof param_23 (BArray16.init_arr (W8.of_int 255)) param_22 (BArray16.init_arr (W8.of_int 255))).
+wp.
+
+(* layers 1 .. d - 1: the XMSS signature of 704 bytes at 704 j *)
+while (1 <= to_uint j <= 7 /\ to_uint offset = 704 * to_uint j
+       /\ is_init b_sig_ht 0 4928 /\ is_init b_idx_tree 0 12
+       /\ valid trace_ht_verify).
+- wp.
+  ecall (__xmss_pkfromsig_proof param_21 (BArray16.init_arr (W8.of_int 255)) param_20 param_19 b_param param_18 (BArray16.init_arr (W8.of_int 255)) param_17 (BArray16.init_arr (W8.of_int 255)) param_16 (BArray32.init_arr (W8.of_int 255))).
+  wp.
+  ecall (__copy_nbytes_proof param_15 b_param_0 param_14 (BArray16.init_arr (W8.of_int 255))).
+  wp.
+  ecall (__adrs_set_tree_addr_proof param_13 (BArray32.init_arr (W8.of_int 255)) param_12 (BArray12.init_arr (W8.of_int 255))).
+  wp.
+  ecall (__adrs_set_layer_addr_proof param_11 (BArray32.init_arr (W8.of_int 255)) param_10).
+  wp.
+  ecall (__ht_update_idx_proof param_9 param_8 b_param_1).
+  auto => &hr [[[hj1 hj2] [ho [hs [ht hv]]]] hlt] /=.
+  move: hlt.
+  rewrite W32.ultE /= => hlt.
+  rewrite ht /=.
+  move=> r0 [[hr0 hl0] hv0] r1 [hr1 hv1] r2 [hr2 hv2] r3 [hr3 hv3].
+  split.
+  - rewrite SBI4928_704.is_init_get_sub //=.
+    - by smt().
+    - by smt().
+    apply (BI4928.is_init_sub _ _ _ _ _ hs).
+    - by smt().
+    by smt().
+  move=> _ r4 [[hr4 hr4'] hv4].
+  rewrite hs hv hv0 hr0 hl0 hv1 hr1 hv2 hr2 hv3 hr3 hv4 hr4 hr4' /=.
+  have hj : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1.
+  - rewrite W32.to_uintD_small /=.
+    - by smt().
+    by done.
+  rewrite hj W64.to_uintD_small /=.
+  - by smt().
+  by smt().
+
+(* layer 0: the root from the XMSS signature on the FORS public key *)
+wp.
+ecall (__xmss_pkfromsig_proof param_7 b_param_3 param_6 param_5 b_param_2 param_4 (BArray16.init_arr (W8.of_int 255)) param_3 (BArray16.init_arr (W8.of_int 255)) param_2 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_tree_addr_proof param_1 (BArray32.init_arr (W8.of_int 255)) param_0 b_param_4).
+wp.
+ecall (__adrs_init_proof param b_param_5).
+wp.
+
+(* copy the tree index, one 32-bit word at a time *)
+while (0 <= i <= 3 /\ is_init b_idx_tree 0 (4 * i) /\ valid trace_ht_verify).
+- auto => &hr [[hi [hb hv]] hlt] /=.
+  rewrite hv /=.
+  split.
+  - by smt().
+  split.
+  - rewrite (_ : 4 * (i{hr} + 1) = i{hr} * 4 + 4) 1:/#.
+    apply BI12.is_init_set32d_grow.
+    - by rewrite /= (_ : i{hr} * 4 = 4 * i{hr}) 1:/# hb.
+    by smt().
+  by smt().
+
+(* the start, and the exit of both loops *)
+auto => &hr h /=.
+case: h => [[e1 [e2 [e3 [e4 [e5 [e6 [e7 [e8 [e9 [e10 e11]]]]]]]]]] h].
+case: h => [hpr [htr [hps [hsg hpf]]]].
+move: hpr htr hps hsg hpf.
+rewrite e1 e4 e6 e8 e10 => hpr htr hps hsg hpf.
+rewrite hpr htr hps hsg hpf /=.
+move=> bt i0 tr0 hi0 [hi [hb hv]] r0 [hr0 hv0].
+have hi3 : i0 = 3.
+- by smt().
+move: hb.
+rewrite hi3 /= => hb.
+rewrite hb /=.
+move=> r1 [hr1 hv1].
+split.
+- apply (BI4928.is_init_sub _ _ _ _ _ hsg).
+  - by done.
+  by done.
+move=> _ r2 [[hr2 hr2'] hv2].
+rewrite hv hv0 hr0 hv1 hr1 hv2 hr2 hr2' /=.
+move=> bt1 j0 off0 tr1 _ [_ [_ [_ hv']]] r3 hv3.
+by rewrite hv' hv3.
 qed.
 
 lemma __ht_verify_proof _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot :
   __ht_verify_spec _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot.
 proof.
-admit.
+hint +safety.
+rewrite /__ht_verify_spec.
+proc.
+wp.
+ecall (ht_verify_proof param_4 (BArray16.init_arr (W8.of_int 255)) param_3 (BArray4928.init_arr (W8.of_int 255)) param_2 (BArray16.init_arr (W8.of_int 255)) param_1 (BArray12.init_arr (W8.of_int 255)) param_0 param (BArray16.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/misc/baseb.jinc (namespace baseb_fors) ---- *)
