@@ -25,10 +25,11 @@ require Xof.
 from CryptoSpecs require Keccak1600_Spec.
 from Jasmin require import JWord JUtils JArray.
 require import MldsaConstants.
-require Parameters MldsaT.
-require import Array4 Array7 Array25 Array28 Array32 Array48 Array64 Array136 Array168.
-require import Array2 WArray2 WArray224.
-require import WArray32 WArray48 WArray64 WArray136 WArray168.
+from Spec require Parameters.
+require MldsaT.
+from JazzEC require import Array4 Array7 Array25 Array28 Array32 Array48 Array64 Array136 Array168.
+from JazzEC require import Array2 WArray2 WArray224.
+from JazzEC require import WArray32 WArray48 WArray64 WArray136 WArray168.
 require import Avx2red.
 from Keccak require import Keccakf1600 Keccak1600_ref Keccak1600_fixedsizes_ref.
 from Keccak require import Keccakf1600_avx2 Keccak1600_avx2 Keccak1600_fixedsizes_avx2.

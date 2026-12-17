@@ -996,7 +996,12 @@ seq 2 2 : (={glob A,k1} /\ k0{1} = k2{2}); 1: by auto.
   (!H1.bad{2} <=> 
              Some H2.mtgt{2} = dec  CCA.sk{2}.`1.`2 (oget CCA.cstar{2}))).
   auto => /> &2 f Hf kpair Hkpair b Hb m Hm.
-  smt(mem_empty get_setE fdom_set @FMap @FSet @List).
+  rewrite fdom0 /=; case: (dec kpair.`2 (enc (f m) kpair.`1 m) = Some m) => [->|hd] /=.
+  + rewrite fdom_set fdom0 fset0U get_set_sameE /=; split.
+    + by move=> c1 hc1; rewrite !assoc_cons hc1.
+    by move=> m2 hm2; rewrite get_set_neqE.
+  rewrite fdom0 (eq_sym (Some m)) hd /= => c1 hc1.
+  by rewrite assoc_cons hc1.
 
 case (H1.bad{1}).
 rnd;wp;call(:H1.bad,false,CCA.cstar{2} <> None /\ 

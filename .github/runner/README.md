@@ -5,9 +5,13 @@ Host-side provisioning for the machines behind the self-hosted workflows:
 - [`bench.yml`](../workflows/bench.yml) (cycle benchmarks): one **matrix job
   per bench machine**, each machine's runner advertising a
   `bench-<microarchitecture>` label (e.g. `bench-skylake`);
-- [`proofs.yml`](../workflows/proofs.yml) (EasyCrypt proof check): any
-  runner advertising the `proofs` label, including a Linux VM on a Mac
-  (see [macOS host](#macos-host-linux-vm)).
+- [`checks.yml`](../workflows/checks.yml) (constant-time, extraction, KAT
+  and memcheck): the first two on any runner advertising the `proofs`
+  label, including a Linux VM on a Mac (see
+  [macOS host](#macos-host-linux-vm)), the last on an x86-64 runner.
+
+The EasyCrypt proofs ([`proofs.yml`](../workflows/proofs.yml)) are checked
+on GitHub-hosted runners.
 
 Every runner instance uses the same image and supervisor, and runs one
 ephemeral container per job.
@@ -19,7 +23,7 @@ on the GitHub side.
 ## Security model (designed for a public repo)
 
 A self-hosted runner executes job code on your machine, so on a **public**
-repo it is an RCE vector. The bench, proofs and checks workflows are built to
+repo it is an RCE vector. The bench and checks workflows are built to
 contain that:
 
 - **No unreviewed fork code runs** (the primary defense). A PR from a branch
@@ -146,7 +150,7 @@ the store bounded.
 
 ## macOS host (Linux VM)
 
-The proofs and constant-time checks do not depend on the OS, so an
+The constant-time and extraction checks do not depend on the OS, so an
 Apple-silicon Mac serves them from a **long-lived Linux VM** that plays the
 part of the Linux host above: the VM runs Docker, the multi-user nix daemon,
 and the same `run-runner.sh` loop, and each job still gets a fresh container.
@@ -204,9 +208,9 @@ sudo launchctl bootstrap system /Library/LaunchDaemons/io.lima.ci.plist
 
 Inside the VM (`limactl shell ci`), follow the Linux host setup: rootless
 Docker, multi-user nix (see below), then the systemd unit above with
-several `proofs` instances, each pinned to its own CPUs (`CPUSET`; the
-proofs job runs one EasyCrypt job per two CPUs it sees). On a 16-CPU VM, three
-5-CPU instances leave one CPU for the docker and nix daemons:
+several `proofs` instances, each pinned to its own CPUs (`CPUSET`). On a
+16-CPU VM, three 5-CPU instances leave one CPU for the docker and nix
+daemons:
 
 ```
 i=1; for cpus in 0-4 5-9 10-14; do

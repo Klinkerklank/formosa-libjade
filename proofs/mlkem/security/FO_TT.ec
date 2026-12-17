@@ -1443,7 +1443,11 @@ proof.
   proc; if => //; inline *; wp.
   rcondf{1} ^if; 1: by auto.
   rcondf{2} ^if; 1: by auto.
-  auto => />; smt (get_setE).
+  auto => /> &2 hee hx r _; split => hxm hl; have {hee} hee := hee hl.
+  + by rewrite get_set_sameE oget_some; apply eq_except_set_eq.
+  apply/eq_exceptP => y hy; rewrite get_setE.
+  case: (y = x{2}) => [->|_]; last by move/eq_exceptP: hee; apply.
+  by rewrite -some_oget.
 qed.
 
 local lemma H_bad_Orclb1' &m : 
@@ -1641,11 +1645,13 @@ proof.
     if => //; 1: by auto => />; smt(findP_Some findP_None).
     elim * => rv_R; inline *.  
     if => //; wp; skip => />; 2:smt(findP_Some).
-    move => &2 ??? H *.
+    move => &2 hc hd hlog.
     pose P := (fun (m : plaintext) (r : randomness) => c{2} = enc r OW_PCVA.sk{2}.`1 m).
-    case ((find P Gm.log{2} <> None)) => /= ?; last by  smt(findP_Some).
-    have := H; rewrite ifT;
-    smt(@List findP_Some findP_None).
+    rewrite hc /=.
+    have := findP_Some P Gm.log{2}.
+    case: (find P Gm.log{2}) => //= -[x y] /(_ x y) /= [hlx _].
+    case: (x = oget (dec OW_PCVA.sk{2}.`2 c{2})) => [heq|//].
+    by move: hlog; rewrite -heq domE hlx.
   
   + by move=> *; islossless.
   + by move=> _; proc; inline 1; wp; skip => /#.

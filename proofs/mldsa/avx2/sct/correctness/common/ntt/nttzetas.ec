@@ -23,7 +23,7 @@ require import MldsaConstants.
 require import Nttlogspec Nttspec Listred.
 
 (* -------------------------------------------------------------------- *)
-require import Array2 Array4 Array8 Array16.
+from JazzEC require import Array2 Array4 Array8 Array16.
 
 (* -------------------------------------------------------------------- *)
 op topair ['a] (s : 'a list) =

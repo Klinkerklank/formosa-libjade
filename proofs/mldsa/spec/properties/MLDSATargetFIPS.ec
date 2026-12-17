@@ -1,9 +1,9 @@
 require import AllCore IntDiv List Distr DList DMap StdOrder StdBigop.
 from Jasmin require import JWord.
-require import Array256.
-require import Parameters GFq Rq ConcreteDRing.
+from JazzEC require import Array256.
+from Spec require import Parameters GFq Rq ConcreteDRing.
 require import DistrExtras.
-require MLDSA_ExpandS.
+from Spec require MLDSA_ExpandS.
 require MLDSAProof DVect.
 require import JWordExtra.
 require ChallengeFiber.

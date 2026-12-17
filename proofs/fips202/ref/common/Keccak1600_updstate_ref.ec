@@ -37,7 +37,7 @@ require import JWordList.
 from CryptoSpecs require import FIPS202_Keccakf1600.
 from CryptoSpecs require import FIPS202_SHA3_Spec Keccakf1600_Spec Keccak1600_Spec.
 
-require import Keccak1600_ref Keccakf1600.
+from Keccak require import Keccak1600_ref Keccakf1600.
 require import Keccak1600_statebytes Keccak1600_subreadwrite Keccak1600_updstate.
 require import Keccak1600_updstate_finish.
 

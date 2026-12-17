@@ -2,7 +2,8 @@ require import AllCore List IntDiv RealExp.
 from Jasmin require import JModel_x86.
 require import CircuitBindings Bindings MldsaConstants.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
-require import XArray256 Array256 WArray1024.
+require import XArray256.
+from JazzEC require import Array256 WArray1024.
 require BaseT PolynomialT CommonReduceT.
 
 (* The fused passes of the signing norm tests: an addition (or a

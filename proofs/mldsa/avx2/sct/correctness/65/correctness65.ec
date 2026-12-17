@@ -1,9 +1,11 @@
 require import AllCore IntDiv List.
 from Jasmin require import JModel_x86.
-require import Mldsa65.
+from JazzEC require import Mldsa65.
 from Spec require import Spec65.
-require import Array32 Array640 Array768 Array1952 Array3309 Array4032 JWordList.
-from JazzEC require Instances65.
+from JazzEC require import Array32 Array640 Array768 Array1952 Array3309
+  Array4032.
+require import JWordList.
+require Instances65.
 import MLDSA65.
 
 (* The correctness of the AVX2 implementation of ML-DSA-65: key

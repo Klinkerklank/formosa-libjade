@@ -1,13 +1,13 @@
 require import AllCore IntDiv List Distr DList DInterval PROM FMap BitEncoding.
 from Jasmin require import JByte_array JWord.
-require import Array256.
+from JazzEC require import Array256.
 
-require import Parameters GFq Rq.
-require MLDSA_ROSep_Hop6.
-require import MLDSA_RO MLDSA_ROSep MLDSA_ROSep_Hop1 MLDSA_ROSep_Hop2 MLDSA_ROSep_Hop3.
+from Spec require import Parameters GFq Rq.
+from Spec require MLDSA_ROSep_Hop6.
+from Spec require import MLDSA_RO MLDSA_ROSep MLDSA_ROSep_Hop1 MLDSA_ROSep_Hop2 MLDSA_ROSep_Hop3.
 require import DistrExtra.
-require import MLDSA_ROSep_Hop4 MLDSA_ROSep_Hop5 MLDSA_ROSep_Hop6.
-require import MLDSA_ExpandS.
+from Spec require import MLDSA_ROSep_Hop4 MLDSA_ROSep_Hop5 MLDSA_ROSep_Hop6.
+from Spec require import MLDSA_ExpandS.
 require DMap.
 
 require import Leakage.

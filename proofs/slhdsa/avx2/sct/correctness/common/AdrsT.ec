@@ -51,10 +51,7 @@ import Array_fors_kpad_bytes WArray_fors_kpad_bytes Array_fors_roots
 
 (* ------------------------------------------------------------------ *)
 (* ADRS <- toByte(0, 32): the zero address that Algorithms 12, 13, 18, 19
-   and 20 start from.
-
-   formosa-xmss: Correctness_Address.zero_addr_res (__zero_address_; the
-   same eight zero words). *)
+   and 20 start from. *)
 
 (* (SHAKE) Termination: __adrs_init always terminates. *)
 lemma adrs_init_terminates : islossless M.__adrs_init.
@@ -65,7 +62,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_init terminates, its result is the one of
-   the specification (partial correctness). *)
+   the specification (partial correctness).
+
+   Implementation: M.__adrs_init (Jasmin).
+   Specification:  toByte (FIPS205_Encoding). *)
 lemma adrs_init_correct :
   hoare [ M.__adrs_init :
        true
@@ -100,11 +100,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setLayerAddress(l) sets the layer address (bytes 0 to 3,
-   word 0).
-
-   formosa-xmss: none as a lemma (set_layer_addr is inlined in its proofs);
-   the word layout is the one of RFC 8391, so the address lemmas of
-   Correctness_Address carry over. *)
+   word 0). *)
 
 (* (SHAKE) Termination: __adrs_set_layer_addr always terminates. *)
 lemma adrs_set_layer_addr_terminates : islossless M.__adrs_set_layer_addr.
@@ -114,7 +110,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_layer_addr terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_layer_addr (Jasmin).
+   Specification:  setLayerAddress (FIPS205_Address). *)
 lemma adrs_set_layer_addr_correct (_a : adrs) (_l : int) :
   hoare [ M.__adrs_set_layer_addr :
        adrs_of adrs = _a
@@ -147,10 +146,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeAddress(t) sets the 12-byte tree address (bytes 4 to
-   15, words 1 to 3, most significant word first).
-
-   formosa-xmss: none (XMSS has a 64-bit tree address, set_tree_addr is
-   inlined). *)
+   15, words 1 to 3, most significant word first). *)
 
 (* (SHAKE) Termination: __adrs_set_tree_addr always terminates. *)
 lemma adrs_set_tree_addr_terminates : islossless M.__adrs_set_tree_addr.
@@ -161,7 +157,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_tree_addr terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_addr (Jasmin).
+   Specification:  setTreeAddress (FIPS205_Address). *)
 lemma adrs_set_tree_addr_correct (_a : adrs) (_t : int) :
   hoare [ M.__adrs_set_tree_addr :
        adrs_of adrs = _a
@@ -198,10 +197,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTypeAndClear(Y) sets the type (bytes 16 to 19, word 4)
-   and clears the last 12 bytes (words 5 to 7).
-
-   formosa-xmss: none (set_type does not clear in RFC 8391; the proof is a
-   word-by-word computation as in Correctness_Address). *)
+   and clears the last 12 bytes (words 5 to 7). *)
 
 (* (SHAKE) Termination: __adrs_set_type_and_clear always terminates. *)
 lemma adrs_set_type_and_clear_terminates : islossless M.__adrs_set_type_and_clear.
@@ -212,7 +208,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_type_and_clear terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_type_and_clear (Jasmin).
+   Specification:  setTypeAndClear (FIPS205_Address). *)
 lemma adrs_set_type_and_clear_correct (_a : adrs) (_y : int) :
   hoare [ M.__adrs_set_type_and_clear :
        adrs_of adrs = _a
@@ -233,8 +232,8 @@ proof.
   rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.           (* slice a 0 16 keeps words 0 to 3 *)
   rewrite W32.of_uintK (modz_small t{hr}).                        (* the type fits in a word: to_uint (of_int t) = t ... *)
   - by done.                                                      (* ... as 0 <= t < 2^32 *)
-  rewrite !toByte0 //.                                            (* toByte 0 n is n zero bytes, on both sides *)
-  by rewrite !cat_nseq // cats0 -!catA.                           (* three times four zero bytes are twelve *)
+  - rewrite !toByte0 //.                                          (* toByte 0 n is n zero bytes, on both sides *)
+    by rewrite !cat_nseq // cats0 -!catA.                         (* three times four zero bytes are twelve *)
 qed.
 
 (* (SHAKE) Completeness: __adrs_set_type_and_clear always terminates, with
@@ -253,10 +252,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setKeyPairAddress(i) sets the key pair address (bytes 20 to
-   23, word 5).
-
-   formosa-xmss: none (RFC 8391's set_ots_addr is the same word; inlined
-   there). *)
+   23, word 5). *)
 
 (* (SHAKE) Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma adrs_set_key_pair_addr_terminates : islossless M.__adrs_set_key_pair_addr.
@@ -266,7 +262,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_key_pair_addr terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_key_pair_addr (Jasmin).
+   Specification:  setKeyPairAddress (FIPS205_Address). *)
 lemma adrs_set_key_pair_addr_correct (_a : adrs) (_i : int) :
   hoare [ M.__adrs_set_key_pair_addr :
        adrs_of adrs = _a
@@ -302,9 +301,7 @@ qed.
 (* Table 1: ADRS.setTreeHeight(z), that is setChainAddress(z): bytes 24 to
    27, word 6. The implementation's __adrs_set_chain_addr writes the same
    word, but no extracted procedure calls it (the WOTS+ chains set the chain
-   address in their x4/x8 lanes), so this lemma covers both.
-
-   formosa-xmss: none (set_tree_height is inlined). *)
+   address in their x4/x8 lanes), so this lemma covers both. *)
 
 (* (SHAKE) Termination: __adrs_set_tree_height always terminates. *)
 lemma adrs_set_tree_height_terminates : islossless M.__adrs_set_tree_height.
@@ -314,7 +311,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_tree_height terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_height (Jasmin).
+   Specification:  setTreeHeight (FIPS205_Address). *)
 lemma adrs_set_tree_height_correct (_a : adrs) (_z : int) :
   hoare [ M.__adrs_set_tree_height :
        adrs_of adrs = _a
@@ -348,9 +348,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeIndex(i), that is setHashAddress(i): bytes 28 to 31,
-   word 7. As for setTreeHeight, this lemma also covers setHashAddress.
-
-   formosa-xmss: none (set_tree_index is inlined). *)
+   word 7. As for setTreeHeight, this lemma also covers setHashAddress. *)
 
 (* (SHAKE) Termination: __adrs_set_tree_index always terminates. *)
 lemma adrs_set_tree_index_terminates : islossless M.__adrs_set_tree_index.
@@ -360,7 +358,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_set_tree_index terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_index (Jasmin).
+   Specification:  setTreeIndex (FIPS205_Address). *)
 lemma adrs_set_tree_index_correct (_a : adrs) (_i : int) :
   hoare [ M.__adrs_set_tree_index :
        adrs_of adrs = _a
@@ -403,7 +404,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_get_key_pair_addr terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_get_key_pair_addr (Jasmin).
+   Specification:  getKeyPairAddress (FIPS205_Address). *)
 lemma adrs_get_key_pair_addr_correct (_a : adrs) :
   hoare [ M.__adrs_get_key_pair_addr :
        adrs_of adrs = _a
@@ -434,9 +438,7 @@ proof.
 qed.
 
 (* ------------------------------------------------------------------ *)
-(* Table 1: ADRS.getTreeIndex() reads the tree index.
-
-   formosa-xmss: Address.get_tree_index (an op, no lemma about the code). *)
+(* Table 1: ADRS.getTreeIndex() reads the tree index. *)
 
 (* (SHAKE) Termination: __adrs_get_tree_index always terminates. *)
 lemma adrs_get_tree_index_terminates : islossless M.__adrs_get_tree_index.
@@ -446,7 +448,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_get_tree_index terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_get_tree_index (Jasmin).
+   Specification:  getTreeIndex (FIPS205_Address). *)
 lemma adrs_get_tree_index_correct (_a : adrs) :
   hoare [ M.__adrs_get_tree_index :
        adrs_of adrs = _a
@@ -479,11 +484,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 4.2: ADRS as the 32-byte string the specification hashes: every
    word byte-swapped to big-endian (the specification's ADRS is that byte
-   string already).
-
-   formosa-xmss: Correctness_Address.addr_to_bytes_correctness
-   (__addr_to_bytes, the same eight big-endian words): reusable almost as
-   is. *)
+   string already). *)
 
 (* (SHAKE) Termination: __adrs_to_bytes always terminates. *)
 lemma adrs_to_bytes_terminates : islossless M.__adrs_to_bytes.
@@ -494,7 +495,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_to_bytes terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__adrs_to_bytes (Jasmin).
+   Specification:  none: FIPS205_Address keeps ADRS as its 32 bytes already. *)
 lemma adrs_to_bytes_correct (_a : adrs) :
   hoare [ M.__adrs_to_bytes :
        adrs_of adrs = _a
@@ -538,7 +542,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __adrs_clone terminates, its result is the same
-   address as its argument (partial correctness). *)
+   address as its argument (partial correctness).
+
+   Implementation: M.__adrs_clone (Jasmin).
+   Specification:  none: the result is the argument address. *)
 lemma adrs_clone_correct (_a : adrs) :
   hoare [ M.__adrs_clone :
        adrs_of adrs = _a
@@ -553,19 +560,19 @@ proof.
   - auto. move=> &hr [[[hi0 hi4] hprev] hlt] /=.
     rewrite (copy64 adrs{hr} adrs_new{hr} i{hr}). (* one 64-bit copy sets words 2i and 2i + 1 ... *)
     - by done.                                    (* ... as 0 <= i < 4 *)
-    split.
-    - by smt().                                   (* the counter stays in range *)
-    move=> j hj.                                  (* word j below 2(i + 1) ... *)
-    rewrite !get_setE 1,2:/#.                     (* ... as ifs *)
-    by smt().                                     (* a new word, or an old one by the invariant *)
+    - split.
+      - by smt().                                 (* the counter stays in range *)
+      - move=> j hj.                              (* word j below 2(i + 1) ... *)
+        rewrite !get_setE 1,2:/#.                 (* ... as ifs *)
+        by smt().                                 (* a new word, or an old one by the invariant *)
 
   (* while: code before the copy loop *)
-  auto. move=> &hr <- /=. split.
-  - by smt().                       (* the invariant holds at entry, with i = 0 *)
-  move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
-  congr.                            (* ... so compare the words ... *)
-  apply Array8.tP => j hj.
-  by smt().                         (* ... all 8 of them are copied *)
+  - auto. move=> &hr <- /=. split.
+    - by smt().                         (* the invariant holds at entry, with i = 0 *)
+    - move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
+      congr.                            (* ... so compare the words ... *)
+      apply Array8.tP => j hj.
+      by smt().                         (* ... all 8 of them are copied *)
 qed.
 
 (* (SHAKE) Completeness: __adrs_clone always terminates, with the same
@@ -597,10 +604,7 @@ import Array_adrsc_fors WArray_adrsc_fors Array_fors_kpad8_bytes
 
 (* ------------------------------------------------------------------ *)
 (* ADRS <- toByte(0, 32): the zero address that Algorithms 12, 13, 18, 19
-   and 20 start from.
-
-   formosa-xmss: Correctness_Address.zero_addr_res (__zero_address_; the
-   same eight zero words). *)
+   and 20 start from. *)
 
 (* (SHA2-128) Termination: __adrs_init always terminates. *)
 lemma adrs_init_terminates : islossless M.__adrs_init.
@@ -611,7 +615,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_init terminates, its result is the one
-   of the specification (partial correctness). *)
+   of the specification (partial correctness).
+
+   Implementation: M.__adrs_init (Jasmin).
+   Specification:  toByte (FIPS205_Encoding). *)
 lemma adrs_init_correct :
   hoare [ M.__adrs_init :
        true
@@ -646,11 +653,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setLayerAddress(l) sets the layer address (bytes 0 to 3,
-   word 0).
-
-   formosa-xmss: none as a lemma (set_layer_addr is inlined in its proofs);
-   the word layout is the one of RFC 8391, so the address lemmas of
-   Correctness_Address carry over. *)
+   word 0). *)
 
 (* (SHA2-128) Termination: __adrs_set_layer_addr always terminates. *)
 lemma adrs_set_layer_addr_terminates : islossless M.__adrs_set_layer_addr.
@@ -660,7 +663,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_layer_addr terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_layer_addr (Jasmin).
+   Specification:  setLayerAddress (FIPS205_Address). *)
 lemma adrs_set_layer_addr_correct (_a : adrs) (_l : int) :
   hoare [ M.__adrs_set_layer_addr :
        adrs_of adrs = _a
@@ -693,10 +699,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeAddress(t) sets the 12-byte tree address (bytes 4 to
-   15, words 1 to 3, most significant word first).
-
-   formosa-xmss: none (XMSS has a 64-bit tree address, set_tree_addr is
-   inlined). *)
+   15, words 1 to 3, most significant word first). *)
 
 (* (SHA2-128) Termination: __adrs_set_tree_addr always terminates. *)
 lemma adrs_set_tree_addr_terminates : islossless M.__adrs_set_tree_addr.
@@ -707,7 +710,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_tree_addr terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_addr (Jasmin).
+   Specification:  setTreeAddress (FIPS205_Address). *)
 lemma adrs_set_tree_addr_correct (_a : adrs) (_t : int) :
   hoare [ M.__adrs_set_tree_addr :
        adrs_of adrs = _a
@@ -744,10 +750,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTypeAndClear(Y) sets the type (bytes 16 to 19, word 4)
-   and clears the last 12 bytes (words 5 to 7).
-
-   formosa-xmss: none (set_type does not clear in RFC 8391; the proof is a
-   word-by-word computation as in Correctness_Address). *)
+   and clears the last 12 bytes (words 5 to 7). *)
 
 (* (SHA2-128) Termination: __adrs_set_type_and_clear always terminates. *)
 lemma adrs_set_type_and_clear_terminates : islossless M.__adrs_set_type_and_clear.
@@ -758,7 +761,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_type_and_clear terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_type_and_clear (Jasmin).
+   Specification:  setTypeAndClear (FIPS205_Address). *)
 lemma adrs_set_type_and_clear_correct (_a : adrs) (_y : int) :
   hoare [ M.__adrs_set_type_and_clear :
        adrs_of adrs = _a
@@ -779,8 +785,8 @@ proof.
   rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.           (* slice a 0 16 keeps words 0 to 3 *)
   rewrite W32.of_uintK (modz_small t{hr}).                        (* the type fits in a word: to_uint (of_int t) = t ... *)
   - by done.                                                      (* ... as 0 <= t < 2^32 *)
-  rewrite !toByte0 //.                                            (* toByte 0 n is n zero bytes, on both sides *)
-  by rewrite !cat_nseq // cats0 -!catA.                           (* three times four zero bytes are twelve *)
+  - rewrite !toByte0 //.                                          (* toByte 0 n is n zero bytes, on both sides *)
+    by rewrite !cat_nseq // cats0 -!catA.                         (* three times four zero bytes are twelve *)
 qed.
 
 (* (SHA2-128) Completeness: __adrs_set_type_and_clear always terminates, with
@@ -799,10 +805,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setKeyPairAddress(i) sets the key pair address (bytes 20 to
-   23, word 5).
-
-   formosa-xmss: none (RFC 8391's set_ots_addr is the same word; inlined
-   there). *)
+   23, word 5). *)
 
 (* (SHA2-128) Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma adrs_set_key_pair_addr_terminates : islossless M.__adrs_set_key_pair_addr.
@@ -812,7 +815,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_key_pair_addr terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_key_pair_addr (Jasmin).
+   Specification:  setKeyPairAddress (FIPS205_Address). *)
 lemma adrs_set_key_pair_addr_correct (_a : adrs) (_i : int) :
   hoare [ M.__adrs_set_key_pair_addr :
        adrs_of adrs = _a
@@ -848,9 +854,7 @@ qed.
 (* Table 1: ADRS.setTreeHeight(z), that is setChainAddress(z): bytes 24 to
    27, word 6. The implementation's __adrs_set_chain_addr writes the same
    word, but no extracted procedure calls it (the WOTS+ chains set the chain
-   address in their x4/x8 lanes), so this lemma covers both.
-
-   formosa-xmss: none (set_tree_height is inlined). *)
+   address in their x4/x8 lanes), so this lemma covers both. *)
 
 (* (SHA2-128) Termination: __adrs_set_tree_height always terminates. *)
 lemma adrs_set_tree_height_terminates : islossless M.__adrs_set_tree_height.
@@ -860,7 +864,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_tree_height terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_height (Jasmin).
+   Specification:  setTreeHeight (FIPS205_Address). *)
 lemma adrs_set_tree_height_correct (_a : adrs) (_z : int) :
   hoare [ M.__adrs_set_tree_height :
        adrs_of adrs = _a
@@ -894,9 +901,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeIndex(i), that is setHashAddress(i): bytes 28 to 31,
-   word 7. As for setTreeHeight, this lemma also covers setHashAddress.
-
-   formosa-xmss: none (set_tree_index is inlined). *)
+   word 7. As for setTreeHeight, this lemma also covers setHashAddress. *)
 
 (* (SHA2-128) Termination: __adrs_set_tree_index always terminates. *)
 lemma adrs_set_tree_index_terminates : islossless M.__adrs_set_tree_index.
@@ -906,7 +911,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_set_tree_index terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_index (Jasmin).
+   Specification:  setTreeIndex (FIPS205_Address). *)
 lemma adrs_set_tree_index_correct (_a : adrs) (_i : int) :
   hoare [ M.__adrs_set_tree_index :
        adrs_of adrs = _a
@@ -949,7 +957,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_get_key_pair_addr terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_get_key_pair_addr (Jasmin).
+   Specification:  getKeyPairAddress (FIPS205_Address). *)
 lemma adrs_get_key_pair_addr_correct (_a : adrs) :
   hoare [ M.__adrs_get_key_pair_addr :
        adrs_of adrs = _a
@@ -980,9 +991,7 @@ proof.
 qed.
 
 (* ------------------------------------------------------------------ *)
-(* Table 1: ADRS.getTreeIndex() reads the tree index.
-
-   formosa-xmss: Address.get_tree_index (an op, no lemma about the code). *)
+(* Table 1: ADRS.getTreeIndex() reads the tree index. *)
 
 (* (SHA2-128) Termination: __adrs_get_tree_index always terminates. *)
 lemma adrs_get_tree_index_terminates : islossless M.__adrs_get_tree_index.
@@ -992,7 +1001,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_get_tree_index terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_get_tree_index (Jasmin).
+   Specification:  getTreeIndex (FIPS205_Address). *)
 lemma adrs_get_tree_index_correct (_a : adrs) :
   hoare [ M.__adrs_get_tree_index :
        adrs_of adrs = _a
@@ -1025,9 +1037,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 11.2: ADRS^c, the 22-byte compressed address of the SHA2
    instantiations: layer byte, 8 tree address bytes, type byte, last 12
-   bytes.
-
-   formosa-xmss: none (RFC 8391 does not compress addresses). *)
+   bytes. *)
 
 (* (SHA2-128) Termination: __adrs_compress always terminates. *)
 lemma adrs_compress_terminates : islossless M.__adrs_compress.
@@ -1037,7 +1047,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_compress terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__adrs_compress (Jasmin).
+   Specification:  compress (FIPS205_Address). *)
 lemma adrs_compress_correct (_a : adrs) :
   hoare [ M.__adrs_compress :
        adrs_of adrs = _a
@@ -1080,7 +1093,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __adrs_clone terminates, its result is the same
-   address as its argument (partial correctness). *)
+   address as its argument (partial correctness).
+
+   Implementation: M.__adrs_clone (Jasmin).
+   Specification:  none: the result is the argument address. *)
 lemma adrs_clone_correct (_a : adrs) :
   hoare [ M.__adrs_clone :
        adrs_of adrs = _a
@@ -1095,19 +1111,19 @@ proof.
   - auto. move=> &hr [[[hi0 hi4] hprev] hlt] /=.
     rewrite (copy64 adrs{hr} adrs_new{hr} i{hr}). (* one 64-bit copy sets words 2i and 2i + 1 ... *)
     - by done.                                    (* ... as 0 <= i < 4 *)
-    split.
-    - by smt().                                   (* the counter stays in range *)
-    move=> j hj.                                  (* word j below 2(i + 1) ... *)
-    rewrite !get_setE 1,2:/#.                     (* ... as ifs *)
-    by smt().                                     (* a new word, or an old one by the invariant *)
+    - split.
+      - by smt().                                 (* the counter stays in range *)
+      - move=> j hj.                              (* word j below 2(i + 1) ... *)
+        rewrite !get_setE 1,2:/#.                 (* ... as ifs *)
+        by smt().                                 (* a new word, or an old one by the invariant *)
 
   (* while: code before the copy loop *)
-  auto. move=> &hr <- /=. split.
-  - by smt().                       (* the invariant holds at entry, with i = 0 *)
-  move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
-  congr.                            (* ... so compare the words ... *)
-  apply Array8.tP => j hj.
-  by smt().                         (* ... all 8 of them are copied *)
+  - auto. move=> &hr <- /=. split.
+    - by smt().                         (* the invariant holds at entry, with i = 0 *)
+    - move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
+      congr.                            (* ... so compare the words ... *)
+      apply Array8.tP => j hj.
+      by smt().                         (* ... all 8 of them are copied *)
 qed.
 
 (* (SHA2-128) Completeness: __adrs_clone always terminates, with the same
@@ -1204,10 +1220,7 @@ import Array_adrsc_2n WArray_adrsc_2n Array_adrsc_fors WArray_adrsc_fors
 
 (* ------------------------------------------------------------------ *)
 (* ADRS <- toByte(0, 32): the zero address that Algorithms 12, 13, 18, 19
-   and 20 start from.
-
-   formosa-xmss: Correctness_Address.zero_addr_res (__zero_address_; the
-   same eight zero words). *)
+   and 20 start from. *)
 
 (* (SHA2-192/256) Termination: __adrs_init always terminates. *)
 lemma adrs_init_terminates : islossless M.__adrs_init.
@@ -1218,7 +1231,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_init terminates, its result is the
-   one of the specification (partial correctness). *)
+   one of the specification (partial correctness).
+
+   Implementation: M.__adrs_init (Jasmin).
+   Specification:  toByte (FIPS205_Encoding). *)
 lemma adrs_init_correct :
   hoare [ M.__adrs_init :
        true
@@ -1253,11 +1269,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setLayerAddress(l) sets the layer address (bytes 0 to 3,
-   word 0).
-
-   formosa-xmss: none as a lemma (set_layer_addr is inlined in its proofs);
-   the word layout is the one of RFC 8391, so the address lemmas of
-   Correctness_Address carry over. *)
+   word 0). *)
 
 (* (SHA2-192/256) Termination: __adrs_set_layer_addr always terminates. *)
 lemma adrs_set_layer_addr_terminates : islossless M.__adrs_set_layer_addr.
@@ -1267,7 +1279,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_layer_addr terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_layer_addr (Jasmin).
+   Specification:  setLayerAddress (FIPS205_Address). *)
 lemma adrs_set_layer_addr_correct (_a : adrs) (_l : int) :
   hoare [ M.__adrs_set_layer_addr :
        adrs_of adrs = _a
@@ -1300,10 +1315,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeAddress(t) sets the 12-byte tree address (bytes 4 to
-   15, words 1 to 3, most significant word first).
-
-   formosa-xmss: none (XMSS has a 64-bit tree address, set_tree_addr is
-   inlined). *)
+   15, words 1 to 3, most significant word first). *)
 
 (* (SHA2-192/256) Termination: __adrs_set_tree_addr always terminates. *)
 lemma adrs_set_tree_addr_terminates : islossless M.__adrs_set_tree_addr.
@@ -1314,7 +1326,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_tree_addr terminates, its result
-   is the one of the specification (partial correctness). *)
+   is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_addr (Jasmin).
+   Specification:  setTreeAddress (FIPS205_Address). *)
 lemma adrs_set_tree_addr_correct (_a : adrs) (_t : int) :
   hoare [ M.__adrs_set_tree_addr :
        adrs_of adrs = _a
@@ -1351,10 +1366,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTypeAndClear(Y) sets the type (bytes 16 to 19, word 4)
-   and clears the last 12 bytes (words 5 to 7).
-
-   formosa-xmss: none (set_type does not clear in RFC 8391; the proof is a
-   word-by-word computation as in Correctness_Address). *)
+   and clears the last 12 bytes (words 5 to 7). *)
 
 (* (SHA2-192/256) Termination: __adrs_set_type_and_clear always terminates. *)
 lemma adrs_set_type_and_clear_terminates : islossless M.__adrs_set_type_and_clear.
@@ -1365,7 +1377,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_type_and_clear terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_type_and_clear (Jasmin).
+   Specification:  setTypeAndClear (FIPS205_Address). *)
 lemma adrs_set_type_and_clear_correct (_a : adrs) (_y : int) :
   hoare [ M.__adrs_set_type_and_clear :
        adrs_of adrs = _a
@@ -1386,8 +1401,8 @@ proof.
   rewrite drop0 !take_cat !size_toByte4 /= take0 cats0.           (* slice a 0 16 keeps words 0 to 3 *)
   rewrite W32.of_uintK (modz_small t{hr}).                        (* the type fits in a word: to_uint (of_int t) = t ... *)
   - by done.                                                      (* ... as 0 <= t < 2^32 *)
-  rewrite !toByte0 //.                                            (* toByte 0 n is n zero bytes, on both sides *)
-  by rewrite !cat_nseq // cats0 -!catA.                           (* three times four zero bytes are twelve *)
+  - rewrite !toByte0 //.                                          (* toByte 0 n is n zero bytes, on both sides *)
+    by rewrite !cat_nseq // cats0 -!catA.                         (* three times four zero bytes are twelve *)
 qed.
 
 (* (SHA2-192/256) Completeness: __adrs_set_type_and_clear always terminates,
@@ -1406,10 +1421,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setKeyPairAddress(i) sets the key pair address (bytes 20 to
-   23, word 5).
-
-   formosa-xmss: none (RFC 8391's set_ots_addr is the same word; inlined
-   there). *)
+   23, word 5). *)
 
 (* (SHA2-192/256) Termination: __adrs_set_key_pair_addr always terminates. *)
 lemma adrs_set_key_pair_addr_terminates : islossless M.__adrs_set_key_pair_addr.
@@ -1419,7 +1431,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_key_pair_addr terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_key_pair_addr (Jasmin).
+   Specification:  setKeyPairAddress (FIPS205_Address). *)
 lemma adrs_set_key_pair_addr_correct (_a : adrs) (_i : int) :
   hoare [ M.__adrs_set_key_pair_addr :
        adrs_of adrs = _a
@@ -1455,9 +1470,7 @@ qed.
 (* Table 1: ADRS.setTreeHeight(z), that is setChainAddress(z): bytes 24 to
    27, word 6. The implementation's __adrs_set_chain_addr writes the same
    word, but no extracted procedure calls it (the WOTS+ chains set the chain
-   address in their x4/x8 lanes), so this lemma covers both.
-
-   formosa-xmss: none (set_tree_height is inlined). *)
+   address in their x4/x8 lanes), so this lemma covers both. *)
 
 (* (SHA2-192/256) Termination: __adrs_set_tree_height always terminates. *)
 lemma adrs_set_tree_height_terminates : islossless M.__adrs_set_tree_height.
@@ -1467,7 +1480,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_tree_height terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_height (Jasmin).
+   Specification:  setTreeHeight (FIPS205_Address). *)
 lemma adrs_set_tree_height_correct (_a : adrs) (_z : int) :
   hoare [ M.__adrs_set_tree_height :
        adrs_of adrs = _a
@@ -1501,9 +1517,7 @@ qed.
 
 (* ------------------------------------------------------------------ *)
 (* Table 1: ADRS.setTreeIndex(i), that is setHashAddress(i): bytes 28 to 31,
-   word 7. As for setTreeHeight, this lemma also covers setHashAddress.
-
-   formosa-xmss: none (set_tree_index is inlined). *)
+   word 7. As for setTreeHeight, this lemma also covers setHashAddress. *)
 
 (* (SHA2-192/256) Termination: __adrs_set_tree_index always terminates. *)
 lemma adrs_set_tree_index_terminates : islossless M.__adrs_set_tree_index.
@@ -1513,7 +1527,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_set_tree_index terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_set_tree_index (Jasmin).
+   Specification:  setTreeIndex (FIPS205_Address). *)
 lemma adrs_set_tree_index_correct (_a : adrs) (_i : int) :
   hoare [ M.__adrs_set_tree_index :
        adrs_of adrs = _a
@@ -1556,7 +1573,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_get_key_pair_addr terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_get_key_pair_addr (Jasmin).
+   Specification:  getKeyPairAddress (FIPS205_Address). *)
 lemma adrs_get_key_pair_addr_correct (_a : adrs) :
   hoare [ M.__adrs_get_key_pair_addr :
        adrs_of adrs = _a
@@ -1587,9 +1607,7 @@ proof.
 qed.
 
 (* ------------------------------------------------------------------ *)
-(* Table 1: ADRS.getTreeIndex() reads the tree index.
-
-   formosa-xmss: Address.get_tree_index (an op, no lemma about the code). *)
+(* Table 1: ADRS.getTreeIndex() reads the tree index. *)
 
 (* (SHA2-192/256) Termination: __adrs_get_tree_index always terminates. *)
 lemma adrs_get_tree_index_terminates : islossless M.__adrs_get_tree_index.
@@ -1599,7 +1617,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_get_tree_index terminates, its
-   result is the one of the specification (partial correctness). *)
+   result is the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_get_tree_index (Jasmin).
+   Specification:  getTreeIndex (FIPS205_Address). *)
 lemma adrs_get_tree_index_correct (_a : adrs) :
   hoare [ M.__adrs_get_tree_index :
        adrs_of adrs = _a
@@ -1632,9 +1653,7 @@ qed.
 (* ------------------------------------------------------------------ *)
 (* Section 11.2: ADRS^c, the 22-byte compressed address of the SHA2
    instantiations: layer byte, 8 tree address bytes, type byte, last 12
-   bytes.
-
-   formosa-xmss: none (RFC 8391 does not compress addresses). *)
+   bytes. *)
 
 (* (SHA2-192/256) Termination: __adrs_compress always terminates. *)
 lemma adrs_compress_terminates : islossless M.__adrs_compress.
@@ -1644,7 +1663,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_compress terminates, its result is
-   the one of the specification (partial correctness). *)
+   the one of the specification (partial correctness).
+
+   Implementation: M.__adrs_compress (Jasmin).
+   Specification:  compress (FIPS205_Address). *)
 lemma adrs_compress_correct (_a : adrs) :
   hoare [ M.__adrs_compress :
        adrs_of adrs = _a
@@ -1687,7 +1709,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __adrs_clone terminates, its result is the same
-   address as its argument (partial correctness). *)
+   address as its argument (partial correctness).
+
+   Implementation: M.__adrs_clone (Jasmin).
+   Specification:  none: the result is the argument address. *)
 lemma adrs_clone_correct (_a : adrs) :
   hoare [ M.__adrs_clone :
        adrs_of adrs = _a
@@ -1702,19 +1727,19 @@ proof.
   - auto. move=> &hr [[[hi0 hi4] hprev] hlt] /=.
     rewrite (copy64 adrs{hr} adrs_new{hr} i{hr}). (* one 64-bit copy sets words 2i and 2i + 1 ... *)
     - by done.                                    (* ... as 0 <= i < 4 *)
-    split.
-    - by smt().                                   (* the counter stays in range *)
-    move=> j hj.                                  (* word j below 2(i + 1) ... *)
-    rewrite !get_setE 1,2:/#.                     (* ... as ifs *)
-    by smt().                                     (* a new word, or an old one by the invariant *)
+    - split.
+      - by smt().                                 (* the counter stays in range *)
+      - move=> j hj.                              (* word j below 2(i + 1) ... *)
+        rewrite !get_setE 1,2:/#.                 (* ... as ifs *)
+        by smt().                                 (* a new word, or an old one by the invariant *)
 
   (* while: code before the copy loop *)
-  auto. move=> &hr <- /=. split.
-  - by smt().                       (* the invariant holds at entry, with i = 0 *)
-  move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
-  congr.                            (* ... so compare the words ... *)
-  apply Array8.tP => j hj.
-  by smt().                         (* ... all 8 of them are copied *)
+  - auto. move=> &hr <- /=. split.
+    - by smt().                         (* the invariant holds at entry, with i = 0 *)
+    - move=> an i0 hexit [[hi0 hi4] h]. (* at exit, i = 4 ... *)
+      congr.                            (* ... so compare the words ... *)
+      apply Array8.tP => j hj.
+      by smt().                         (* ... all 8 of them are copied *)
 qed.
 
 (* (SHA2-192/256) Completeness: __adrs_clone always terminates, with the same

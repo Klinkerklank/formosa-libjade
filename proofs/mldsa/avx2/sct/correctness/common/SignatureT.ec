@@ -3,7 +3,7 @@ from Jasmin require import JModel_x86.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 require import ArrayExtra.
 require import JWordExtra JModelExtra EclibExtra JWordList.
-require import Array256.
+from JazzEC require import Array256.
 require BaseT PreludeT Gamma1T JArrayExtra.
 
 abstract theory SignatureT.

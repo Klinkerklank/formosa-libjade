@@ -3,8 +3,8 @@ from Jasmin require import JWord.
 
 from JazzEC require import Array32.
 
-require import Symmetric.
-require import KPKE.
+from Spec require import Symmetric.
+from Spec require import KPKE.
 
 (* ------------------------------------------------------------------ *)
 (* FIPS-203 ML-KEM (the FO/KEM layer over K-PKE), parametric over the

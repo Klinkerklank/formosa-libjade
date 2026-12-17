@@ -5,16 +5,25 @@ name: proofs
 # already checked with the same EasyCrypt (a rebase that changes no file, a
 # rebase merge) reuses that run's results instead, except in a manual run.
 #
+# The proofs are checked on GitHub-hosted runners (ubuntu-latest: 4 CPUs,
+# 16 GB for a public repository), one job per scenario of
+# proofs/tests.config. The toolchain of flake.nix is built once, by the
+# toolchain job, and passed to the other jobs as a cache of the Nix store.
+# The record job merges the reports of the scenario jobs into the record of
+# the run.
+#
 # Security: a PR from this repo runs on every push, with its own version of
 # this workflow (pull_request): its author can write to the repo anyway. A
 # fork's PR runs this workflow as it is on main (pull_request_target), only
 # when a maintainer, once the PR is reviewed, adds the label "safe to test",
 # and then at the commit it had when labelled; a push to the fork removes
 # the label (safe-to-test.yml). The pull_request runs of a fork's PR do
-# nothing; the fork can edit this workflow, but such a run has no secrets
-# and a read-only token, and the self-hosted machines refuse it
-# (.github/runner/job-started.sh). actions/checkout fetches a fork's code
-# only with allow-unsafe-pr-checkout, true in the runs of that label only.
+# nothing; the fork can edit this workflow, but such a run has no secrets,
+# a read-only token and a cache of its own, which no other run restores.
+# actions/checkout fetches a fork's code only with allow-unsafe-pr-checkout,
+# true in the runs of that label only. Such a run saves the Nix store it
+# builds in the cache of main, under the key of its own toolchain files:
+# the review before the label covers them as it covers the rest of the code.
 # The deploy key of the results repo is only used by the publish job, which
 # runs no checked code.
 
@@ -46,24 +55,25 @@ concurrency:
   cancel-in-progress: true
 
 # The toolchain (jasmin + EasyCrypt + provers + python) comes from flake.nix,
-# itself derived from formosa-libjade.opam via opam-nix; the host's /nix/store
-# carries it between jobs, so there is nothing to cache on the GitHub side.
-# --impure lets the easycrypt pin-depends follow its branch HEAD (the
-# equivalent of `opam update` advancing the pin).
+# itself derived from formosa-libjade.opam via opam-nix. --impure lets the
+# easycrypt pin-depends follow its branch HEAD (the equivalent of `opam
+# update` advancing the pin). JOBS: the EasyCrypt jobs of a scenario job,
+# two for the four CPUs of a runner (each smt call runs CVC5 and Z3 side by
+# side). CPUFACTOR: the factor applied to the prover timeouts of the project
+# files, which are set for a faster machine than these runners.
 env:
   NIX_CONFIG: 'experimental-features = nix-command flakes'
   ECDEV: nix develop --impure --command
   HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+  JOBS: 2
+  CPUFACTOR: 2
 
 jobs:
-  # The earlier successful run on the same tree and the same EasyCrypt, on a
-  # GitHub-hosted runner, so that a reuse waits for no proofs runner. The
-  # EasyCrypt commit is its pinned branch's head: if the store lags behind
-  # it, the marker of the run (from the EasyCrypt it used) is not found and
-  # the proofs are checked again. Every other job needs this one, which runs
-  # only for a push, a manual run, a PR from this repo or a fork's PR labelled
-  # "safe to test"; for a fork's PR, its code is main's and the commit's opam
-  # file is read as data.
+  # The earlier successful run on the same tree and the same EasyCrypt. The
+  # EasyCrypt commit is its pinned branch's head. Every other job needs this
+  # one, which runs only for a push, a manual run, a PR from this repo or a
+  # fork's PR labelled "safe to test"; for a fork's PR, its code is main's
+  # and the commit's opam file is read as data.
   earlier:
     if: >-
       !github.event.pull_request ||
@@ -101,11 +111,23 @@ jobs:
           marker: proofs-ok-{tree}-${{ steps.easycrypt.outputs.rev }}
           lookup: ${{ github.event_name != 'workflow_dispatch' && steps.easycrypt.outputs.rev != '' }}
 
-  check-ec-proofs:
+  # The toolchain, in the Nix store, cached under a key made of the files it
+  # is built from and of the EasyCrypt commit its pin follows (the head of
+  # the pinned branch): the long job on a new key, about half an hour. Also
+  # the list of the scenarios, for the matrix of the scenario jobs. A push to
+  # main runs this job even when it reuses the results of an earlier run: a
+  # PR restores the caches of main and its own only, and the run of a rebase
+  # merge would otherwise never save the toolchain where the PRs find it.
+  toolchain:
     needs: earlier
-    if: needs.earlier.result == 'success' && !needs.earlier.outputs.run
-    runs-on: [self-hosted, linux, proofs]
-    timeout-minutes: 240
+    if: >-
+      needs.earlier.result == 'success' &&
+      (!needs.earlier.outputs.run || github.event_name == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      scenarios: ${{ steps.scenarios.outputs.scenarios }}
     steps:
       # A pull request is checked at its head commit, the commit its timing
       # record is for.
@@ -117,51 +139,142 @@ jobs:
           submodules: false
           persist-credentials: false
 
-      # Builds (or reuses from the store) the whole toolchain; this is the
-      # long step on a cold store or after an easycrypt pin advance.
-      - name: Toolchain
-        run: $ECDEV true
-
-      - name: Why3 configuration
+      - name: Scenarios
+        id: scenarios
         run: |
-          $ECDEV sh -c 'z3 --version; cvc5 --version | head -1'
-          $ECDEV easycrypt why3config
+          make -s -C proofs scenarios |
+            python3 -I -c 'import json, sys; print("scenarios=" + json.dumps(sys.stdin.read().split()))' \
+            >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
 
-      - name: EasyCrypt configuration
-        run: $ECDEV easycrypt config
+      - name: Cache key
+        id: key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: ${{ hashFiles('flake.nix', 'flake.lock', 'formosa-libjade.opam', '.ocaml-version') }}
+        run: |
+          branch=$(sed -n 's|.*"git+https://github.com/EasyCrypt/easycrypt.git#\([^"]*\)".*|\1|p' \
+                     formosa-libjade.opam)
+          rev=$(gh api "repos/EasyCrypt/easycrypt/commits/$branch" --jq .sha)
+          echo "key=proofs-toolchain-$RUNNER_OS-$FILES-$rev" >> "$GITHUB_OUTPUT"
 
-      # One EasyCrypt job per two CPUs the runner's container is pinned to
-      # (CPUSET in its instance env): each smt call runs CVC5 and Z3 side by
-      # side, so one job per CPU oversubscribes the provers.
-      - name: Jobs
-        run: echo "JOBS=$(( ($(nproc) + 1) / 2 ))" >> "$GITHUB_ENV"
+      # The build of the OCaml packages needs more than the free space of
+      # the runner's disk.
+      - name: Disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
 
-      # All scenarios (the Makefile's default target) in one runtest
-      # invocation, with a per-file report of the time and of the peak
-      # memory (scripts/ecmem), and the memory of the whole run sampled
-      # every second (scripts/memwatch.py).
-      - name: Check proofs
+      - uses: cachix/install-nix-action@v32.1.0
+
+      # Saved at the end of the job, after a garbage collection that keeps
+      # the closure of the development shell only (the profile below is a
+      # root).
+      - uses: nix-community/cache-nix-action@v7.0.2
+        with:
+          primary-key: ${{ steps.key.outputs.key }}
+          gc-max-store-size-linux: 0
+
+      - name: Toolchain
+        run: nix develop --impure --profile "$RUNNER_TEMP/proofs-shell" --command true
+
+  # One scenario of proofs/tests.config per job, with the report of the
+  # scenario (the time of every file) and the peak memory of every file
+  # (scripts/ecmem).
+  scenario:
+    needs: [earlier, toolchain]
+    if: ${{ !needs.earlier.outputs.run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ${{ fromJSON(needs.toolchain.outputs.scenarios) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.HEAD }}
+          allow-unsafe-pr-checkout: ${{ github.event.label.name == 'safe to test' }}
+          submodules: false
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@v32.1.0
+
+      - uses: nix-community/cache-nix-action@v7.0.2
+        with:
+          primary-key: ${{ needs.toolchain.outputs.key }}
+          fail-on: primary-key.miss
+          save: false
+
+      - name: Configuration
         run: |
           $ECDEV sh -c '
-            python3 scripts/memwatch.py proofs-samples.jsonl & watch=$!
-            make -C proofs JOBS=$1 REPORT=timing.yml MEMORY=../proofs-maxrss.jsonl; rc=$?
-            kill $watch; wait $watch
-            exit $rc' sh "$JOBS"
+            z3 --version; cvc5 --version | head -1; nproc; free -g
+            easycrypt why3config
+            easycrypt config'
 
-      # Timing pipeline: runtest report and memory -> timing JSON -> sunburst
-      # page, published as a run artifact.
+      - name: Check proofs
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+        run: >-
+          $ECDEV
+          make -C proofs "$SCENARIO" JOBS="$JOBS" CPUFACTOR="$CPUFACTOR"
+          REPORT=timing.yml MEMORY=../proofs-maxrss.jsonl
+
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: proofs-report-${{ matrix.scenario }}
+          path: |
+            proofs/timing.yml
+            proofs-maxrss.jsonl
+
+  # The record of the run, once every scenario is checked: the reports of the
+  # scenario jobs merged into one, then the timing pipeline (timing JSON,
+  # sunburst page), published as a run artifact. The record has the peak
+  # memory of every file but no memory of the whole run: the scenarios run
+  # on separate machines.
+  record:
+    needs: [toolchain, scenario]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.HEAD }}
+          allow-unsafe-pr-checkout: ${{ github.event.label.name == 'safe to test' }}
+          submodules: false
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@v32.1.0
+
+      - uses: nix-community/cache-nix-action@v7.0.2
+        with:
+          primary-key: ${{ needs.toolchain.outputs.key }}
+          fail-on: primary-key.miss
+          save: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: proofs-report-*
+          path: reports
+
       - name: Timing sunburst
         run: |
-          $ECDEV python3 scripts/timing-report-to-json.py --jobs "$JOBS" \
-            --memory proofs-maxrss.jsonl --samples proofs-samples.jsonl \
-            proofs/timing.yml proofs-timing.json
-          $ECDEV python3 scripts/timing-sunburst.py proofs-timing.json proofs-timing.html
+          $ECDEV sh -e -c '
+            python3 scripts/timing-merge-reports.py reports proofs/timing.yml proofs-maxrss.jsonl
+            python3 scripts/timing-report-to-json.py --jobs "$JOBS" \
+              --memory proofs-maxrss.jsonl proofs/timing.yml proofs-timing.json
+            python3 scripts/timing-sunburst.py proofs-timing.json proofs-timing.html'
 
       - name: Job summary
         env:
           PR: ${{ github.event.pull_request.number || '' }}
           PUBLISHED: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        run: $ECDEV python3 -I scripts/job-summary.py proofs proofs-timing.json >> "$GITHUB_STEP_SUMMARY"
+        run: python3 -I scripts/job-summary.py proofs proofs-timing.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload timing artifact
         uses: actions/upload-artifact@v7
@@ -237,7 +350,7 @@ jobs:
            github.event.label.name == 'safe to test' &&
            github.event.pull_request.head.repo.full_name != github.repository)
           && 'proofs-ok' || 'proofs-ok (nothing to check)' }}
-    needs: [earlier, check-ec-proofs, reuse]
+    needs: [earlier, record, reuse]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions: {}
@@ -246,7 +359,7 @@ jobs:
         env:
           CHECKED: >-
             ${{ needs.earlier.result == 'success' &&
-                (needs.check-ec-proofs.result == 'success' || needs.reuse.result == 'success') }}
+                (needs.record.result == 'success' || needs.reuse.result == 'success') }}
           REQUIRED: >-
             ${{ !github.event.pull_request || github.event_name == 'pull_request' ||
                 github.event.label.name == 'safe to test' &&
@@ -255,18 +368,17 @@ jobs:
 
   # Add this run's timing JSON to the results repo
   # (https://github.com/formosa-crypto/formosa-libjade-results): pushes to main
-  # go to main's history, runs of PRs to the PR's own space. A separate job on
-  # a GitHub-hosted runner: it only downloads the artifact, so the deploy key
-  # never reaches the self-hosted machine nor shares a job with the
-  # proof-checking steps.
+  # go to main's history, runs of PRs to the PR's own space. A separate job:
+  # it only downloads the artifact, so the deploy key never shares a job with
+  # the proof-checking steps.
   publish:
-    needs: [check-ec-proofs, reuse]
+    needs: [record, reuse]
     if: >-
       !cancelled() &&
       ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
        github.event_name == 'pull_request' ||
        github.event_name == 'pull_request_target') &&
-      (needs.check-ec-proofs.result == 'success' || needs.reuse.result == 'success')
+      (needs.record.result == 'success' || needs.reuse.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: read

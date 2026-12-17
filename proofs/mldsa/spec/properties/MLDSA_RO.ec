@@ -1,10 +1,10 @@
 require import AllCore IntDiv List.
 from Jasmin require import JByte_array JWord.
-require import Array256.
+from JazzEC require import Array256.
 
-require import Parameters GFq Rq.
-require import Symmetric.
-require MLDSATargetFIPS.
+from Spec require import Parameters GFq Rq.
+from Spec require import Symmetric.
+from Spec require MLDSATargetFIPS.
 from CryptoSpecs require import Keccak1600_Spec.
 require import Xreal.
 require import DistrExtra.

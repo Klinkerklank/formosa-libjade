@@ -1,7 +1,7 @@
 require import AllCore IntDiv.
-require ZqRounding.
+from Spec require ZqRounding.
 
-require import Parameters.
+from Spec require import Parameters.
 
 clone import ZqRounding as Round with
   op q <- q,

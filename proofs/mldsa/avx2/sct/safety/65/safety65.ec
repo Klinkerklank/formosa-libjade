@@ -25,15 +25,16 @@
    invariant and hand-written word arithmetic. *)
 require import AllCore IntDiv CoreMap List Distr.
 from Jasmin require import JModel_x86 Jcheck JSafety.
-require import Jmldsa65_safety ByteArrayInit.
+from JazzEC require import Jmldsa65_safety.
+require import ByteArrayInit.
 require import JWordExtra JModelExtra ChallengeSafety.
 
-require import BArray2 BArray8 BArray16 BArray32 BArray40 BArray48 BArray61 BArray64
+from JazzEC require import BArray2 BArray8 BArray16 BArray32 BArray40 BArray48 BArray61 BArray64
   BArray66 BArray96 BArray128 BArray136 BArray160 BArray168 BArray192 BArray200 BArray224
   BArray256 BArray272 BArray320 BArray416 BArray512 BArray640 BArray680 BArray768
   BArray800 BArray848 BArray1024 BArray1920 BArray1952 BArray2048 BArray2496 BArray3200
   BArray3309 BArray4032 BArray5120 BArray6144 BArray12288 BArray30720.
-require import SBArray128_32 SBArray128_64 SBArray224_200 SBArray272_136 SBArray640_128
+from JazzEC require import SBArray128_32 SBArray128_64 SBArray224_200 SBArray272_136 SBArray640_128
   SBArray680_136 SBArray680_640 SBArray768_128 SBArray848_168 SBArray1920_320
   SBArray1952_32 SBArray1952_1920 SBArray2496_416 SBArray3200_640 SBArray3309_48
   SBArray3309_61 SBArray3309_3200 SBArray4032_32 SBArray4032_64 SBArray4032_640
@@ -107,10 +108,11 @@ clone SubByteArrayInit as SBI30720_5120 with theory SB <- SBArray30720_5120.
 clone SubByteArrayInit as SBI12288_2048 with theory SB <- SBArray12288_2048.
 
 (* ---- the Keccak procedures, from the safety proofs of fips202 ---- *)
-require Keccak1600_Jazz_safety Keccak1600_common_safety Keccakf1600_safety Keccak1600_safety
+from JazzEC require Keccak1600_Jazz_safety.
+require Keccak1600_common_safety Keccakf1600_safety Keccak1600_safety
   Keccak1600_avx2_safety Keccakf1600x4_safety Keccak1600x4_safety.
-require import BArray2 BArray32 BArray48 BArray64 BArray66 BArray128 BArray136 BArray168 BArray768
-  BArray1952.
+from JazzEC require import BArray2 BArray32 BArray48 BArray64 BArray66 BArray128 BArray136
+  BArray168 BArray768 BArray1952.
 clone Keccak1600_safety.KeccakArrayRefSafety as KR64
   with op _ASIZE <- 64, theory A <- BArray64 proof _ASIZE_ge0 by done, _ASIZE_u64 by done.
 clone Keccak1600_safety.KeccakArrayRefSafety as KR768

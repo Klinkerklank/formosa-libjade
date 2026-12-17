@@ -3,7 +3,8 @@ require import AllCore List.
 
 from Jasmin require import JModel_x86.
 
-from JazzEC require import Array32 Array33 Array64 Array128 Array160 Array168 Array256 Array960 Array1152 Array1408 Array1536.
+from JazzEC require import Array32 Array33 Array64 Array128 Array160 Array168 Array256 Array960
+  Array1152 Array1408 Array1536.
 
 from CryptoSpecs require import Keccak1600_Spec.
 
@@ -66,7 +67,7 @@ module XOF : XOF_t = {
 }.
 
 
-require Serialization.
+from Spec require Serialization.
 
 abstract theory SymmetricT.
 

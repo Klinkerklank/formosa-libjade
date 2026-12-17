@@ -7,12 +7,12 @@ from Jasmin require import JWord.
 from JazzEC require import Array25 Array32 Array128 Array168 Array256.
 
 (* Imports of "lower-level" MLKEM spec parts *)
-require import GFq.
+from Spec require import GFq.
 import Zq.
-require import Rq.
+from Spec require import Rq.
 
-require import Symmetric.
-require import Serialization.
+from Spec require import Symmetric.
+from Spec require import Serialization.
 
 module SampleNTT(XOF : XOF_t) = {
   proc sample() : poly = {

@@ -7,12 +7,12 @@ from Jasmin require import JModel_x86.
 
 import SLH64.
 
-require import Array1 Array2 Array3 Array4 Array5 Array6 Array7 Array8 Array16
- Array24 Array25 Array28 Array32 Array64 Array66 Array128 Array136 Array168
- Array256 Array272 Array320 Array416 Array512 Array680 Array848 Array2048
- WArray2 WArray16 WArray32 WArray64 WArray66 WArray128 WArray136 WArray168
- WArray200 WArray224 WArray272 WArray320 WArray416 WArray800 WArray848
- WArray1024 WArray2048.
+from JazzEC require import Array1 Array2 Array3 Array4 Array5 Array6 Array7
+ Array8 Array16 Array24 Array25 Array28 Array32 Array64 Array66 Array128
+ Array136 Array168 Array256 Array272 Array320 Array416 Array512 Array680
+ Array848 Array2048 WArray2 WArray16 WArray32 WArray64 WArray66 WArray128
+ WArray136 WArray168 WArray200 WArray224 WArray272 WArray320 WArray416
+ WArray800 WArray848 WArray1024 WArray2048.
 require import MldsaConstants.
 require LayoutT.
 

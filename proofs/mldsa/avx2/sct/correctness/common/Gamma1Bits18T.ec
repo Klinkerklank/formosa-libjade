@@ -2,7 +2,7 @@ require import AllCore List IntDiv RealExp.
 from Jasmin require import JModel_x86.
 require import CircuitBindings Bindings JWordExtra.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
-require import Array16 Array256 Array576 WArray16 WArray576 WArray1024.
+from JazzEC require import Array16 Array256 Array576 WArray16 WArray576 WArray1024.
 require import ArrayExtra JWord_extra EclibExtra JWordList Polyslices.
 require import XArray16 XArray256 XArray576 XWord18.
 require BaseT PreludeT Gamma1T.

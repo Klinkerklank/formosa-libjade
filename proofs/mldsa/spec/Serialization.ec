@@ -1,8 +1,8 @@
 require import AllCore BitEncoding List RealExp IntDiv.
 from Jasmin require import JWord JByte_array.
-require import Parameters GFq Rq.
+from Spec require import Parameters GFq Rq.
 require import Distr DList JWordList.
-require Conversion.
+from Spec require Conversion.
 
 abstract theory SerializationT.
 

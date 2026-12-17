@@ -134,6 +134,12 @@ qed.
 lemma kvec_rg : 2 <= kvec <= 4.
 proof. by smt(param_sets). qed.
 
+lemma kvec_eq4 : kvec <> 2 => kvec <> 3 => kvec = 4.
+proof. by smt(param_sets). qed.
+
+lemma eta2_eta1 : kvec <> 2 => eta2 = eta1.
+proof. by smt(param_sets). qed.
+
 lemma pacc_step (A B : polyvec) (i : int) : 0 <= i =>
     nttunpack (pacc A B i) &+ nttunpack (scale (basemul A.[i] B.[i]) (incoeff 169))
   = nttunpack (pacc A B (i + 1)).
@@ -684,7 +690,7 @@ seq 1 0 : (#pre /\
   wp; ecall {1} (jkem_getnoise_4x_ph noiseseed{1} (W8.of_int 0)).
   auto => /> &1 &2 _ hk2 hk3 r1 h11 h12 h13 h14 b11 b12 b13 b14 r2 h21 h22 h23 h24
     b21 b22 b23 b24.
-  have hk : kvec = 4 by smt(param_sets).
+  have hk := kvec_eq4 hk2 hk3.
   have hv : vecn = 1024 by rewrite vecnE hk.
   do split.
   + move=> j j0 jk; have : j = 0 \/ j = 1 \/ j = 2 \/ j = 3 by smt().
@@ -1026,8 +1032,9 @@ seq 1 0 : (#pre /\
   if{1}.
   + wp; ecall {1} (jkem_getnoise_4x_ph noiseseed{1} (W8.of_int 4)).
     wp; ecall {1} (jkem_getnoise_4x_ph noiseseed{1} (W8.of_int 0)).
-    auto => /> &1 &2 8? hk r1 h11 h12 h13 h14 b11 b12 b13 b14 r2 h21 h22 h23 h24 b21 b22 b23 b24.
-    rewrite (: eta2 = eta1) 1:#smt:(param_sets).
+    auto => /> &1 &2 7? hk2 hk r1 h11 h12 h13 h14 b11 b12 b13 b14 r2 h21 h22 h23 h24 b21 b22 b23
+      b24.
+    rewrite (eta2_eta1 hk2).
     have hv : vecn = 768 by rewrite vecnE hk.
     do split.
     + move=> j j0 jk; have : j = 0 \/ j = 1 \/ j = 2 by smt().
@@ -1047,10 +1054,10 @@ seq 1 0 : (#pre /\
   wp; ecall {1} (jkem_getnoise_eta2_ph noiseseed{1} (W8.of_int 8)).
   wp; ecall {1} (jkem_getnoise_4x_ph noiseseed{1} (W8.of_int 4)).
   wp; ecall {1} (jkem_getnoise_4x_ph noiseseed{1} (W8.of_int 0)).
-  auto => /> &1 &2 8? hk3 r1 h11 h12 h13 h14 b11 b12 b13 b14 r2 h21 h22 h23 h24 b21 b22 b23 b24
-    r3 h3 b3.
-  rewrite (: eta2 = eta1) 1:#smt:(param_sets).
-  have hk : kvec = 4 by smt(param_sets).
+  auto => /> &1 &2 7? hk2 hk3 r1 h11 h12 h13 h14 b11 b12 b13 b14 r2 h21 h22 h23 h24 b21 b22 b23
+    b24 r3 h3 b3.
+  rewrite (eta2_eta1 hk2).
+  have hk := kvec_eq4 hk2 hk3.
   have hv : vecn = 1024 by rewrite vecnE hk.
   do split.
   + move=> j j0 jk; have : j = 0 \/ j = 1 \/ j = 2 \/ j = 3 by smt().
@@ -1059,7 +1066,7 @@ seq 1 0 : (#pre /\
   + move=> j j0 jk; have : j = 0 \/ j = 1 \/ j = 2 \/ j = 3 by smt().
     rewrite hk; case=> [->|[->|[->|->]]]; rewrite !subarray256_upd ?hv ?hk //=;
       rewrite ?(h11, h12, h13, h14, h21, h22, h23, h24, h3) ?hk //.
-  + by rewrite hk h3 (: eta2 = eta1) 1:#smt:(param_sets).
+  + by rewrite hk h3 (eta2_eta1 hk2).
   + apply signed_boundvecnP => j jb; have : j = 0 \/ j = 1 \/ j = 2 \/ j = 3 by smt().
     case=> [->|[->|[->|->]]]; rewrite !subarray256_upd ?hv ?hk //=;
       by move=> k kb; rewrite /b16 qE; smt().

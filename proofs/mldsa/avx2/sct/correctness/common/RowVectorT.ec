@@ -2,7 +2,7 @@ require import AllCore List IntDiv RealExp.
 from Jasmin require import JModel_x86.
 require import CircuitBindings Bindings XArray48 MldsaConstants Nttspec.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
-require import Array2 Array32 Array48 Array64 Array256 WArray48 WArray1024.
+from JazzEC require import Array2 Array32 Array48 Array64 Array256 WArray48 WArray1024.
 require import BitEncoding.
 require import JWordList StdBigop.
 (*---*) import Bigint.

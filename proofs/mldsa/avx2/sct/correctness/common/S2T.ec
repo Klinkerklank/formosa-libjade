@@ -4,7 +4,7 @@ require import CircuitBindings Bindings.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 require import ArrayExtra.
 require import JWord_extra EclibExtra JWordList.
-require import Array256.
+from JazzEC require import Array256.
 require BaseT PreludeT ErrorPolynomialT.
 
 abstract theory S2T.

@@ -17,13 +17,14 @@
    invariant and hand-written word arithmetic. *)
 require import AllCore IntDiv CoreMap List Distr.
 from Jasmin require import JModel_x86 Jcheck JSafety.
-require import Jkem768_safety ByteArrayInit.
+from JazzEC require import Jkem768_safety.
+require import ByteArrayInit.
 
-require import BArray1 BArray2 BArray4 BArray8 BArray16 BArray32 BArray33 BArray40
+from JazzEC require import BArray1 BArray2 BArray4 BArray8 BArray16 BArray32 BArray33 BArray40
   BArray64 BArray128 BArray160 BArray192 BArray200 BArray224 BArray256 BArray384 BArray512
   BArray536 BArray736 BArray800 BArray960 BArray1088 BArray1120 BArray1152 BArray1184 BArray1536
   BArray2048 BArray2144 BArray2400 BArray4608.
-require import SBArray4_1 SBArray8_2 SBArray64_32 SBArray128_128 SBArray536_200
+from JazzEC require import SBArray4_1 SBArray8_2 SBArray64_32 SBArray128_128 SBArray536_200
   SBArray1088_128 SBArray1088_960 SBArray1152_384 SBArray1184_1152 SBArray1536_512
   SBArray2048_512 SBArray2144_536 SBArray2400_32 SBArray2400_1152 SBArray2400_1184
   SBArray4608_512 SBArray4608_1536 SBArray4608_2048.
@@ -77,9 +78,11 @@ clone SubByteArrayInit as SBI4608_1536 with theory SB <- SBArray4608_1536.
 clone SubByteArrayInit as SBI4608_2048 with theory SB <- SBArray4608_2048.
 
 (* ---- the Keccak procedures, from the safety proofs of fips202 ---- *)
-require Keccak1600_Jazz_safety Keccak1600_common_safety Keccakf1600_safety Keccak1600_safety
+from JazzEC require Keccak1600_Jazz_safety.
+require Keccak1600_common_safety Keccakf1600_safety Keccak1600_safety
   Keccak1600_avx2_safety Keccakf1600x4_safety Keccak1600x4_safety.
-require import BArray1 BArray2 BArray32 BArray33 BArray64 BArray128 BArray536 BArray1120 BArray1184.
+from JazzEC require import BArray1 BArray2 BArray32 BArray33 BArray64 BArray128 BArray536
+  BArray1120 BArray1184.
 clone Keccak1600_safety.KeccakArrayRefSafety as KR1184
   with op _ASIZE <- 1184, theory A <- BArray1184 proof _ASIZE_ge0 by done, _ASIZE_u64 by done.
 clone Keccak1600_safety.KeccakArrayRefSafety as KR32

@@ -8,10 +8,16 @@ pragmas = -Warn:uninit
 pragmas = -Warn:unused_unfold
 
 idirs = JazzEC:../../../../arrays
-rdirs = ../../../../arrays
 rdirs = ../../../../core
 
 idirs = Jasmin:../../../../safety/eclib
 rdirs = ../../../../safety/common
-rdirs = ../../../../safety/fips202
-rdirs = .
+idirs = ../../../../safety/fips202/common
+idirs = ../../../../safety/fips202/ref
+idirs = ../../../../safety/fips202/avx2
+idirs = ../../../../safety/fips202/avx2x4
+idirs = JazzEC:../../../../safety/fips202/extracted
+idirs = common
+idirs = JazzEC:44
+idirs = JazzEC:65
+idirs = JazzEC:87

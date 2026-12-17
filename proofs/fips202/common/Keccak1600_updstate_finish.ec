@@ -208,7 +208,8 @@ case(x < 25) => state_eq /=.
             rewrite !int2bs_mod /#.
           + rewrite/= eq_sym modzMDl initE ifT 1:/# /of_int !get_bits2w ..2:/# !int2bs_mod.
             rewrite mulrC int2bs_mulr_pow2 1:/# nth_cat size_nseq ifF 1:/# (int2bs_cat 8) 1:/#.
-            rewrite nth_cat size_int2bs ifT /#. 
+            have hx0 : 56 <= x0 by smt().
+            by rewrite nth_cat size_int2bs ifT /#.
     + rewrite initE ifT 1:/# /= initE ifT 1:/# /= initE ifT 1:/# /= initE ifT 1:/# /=.
       rewrite initE ifT 1:/# /= !get_setE 1:/# divzMDl 1:/# divz_small 1:/# !modzMDl.
       rewrite divzMDl 1:/# !modz_mod (pdiv_small (x0%%8)) 1:/# !addr0.

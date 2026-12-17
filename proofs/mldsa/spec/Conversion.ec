@@ -1,12 +1,12 @@
 require import AllCore BitEncoding List RealExp IntDiv.
 require JWordList.
 from Jasmin require import JWord.
-require import Array256.
-require import Parameters.
-require import GFq.
-require import Rq.
+from JazzEC require import Array256.
+from Spec require import Parameters.
+from Spec require import GFq.
+from Spec require import Rq.
 require import Distr DList.
-require MLDSA_W32_Vec.
+from Spec require MLDSA_W32_Vec.
 
 abstract theory ConversionT.
 

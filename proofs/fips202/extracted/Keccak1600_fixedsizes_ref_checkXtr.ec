@@ -8,7 +8,7 @@ from Jasmin require import JModel_x86.
 from JazzEC require import Keccak1600_Jazz_ASIZE.
 from JazzEC require import Array999 WArray999.
 
-require import Keccak1600_fixedsizes_ref.
+from Keccak require import Keccak1600_fixedsizes_ref.
 
 clone import KeccakArrayRef as A999ref
  with op _ASIZE <- 999,

@@ -8,7 +8,7 @@
 require import AllCore List List_extra IntDiv.
 from Jasmin require import JWord JModel_x86.
 require import MldsaConstants.
-require import Array2 Array4 Array6 Array8 Array16.
+from JazzEC require import Array2 Array4 Array6 Array8 Array16.
 require import Avx2red Listred.
 
 (* -------------------------------------------------------------------- *)

@@ -4,7 +4,9 @@
 (* -------------------------------------------------------------------- *)
 require import AllCore.
 from Jasmin require import JModel_x86.
-require import CircuitBindings Array256 WArray1024 XArray256.
+require import CircuitBindings.
+from JazzEC require import Array256 WArray1024.
+require import XArray256.
 
 lemma get256_polyE (p : W32.t Array256.t) (o : int) :
   get256_direct (WArray1024.init32 (fun i => p.[i])) o =

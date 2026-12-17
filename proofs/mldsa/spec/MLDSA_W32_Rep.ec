@@ -2,8 +2,8 @@ require import AllCore IntDiv List.
 
 from Jasmin require import JWord.
 
-require import GFq Rq.
-require import Array256.
+from Spec require import GFq Rq.
+from JazzEC require import Array256.
 
 import Parameters Round ZModQ Zq.
 

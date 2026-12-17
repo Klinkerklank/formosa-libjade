@@ -35,7 +35,8 @@ require import ListExtra Nttlogspec.
 from Jasmin require import JUtils JWord.
 
 (* -------------------------------------------------------------------- *)
-require import Array256 XArray256.
+from JazzEC require import Array256.
+require import XArray256.
 
 (* -------------------------------------------------------------------- *)
 require import Listred NttTree.

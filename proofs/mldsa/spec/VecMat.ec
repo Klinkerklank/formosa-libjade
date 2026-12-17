@@ -1,10 +1,10 @@
 require import AllCore List StdBigop.
-require import Parameters GFq Rq.
-require import Array256.
+from Spec require import Parameters GFq Rq.
+from JazzEC require import Array256.
 from Jasmin require import JArray.
 require import Distr.
 require JArrayExtra.
-require Decompose.
+from Spec require Decompose.
 
 abstract theory VecMatT.
 

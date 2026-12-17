@@ -8,7 +8,8 @@ from JazzEC require import Array25 Array256 Array384 Array128 Array168  Array32.
 (*---*) import BitEncoding BitChunking BS2Int.
 (*---*) import RField RealOrder IntOrder IntID.
 
-require import MLKEMLib DistrExtra.
+from Spec require import MLKEMLib.
+require import DistrExtra.
 require NttResidue.
 from Spec require import GFq Rq Symmetric Sampling Serialization.
 from Spec require MLKEM.
@@ -318,6 +319,15 @@ rewrite divz_floor 1:/#; congr.
 field; smt().
 qed.
 
+(* a property of the integers below q, checked by enumeration, holds of
+   the representative of every coefficient *)
+lemma all_asint (P : int -> bool) (c : coeff) :
+  all P (iota_ 0 3329) => P (asint c).
+proof.
+move=> /List.allP /(_ (asint c)); apply.
+by rewrite mem_iota /= ge0_asint /= -qE gtp_asint.
+qed.
+
 (* This is the implementation of compress d in C/Jasmin for d = 1,4 *)
 op compress_alt(d : int, c : coeff) : int =
     (asint c * 2^d + ((q + 1) %/ 2)) * (2^28 %/ q) %/ 2^28 %% 2^d.
@@ -328,21 +338,21 @@ lemma compress_alt_compress c d :
 proof.
 move => db; rewrite compress_alt_nice /compress_alt qE =>  /=.
 case (d = 1).
-+ by move => ->;have ? : all
-     (fun x => (x * 2 + 1665) * 80635 %/ 268435456 %% 2 = (x * 2 + 1664) %/ 3329 %% 2) 
-        (iota_ 0 3229); [by rewrite -iotaredE //= | smt(mem_iota gtp_asint ge0_asint)].
++ by move => ->; apply (all_asint
+     (fun x => (x * 2 + 1665) * 80635 %/ 268435456 %% 2 = (x * 2 + 1664) %/ 3329 %% 2));
+       rewrite -iotaredE //=.
 move => *;case (d = 2).
-+ by move => ->;have ? : all
-     (fun x => (x * 4 + 1665) * 80635 %/ 268435456 %% 4 = (x * 4 + 1664) %/ 3329 %% 4) 
-        (iota_ 0 3229); [by rewrite -iotaredE //= | smt(mem_iota gtp_asint ge0_asint)].
++ by move => ->; apply (all_asint
+     (fun x => (x * 4 + 1665) * 80635 %/ 268435456 %% 4 = (x * 4 + 1664) %/ 3329 %% 4));
+       rewrite -iotaredE //=.
 move => *;case (d = 3).
-+ by move => ->;have ? : all
-     (fun x => (x * 8 + 1665) * 80635 %/ 268435456 %% 8 = (x * 8 + 1664) %/ 3329 %% 8) 
-        (iota_ 0 3229); [by rewrite -iotaredE //= | smt(mem_iota gtp_asint ge0_asint)].
++ by move => ->; apply (all_asint
+     (fun x => (x * 8 + 1665) * 80635 %/ 268435456 %% 8 = (x * 8 + 1664) %/ 3329 %% 8));
+       rewrite -iotaredE //=.
 move => *;case (d = 4).
-+ by move => ->;have ? : all
-     (fun x => (x * 16 + 1665) * 80635 %/ 268435456 %% 16 = (x * 16 + 1664) %/ 3329 %% 16) 
-        (iota_ 0 3229); [by rewrite -iotaredE //= | smt(mem_iota gtp_asint ge0_asint)].
++ by move => ->; apply (all_asint
+     (fun x => (x * 16 + 1665) * 80635 %/ 268435456 %% 16 = (x * 16 + 1664) %/ 3329 %% 16));
+       rewrite -iotaredE //=.
 by smt().
 qed.
 
@@ -355,9 +365,9 @@ op compress_alt_large (c : coeff) : int =
 lemma compress_alt_compress_large (c : coeff):
     compress_alt_large c = Compress 10 c.
 rewrite compress_alt_nice /compress_alt_large qE =>  /=.
-by have ? : all
-     (fun x => (x * 1024 + 1665) * 1290167 %/ 4294967296 %% 1024 = (x * 1024 + 1664) %/ 3329 %% 1024)
-        (iota_ 0 3229); [by rewrite -iotaredE //= | smt(mem_iota gtp_asint ge0_asint)].
+by apply (all_asint
+     (fun x => (x * 1024 + 1665) * 1290167 %/ 4294967296 %% 1024 = (x * 1024 + 1664) %/ 3329 %% 1024));
+       rewrite -iotaredE //=.
 qed.
 end Compress768.
 
@@ -369,9 +379,9 @@ lemma compress_alt_compress5 c :
       compress_alt5 c = Compress 5 c.
 proof.
 rewrite compress_alt_nice /compress_alt5 qE =>  /=.
-+ by  have  : all
-     (fun x => (x * 32 + 1664) * 40318 %/ 134217728 %% 32 = (x * 32 + 1664) %/ 3329 %% 32)
-        (iota_ 0 3229); [by rewrite -iotaredE //= | smt(mem_iota gtp_asint ge0_asint)].
++ by apply (all_asint
+     (fun x => (x * 32 + 1664) * 40318 %/ 134217728 %% 32 = (x * 32 + 1664) %/ 3329 %% 32));
+       rewrite -iotaredE //=.
 qed.
 
 op compress_alt_large (c : coeff) : int =
@@ -380,10 +390,9 @@ op compress_alt_large (c : coeff) : int =
 lemma compress_alt_compress_large (c : coeff):
     compress_alt_large c = Compress 11 c.
 rewrite compress_alt_nice /compress_alt_large qE =>  /=.
-have ? : all
-     (fun x => (x * 2048 + 1664) * 645084 %/ 2147483648 %% 2048 = (x * 2048 + 1664) %/ 3329 %% 2048)
-        (iota_ 0 3229); [by rewrite -iotaredE //= | ].
-congr;congr; smt(allP mem_iota gtp_asint ge0_asint).
+by apply (all_asint
+     (fun x => (x * 2048 + 1664) * 645084 %/ 2147483648 %% 2048 = (x * 2048 + 1664) %/ 3329 %% 2048));
+       rewrite -iotaredE //=.
 qed.
 end Compress1024.
 

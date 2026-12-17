@@ -136,6 +136,7 @@ while (   buf = _buf
   move=> _ _ [rp rc] /= hrp ->.
   have hl := size_rejection16_subl buf{hr} (to_uint buf_offset{hr})
                (to_uint buf_offset{hr} + 48) _; 1: smt().
+  move: hl; rewrite addrAC subrr /= => hl.
   rewrite ultE to_uintD_small /= 1:/# of_uintK modz_small 1:#smt:(size_ge0).
   split; 1: by apply (rej_inv_step 48 _ _ _ _ _ rp _ _ _ _ _ hinv hrp) => // /#.
   split; last smt().

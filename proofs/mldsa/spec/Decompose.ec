@@ -1,6 +1,6 @@
 require import AllCore IntDiv.
-require import Array256.
-require import Parameters GFq Rq.
+from JazzEC require import Array256.
+from Spec require import Parameters GFq Rq.
 import Round ZModQ Zq.
 
 (* Decompose, the hints and their polynomial lifts: the part of the

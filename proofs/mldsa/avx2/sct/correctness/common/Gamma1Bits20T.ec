@@ -2,7 +2,7 @@ require import AllCore List IntDiv RealExp.
 from Jasmin require import JModel_x86.
 require import CircuitBindings Bindings JWordExtra.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
-require import Array256 Array640 WArray640.
+from JazzEC require import Array256 Array640 WArray640.
 require import ArrayExtra JWord_extra EclibExtra JWordList.
 require import XArray256 XArray640 XArray16 XWord20.
 require BaseT PreludeT Gamma1T.
@@ -85,7 +85,7 @@ move : h; rewrite /to_sint /smod ifT /#.
 congr;rewrite to_uint_eq of_uintK /=;smt(W32.to_uint_cmp pow2_32).
 qed.
 
-require import WArray640 WArray1024.
+from JazzEC require import WArray640 WArray1024.
 
 lemma gamma1_encode_polynomial_bits20 _a :
    hoare [ M.gamma1____encode_polynomial_bits20 :

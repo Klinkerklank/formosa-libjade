@@ -1,8 +1,8 @@
 require import AllCore IntDiv List Ring BitEncoding.
 require StdOrder.
-require import Array256.
+from JazzEC require import Array256.
 
-require import GFq Parameters.
+from Spec require import GFq Parameters.
 require NttResidue.
 import Round ZModQ Zq .
 

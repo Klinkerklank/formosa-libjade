@@ -35,7 +35,7 @@ proof.
   - by smt(W8u8.get_zero W4u8.get_zero).                  (* o = 0: zero bytes where written *)
   - by smt(W8u8.get_zero W4u8.get_zero).                  (* o = 8 *)
   - by smt(W8u8.get_zero W4u8.get_zero).                  (* o = 16 *)
-  by smt(W8u8.get_zero W4u8.get_zero).                    (* o = 24 *)
+  - by smt(W8u8.get_zero W4u8.get_zero).                  (* o = 24 *)
 qed.
 
 (* A 64-bit copy of word o of a into b, read back as 32-bit words, sets
@@ -71,7 +71,7 @@ proof.
     by smt().                                                           (* and k is 2o or 2o + 1 *)
 
   (* case: outside the written word *)
-  by smt(). (* k is neither 2o nor 2o + 1: b is unchanged *)
+  - by smt(). (* k is neither 2o nor 2o + 1: b is unchanged *)
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -87,24 +87,24 @@ proof.
   apply (eq_from_nth W8.zero).       (* lists are equal if sizes and all bytes are *)
   - rewrite size_cat !size_be_bytes. (* the sizes: m + n on both sides *)
     by smt().
-  move=> i.                          (* take a byte position i ... *)
-  rewrite size_be_bytes => hi.       (* ... with 0 <= i < m + n *)
-  rewrite nth_cat size_be_bytes.     (* on the right: in the first part or the second? *)
-  rewrite /be_bytes.                 (* unfold the encodings to mkseq *)
-  case: (i < max 0 m) => him.        (* split on the part byte i falls in *)
+  - move=> i.                        (* take a byte position i ... *)
+    rewrite size_be_bytes => hi.     (* ... with 0 <= i < m + n *)
+    rewrite nth_cat size_be_bytes.   (* on the right: in the first part or the second? *)
+    rewrite /be_bytes.               (* unfold the encodings to mkseq *)
+    case: (i < max 0 m) => him.      (* split on the part byte i falls in *)
 
-  (* case: byte i is in the high part *)
-  - rewrite !nth_mkseq 1,2:/# /=.                      (* byte i of the high part *)
-    have -> : m + n - 1 - i = n + (m - 1 - i).         (* split the exponent ... *)
-    - by ring.
-    rewrite exprD_nneg 1,2:/#.                         (* 256^(n + e) = 256^n * 256^e *)
-    by rewrite divz_mul // StdOrder.IntOrder.expr_ge0. (* x / (a * b) = x / a / b *)
+    (* case: byte i is in the high part *)
+    - rewrite !nth_mkseq 1,2:/# /=.                      (* byte i of the high part *)
+      have -> : m + n - 1 - i = n + (m - 1 - i).         (* split the exponent ... *)
+      - by ring.
+      rewrite exprD_nneg 1,2:/#.                         (* 256^(n + e) = 256^n * 256^e *)
+      by rewrite divz_mul // StdOrder.IntOrder.expr_ge0. (* x / (a * b) = x / a / b *)
 
-  (* case: byte i is in the low part *)
-  rewrite !nth_mkseq 1,2:/# /=.                    (* byte i of the low part *)
-  have -> : n - 1 - (i - max 0 m) = m + n - 1 - i. (* the same exponent *)
-  - by smt().
-  done.
+    (* case: byte i is in the low part *)
+    - rewrite !nth_mkseq 1,2:/# /=.                    (* byte i of the low part *)
+      have -> : n - 1 - (i - max 0 m) = m + n - 1 - i. (* the same exponent *)
+      - by smt().
+      done.
 qed.
 
 (* tree_of as a formula: word 0 is the most significant. *)
@@ -181,7 +181,7 @@ proof.
   - by rewrite /BSWAP_32 /(\o) /= /W4u8.Pack.to_list /mkseq -iotaredE /= !W4u8.get_unpack8. (* j = 0: unfold BSWAP_32 and compute *)
   - by rewrite /BSWAP_32 /(\o) /= /W4u8.Pack.to_list /mkseq -iotaredE /= !W4u8.get_unpack8. (* j = 1 *)
   - by rewrite /BSWAP_32 /(\o) /= /W4u8.Pack.to_list /mkseq -iotaredE /= !W4u8.get_unpack8. (* j = 2 *)
-  by rewrite /BSWAP_32 /(\o) /= /W4u8.Pack.to_list /mkseq -iotaredE /= !W4u8.get_unpack8. (* j = 3 *)
+  - by rewrite /BSWAP_32 /(\o) /= /W4u8.Pack.to_list /mkseq -iotaredE /= !W4u8.get_unpack8. (* j = 3 *)
 qed.
 
 (* A 32-bit store at byte offset o, read back as bytes, writes the four
@@ -225,7 +225,6 @@ proof.
   by rewrite /truncateu8 W4u8.bits8_div //=. (* both are to_uint w, cut to 8 bits *)
 qed.
 
-
 (* Byte j of the ADRS bytes is byte 3 - j mod 4 of word j / 4: each word
    is stored big-endian. *)
 lemma nth_adrs_of (a : W32.t Array8.t) (j : int) :
@@ -236,16 +235,16 @@ proof.
   - apply/List.allP => l /mapP [w [_ ->]].                          (* each encoding ... *)
     beta.                                                           (* ... of a word w ... *)
     by rewrite size_toByte4.                                        (* ... has 4 bytes *)
-  rewrite (nth_map W32.zero) 1:Array8.size_to_list 1:/#.            (* the encoding of word j / 4 *)
-  beta.                                                             (* applied *)
-  have -> : nth W32.zero (to_list a) (j %/ 4) = a.[j %/ 4].         (* word j / 4 of the list is a.[j / 4] *)
-  - rewrite -Array8.get_to_list.                                    (* the list of a at j / 4 ... *)
-    apply nth_change_dfl.                                           (* ... whatever the default ... *)
-    by rewrite Array8.size_to_list /#.                              (* ... as j / 4 is in range *)
-  rewrite toByte_w32 /w32_be nth_rev.                               (* the bytes of the word, reversed *)
-  - by rewrite W4u8.size_to_list /#.                                (* j mod 4 is in range *)
-  rewrite W4u8.size_to_list.                                        (* the word has 4 bytes *)
-  by rewrite W4u8.nth_to_list /#.                                   (* byte 3 - j mod 4 *)
+  - rewrite (nth_map W32.zero) 1:Array8.size_to_list 1:/#.          (* the encoding of word j / 4 *)
+    beta.                                                           (* applied *)
+    have -> : nth W32.zero (to_list a) (j %/ 4) = a.[j %/ 4].       (* word j / 4 of the list is a.[j / 4] *)
+    - rewrite -Array8.get_to_list.                                  (* the list of a at j / 4 ... *)
+      apply nth_change_dfl.                                         (* ... whatever the default ... *)
+      by rewrite Array8.size_to_list /#.                            (* ... as j / 4 is in range *)
+    rewrite toByte_w32 /w32_be nth_rev.                             (* the bytes of the word, reversed *)
+    - by rewrite W4u8.size_to_list /#.                              (* j mod 4 is in range *)
+    - rewrite W4u8.size_to_list.                                    (* the word has 4 bytes *)
+      by rewrite W4u8.nth_to_list /#.                               (* byte 3 - j mod 4 *)
 qed.
 
 (* The ADRS bytes are 32 bytes. *)

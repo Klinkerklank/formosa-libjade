@@ -5,8 +5,8 @@ from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 require import ArrayExtra.
 require import JWord_extra EclibExtra JWordList.
 require import XArray256 XArray416 XArray16 XWord13.
-require import WArray1024 WArray416 WArray16 Array16.
-require import Array416 Array256.
+from JazzEC require import WArray1024 WArray416 WArray16 Array16.
+from JazzEC require import Array416 Array256.
 require BaseT PreludeT.
 
 abstract theory T0T.

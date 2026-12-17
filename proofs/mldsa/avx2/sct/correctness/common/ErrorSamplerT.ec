@@ -5,8 +5,8 @@ from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 from CryptoSpecs require import Keccak1600_Spec.
 require import MldsaConstants Agree Avx2red Compaction Prefixarray Rejstream Warraypack.
 require import CircuitBindings Bindings JWordExtra JModelExtra.
-require import Array4 Array25 Array64 Array136 Array256 Array272 Array2048.
-require import WArray272 WArray1024 WArray2048.
+from JazzEC require import Array4 Array25 Array64 Array136 Array256 Array272 Array2048.
+from JazzEC require import WArray272 WArray1024 WArray2048.
 require BaseT PreludeT ErrorVectorsT Sha3x4.
 
 (* -------------------------------------------------------------------- *)

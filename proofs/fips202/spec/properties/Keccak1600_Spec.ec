@@ -11,8 +11,8 @@ require import AllCore List Int IntDiv StdOrder.
 
 import IntOrder.
 
-require export FIPS202_SHA3 Keccakf1600_Spec.
-require import FIPS202_SHA3_Spec.
+from CryptoSpecs require export FIPS202_SHA3 Keccakf1600_Spec.
+from CryptoSpecs require import FIPS202_SHA3_Spec.
 
 require BitEncoding.
 import BitEncoding.BitChunking.

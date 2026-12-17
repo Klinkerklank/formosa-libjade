@@ -2,7 +2,7 @@ require import AllCore List IntDiv IntMin BitEncoding.
 from Jasmin require import JModel_x86.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 from CryptoSpecs require import Keccak1600_Spec.
-require import Array32 Array256.
+from JazzEC require import Array32 Array256.
 require import Rejstream W8pack.
 require BaseT PreludeT AexpandT.
 

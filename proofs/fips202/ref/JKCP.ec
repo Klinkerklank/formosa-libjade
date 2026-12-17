@@ -38,8 +38,9 @@ from JazzEC require import Array25 Array26.
 require import JWordList.
 from CryptoSpecs require import FIPS202_SHA3_Spec Keccak1600_Spec.
 
-require import Keccak1600_updstate Keccak1600_updstate_finish Keccak1600_updstate_ref.
-require import Keccakf1600.
+require import Keccak1600_updstate Keccak1600_updstate_finish.
+from Keccak require import Keccak1600_updstate_ref.
+from Keccak require import Keccakf1600.
 
 
 (* ========================================================================= *)

@@ -7,10 +7,14 @@ EASYCRYPT ?= easycrypt
 JOBS      ?=
 REPORT    ?=
 MEMORY    ?=
+CPUFACTOR ?=
 ECFLAGS   ?=
-ECRUNTEST ?= $(EASYCRYPT) runtest $(if $(JOBS),-jobs $(JOBS),) $(if $(REPORT),-report $(REPORT),) $(ECFLAGS)
+ECRUNTEST ?= $(EASYCRYPT) runtest $(if $(JOBS),-jobs $(JOBS),) $(if $(REPORT),-report $(REPORT),) \
+  $(if $(CPUFACTOR),-cpu-factor $(CPUFACTOR),) $(ECFLAGS)
 
-# REPORT=<file>: the per-file report of runtest (YAML). MEMORY=<file>: the
+# CPUFACTOR=<n>: the prover timeouts of the project files, multiplied by n
+# (the -cpu-factor of EasyCrypt), on a machine slower than the one they are
+# set for. REPORT=<file>: the per-file report of runtest (YAML). MEMORY=<file>: the
 # peak memory of every checked file, one JSON line each (../scripts/ecmem):
 # the runtest script of the installed EasyCrypt runs with ecmem as its
 # binary, which `easycrypt runtest` does not allow (ECFLAGS is not used).
@@ -18,14 +22,16 @@ ifneq ($(MEMORY),)
 RUNTEST   := $(shell $(EASYCRYPT) config 2>&1 | sed -n 's|^Commands PATH: *||p')/runtest
 ECRUNTEST := env ECMEM_LOG=$(abspath $(MEMORY)) ECMEM_EASYCRYPT=$(shell command -v $(EASYCRYPT)) \
   python3 $(RUNTEST) --bin=$(abspath ../scripts/ecmem) $(if $(JOBS),--jobs=$(JOBS),) \
-  $(if $(REPORT),--report=$(REPORT),)
+  $(if $(REPORT),--report=$(REPORT),) \
+  $(if $(CPUFACTOR),--bin-args=-cpu-factor --bin-args=$(CPUFACTOR),)
 endif
 
 CONFIG    := tests.config
-SCENARIOS := core fips202 fips180 mldsa mlkem slhdsa mlkem-avx2-generic mlkem-avx2-512 mlkem-avx2-768 mlkem-avx2-1024 mlkem-safety mldsa-safety slhdsa-safety fips202-safety
+# the scenarios: the sections [test-<name>] of tests.config, in its order
+SCENARIOS := $(shell sed -n 's/^\[test-\(.*\)\]$$/\1/p' $(CONFIG))
 
 # --------------------------------------------------------------------
-.PHONY: default check all $(SCENARIOS) clean
+.PHONY: default check all scenarios $(SCENARIOS) clean
 
 default: check
 
@@ -36,6 +42,10 @@ check all:
 
 $(SCENARIOS):
 	$(ECRUNTEST) $(CONFIG) $@
+
+# the names of the scenarios, on one line
+scenarios:
+	@echo $(SCENARIOS)
 
 # --------------------------------------------------------------------
 # Extraction. The models are committed: `make extract` writes them again
@@ -103,7 +113,7 @@ extract-correctness:
 	python3 mlkem/avx2/sct/correctness/extraction/generalize.py
 	python3 slhdsa/avx2/sct/correctness/extraction/generalize.py
 
-# ML-DSA, ML-KEM and SLH-DSA: the exported functions, whose contracts are the
+# ML-DSA and ML-KEM: the exported functions, whose contracts are the
 # `#[safety = ...]` annotations of the sources
 extract-safety:
 	$(SAFETY) $(KECCAK) safety/fips202/extracted/toEC_keccak1600.jazz \
@@ -122,12 +132,6 @@ extract-safety:
 	    -o mlkem/avx2/sct/safety/$$s/Jkem$${s}_safety.ec \
 	    -f $${p}_keypair_derand -f $${p}_enc_derand -f $${p}_dec \
 	    -f $${p}_check_pk -f $${p}_check_sk || exit 1; \
-	done
-	for s in $(SLHDSA_SETS); do \
-	  $(SAFETY) $(SLHDSA_COMMON) $(KECCAK) $(SRC)/slhdsa/avx2/sct/$$s/slhdsa.jazz \
-	    -o slhdsa/avx2/sct/safety/$$s/Jslhdsa$${s}_safety.ec \
-	    -f slh_dsa_$${s}_keygen -f slh_dsa_$${s}_sign \
-	    -f slh_dsa_$${s}_verify || exit 1; \
 	done
 
 check-extraction: extract

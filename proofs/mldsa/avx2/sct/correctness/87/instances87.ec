@@ -1,5 +1,6 @@
 require import AllCore.
-require Spec87 Mldsa87I BaseT PreludeT ErrorSamplerT KeygenT SignT VerifyT.
+from Spec require Spec87.
+require Mldsa87I BaseT PreludeT ErrorSamplerT KeygenT SignT VerifyT.
 require Eta2T Gamma1Bits20T W1Bits4T.
 
 (* The generic theories of key generation, signing and verification, at

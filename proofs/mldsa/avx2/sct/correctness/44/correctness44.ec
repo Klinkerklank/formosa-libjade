@@ -1,9 +1,10 @@
 require import AllCore IntDiv List.
 from Jasmin require import JModel_x86.
-require import Mldsa44.
+from JazzEC require import Mldsa44.
 from Spec require import Spec44.
-require import Array32 Array384 Array1312 Array2420 Array2560 JWordList.
-from JazzEC require Instances44.
+from JazzEC require import Array32 Array384 Array1312 Array2420 Array2560.
+require import JWordList.
+require Instances44.
 import MLDSA44.
 
 (* The correctness of the AVX2 implementation of ML-DSA-44: key

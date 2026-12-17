@@ -7,12 +7,12 @@ from CryptoSpecs require import FIPS202_SHA3 FIPS202_Keccakf1600 Keccak1600_arra
 
 require import Keccak_bindings.
 
-time require import  Keccak1600_avx2.
+from Keccak require import Keccak1600_avx2.
 
 from JazzEC require import Keccak1600_Jazz.
 from JazzEC require import Array4 Array5 Array7 Array24 Array25.
 
-require import Avx2_extra.
+from Keccak require import Avx2_extra.
 require import XArray25.
 
 lemma stavx2_from_st25_iota st rc:

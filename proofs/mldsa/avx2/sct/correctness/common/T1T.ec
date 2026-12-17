@@ -4,8 +4,8 @@ require import CircuitBindings Bindings JWordExtra.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 require import JWord_extra EclibExtra JWordList.
 require import XArray256 XArray320 XArray16 XWord10 ArrayExtra.
-require import WArray1024 WArray320.
-require import Array256 Array320.
+from JazzEC require import WArray1024 WArray320.
+from JazzEC require import Array256 Array320.
 require BaseT PreludeT.
 
 abstract theory T1T.

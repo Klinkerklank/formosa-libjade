@@ -17,12 +17,13 @@
    invariant and hand-written word arithmetic. *)
 require import AllCore IntDiv CoreMap List Distr.
 from Jasmin require import JModel_x86 Jcheck JSafety.
-require import Jkem512_safety ByteArrayInit.
+from JazzEC require import Jkem512_safety.
+require import ByteArrayInit.
 
-require import BArray1 BArray2 BArray4 BArray8 BArray16 BArray32 BArray33 BArray40
+from JazzEC require import BArray1 BArray2 BArray4 BArray8 BArray16 BArray32 BArray33 BArray40
   BArray64 BArray128 BArray160 BArray192 BArray200 BArray224 BArray256 BArray384 BArray512
   BArray536 BArray736 BArray640 BArray768 BArray800 BArray1024 BArray1632 BArray2048 BArray2144.
-require import SBArray4_1 SBArray8_2 SBArray64_32 SBArray200_128 SBArray536_200
+from JazzEC require import SBArray4_1 SBArray8_2 SBArray64_32 SBArray200_128 SBArray536_200
   SBArray768_128 SBArray768_384 SBArray768_640 SBArray800_768 SBArray1024_512
   SBArray1632_32 SBArray1632_768 SBArray1632_800 SBArray2048_512 SBArray2048_1024
   SBArray2048_2048 SBArray2144_536.
@@ -71,9 +72,11 @@ clone SubByteArrayInit as SBI2048_2048 with theory SB <- SBArray2048_2048.
 clone SubByteArrayInit as SBI2144_536 with theory SB <- SBArray2144_536.
 
 (* ---- the Keccak procedures, from the safety proofs of fips202 ---- *)
-require Keccak1600_Jazz_safety Keccak1600_common_safety Keccakf1600_safety Keccak1600_safety
+from JazzEC require Keccak1600_Jazz_safety.
+require Keccak1600_common_safety Keccakf1600_safety Keccak1600_safety
   Keccak1600_avx2_safety Keccakf1600x4_safety Keccak1600x4_safety.
-require import BArray1 BArray2 BArray32 BArray33 BArray64 BArray128 BArray200 BArray536 BArray800.
+from JazzEC require import BArray1 BArray2 BArray32 BArray33 BArray64 BArray128 BArray200
+  BArray536 BArray800.
 clone Keccak1600_safety.KeccakArrayRefSafety as KR800
   with op _ASIZE <- 800, theory A <- BArray800 proof _ASIZE_ge0 by done, _ASIZE_u64 by done.
 clone Keccak1600_safety.KeccakArrayRefSafety as KR32

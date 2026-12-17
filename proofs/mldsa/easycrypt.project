@@ -8,22 +8,17 @@ pragmas = -Warn:uninit
 pragmas = -Warn:unused_unfold
 
 idirs = JazzEC:../arrays
-rdirs = ../arrays
-rdirs = JazzEC:avx2/sct/correctness/65
-rdirs = JazzEC:avx2/sct/correctness/87
-rdirs = JazzEC:avx2/sct/correctness/44
 rdirs = avx2/sct/correctness/common
 rdirs = ../core
 
 idirs = Spec:spec
 idirs = Spec:spec/properties
-rdirs = spec
 rdirs = security
 rdirs = security/utils
 
 rdirs = eclib
 
-rdirs = avx2/sct/correctness/extraction
+idirs = JazzEC:avx2/sct/correctness/extraction
 rdirs = avx2/sct/correctness/65
 rdirs = avx2/sct/correctness/87
 rdirs = avx2/sct/correctness/44

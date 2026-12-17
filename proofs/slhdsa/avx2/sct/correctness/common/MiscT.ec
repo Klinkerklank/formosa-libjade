@@ -42,14 +42,14 @@ proof.
       have : (x `|` y).[i] = W8.zero.[i].
       - by rewrite hz.                 (* ... the OR has no bit i ... *)
       by rewrite W8.orwE W8.zerowE /#. (* ... so x has none *)
-    apply W8.wordP => i hi.            (* bit i of y ... *)
-    have : (x `|` y).[i] = W8.zero.[i].
-    - by rewrite hz.                   (* ... the OR has no bit i ... *)
-    by rewrite W8.orwE W8.zerowE /#.   (* ... so y has none *)
+    - apply W8.wordP => i hi.          (* bit i of y ... *)
+      have : (x `|` y).[i] = W8.zero.[i].
+      - by rewrite hz.                 (* ... the OR has no bit i ... *)
+      by rewrite W8.orwE W8.zerowE /#. (* ... so y has none *)
 
   (* <=: 0 | 0 = 0 *)
-  move=> [-> ->].
-  by rewrite W8.orw0.
+  - move=> [-> ->].
+    by rewrite W8.orw0.
 qed.
 
 lemma xor0 (x y : W8.t) : (x `^` y = W8.zero) <=> (x = y).
@@ -64,8 +64,8 @@ proof.
     by rewrite W8.xorwE W8.zerowE /#. (* ... so x and y agree there *)
 
   (* <=: x ^ x = 0 *)
-  move=> ->.
-  by rewrite W8.xorwK.
+  - move=> ->.
+    by rewrite W8.xorwK.
 qed.
 
 (* ==================================================================== *)
@@ -94,7 +94,7 @@ proof.
   - by rewrite /slh_dsa_shake_192s.     (* shake192s: compute *)
   - by rewrite /slh_dsa_shake_192f.     (* shake192f: compute *)
   - by rewrite /slh_dsa_shake_256s.     (* shake256s: compute *)
-  by rewrite /slh_dsa_shake_256f.       (* shake256f: compute *)
+  - by rewrite /slh_dsa_shake_256f.     (* shake256f: compute *)
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -118,7 +118,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __copy_nbytes terminates, its result is a copy of
-   in (partial correctness). *)
+   in (partial correctness).
+
+   Implementation: M.__copy_nbytes (Jasmin).
+   Specification:  none: a byte copy. *)
 lemma copy_nbytes_correct (_in : W8.t list) :
   hoare [ M.__copy_nbytes :
        to_list in_0 = _in
@@ -136,31 +139,31 @@ proof.
     rewrite hin hinc /=.                        (* the kept facts *)
     split.
     - by smt().                                 (* i + 1 <= inc *)
-    move=> j hj.                                (* byte j below 8 (i + 1) ... *)
-    rewrite Array_spx_n.initiE 1:/# /=.
-    rewrite WArray_spx_n.get8_set64E 1,2:/#.    (* ... is in the written word or not *)
-    case: (8 * i{hr} <= j < 8 * (i{hr} + 1)) => hj8 /=.
+    - move=> j hj.                              (* byte j below 8 (i + 1) ... *)
+      rewrite Array_spx_n.initiE 1:/# /=.
+      rewrite WArray_spx_n.get8_set64E 1,2:/#.  (* ... is in the written word or not *)
+      case: (8 * i{hr} <= j < 8 * (i{hr} + 1)) => hj8 /=.
 
-    (* inside the written word: byte j - 8 i of the word read from in *)
-    - rewrite WArray_spx_n.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.
-      by rewrite /init8 WArray_spx_n.initiE 1:/# /= /#. (* which is in.[j] *)
+      (* inside the written word: byte j - 8 i of the word read from in *)
+      - rewrite WArray_spx_n.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.
+        by rewrite /init8 WArray_spx_n.initiE 1:/# /= /#. (* which is in.[j] *)
 
-    (* outside the written word: as before *)
-    by rewrite /init8 /get8 WArray_spx_n.initiE 1:/# /= hprev 1:/#.
+      (* outside the written word: as before *)
+      - by rewrite /init8 /get8 WArray_spx_n.initiE 1:/# /= hprev 1:/#.
 
   (* while: code before the copy loop *)
-  auto.
-  move=> &hr hin /=.               (* the input *)
-  have hn := spx_n_words.          (* n is a multiple of 8 ... *)
-  have hn0 := ge0_spx_n.           (* ... and nonnegative *)
-  rewrite hin /=.
-  split.
-  - by smt().                      (* the invariant at i = 0 *)
-  move=> i out hi [#] hi0 hi1 hcp. (* at the exit, i = n / 8 ... *)
-  rewrite -hin.
-  congr.
-  apply Array_spx_n.tP => j hj.    (* ... so every byte ... *)
-  by rewrite hcp 1:/#.             (* ... is copied *)
+  - auto.
+    move=> &hr hin /=.                 (* the input *)
+    have hn := spx_n_words.            (* n is a multiple of 8 ... *)
+    have hn0 := ge0_spx_n.             (* ... and nonnegative *)
+    rewrite hin /=.
+    split.
+    - by smt().                        (* the invariant at i = 0 *)
+    - move=> i out hi [#] hi0 hi1 hcp. (* at the exit, i = n / 8 ... *)
+      rewrite -hin.
+      congr.
+      apply Array_spx_n.tP => j hj.    (* ... so every byte ... *)
+      by rewrite hcp 1:/#.             (* ... is copied *)
 qed.
 
 (* (SHAKE) Completeness: __copy_nbytes always terminates, with a copy of in
@@ -196,7 +199,10 @@ proof.
 qed.
 
 (* (SHAKE) Correctness: if __memcmp terminates, its result is zero exactly
-   when a and b are equal (partial correctness). *)
+   when a and b are equal (partial correctness).
+
+   Implementation: M.__memcmp (Jasmin).
+   Specification:  none: the equality of the two byte lists. *)
 lemma memcmp_correct (_a _b : W8.t list) :
   hoare [ M.__memcmp :
        to_list a = _a
@@ -215,42 +221,42 @@ proof.
     rewrite ha hb /=.                         (* the kept facts *)
     split.
     - by smt().                               (* i + 1 <= n *)
-    rewrite or0 xor0 hacc.                    (* acc | (a.[i] ^ b.[i]) = 0: bytes 0 .. i - 1 and i agree *)
-    split.
+    - rewrite or0 xor0 hacc.                  (* acc | (a.[i] ^ b.[i]) = 0: bytes 0 .. i - 1 and i agree *)
+      split.
 
-    (* =>: the first i + 1 bytes agree *)
-    - move=> [hk heq] k hk'.
-      case: (k = i{hr}) => hki.
-      - by rewrite hki.   (* byte i *)
-      by rewrite hk 1:/#. (* a byte before it *)
+      (* =>: the first i + 1 bytes agree *)
+      - move=> [hk heq] k hk'.
+        case: (k = i{hr}) => hki.
+        - by rewrite hki.     (* byte i *)
+        - by rewrite hk 1:/#. (* a byte before it *)
 
-    (* <=: so do the first i, and byte i *)
-    move=> hk.
-    split.
-    - move=> k hk'.
-      by rewrite hk 1:/#. (* the first i *)
-    by rewrite hk 1:/#.   (* byte i *)
+      (* <=: so do the first i, and byte i *)
+      - move=> hk.
+        split.
+        - move=> k hk'.
+          by rewrite hk 1:/#. (* the first i *)
+        - by rewrite hk 1:/#. (* byte i *)
 
   (* while: code before the compare loop *)
-  auto.
-  move=> &hr [ha hb] /=.            (* the inputs *)
-  have hn := ge0_spx_n.             (* n is nonnegative *)
-  rewrite ha hb /=.
-  split.
-  - by smt().                       (* acc = 0 and no byte compared yet *)
-  move=> acc i hi [#] hi0 hi1 hacc. (* at the exit, i = n *)
-  rewrite hacc -ha -hb.
-  split.
+  - auto.
+    move=> &hr [ha hb] /=.              (* the inputs *)
+    have hn := ge0_spx_n.               (* n is nonnegative *)
+    rewrite ha hb /=.
+    split.
+    - by smt().                         (* acc = 0 and no byte compared yet *)
+    - move=> acc i hi [#] hi0 hi1 hacc. (* at the exit, i = n *)
+      rewrite hacc -ha -hb.
+      split.
 
-  (* =>: all n bytes agree, so the arrays and their lists do *)
-  - move=> hk.
-    congr.
-    apply Array_spx_n.tP => k hk'.
-    by rewrite hk 1:/#.
+      (* =>: all n bytes agree, so the arrays and their lists do *)
+      - move=> hk.
+        congr.
+        apply Array_spx_n.tP => k hk'.
+        by rewrite hk 1:/#.
 
-  (* <=: equal lists come from equal arrays *)
-  move=> /Array_spx_n.to_list_inj -> k hk.
-  done.
+      (* <=: equal lists come from equal arrays *)
+      - move=> /Array_spx_n.to_list_inj -> k hk.
+        done.
 qed.
 
 (* (SHAKE) Completeness: __memcmp always terminates, with a result that is
@@ -302,7 +308,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __copy_nbytes terminates, its result is a copy of
-   in (partial correctness). *)
+   in (partial correctness).
+
+   Implementation: M.__copy_nbytes (Jasmin).
+   Specification:  none: a byte copy. *)
 lemma copy_nbytes_correct (_in : W8.t list) :
   hoare [ M.__copy_nbytes :
        to_list in_0 = _in
@@ -320,29 +329,29 @@ proof.
     rewrite hin hinc /=.                        (* the kept facts *)
     split.
     - by smt().                                 (* i + 1 <= inc *)
-    move=> j hj.                                (* byte j below 8 (i + 1) ... *)
-    rewrite Array16.initiE 1:/# /=.
-    rewrite WArray16.get8_set64E 1,2:/#.        (* ... is in the written word or not *)
-    case: (8 * i{hr} <= j < 8 * (i{hr} + 1)) => hj8 /=.
+    - move=> j hj.                              (* byte j below 8 (i + 1) ... *)
+      rewrite Array16.initiE 1:/# /=.
+      rewrite WArray16.get8_set64E 1,2:/#.      (* ... is in the written word or not *)
+      case: (8 * i{hr} <= j < 8 * (i{hr} + 1)) => hj8 /=.
 
-    (* inside the written word: byte j - 8 i of the word read from in *)
-    - rewrite WArray16.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.
-      by rewrite /init8 WArray16.initiE 1:/# /= /#. (* which is in.[j] *)
+      (* inside the written word: byte j - 8 i of the word read from in *)
+      - rewrite WArray16.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.
+        by rewrite /init8 WArray16.initiE 1:/# /= /#. (* which is in.[j] *)
 
-    (* outside the written word: as before *)
-    by rewrite /init8 /get8 WArray16.initiE 1:/# /= hprev 1:/#.
+      (* outside the written word: as before *)
+      - by rewrite /init8 /get8 WArray16.initiE 1:/# /= hprev 1:/#.
 
   (* while: code before the copy loop *)
-  auto.
-  move=> &hr hin /=.               (* the input *)
-  rewrite hin /=.
-  split.
-  - by smt().                      (* the invariant at i = 0 *)
-  move=> i out hi [#] hi0 hi1 hcp. (* at the exit, i = n / 8 ... *)
-  rewrite -hin.
-  congr.
-  apply Array16.tP => j hj.        (* ... so every byte ... *)
-  by rewrite hcp 1:/#.             (* ... is copied *)
+  - auto.
+    move=> &hr hin /=.                 (* the input *)
+    rewrite hin /=.
+    split.
+    - by smt().                        (* the invariant at i = 0 *)
+    - move=> i out hi [#] hi0 hi1 hcp. (* at the exit, i = n / 8 ... *)
+      rewrite -hin.
+      congr.
+      apply Array16.tP => j hj.        (* ... so every byte ... *)
+      by rewrite hcp 1:/#.             (* ... is copied *)
 qed.
 
 (* (SHA2-128) Completeness: __copy_nbytes always terminates, with a copy of in
@@ -370,7 +379,10 @@ proof.
 qed.
 
 (* (SHA2-128) Correctness: if __memcmp terminates, its result is zero exactly
-   when a and b are equal (partial correctness). *)
+   when a and b are equal (partial correctness).
+
+   Implementation: M.__memcmp (Jasmin).
+   Specification:  none: the equality of the two byte lists. *)
 lemma memcmp_correct (_a _b : W8.t list) :
   hoare [ M.__memcmp :
        to_list a = _a
@@ -389,41 +401,41 @@ proof.
     rewrite ha hb /=.                         (* the kept facts *)
     split.
     - by smt().                               (* i + 1 <= n *)
-    rewrite or0 xor0 hacc.                    (* acc | (a.[i] ^ b.[i]) = 0: bytes 0 .. i - 1 and i agree *)
-    split.
+    - rewrite or0 xor0 hacc.                  (* acc | (a.[i] ^ b.[i]) = 0: bytes 0 .. i - 1 and i agree *)
+      split.
 
-    (* =>: the first i + 1 bytes agree *)
-    - move=> [hk heq] k hk'.
-      case: (k = i{hr}) => hki.
-      - by rewrite hki.   (* byte i *)
-      by rewrite hk 1:/#. (* a byte before it *)
+      (* =>: the first i + 1 bytes agree *)
+      - move=> [hk heq] k hk'.
+        case: (k = i{hr}) => hki.
+        - by rewrite hki.     (* byte i *)
+        - by rewrite hk 1:/#. (* a byte before it *)
 
-    (* <=: so do the first i, and byte i *)
-    move=> hk.
-    split.
-    - move=> k hk'.
-      by rewrite hk 1:/#. (* the first i *)
-    by rewrite hk 1:/#.   (* byte i *)
+      (* <=: so do the first i, and byte i *)
+      - move=> hk.
+        split.
+        - move=> k hk'.
+          by rewrite hk 1:/#. (* the first i *)
+        - by rewrite hk 1:/#. (* byte i *)
 
   (* while: code before the compare loop *)
-  auto.
-  move=> &hr [ha hb] /=.            (* the inputs *)
-  rewrite ha hb /=.
-  split.
-  - by smt().                       (* acc = 0 and no byte compared yet *)
-  move=> acc i hi [#] hi0 hi1 hacc. (* at the exit, i = n *)
-  rewrite hacc -ha -hb.
-  split.
+  - auto.
+    move=> &hr [ha hb] /=.              (* the inputs *)
+    rewrite ha hb /=.
+    split.
+    - by smt().                         (* acc = 0 and no byte compared yet *)
+    - move=> acc i hi [#] hi0 hi1 hacc. (* at the exit, i = n *)
+      rewrite hacc -ha -hb.
+      split.
 
-  (* =>: all n bytes agree, so the arrays and their lists do *)
-  - move=> hk.
-    congr.
-    apply Array16.tP => k hk'.
-    by rewrite hk 1:/#.
+      (* =>: all n bytes agree, so the arrays and their lists do *)
+      - move=> hk.
+        congr.
+        apply Array16.tP => k hk'.
+        by rewrite hk 1:/#.
 
-  (* <=: equal lists come from equal arrays *)
-  move=> /Array16.to_list_inj -> k hk.
-  done.
+      (* <=: equal lists come from equal arrays *)
+      - move=> /Array16.to_list_inj -> k hk.
+        done.
 qed.
 
 (* (SHA2-128) Completeness: __memcmp always terminates, with a result that is
@@ -470,7 +482,7 @@ proof.
   - by rewrite /slh_dsa_sha2_192s. (* sha2192s: compute *)
   - by rewrite /slh_dsa_sha2_192f. (* sha2192f: compute *)
   - by rewrite /slh_dsa_sha2_256s. (* sha2256s: compute *)
-  by rewrite /slh_dsa_sha2_256f.   (* sha2256f: compute *)
+  - by rewrite /slh_dsa_sha2_256f. (* sha2256f: compute *)
 qed.
 
 (* ------------------------------------------------------------------ *)
@@ -494,7 +506,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __copy_nbytes terminates, its result is a copy of
-   in (partial correctness). *)
+   in (partial correctness).
+
+   Implementation: M.__copy_nbytes (Jasmin).
+   Specification:  none: a byte copy. *)
 lemma copy_nbytes_correct (_in : W8.t list) :
   hoare [ M.__copy_nbytes :
        to_list in_0 = _in
@@ -512,31 +527,31 @@ proof.
     rewrite hin hinc /=.                        (* the kept facts *)
     split.
     - by smt().                                 (* i + 1 <= inc *)
-    move=> j hj.                                (* byte j below 8 (i + 1) ... *)
-    rewrite Array_spx_n.initiE 1:/# /=.
-    rewrite WArray_spx_n.get8_set64E 1,2:/#.    (* ... is in the written word or not *)
-    case: (8 * i{hr} <= j < 8 * (i{hr} + 1)) => hj8 /=.
+    - move=> j hj.                              (* byte j below 8 (i + 1) ... *)
+      rewrite Array_spx_n.initiE 1:/# /=.
+      rewrite WArray_spx_n.get8_set64E 1,2:/#.  (* ... is in the written word or not *)
+      case: (8 * i{hr} <= j < 8 * (i{hr} + 1)) => hj8 /=.
 
-    (* inside the written word: byte j - 8 i of the word read from in *)
-    - rewrite WArray_spx_n.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.
-      by rewrite /init8 WArray_spx_n.initiE 1:/# /= /#. (* which is in.[j] *)
+      (* inside the written word: byte j - 8 i of the word read from in *)
+      - rewrite WArray_spx_n.get64E W8u8.pack8bE 1:/# W8u8.Pack.initiE 1:/# /=.
+        by rewrite /init8 WArray_spx_n.initiE 1:/# /= /#. (* which is in.[j] *)
 
-    (* outside the written word: as before *)
-    by rewrite /init8 /get8 WArray_spx_n.initiE 1:/# /= hprev 1:/#.
+      (* outside the written word: as before *)
+      - by rewrite /init8 /get8 WArray_spx_n.initiE 1:/# /= hprev 1:/#.
 
   (* while: code before the copy loop *)
-  auto.
-  move=> &hr hin /=.               (* the input *)
-  have hn := spx_n_words.          (* n is a multiple of 8 ... *)
-  have hn0 := ge0_spx_n.           (* ... and nonnegative *)
-  rewrite hin /=.
-  split.
-  - by smt().                      (* the invariant at i = 0 *)
-  move=> i out hi [#] hi0 hi1 hcp. (* at the exit, i = n / 8 ... *)
-  rewrite -hin.
-  congr.
-  apply Array_spx_n.tP => j hj.    (* ... so every byte ... *)
-  by rewrite hcp 1:/#.             (* ... is copied *)
+  - auto.
+    move=> &hr hin /=.                 (* the input *)
+    have hn := spx_n_words.            (* n is a multiple of 8 ... *)
+    have hn0 := ge0_spx_n.             (* ... and nonnegative *)
+    rewrite hin /=.
+    split.
+    - by smt().                        (* the invariant at i = 0 *)
+    - move=> i out hi [#] hi0 hi1 hcp. (* at the exit, i = n / 8 ... *)
+      rewrite -hin.
+      congr.
+      apply Array_spx_n.tP => j hj.    (* ... so every byte ... *)
+      by rewrite hcp 1:/#.             (* ... is copied *)
 qed.
 
 (* (SHA2-192/256) Completeness: __copy_nbytes always terminates, with a copy of in
@@ -572,7 +587,10 @@ proof.
 qed.
 
 (* (SHA2-192/256) Correctness: if __memcmp terminates, its result is zero exactly
-   when a and b are equal (partial correctness). *)
+   when a and b are equal (partial correctness).
+
+   Implementation: M.__memcmp (Jasmin).
+   Specification:  none: the equality of the two byte lists. *)
 lemma memcmp_correct (_a _b : W8.t list) :
   hoare [ M.__memcmp :
        to_list a = _a
@@ -591,42 +609,42 @@ proof.
     rewrite ha hb /=.                         (* the kept facts *)
     split.
     - by smt().                               (* i + 1 <= n *)
-    rewrite or0 xor0 hacc.                    (* acc | (a.[i] ^ b.[i]) = 0: bytes 0 .. i - 1 and i agree *)
-    split.
+    - rewrite or0 xor0 hacc.                  (* acc | (a.[i] ^ b.[i]) = 0: bytes 0 .. i - 1 and i agree *)
+      split.
 
-    (* =>: the first i + 1 bytes agree *)
-    - move=> [hk heq] k hk'.
-      case: (k = i{hr}) => hki.
-      - by rewrite hki.   (* byte i *)
-      by rewrite hk 1:/#. (* a byte before it *)
+      (* =>: the first i + 1 bytes agree *)
+      - move=> [hk heq] k hk'.
+        case: (k = i{hr}) => hki.
+        - by rewrite hki.     (* byte i *)
+        - by rewrite hk 1:/#. (* a byte before it *)
 
-    (* <=: so do the first i, and byte i *)
-    move=> hk.
-    split.
-    - move=> k hk'.
-      by rewrite hk 1:/#. (* the first i *)
-    by rewrite hk 1:/#.   (* byte i *)
+      (* <=: so do the first i, and byte i *)
+      - move=> hk.
+        split.
+        - move=> k hk'.
+          by rewrite hk 1:/#. (* the first i *)
+        - by rewrite hk 1:/#. (* byte i *)
 
   (* while: code before the compare loop *)
-  auto.
-  move=> &hr [ha hb] /=.            (* the inputs *)
-  have hn := ge0_spx_n.             (* n is nonnegative *)
-  rewrite ha hb /=.
-  split.
-  - by smt().                       (* acc = 0 and no byte compared yet *)
-  move=> acc i hi [#] hi0 hi1 hacc. (* at the exit, i = n *)
-  rewrite hacc -ha -hb.
-  split.
+  - auto.
+    move=> &hr [ha hb] /=.              (* the inputs *)
+    have hn := ge0_spx_n.               (* n is nonnegative *)
+    rewrite ha hb /=.
+    split.
+    - by smt().                         (* acc = 0 and no byte compared yet *)
+    - move=> acc i hi [#] hi0 hi1 hacc. (* at the exit, i = n *)
+      rewrite hacc -ha -hb.
+      split.
 
-  (* =>: all n bytes agree, so the arrays and their lists do *)
-  - move=> hk.
-    congr.
-    apply Array_spx_n.tP => k hk'.
-    by rewrite hk 1:/#.
+      (* =>: all n bytes agree, so the arrays and their lists do *)
+      - move=> hk.
+        congr.
+        apply Array_spx_n.tP => k hk'.
+        by rewrite hk 1:/#.
 
-  (* <=: equal lists come from equal arrays *)
-  move=> /Array_spx_n.to_list_inj -> k hk.
-  done.
+      (* <=: equal lists come from equal arrays *)
+      - move=> /Array_spx_n.to_list_inj -> k hk.
+        done.
 qed.
 
 (* (SHA2-192/256) Completeness: __memcmp always terminates, with a result that is

@@ -1,8 +1,8 @@
 require import AllCore List IntDiv.
 from Jasmin require import JByte_array JWord.
-require import Parameters GFq Rq.
+from Spec require import Parameters GFq Rq.
 from CryptoSpecs require import Keccak1600_Spec.
-require Serialization.
+from Spec require Serialization.
 
 (* The states of the XOF streams of SymmetricT: the seed and the current
    position in the stream. They are top-level, outside the parametric

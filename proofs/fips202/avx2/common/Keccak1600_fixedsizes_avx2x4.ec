@@ -22,8 +22,8 @@ from CryptoSpecs require import FIPS202_Keccakf1600 Keccakf1600_Spec.
 from CryptoSpecs require import FIPS202_SHA3_Spec Keccak1600_Spec.
 
 
-require export Keccak1600_avx2x4 Keccakf1600_avx2x4.
-require import Avx2_extra.
+from Keccak require export Keccak1600_avx2x4 Keccakf1600_avx2x4.
+from Keccak require import Avx2_extra.
 require import Keccak1600_subreadwrite.
 require import Keccak1600_statebytes.
 

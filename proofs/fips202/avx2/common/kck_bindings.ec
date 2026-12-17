@@ -8,7 +8,7 @@ import BitEncoding BS2Int BitChunking.
 
 require import JWord_extra.
 
-require import Kck_abs_bindings.
+from Keccak require import Kck_abs_bindings.
 
 
 (* ----------- BEGIN W4 BINDINGS ---------- *)
@@ -704,12 +704,12 @@ realize bvinitP.
 move=> f; apply (eq_from_nth false).
  rewrite (size_flatten' 1).
   move=> x /mkseqP [y [Hy ->]] /=.
-  exact BVA_Top_Pervasive_bool.size_tolist.
+  exact BVA_System_Pervasive_bool.size_tolist.
  by rewrite size_w2bits' size_mkseq /#.
 rewrite size_w2bits' => i Hi.
 rewrite get_w2bits (BitEncoding.BitChunking.nth_flatten false 1 _).
  apply/List.allP => x /mkseqP [y [Hy ->]] /=.
- exact BVA_Top_Pervasive_bool.size_tolist.
+ exact BVA_System_Pervasive_bool.size_tolist.
 by rewrite (:i %% 1 = 0) 1:/# nth_mkseq 1:/# /bool2bits initiE /=.
 qed.
 realize size_1 by done.
@@ -976,12 +976,12 @@ realize bvinitP.
 move=> f; apply (eq_from_nth false).
  rewrite (size_flatten' 1).
   move=> x /mkseqP [y [Hy ->]] /=.
-  exact BVA_Top_Pervasive_bool.size_tolist.
+  exact BVA_System_Pervasive_bool.size_tolist.
  by rewrite size_w2bits' size_mkseq /#.
 rewrite size_w2bits' => i Hi.
 rewrite get_w2bits (BitEncoding.BitChunking.nth_flatten false 1 _).
  apply/List.allP => x /mkseqP [y [Hy ->]] /=.
- exact BVA_Top_Pervasive_bool.size_tolist.
+ exact BVA_System_Pervasive_bool.size_tolist.
 by rewrite (:i %% 1 = 0) 1:/# nth_mkseq 1:/# /bool2bits initiE /=.
 qed.
 realize size_1 by done.

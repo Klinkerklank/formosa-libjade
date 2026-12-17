@@ -1,8 +1,8 @@
 require import AllCore IntDiv List StdBigop.
 from Jasmin require import JByte_array JWord.
-require import Parameters GFq Rq.
-require import Array256.
-require Sampling.
+from Spec require import Parameters GFq Rq.
+from JazzEC require import Array256.
+from Spec require Sampling.
 require import Leakage.
 
 abstract theory MLDSAT.

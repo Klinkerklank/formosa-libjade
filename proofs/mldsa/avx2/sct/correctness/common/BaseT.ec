@@ -1,5 +1,6 @@
 require import AllCore.
-require MLDSA MldsaT.
+from Spec require MLDSA.
+require MldsaT.
 
 (* The parameter of every generic proof theory of the implementation: the
    specification S at abstract parameters, and the generic model R of the

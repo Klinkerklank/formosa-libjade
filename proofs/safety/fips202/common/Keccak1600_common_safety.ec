@@ -4,7 +4,7 @@
    Model: ../extracted/Keccak1600_Jazz_safety.ec (jasmin2ec -m safety).   *)
 (* -------------------------------------------------------------------- *)
 require import AllCore IntDiv CoreMap List Distr.
-require import Keccak1600_Jazz_safety.
+from JazzEC require import Keccak1600_Jazz_safety.
 require import Keccak1600_safety_lib.
 from Jasmin require import JModel_x86 Jcheck JSafety JByte_array.
 import JWord JUtils.
@@ -14,7 +14,7 @@ import JWord JUtils.
 (* sub-array reads and writes, constant arrays; a fresh output array is   *)
 (* the constant 0 array.                                                  *)
 require import ByteArrayInit.
-require import SBArray208_200 SBArray808_800.
+from JazzEC require import SBArray208_200 SBArray808_800.
 clone ByteArrayInit as BI3 with theory A <- BArray3.
 clone ByteArrayInit as BI32 with theory A <- BArray32.
 clone ByteArrayInit as BI40 with theory A <- BArray40.

@@ -10,8 +10,8 @@ require import AllCore CoreUtils List Ring IntDiv BitEncoding.
 require import StdRing StdOrder.
 from Jasmin require import JWord JArray JModel_x86.
 require import MldsaConstants.
-require import WArray1024.
-require import Array2 Array4 Array8 Array16 Array256.
+from JazzEC require import WArray1024.
+from JazzEC require import Array2 Array4 Array8 Array16 Array256.
 require import XArray256.
 require import Nttzetas Nttspec.
 require import Avx2red Listred.
