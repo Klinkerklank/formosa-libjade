@@ -2536,7 +2536,14 @@ while (is_init b_work 0 1248 /\ is_init b_cur 0 96 /\ is_init b_lpos 0 16
       - by done.
       by rewrite refill_off.
     rewrite ho0 ho0w2 ho1 ho1w2 hv /=.
-    have hw2 : is_init (set64d (set64d (set64d b_work{hr} (24 * to_uint (get32d lchain{hr} (4 * j{hr}))) (W64.of_int 18446744073709551615)) (24 * to_uint (get32d lchain{hr} (4 * j{hr})) + 8) (W64.of_int 18446744073709551615)) (24 * to_uint (get32d lchain{hr} (4 * j{hr})) + 16) (W64.of_int 18446744073709551615)) 0 1248.
+    have hw2 : is_init
+      (set64d
+        (set64d
+          (set64d b_work{hr} (24 * to_uint (get32d lchain{hr} (4 * j{hr})))
+            (W64.of_int 18446744073709551615))
+          (24 * to_uint (get32d lchain{hr} (4 * j{hr})) + 8) (W64.of_int 18446744073709551615))
+        (24 * to_uint (get32d lchain{hr} (4 * j{hr})) + 16) (W64.of_int 18446744073709551615))
+      0 1248.
     - apply BI1248.is_init_set64d_mono.
       apply BI1248.is_init_set64d_mono.
       apply BI1248.is_init_set64d_mono.
@@ -2706,7 +2713,14 @@ while (0 <= j <= 4 /\ one = W32.of_int 1 /\ nq = nq_s /\ to_uint q <= to_uint nq
     - by done.
     by rewrite refill_off.
   rewrite ho0 ho0w2 ho1 ho1w2 hv /=.
-  have hw2 : is_init (set64d (set64d (set64d b_work{hr} (24 * to_uint (get32d lchain{hr} (4 * j{hr}))) (W64.of_int 18446744073709551615)) (24 * to_uint (get32d lchain{hr} (4 * j{hr})) + 8) (W64.of_int 18446744073709551615)) (24 * to_uint (get32d lchain{hr} (4 * j{hr})) + 16) (W64.of_int 18446744073709551615)) 0 1248.
+  have hw2 : is_init
+    (set64d
+      (set64d
+        (set64d b_work{hr} (24 * to_uint (get32d lchain{hr} (4 * j{hr})))
+          (W64.of_int 18446744073709551615))
+        (24 * to_uint (get32d lchain{hr} (4 * j{hr})) + 8) (W64.of_int 18446744073709551615))
+      (24 * to_uint (get32d lchain{hr} (4 * j{hr})) + 16) (W64.of_int 18446744073709551615))
+    0 1248.
   - apply BI1248.is_init_set64d_mono.
     apply BI1248.is_init_set64d_mono.
     apply BI1248.is_init_set64d_mono.
@@ -3467,21 +3481,71 @@ qed.
 lemma __tree_label_proof _i _z :
   __tree_label_spec _i _z.
 proof.
-admit.
+hint +safety.
+rewrite /__tree_label_spec.
+proc.
+auto => &hr [[-> ->] hpre] /=.
+move: hpre => [_ [_ [hz hi]]].
+have [hz0 _] := W32.to_uint_cmp z{hr}.
+have [hi0 _] := W32.to_uint_cmp i{hr}.
+
+(* the two powers of 2: 2^(h' + 1) = 16 and 2^(h' + 1 - z) *)
+have he2 : to_uint (W32.of_int 4 - z{hr}) = 4 - to_uint z{hr}.
+- rewrite W32.to_uintB.
+  - by rewrite W32.uleE /= /#.
+  by done.
+have hp1 := shl1_64 (W32.of_int 4) _.
+- by done.
+have hp2 := shl1_64 (W32.of_int 4 - z{hr}) _.
+- by rewrite he2 /#.
+rewrite /= in hp1.
+rewrite he2 in hp2.
+rewrite !W2u32.to_uint_zeroextu64 hz hi /=.
+rewrite /(`<<`) /=.
+move: hi.
+rewrite /(`<<`) /=.
+have -> /= : 0 <= 4 - to_uint z{hr} by smt().
+have -> /= : 0 <= 3 - to_uint z{hr} by smt().
+move=> hi.
+have hx : 2 ^ (4 - to_uint z{hr}) = 2 * 2 ^ (3 - to_uint z{hr}).
+- rewrite (_ : 4 - to_uint z{hr} = (3 - to_uint z{hr}) + 1) 1:/# exprS 1:/#.
+  by ring.
+have h8 : 2 ^ (3 - to_uint z{hr}) <= 8.
+- have h : 2 ^ (3 - to_uint z{hr}) <= 2 ^ 3.
+  - apply StdOrder.IntOrder.ler_weexpn2l => /#.
+  move: h.
+  by rewrite (_ : 2 ^ 3 = 8) 1://.
+have h1 : 1 <= 2 ^ (3 - to_uint z{hr}).
+- by apply StdOrder.IntOrder.exprn_ege1 => /#.
+
+(* the difference does not wrap, nor does adding i *)
+have hsub : to_uint ((SHL_64 W64.one (truncateu8 (W32.of_int 4))).`6
+                     - (SHL_64 W64.one (truncateu8 (W32.of_int 4 - z{hr}))).`6)
+            = 16 - 2 ^ (4 - to_uint z{hr}).
+- rewrite W64.to_uintB.
+  - rewrite W64.uleE hp1 hp2.
+    by smt().
+  by rewrite hp1 hp2.
+rewrite W64.to_uintD_small hsub W2u32.to_uint_zeroextu64.
+- by smt().
+by smt().
 qed.
 
 (* xmss_node: the powers of 2 it computes (h' = 3, so exponents 0 .. 4),
    and the integer shift of the contracts *)
 lemma pow2_small k : 0 <= k <= 4 =>
   2 ^ k = if k = 0 then 1 else if k = 1 then 2 else if k = 2 then 4
-          else if k = 3 then 8 else 24.
+          else if k = 3 then 8 else 16.
 proof.
-admit.
+move=> hk.
+have : k = 0 \/ k = 1 \/ k = 2 \/ k = 3 \/ k = 4 by smt().
+by move=> [|[|[|[|]]]] ->.
 qed.
 
 lemma shl1E k : 0 <= k => 1 `<<` k = 2 ^ k.
 proof.
-admit.
+move=> hk.
+by rewrite /(`<<`) hk.
 qed.
 
 (* the state of the node loop of xmss_node: the layers below `layer` are
@@ -3493,17 +3557,17 @@ op xmss_node_inv (z i layer rightmost node : W32.t) (node_addr : W64.t)
   /\ to_uint layer <= to_uint z
   /\ (forall l, 0 <= l < to_uint layer =>
         BArray360.is_init f
-          (24 * (24 - 2 ^ (4 - l) + 2 ^ (to_uint z - l) * to_uint i))
+          (24 * (16 - 2 ^ (4 - l) + 2 ^ (to_uint z - l) * to_uint i))
           (24 * 2 ^ (to_uint z - l)))
   /\ to_uint rightmost = 2 ^ (to_uint z - to_uint layer) * (to_uint i + 1)
   /\ 2 ^ (to_uint z - to_uint layer) * to_uint i <= to_uint node
   /\ to_uint node <= to_uint rightmost
   /\ BArray360.is_init f
-       (24 * (24 - 2 ^ (4 - to_uint layer) + 2 ^ (to_uint z - to_uint layer) * to_uint i))
+       (24 * (16 - 2 ^ (4 - to_uint layer) + 2 ^ (to_uint z - to_uint layer) * to_uint i))
        (24 * (to_uint node - 2 ^ (to_uint z - to_uint layer) * to_uint i))
   /\ (to_uint layer = to_uint z =>
       2 ^ (to_uint z - to_uint layer) * to_uint i < to_uint node =>
-      to_uint node_addr = 24 * (24 - 2 ^ (4 - to_uint z) + to_uint i)).
+      to_uint node_addr = 24 * (16 - 2 ^ (4 - to_uint z) + to_uint i)).
 
 (* one step of the node loop: c more nodes of the layer written (the flat
    tree only gains initialised bytes), and the node address set to that of
@@ -3514,48 +3578,720 @@ lemma xmss_node_inv_step z i layer rightmost node node_addr (f f' : BArray360.t)
   1 <= c => to_uint node + c <= to_uint rightmost =>
   to_uint n' = to_uint node + c =>
   (forall k l, BArray360.is_init f k l => BArray360.is_init f' k l) =>
-  BArray360.is_init f' (24 * (24 - 2 ^ (4 - to_uint layer) + to_uint node)) (24 * c) =>
+  BArray360.is_init f' (24 * (16 - 2 ^ (4 - to_uint layer) + to_uint node)) (24 * c) =>
   (to_uint layer = to_uint z =>
-   to_uint a' = 24 * (24 - 2 ^ (4 - to_uint z) + to_uint node)) =>
+   to_uint a' = 24 * (16 - 2 ^ (4 - to_uint z) + to_uint node)) =>
   xmss_node_inv z i layer rightmost n' a' f'.
 proof.
-admit.
+rewrite /xmss_node_inv.
+move=> [hz [hi [hl [hf [hr [hs [hn [hinit ha]]]]]]]] hc hcr hn' hm hnew ha'.
+rewrite hz hi hl hr /=.
+split.
+- move=> l hl'.
+  apply hm.
+  by apply hf.
+split.
+- by smt().
+split.
+- by smt().
+split.
+- have h1 := hm _ _ hinit.
+  move: h1 hnew.
+  rewrite /is_init hn'.
+  by smt().
+move=> hlz hsn.
+rewrite ha' //.
+move: hs hr.
+rewrite hlz (_ : to_uint z - to_uint z = 0) 1:/# expr0 /=.
+by smt().
 qed.
 
 lemma xmss_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :
   xmss_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /xmss_node_spec.
+proc.
+
+(* the root is copied out of the flat tree, at the label of node (i, z) *)
+wp.
+ecall (__copy_nbytes_proof param_39 b_param_0 param_38 b_param).
+
+(* the layers: every finished layer l has its 2^(z - l) nodes below
+   (i, z) initialised, at consecutive labels 2^(h'+1) - 2^(h'+1-l) + n *)
+wp.
+while (to_uint z <= 3 /\ to_uint i < 2 ^ (3 - to_uint z)
+       /\ to_uint layer <= to_uint z + 1
+       /\ (forall l, 0 <= l < to_uint layer =>
+             BArray360.is_init b_flat_tree
+               (24 * (16 - 2 ^ (4 - l) + 2 ^ (to_uint z - l) * to_uint i))
+               (24 * 2 ^ (to_uint z - l)))
+       /\ (to_uint layer = to_uint z + 1 =>
+             to_uint node_addr = 24 * (16 - 2 ^ (4 - to_uint z) + to_uint i))
+       /\ valid trace_xmss_node).
+- wp.
+
+  (* the nodes of the layer: those below (i, z) from 2^(z - layer) * i up to
+     node are initialised *)
+  while (xmss_node_inv z i layer rightmost node node_addr b_flat_tree
+         /\ valid trace_xmss_node).
+  + wp.
+
+    if.
+
+    (* layer 0: the leaves, four at a time or one *)
+    - seq 16 : (xmss_node_inv z i layer rightmost node node_addr b_flat_tree
+                /\ valid trace_xmss_node /\ node \ult rightmost /\ layer = W32.zero).
+      + wp.
+        ecall (__adrs_set_key_pair_addr_proof param_2 (BArray32.init_arr (W8.of_int 255)) param_1).
+        wp.
+        ecall (__adrs_set_type_and_clear_proof param_0 (BArray32.init_arr (W8.of_int 255)) param).
+        by auto.
+      sp.
+
+      if.
+
+      (* four leaves, 96 bytes at 24 * node *)
+      + wp.
+        ecall (__wots_leaves_x4_proof param_7 b_param_1 param_6 (BArray24.init_arr (W8.of_int 255))
+                 param_5 (BArray24.init_arr (W8.of_int 255)) param_4 (BArray32.init_arr (W8.of_int 255))
+                 param_3).
+        auto => &hr [[a0 [-> [-> [hinv [hv [hn hl0]]]]]] h4] /=.
+        move=> r [hr2 hr3].
+        have hinv0 := hinv.
+        move: hinv0.
+        rewrite /xmss_node_inv => [[hz [hi [hl [hf [hrm [hs [hnr _]]]]]]]].
+        have hL : to_uint layer{hr} = 0 by rewrite hl0.
+        have hn' : to_uint node{hr} < to_uint rightmost{hr} by rewrite -W32.ultE.
+        have [hn0 _] := W32.to_uint_cmp node{hr}.
+        have h4' : 4 <= to_uint rightmost{hr} - to_uint node{hr}.
+        - move: h4.
+          rewrite W32.uleE W32.to_uintB.
+          - by rewrite W32.uleE /#.
+          by done.
+        have hR8 : to_uint rightmost{hr} <= 8.
+        - rewrite hrm hL.
+          by smt(pow2_small).
+        have hna : to_uint (zeroextu64 node{hr} * W64.of_int 24) = 24 * to_uint node{hr}.
+        - rewrite W64.to_uintM_small W2u32.to_uint_zeroextu64 /=.
+          - by smt().
+          by ring.
+        split.
+        - apply (xmss_node_inv_step z{hr} i{hr} layer{hr} rightmost{hr} node{hr} a0 b_flat_tree{hr} _ 4).
+          - by exact hinv.
+          - by done.
+          - by smt().
+          - rewrite W32.to_uintD_small /=.
+            - by smt().
+            by done.
+          - move=> k l h.
+            rewrite hna.
+            by apply SK360_96.is_init_set_sub_init.
+          - rewrite hna hL (_ : 16 - 2 ^ (4 - 0) = 0) 1:// /=.
+            rewrite SBI360_96.is_init_set_sub_sub //=.
+            - by smt().
+            by smt().
+          move=> hlz.
+          rewrite hna -hlz hL (_ : 2 ^ (4 - 0) = 16) 1://.
+          by ring.
+        by smt().
+
+      (* one leaf, 24 bytes at 24 * node *)
+      wp.
+      ecall (__wots_pkgen_proof param_11 b_param_2 param_10 (BArray24.init_arr (W8.of_int 255))
+               param_9 (BArray24.init_arr (W8.of_int 255)) param_8 (BArray32.init_arr (W8.of_int 255))).
+      auto => &hr [[a0 [-> [-> [hinv [hv [hn hl0]]]]]] h4] /=.
+      move=> r [[hr2 hr4] hr5].
+      have hinv0 := hinv.
+      move: hinv0.
+      rewrite /xmss_node_inv => [[hz [hi [hl [hf [hrm [hs [hnr _]]]]]]]].
+      have hL : to_uint layer{hr} = 0 by rewrite hl0.
+      have hn' : to_uint node{hr} < to_uint rightmost{hr} by rewrite -W32.ultE.
+      have [hn0 _] := W32.to_uint_cmp node{hr}.
+      have hR8 : to_uint rightmost{hr} <= 8.
+      - rewrite hrm hL.
+        by smt(pow2_small).
+      have hna : to_uint (zeroextu64 node{hr} * W64.of_int 24) = 24 * to_uint node{hr}.
+      - rewrite W64.to_uintM_small W2u32.to_uint_zeroextu64 /=.
+        - by smt().
+        by ring.
+      split.
+      - apply (xmss_node_inv_step z{hr} i{hr} layer{hr} rightmost{hr} node{hr} a0 b_flat_tree{hr} _ 1).
+        - by exact hinv.
+        - by done.
+        - by smt().
+        - rewrite W32.to_uintD_small /=.
+          - by smt().
+          by done.
+        - move=> k l h.
+          rewrite hna.
+          by apply SK360_24.is_init_set_sub_init.
+        - rewrite hna hL (_ : 16 - 2 ^ (4 - 0) = 0) 1:// /=.
+          rewrite SBI360_24.is_init_set_sub_sub //=.
+          - by smt().
+          by smt().
+        move=> hlz.
+        rewrite hna -hlz hL (_ : 2 ^ (4 - 0) = 16) 1://.
+        by ring.
+      by smt().
+
+    (* layer > 0: the parents of nodes of the layer below *)
+    seq 41 : (xmss_node_inv z i layer rightmost node node_addr b_flat_tree
+              /\ valid trace_xmss_node /\ node \ult rightmost /\ layer <> W32.zero
+              /\ to_uint lnode = 24 * (16 - 2 ^ (5 - to_uint layer) + 2 * to_uint node)
+              /\ to_uint result_8 = 16 - 2 ^ (4 - to_uint layer) + to_uint node).
+    - wp.
+      ecall (__tree_label_proof param_21 param_20).
+      wp.
+      ecall (__adrs_set_tree_index_proof param_19 (BArray32.init_arr (W8.of_int 255)) param_18).
+      wp.
+      ecall (__adrs_set_tree_height_proof param_17 (BArray32.init_arr (W8.of_int 255)) param_16).
+      wp.
+      ecall (__adrs_set_type_and_clear_proof param_15 (BArray32.init_arr (W8.of_int 255)) param_14).
+      wp.
+      ecall (__tree_label_proof param_13 param_12).
+      auto => &hr [[[hinv hv] hn] hl0] /=.
+      have hinv0 := hinv.
+      move: hinv0.
+      rewrite /xmss_node_inv => [[hz [hi [hl [hf [hrm [hs [hnr ha]]]]]]]].
+      have hn' : to_uint node{hr} < to_uint rightmost{hr} by rewrite -W32.ultE.
+      have [hn0 _] := W32.to_uint_cmp node{hr}.
+      have [hl00 _] := W32.to_uint_cmp layer{hr}.
+      have [hi0 _] := W32.to_uint_cmp i{hr}.
+      have hL1 : 1 <= to_uint layer{hr}.
+      - have : to_uint layer{hr} <> 0.
+        - by smt(W32.to_uint_eq W32.to_uint0).
+        by smt().
+      have hRb : to_uint rightmost{hr} <= 2 ^ (3 - to_uint layer{hr}).
+      - rewrite hrm.
+        by smt(pow2_small).
+      have hlm : to_uint (layer{hr} - W32.one) = to_uint layer{hr} - 1.
+      - rewrite W32.to_uintB.
+        - by rewrite W32.uleE /#.
+        by done.
+      have hn2 : to_uint (node{hr} * W32.of_int 2) = 2 * to_uint node{hr}.
+      - rewrite W32.to_uintM_small /=.
+        - by smt(pow2_small).
+        by ring.
+      rewrite hlm hn2 !W2u32.to_uint_zeroextu64 hlm hn2 /=.
+      rewrite (_ : 3 - (to_uint layer{hr} - 1) = 4 - to_uint layer{hr}) 1:/#.
+      rewrite (_ : 4 - (to_uint layer{hr} - 1) = 5 - to_uint layer{hr}) 1:/#.
+      rewrite (shl1E 4) 1:// (shl1E (4 - to_uint layer{hr})) 1:/#.
+      rewrite (shl1E (5 - to_uint layer{hr})) 1:/# (shl1E (3 - to_uint layer{hr})) 1:/#.
+      rewrite (_ : 2 ^ 4 = 16) 1://.
+      split.
+      - by smt(pow2_small).
+      move=> _ r0 [[_ [_ [_ h0]]] hv0] r1 [hr1 hv1] r2 [hr2 hv2] r3 [hr3 hv3].
+      split.
+      - by smt(pow2_small).
+      move=> _ r4 [[_ [_ [_ h4]]] hv4].
+      split.
+      - by exact hinv.
+      rewrite hv hv0 hv1 hv2 hv3 hv4 hr1 hr2 hr3 hn hl0 h0 h4 /=.
+      rewrite W64.to_uintM_small h0 /=.
+      - by smt(pow2_small).
+      by smt(pow2_small).
+    sp.
+
+    if.
+
+    (* four parents at once: thash_x4 over eight children *)
+    - unroll for ^while.
+      unroll for ^while.
+      wp.
+      ecall (__copy_nbytes_proof param_28 b_param_4 param_27 b_param_3).
+      wp.
+      ecall (__copy_nbytes_proof param_28 b_param_4 param_27 b_param_3).
+      wp.
+      ecall (__copy_nbytes_proof param_28 b_param_4 param_27 b_param_3).
+      wp.
+      ecall (__copy_nbytes_proof param_28 b_param_4 param_27 b_param_3).
+      wp.
+      ecall (thash_x4_2n__thash_x4_proof param_26 b_param_7 param_25 b_param_6 param_24 (BArray24.init_arr (W8.of_int 255)) param_23 (BArray32.init_arr (W8.of_int 255)) param_22 b_param_5).
+      auto => &hr [[a0 [hlab [hna [hav [hinv [hv [hn [hl0 [hln h8]]]]]]]]] h4] /=.
+      rewrite SK360_192.set_sub_get_sub.
+      have hinv0 := hinv.
+      move: hinv0.
+      rewrite /xmss_node_inv => [[hz [hi [hl [hf [hrm [hs [hnr [ha _]]]]]]]]].
+      have [hn0 _] := W32.to_uint_cmp node{hr}.
+      have [hl00 _] := W32.to_uint_cmp layer{hr}.
+      have [hi0 _] := W32.to_uint_cmp i{hr}.
+      have hL1 : 1 <= to_uint layer{hr}.
+      - have : to_uint layer{hr} <> 0.
+        - by smt(W32.to_uint_eq W32.to_uint0).
+        by smt().
+      have hRb : to_uint rightmost{hr} <= 2 ^ (3 - to_uint layer{hr}).
+      - rewrite hrm.
+        by smt(pow2_small).
+      have h4' : to_uint node{hr} + 4 <= to_uint rightmost{hr}.
+      - move: h4.
+        rewrite hav W32.uleE W32.to_uintB.
+        - by rewrite W32.uleE /#.
+        by smt().
+      have hna' : to_uint node_addr{hr} = 24 * (16 - 2 ^ (4 - to_uint layer{hr}) + to_uint node{hr}).
+      - rewrite hna hlab W64.to_uintM_small h8 /=.
+        - by smt(pow2_small).
+        by ring.
+      have hna24 : to_uint (node_addr{hr} + W64.of_int 24) = to_uint node_addr{hr} + 24.
+      - rewrite W64.to_uintD_small /=.
+        - by smt(pow2_small).
+        by done.
+      have hna48 : to_uint (node_addr{hr} + W64.of_int 48) = to_uint node_addr{hr} + 48.
+      - rewrite W64.to_uintD_small /=.
+        - by smt(pow2_small).
+        by done.
+      have hna72 : to_uint (node_addr{hr} + W64.of_int 72) = to_uint node_addr{hr} + 72.
+      - rewrite W64.to_uintD_small /=.
+        - by smt(pow2_small).
+        by done.
+      rewrite hna24 hna48 hna72.
+      split.
+      - rewrite SBI360_192.is_init_get_sub //=.
+        - by smt(pow2_small).
+        - by smt(pow2_small).
+        apply (BI360.is_init_sub _ _ _ _ _ (hf (to_uint layer{hr} - 1) _)).
+        - by smt().
+        - by smt(pow2_small).
+        by smt(pow2_small).
+      move=> _ r0 [hr0 hv0] r1 [hr1 hv1] r2 [hr2 hv2] r3 [hr3 hv3] r4 [hr4 hv4].
+      rewrite hv hv0 hv1 hv2 hv3 hv4 hr0 hr1 hr2 hr3 hr4 /=.
+      have hb : to_uint node_addr{hr} + 96 <= 360 /\ 0 <= to_uint lnode{hr} /\ to_uint lnode{hr} + 192 <= 360.
+      - by smt(pow2_small).
+      have hn4 : to_uint (node{hr} + W32.of_int 4) = to_uint node{hr} + 4.
+      - rewrite W32.to_uintD_small /=.
+        - by smt(pow2_small).
+        by done.
+      split.
+      - have := xmss_node_inv_step z{hr} i{hr} layer{hr} rightmost{hr} node{hr} a0 b_flat_tree{hr}
+          (SBArray360_24.set_sub
+            (SBArray360_24.set_sub
+              (SBArray360_24.set_sub
+                (SBArray360_24.set_sub b_flat_tree{hr} (to_uint node_addr{hr})
+                  (BArray24.init_arr (W8.of_int 255))) (to_uint node_addr{hr} + 24)
+                (BArray24.init_arr (W8.of_int 255))) (to_uint node_addr{hr} + 48)
+              (BArray24.init_arr (W8.of_int 255))) (to_uint node_addr{hr} + 72)
+            (BArray24.init_arr (W8.of_int 255)))
+          4 (node{hr} + W32.of_int 4) node_addr{hr} hinv _ _ _ _ _ _.
+        - by done.
+        - by smt().
+        - by smt().
+        - move=> k l h.
+          by do 4! apply SK360_24.is_init_set_sub_init.
+        - rewrite /is_init => j hj1 hj2.
+          rewrite !SBArray360_24.is_init_cell_set.
+          by smt(BArray24.init_arrP).
+        - by smt(pow2_small).
+        rewrite /xmss_node_inv.
+        by done.
+      by smt(W64.to_uint_cmp).
+
+    (* one parent: H over the two children *)
+    wp.
+    ecall (__H_proof param_37 b_param_8 param_36 (BArray24.init_arr (W8.of_int 255)) param_35 (BArray32.init_arr (W8.of_int 255)) param_34 (BArray24.init_arr (W8.of_int 255)) param_33 (BArray24.init_arr (W8.of_int 255))).
+    wp.
+    ecall (__copy_nbytes_proof param_32 b_param_10 param_31 b_param_9).
+    wp.
+    ecall (__copy_nbytes_proof param_30 b_param_12 param_29 b_param_11).
+    auto => &hr [[a0 [hlab [hna [hav [hinv [hv [hn [hl0 [hln h8]]]]]]]]] h4] /=.
+    have hinv0 := hinv.
+    move: hinv0.
+    rewrite /xmss_node_inv => [[hz [hi [hl [hf [hrm [hs [hnr [ha _]]]]]]]]].
+    have [hn0 _] := W32.to_uint_cmp node{hr}.
+    have [hl00 _] := W32.to_uint_cmp layer{hr}.
+    have [hi0 _] := W32.to_uint_cmp i{hr}.
+    have hL1 : 1 <= to_uint layer{hr}.
+    - have : to_uint layer{hr} <> 0.
+      - by smt(W32.to_uint_eq W32.to_uint0).
+      by smt().
+    have hRb : to_uint rightmost{hr} <= 2 ^ (3 - to_uint layer{hr}).
+    - rewrite hrm.
+      by smt(pow2_small).
+    have h1' : to_uint node{hr} + 1 <= to_uint rightmost{hr}.
+    - move: hn.
+      rewrite W32.ultE.
+      by smt().
+    have hrm' : to_uint rightmost{hr} = 2 ^ (to_uint z{hr} - to_uint layer{hr}) * to_uint i{hr} + 2 ^ (to_uint z{hr} - to_uint layer{hr}).
+    - rewrite hrm.
+      by ring.
+    have hp1 : 2 ^ (to_uint z{hr} - (to_uint layer{hr} - 1)) = 2 * 2 ^ (to_uint z{hr} - to_uint layer{hr}).
+    - rewrite (_ : to_uint z{hr} - (to_uint layer{hr} - 1) = to_uint z{hr} - to_uint layer{hr} + 1) 1:/#.
+      rewrite exprS 1:/#.
+      by done.
+    have hp2 : 2 ^ (4 - (to_uint layer{hr} - 1)) = 2 ^ (5 - to_uint layer{hr}).
+    - by rewrite (_ : 4 - (to_uint layer{hr} - 1) = 5 - to_uint layer{hr}) 1:/#.
+    have hna' : to_uint node_addr{hr} = 24 * (16 - 2 ^ (4 - to_uint layer{hr}) + to_uint node{hr}).
+    - rewrite hna hlab W64.to_uintM_small h8 /=.
+      - by smt(pow2_small).
+      by ring.
+    have hln16 : to_uint (lnode{hr} + W64.of_int 24) = to_uint lnode{hr} + 24.
+    - rewrite W64.to_uintD_small /=.
+      - by smt(pow2_small).
+      by done.
+    have hch := hf (to_uint layer{hr} - 1) _.
+    - by smt().
+    move: hch.
+    rewrite hp1 hp2 => hch.
+    rewrite hln16.
+    split.
+    - rewrite SBI360_24.is_init_get_sub //=.
+      - by smt(pow2_small).
+      - by smt(pow2_small).
+      apply (BI360.is_init_sub _ _ _ _ _ hch).
+      - by smt().
+      by smt().
+    move=> _ r0 [hr0 hv0].
+    split.
+    - rewrite SBI360_24.is_init_get_sub //=.
+      - by smt(pow2_small).
+      - by smt(pow2_small).
+      apply (BI360.is_init_sub _ _ _ _ _ hch).
+      - by smt().
+      by smt().
+    move=> _ r1 [hr1 hv1] r2 [hr2 hv2].
+    rewrite hv hv0 hv1 hv2 hr0 hr1 hr2 /=.
+    split.
+    - have := xmss_node_inv_step z{hr} i{hr} layer{hr} rightmost{hr} node{hr} a0 b_flat_tree{hr}
+        (SBArray360_24.set_sub b_flat_tree{hr} (to_uint node_addr{hr}) (BArray24.init_arr (W8.of_int 255)))
+        1 (node{hr} + W32.one) node_addr{hr} hinv _ _ _ _ _ _.
+      - by done.
+      - by smt().
+      - rewrite W32.to_uintD_small /=.
+        - have := W32.to_uint_cmp rightmost{hr}.
+          by smt().
+        by done.
+      - move=> k l h.
+        by apply SK360_24.is_init_set_sub_init.
+      - rewrite /is_init => j hj1 hj2.
+        rewrite SBArray360_24.is_init_cell_set.
+        by smt(BArray24.init_arrP).
+      - by smt(pow2_small).
+      rewrite /xmss_node_inv.
+      by done.
+    by smt(W64.to_uint_cmp pow2_small).
+
+  (* the first node of the layer and the end, 2^(z - layer) * (i + 1) *)
+  wp.
+  auto => &hr [[hz [hi [hl [hf [_ hv]]]]] hle] /=.
+  rewrite /xmss_node_inv.
+  move: hle.
+  rewrite W32.uleE => hle.
+  have [hz0 _] := W32.to_uint_cmp z{hr}.
+  have [hl0 _] := W32.to_uint_cmp layer{hr}.
+  have [hi0 _] := W32.to_uint_cmp i{hr}.
+  have hexp : to_uint (z{hr} - layer{hr}) = to_uint z{hr} - to_uint layer{hr}.
+  - by rewrite W32.to_uintB 1:W32.uleE.
+  have hpow := shl1_64 (z{hr} - layer{hr}) _.
+  - by smt().
+  rewrite hexp in hpow.
+  have hp : to_uint (truncateu32 (SHL_64 W64.one (truncateu8 (z{hr} - layer{hr}))).`6)
+            = 2 ^ (to_uint z{hr} - to_uint layer{hr}).
+  - rewrite W2u32.to_uint_truncateu32 hpow modz_small //.
+    by smt(pow2_small).
+  move: hp.
+  move: (truncateu32 (SHL_64 W64.one (truncateu8 (z{hr} - layer{hr}))).`6) => p hp.
+  have hpi : to_uint (p * i{hr}) = 2 ^ (to_uint z{hr} - to_uint layer{hr}) * to_uint i{hr}.
+  - rewrite W32.to_uintM_small hp //.
+    by smt(pow2_small).
+  have hrm : to_uint (p + p * i{hr})
+             = 2 ^ (to_uint z{hr} - to_uint layer{hr}) * (to_uint i{hr} + 1).
+  - rewrite W32.to_uintD_small hp hpi //.
+    - by smt(pow2_small).
+    by ring.
+  rewrite hpi hrm hz hi hle hv /=.
+  split.
+  - split.
+    - by exact hf.
+    by smt(pow2_small).
+
+  (* after the last node the layer is done *)
+  move=> f0 n0 a0 t0.
+  rewrite /xmss_node_inv W32.ultE hrm.
+  move=> hn [[hf0 [hn1 [hn2 [hinit ha]]]] hv0].
+  have hn0 : to_uint n0 = 2 ^ (to_uint z{hr} - to_uint layer{hr}) * (to_uint i{hr} + 1).
+  - by smt().
+  have hl1 : to_uint (layer{hr} + W32.one) = to_uint layer{hr} + 1.
+  - rewrite W32.to_uintD_small //.
+    by smt().
+  rewrite hl1 hv0 /=.
+  split.
+  - by smt().
+  split.
+  - move=> l [hl0' hlt].
+    case: (l < to_uint layer{hr}) => hll.
+    - by apply hf0.
+    have -> : l = to_uint layer{hr} by smt().
+    move: hinit.
+    rewrite hn0.
+    by smt().
+  move=> hzl.
+  apply ha.
+  - by smt().
+  by smt(pow2_small).
+auto => &hr [[e1 [_ [e3 [_ [e5 [e6 [e7 [_ [_ _]]]]]]]]] hpre] /=.
+move: hpre.
+rewrite e1 e3 e5 e6 e7 /=.
+move=> [_ [_ [[[[hsk hpk] had] hz] hi]]].
+have [hz0 _] := W32.to_uint_cmp z{hr}.
+have [hi0 _] := W32.to_uint_cmp i{hr}.
+move: hi.
+rewrite shl1E 1:/#.
+move=> hi.
+rewrite hz hi hsk hpk had /=.
+split.
+- by smt(pow2_small).
+
+(* after the last layer (z), node_addr is the label of (i, z) *)
+move=> f0 l0 a0 t0 hl0 [hl1 [hf [ha hv]]].
+rewrite W32.uleE /= in hl0.
+have hl : to_uint l0 = to_uint z{hr} + 1 by smt().
+have hf0 := hf (to_uint z{hr}) _.
+- by smt().
+move: hf0.
+rewrite (_ : to_uint z{hr} - to_uint z{hr} = 0) 1:/# expr0 /=.
+move=> hf0.
+have ha0 := ha hl.
+rewrite hv ha0 /=.
+rewrite SBI360_24.is_init_get_sub //=.
+- by smt(pow2_small).
+- by smt(pow2_small).
+split.
+- by smt().
+move=> _ [x1 x2 x3] /= [h1 h2].
+rewrite h1 h2 /=.
+by smt(pow2_small).
 qed.
 
 lemma __xmss_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :
   __xmss_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__xmss_node_spec.
+proc.
+wp.
+ecall (xmss_node_proof param_4 b_param param_3 (BArray24.init_arr (W8.of_int 255)) param_2 param_1 param_0 (BArray24.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma xmss_sign_proof _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs :
   xmss_sign_spec _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /xmss_sign_spec.
+proc.
+wp.
+ecall (__wots_sign_proof param_13 b_param param_12 (BArray24.init_arr (W8.of_int 255)) param_11 (BArray24.init_arr (W8.of_int 255)) param_10 (BArray24.init_arr (W8.of_int 255)) param_9 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_8 (BArray32.init_arr (W8.of_int 255)) param_7).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_6 (BArray32.init_arr (W8.of_int 255)) param_5).
+wp.
+
+(* the authentication path: one node at offset 1224 + 24 j per height j,
+   the sibling index k below 2^(h' - j) *)
+while (to_uint j <= 3 /\ to_uint offset = 1224 + 24 * to_uint j
+       /\ (to_uint j < 3 => to_uint k < 2 ^ (3 - to_uint j))
+       /\ is_init b_sig_xmss 1224 (24 * to_uint j) /\ valid trace_xmss_sign).
+- wp.
+  ecall (__xmss_node_proof param_4 b_param_0 param_3 (BArray24.init_arr (W8.of_int 255)) param_2 param_1 param_0 (BArray24.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+  auto => &hr [[hj [ho [hk [hi hv]]]] hlt] /=.
+  move: hlt.
+  rewrite W32.ultE /= => hlt.
+  have hj1 : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1.
+  - rewrite W32.to_uintD_small /=.
+    - by smt().
+    by done.
+  have ho1 : to_uint (offset{hr} + W64.of_int 24) = to_uint offset{hr} + 24.
+  - rewrite W64.to_uintD_small /=.
+    - by smt().
+    by done.
+  have hsh : to_uint (k{hr} `>>` W8.one) = to_uint k{hr} %/ 2.
+  - rewrite /(`>>`) W32.to_uint_shr /=.
+    - by done.
+    by done.
+  rewrite hj1 ho1 (shl1E (3 - to_uint j{hr})) 1:/#.
+  split.
+  - have := W32.to_uint_cmp j{hr}.
+    by smt(pow2_small).
+  move=> _ r [[hr1 hr2] hvr].
+  rewrite hv hvr hr1 hr2 /=.
+  have hk' := hk hlt.
+  have [hj0 _] := W32.to_uint_cmp j{hr}.
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - move=> h2.
+    apply xor1_lt.
+    - by smt().
+    rewrite hsh ltz_divLR 1://.
+    rewrite (_ : 3 - (to_uint j{hr} + 1) = 2 - to_uint j{hr}) 1:/#.
+    rewrite (_ : 2 ^ (2 - to_uint j{hr}) * 2 = 2 ^ (3 - to_uint j{hr})).
+    - rewrite (_ : 3 - to_uint j{hr} = 2 - to_uint j{hr} + 1) 1:/# exprS 1:/#.
+      by ring.
+    by exact hk'.
+  split.
+  - rewrite /is_init => i hi1 hi2.
+    rewrite SBArray1296_24.is_init_cell_set.
+    by smt(BArray24.init_arrP).
+  by smt().
+
+(* the start, and the WOTS+ signature before the path *)
+auto => &hr h /=.
+move: h => [[e1 [e2 [e3 [e4 [e5 [e6 [e7 [e8 [e9 [e10 e11]]]]]]]]]] [hinit hidx]].
+move: hinit hidx.
+rewrite e3 e5 e8 => hinit hidx.
+move: hinit.
+rewrite e1 e6 => hinit.
+rewrite hinit hidx /=.
+split.
+- apply (xor1_lt _ 3).
+  - by done.
+  by exact hidx.
+move=> b_sig j0 k0 off0 tr0 hexit [hj [ho [hk [hi hv]]]] r0 [hr0 hv0] r1 [hr1 hv1] r2 [[hr2 hr2'] hv2].
+rewrite hv hv0 hv1 hv2 hr0 hr1 hr2 hr2' /=.
+have hj3 : to_uint j0 = 3.
+- move: hexit.
+  rewrite W32.ultE /=.
+  by smt().
+move: hi.
+by rewrite hj3.
 qed.
 
 lemma __xmss_sign_proof _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs :
   __xmss_sign_spec _sig_xmss _b_sig_xmss _m _b_m _skseed _b_skseed _idx _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__xmss_sign_spec.
+proc.
+wp.
+ecall (xmss_sign_proof param_4 b_param param_3 (BArray24.init_arr (W8.of_int 255)) param_2 (BArray24.init_arr (W8.of_int 255)) param_1 param_0 (BArray24.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma xmss_pkfromsig_proof _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
   xmss_pkfromsig_spec _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /xmss_pkfromsig_spec.
+proc.
+wp.
+ecall (__copy_nbytes_proof param_36 b_param param_35 (BArray24.init_arr (W8.of_int 255))).
+wp.
+
+(* up the tree: the authentication node k is read at 1224 + 24 k *)
+while (to_uint k <= 3 /\ to_uint offset = 1224 + 24 * to_uint k
+       /\ is_init b_sig_xmss 0 1296 /\ valid trace_xmss_pkfromsig).
+- wp.
+  ecall (__copy_nbytes_proof param_34 (BArray24.init_arr (W8.of_int 255)) param_33 (BArray24.init_arr (W8.of_int 255))).
+  wp.
+  ecall (__H_proof param_32 b_param_0 param_31 (BArray24.init_arr (W8.of_int 255)) param_30 (BArray32.init_arr (W8.of_int 255)) param_29 (BArray24.init_arr (W8.of_int 255)) param_28 (BArray24.init_arr (W8.of_int 255))).
+  seq 12 : (to_uint k < 3 /\ to_uint offset = 1224 + 24 * to_uint k
+            /\ is_init b_sig_xmss 0 1296 /\ valid trace_xmss_pkfromsig).
+  - wp.
+    ecall (__adrs_set_tree_height_proof param_13 (BArray32.init_arr (W8.of_int 255)) param_12).
+    auto => &hr [[hk [ho [hi hv]]] hlt] /=.
+    move: hlt.
+    rewrite W32.ultE /= => hlt.
+    rewrite hi hv /=.
+    by smt().
+  seq 1 : (to_uint k < 3 /\ to_uint offset = 1224 + 24 * to_uint k
+           /\ is_init b_sig_xmss 0 1296 /\ valid trace_xmss_pkfromsig).
+
+  - if.
+
+    (* the authentication node is the right child *)
+    - wp.
+      ecall (__copy_nbytes_proof param_20 b_param_2 param_19 b_param_1).
+      wp.
+      ecall (__copy_nbytes_proof param_18 b_param_3 param_17 (BArray24.init_arr (W8.of_int 255))).
+      wp.
+      ecall (__adrs_set_tree_index_proof param_16 (BArray32.init_arr (W8.of_int 255)) param_15).
+      wp.
+      ecall (__adrs_get_tree_index_proof param_14 (BArray32.init_arr (W8.of_int 255))).
+      auto => &hr [[hk [ho [hi hv]]] _] /=.
+      rewrite hv /=.
+      move=> r0 hv0 r1 [hr1 hv1] r2 [hr2 hv2].
+      rewrite hk ho hi hv0 hv1 hv2 hr1 hr2 /=.
+      split.
+      - rewrite SBI1296_24.is_init_get_sub //=.
+        - by smt(W32.to_uint_cmp).
+        - by smt(W32.to_uint_cmp).
+        apply (BI1296.is_init_sub _ _ _ _ _ hi).
+        - by smt(W32.to_uint_cmp).
+        by smt(W32.to_uint_cmp).
+      move=> _ r3 [hr3 hv3].
+      rewrite hr3 hv3 /=.
+      by smt(W32.to_uint_cmp).
+
+    (* the authentication node is the left child *)
+    wp.
+    ecall (__copy_nbytes_proof param_27 b_param_4 param_26 (BArray24.init_arr (W8.of_int 255))).
+    wp.
+    ecall (__copy_nbytes_proof param_25 b_param_6 param_24 b_param_5).
+    wp.
+    ecall (__adrs_set_tree_index_proof param_23 (BArray32.init_arr (W8.of_int 255)) param_22).
+    wp.
+    ecall (__adrs_get_tree_index_proof param_21 (BArray32.init_arr (W8.of_int 255))).
+    auto => &hr [[hk [ho [hi hv]]] _] /=.
+    move=> r0 hv0 r1 [hr1 hv1].
+    rewrite ho hk hi hv hv0 hv1 hr1 /=.
+    split.
+    - rewrite SBI1296_24.is_init_get_sub //=.
+      - by smt(W32.to_uint_cmp).
+      - by smt(W32.to_uint_cmp).
+      apply (BI1296.is_init_sub _ _ _ _ _ hi).
+      - by smt(W32.to_uint_cmp).
+      by smt(W32.to_uint_cmp).
+    move=> _ r2 [hr2 hv2] r3 [hr3 hv3].
+    rewrite hr2 hv2 hr3 hv3 /=.
+    by smt(W32.to_uint_cmp).
+
+  (* the parent, and the next height *)
+  auto => &hr [hk [ho [hi hv]]] /=.
+  move=> r0 [hr0 hv0] r1 [hr1 hv1].
+  rewrite hi hv hv0 hv1 hr0 hr1 /=.
+  rewrite W32.to_uintD_small /=.
+  - by smt().
+  rewrite W64.to_uintD_small /=.
+  - by smt().
+  by smt().
+
+(* the WOTS+ public key, the leaf the path starts from *)
+wp.
+ecall (__adrs_set_tree_index_proof param_11 (BArray32.init_arr (W8.of_int 255)) param_10).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_9 (BArray32.init_arr (W8.of_int 255)) param_8).
+wp.
+ecall (__wots_pkfromsig_proof param_7 b_param_8 param_6 b_param_7 param_5 (BArray24.init_arr (W8.of_int 255)) param_4 (BArray24.init_arr (W8.of_int 255)) param_3 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_2 (BArray32.init_arr (W8.of_int 255)) param_1).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_0 (BArray32.init_arr (W8.of_int 255)) param).
+auto => &hr h /=.
+move: h => [[e1 [e2 [e3 [e4 [e5 [e6 [e7 [e8 [e9 [e10 e11]]]]]]]]]] [[[hs hm] hp] ha]].
+move: hs hm hp ha.
+rewrite e1 e3 e5 e7 => hs hm hp ha.
+move=> r0 [hr0 hv0] r1 [hr1 hv1].
+split.
+- apply (BI1296.is_init_sub _ _ _ _ _ hs).
+  - by done.
+  by done.
+move=> _ r2 [[hr2 hr2'] hv2] r3 [hr3 hv3] r4 [hr4 hv4].
+rewrite hs hm hp ha hr0 hv0 hr1 hv1 hr2 hr2' hv2 hr3 hv3 hr4 hv4 /=.
+move=> k0 off0 tr0 _ [_ [_ hv]] r5 [hr5 hv5].
+by rewrite hv hv5 hr5.
 qed.
 
 lemma __xmss_pkfromsig_proof _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
   __xmss_pkfromsig_spec _pk_xmss _b_pk_xmss _idx _sig_xmss _b_sig_xmss _m _b_m _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__xmss_pkfromsig_spec.
+proc.
+wp.
+ecall (xmss_pkfromsig_proof param_4 b_param param_3 param_2 (BArray1296.init_arr (W8.of_int 255)) param_1 (BArray24.init_arr (W8.of_int 255)) param_0 (BArray24.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/ht/ht_shake.jinc ---- *)
@@ -3563,31 +4299,245 @@ qed.
 lemma __ht_update_idx_proof _idx_leaf _idx_tree _b_idx_tree :
   __ht_update_idx_spec _idx_leaf _idx_tree _b_idx_tree.
 proof.
-admit.
+hint +safety.
+rewrite /__ht_update_idx_spec.
+proc.
+auto => />.
+move=> _.
+rewrite W32.andwC.
+apply: (StdOrder.IntOrder.ler_lt_trans _ _ _ (W32.to_uint_ule_andw _ _)).
+by rewrite W32.of_uintK.
 qed.
 
 lemma ht_sign_proof _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf :
   ht_sign_spec _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf.
 proof.
-admit.
+hint +safety.
+rewrite /ht_sign_spec.
+proc.
+wp.
+
+(* layers 1 .. d - 1: one XMSS signature of 1296 bytes each, at 1296 j *)
+while (1 <= to_uint j <= 22 /\ to_uint offset = 1296 * to_uint j
+       /\ is_init b_sig_ht 0 (1296 * to_uint j) /\ is_init b_idx_tree 0 12
+       /\ valid trace_ht_sign).
+- seq 59 : (1 <= to_uint j < 22 /\ to_uint offset = 1296 * to_uint j
+            /\ is_init b_sig_ht 0 (1296 * to_uint j + 1296) /\ is_init b_idx_tree 0 12
+            /\ valid trace_ht_sign).
+  - wp.
+    ecall (__xmss_sign_proof param_27 b_param param_26 (BArray24.init_arr (W8.of_int 255)) param_25 (BArray24.init_arr (W8.of_int 255)) param_24 param_23 (BArray24.init_arr (W8.of_int 255)) param_22 (BArray32.init_arr (W8.of_int 255))).
+    wp.
+    ecall (__copy_nbytes_proof param_21 b_param_0 param_20 (BArray24.init_arr (W8.of_int 255))).
+    wp.
+    ecall (__adrs_set_tree_addr_proof param_19 (BArray32.init_arr (W8.of_int 255)) param_18 (BArray12.init_arr (W8.of_int 255))).
+    wp.
+    ecall (__adrs_set_layer_addr_proof param_17 (BArray32.init_arr (W8.of_int 255)) param_16).
+    wp.
+    ecall (__ht_update_idx_proof param_15 param_14 b_param_1).
+    auto => &hr [[[hj1 hj2] [ho [hs [ht hv]]]] hlt] /=.
+    move: hlt.
+    rewrite W32.ultE /= => hlt.
+    rewrite ht /=.
+    move=> r0 [[hr0 hl0] hv0] r1 [hr1 hv1] r2 [hr2 hv2] r3 [hr3 hv3].
+    rewrite hl0 /=.
+    move=> r4 [[hr4 hr4'] hv4].
+    rewrite hv hv0 hr0 hv1 hr1 hv2 hr2 hv3 hr3 hv4 hr4 hr4' ho /=.
+    split.
+    - by smt().
+    split.
+    - rewrite /is_init => i hi1 hi2.
+      rewrite SBArray28512_1296.is_init_cell_set.
+      by smt(BArray1296.init_arrP).
+    by smt().
+  seq 1 : (1 <= to_uint j < 22 /\ to_uint offset = 1296 * to_uint j
+           /\ is_init b_sig_ht 0 (1296 * to_uint j + 1296) /\ is_init b_idx_tree 0 12
+           /\ valid trace_ht_sign).
+
+  - if.
+
+    (* below the top layer: the root of this XMSS tree *)
+    - wp.
+      ecall (__xmss_pkfromsig_proof param_33 (BArray24.init_arr (W8.of_int 255)) param_32 param_31 (BArray1296.init_arr (W8.of_int 255)) param_30 (BArray24.init_arr (W8.of_int 255)) param_29 (BArray24.init_arr (W8.of_int 255)) param_28 (BArray32.init_arr (W8.of_int 255))).
+      by auto.
+
+    (* the top layer: its root is PK.root, not part of the signature *)
+    by auto.
+
+  (* the next layer *)
+  auto => &hr [[hj1 hj2] [ho [hs [ht hv]]]] /=.
+  rewrite ht hv /=.
+  have hj : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1.
+  - rewrite W32.to_uintD_small /=.
+    - by smt().
+    by done.
+  rewrite hj W64.to_uintD_small /=.
+  - by smt().
+  rewrite ho.
+  split.
+  - by smt().
+  split.
+  - by smt().
+  by rewrite (_ : 1296 * (to_uint j{hr} + 1) = 1296 * to_uint j{hr} + 1296) 1:/#.
+
+(* layer 0: the XMSS signature on the FORS public key, and its root *)
+wp.
+ecall (__xmss_pkfromsig_proof param_13 b_param_2 param_12 param_11 (BArray1296.init_arr (W8.of_int 255)) param_10 (BArray24.init_arr (W8.of_int 255)) param_9 (BArray24.init_arr (W8.of_int 255)) param_8 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__xmss_sign_proof param_7 b_param_3 param_6 (BArray24.init_arr (W8.of_int 255)) param_5 (BArray24.init_arr (W8.of_int 255)) param_4 param_3 (BArray24.init_arr (W8.of_int 255)) param_2 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_tree_addr_proof param_1 (BArray32.init_arr (W8.of_int 255)) param_0 b_param_4).
+wp.
+ecall (__adrs_init_proof param b_param_5).
+wp.
+
+(* copy the tree index, one 32-bit word at a time *)
+while (0 <= i <= 3 /\ is_init b_idx_tree 0 (4 * i) /\ valid trace_ht_sign).
+- auto => &hr [[hi [hb hv]] hlt] /=.
+  rewrite hv /=.
+  split.
+  - by smt().
+  split.
+  - rewrite (_ : 4 * (i{hr} + 1) = i{hr} * 4 + 4) 1:/#.
+    apply BI12.is_init_set32d_grow.
+    - by rewrite /= (_ : i{hr} * 4 = 4 * i{hr}) 1:/# hb.
+    by smt().
+  by smt().
+
+(* the start, and the exit of both loops *)
+auto => &hr h /=.
+move: h => [[e1 [e2 [e3 [e4 [e5 [e6 [e7 [e8 [e9 [e10 e11]]]]]]]]]] [[[[hf hs] hp] ht] hl]].
+move: hf hs hp ht hl.
+rewrite e1 e2 e4 e6 e8 => hf hs hp ht hl.
+rewrite hf hs hp ht hl /=.
+move=> bt i0 tr0 hi0 [hi [hb hv]] r0 [hr0 hv0].
+have hi3 : i0 = 3.
+- by smt().
+move: hb.
+rewrite hi3 /= => hb.
+rewrite hb /=.
+move=> r1 [hr1 hv1] r2 [[hr2 hr2'] hv2] r3 [[hr3 hr3'] hv3].
+rewrite hv hv0 hr0 hv1 hr1 hv2 hr2 hr2' hv3 hr3 hr3' /=.
+move=> bt1 bs0 j0 off0 tr1 hj0 [[hj1 hj2] [_ [hs0 [_ hv']]]].
+have hj : to_uint j0 = 22.
+- move: hj0.
+  rewrite W32.ultE /=.
+  by smt().
+move: hs0.
+by rewrite hj hv'.
 qed.
 
 lemma __ht_sign_proof _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf :
   __ht_sign_spec _sig_ht _b_sig_ht _pk_fors _b_pk_fors _skseed _b_skseed _pkseed _b_pkseed _tree _b_tree _leaf.
 proof.
-admit.
+hint +safety.
+rewrite /__ht_sign_spec.
+proc.
+wp.
+ecall (ht_sign_proof param_4 b_param param_3 (BArray24.init_arr (W8.of_int 255)) param_2 (BArray24.init_arr (W8.of_int 255)) param_1 (BArray24.init_arr (W8.of_int 255)) param_0 (BArray12.init_arr (W8.of_int 255)) param).
+by auto.
 qed.
 
 lemma ht_verify_proof _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot :
   ht_verify_spec _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot.
 proof.
-admit.
+hint +safety.
+rewrite /ht_verify_spec.
+proc.
+wp.
+ecall (__memcmp_proof param_23 (BArray24.init_arr (W8.of_int 255)) param_22 (BArray24.init_arr (W8.of_int 255))).
+wp.
+
+(* layers 1 .. d - 1: the XMSS signature of 1296 bytes at 1296 j *)
+while (1 <= to_uint j <= 22 /\ to_uint offset = 1296 * to_uint j
+       /\ is_init b_sig_ht 0 28512 /\ is_init b_idx_tree 0 12
+       /\ valid trace_ht_verify).
+- wp.
+  ecall (__xmss_pkfromsig_proof param_21 (BArray24.init_arr (W8.of_int 255)) param_20 param_19 b_param param_18 (BArray24.init_arr (W8.of_int 255)) param_17 (BArray24.init_arr (W8.of_int 255)) param_16 (BArray32.init_arr (W8.of_int 255))).
+  wp.
+  ecall (__copy_nbytes_proof param_15 b_param_0 param_14 (BArray24.init_arr (W8.of_int 255))).
+  wp.
+  ecall (__adrs_set_tree_addr_proof param_13 (BArray32.init_arr (W8.of_int 255)) param_12 (BArray12.init_arr (W8.of_int 255))).
+  wp.
+  ecall (__adrs_set_layer_addr_proof param_11 (BArray32.init_arr (W8.of_int 255)) param_10).
+  wp.
+  ecall (__ht_update_idx_proof param_9 param_8 b_param_1).
+  auto => &hr [[[hj1 hj2] [ho [hs [ht hv]]]] hlt] /=.
+  move: hlt.
+  rewrite W32.ultE /= => hlt.
+  rewrite ht /=.
+  move=> r0 [[hr0 hl0] hv0] r1 [hr1 hv1] r2 [hr2 hv2] r3 [hr3 hv3].
+  split.
+  - rewrite SBI28512_1296.is_init_get_sub //=.
+    - by smt().
+    - by smt().
+    apply (BI28512.is_init_sub _ _ _ _ _ hs).
+    - by smt().
+    by smt().
+  move=> _ r4 [[hr4 hr4'] hv4].
+  rewrite hs hv hv0 hr0 hl0 hv1 hr1 hv2 hr2 hv3 hr3 hv4 hr4 hr4' /=.
+  have hj : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1.
+  - rewrite W32.to_uintD_small /=.
+    - by smt().
+    by done.
+  rewrite hj W64.to_uintD_small /=.
+  - by smt().
+  by smt().
+
+(* layer 0: the root from the XMSS signature on the FORS public key *)
+wp.
+ecall (__xmss_pkfromsig_proof param_7 b_param_3 param_6 param_5 b_param_2 param_4 (BArray24.init_arr (W8.of_int 255)) param_3 (BArray24.init_arr (W8.of_int 255)) param_2 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_tree_addr_proof param_1 (BArray32.init_arr (W8.of_int 255)) param_0 b_param_4).
+wp.
+ecall (__adrs_init_proof param b_param_5).
+wp.
+
+(* copy the tree index, one 32-bit word at a time *)
+while (0 <= i <= 3 /\ is_init b_idx_tree 0 (4 * i) /\ valid trace_ht_verify).
+- auto => &hr [[hi [hb hv]] hlt] /=.
+  rewrite hv /=.
+  split.
+  - by smt().
+  split.
+  - rewrite (_ : 4 * (i{hr} + 1) = i{hr} * 4 + 4) 1:/#.
+    apply BI12.is_init_set32d_grow.
+    - by rewrite /= (_ : i{hr} * 4 = 4 * i{hr}) 1:/# hb.
+    by smt().
+  by smt().
+
+(* the start, and the exit of both loops *)
+auto => &hr h /=.
+case: h => [[e1 [e2 [e3 [e4 [e5 [e6 [e7 [e8 [e9 [e10 e11]]]]]]]]]] h].
+case: h => [hpr [htr [hps [hsg hpf]]]].
+move: hpr htr hps hsg hpf.
+rewrite e1 e4 e6 e8 e10 => hpr htr hps hsg hpf.
+rewrite hpr htr hps hsg hpf /=.
+move=> bt i0 tr0 hi0 [hi [hb hv]] r0 [hr0 hv0].
+have hi3 : i0 = 3.
+- by smt().
+move: hb.
+rewrite hi3 /= => hb.
+rewrite hb /=.
+move=> r1 [hr1 hv1].
+split.
+- apply (BI28512.is_init_sub _ _ _ _ _ hsg).
+  - by done.
+  by done.
+move=> _ r2 [[hr2 hr2'] hv2].
+rewrite hv hv0 hr0 hv1 hr1 hv2 hr2 hr2' /=.
+move=> bt1 j0 off0 tr1 _ [_ [_ [_ hv']]] r3 hv3.
+by rewrite hv' hv3.
 qed.
 
 lemma __ht_verify_proof _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot :
   __ht_verify_spec _pk_fors _b_pk_fors _sig_ht _b_sig_ht _pkseed _b_pkseed _tree _b_tree _leaf _pkroot _b_pkroot.
 proof.
-admit.
+hint +safety.
+rewrite /__ht_verify_spec.
+proc.
+wp.
+ecall (ht_verify_proof param_4 (BArray24.init_arr (W8.of_int 255)) param_3 (BArray28512.init_arr (W8.of_int 255)) param_2 (BArray24.init_arr (W8.of_int 255)) param_1 (BArray12.init_arr (W8.of_int 255)) param_0 param (BArray24.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/misc/baseb.jinc (namespace baseb_fors) ---- *)
@@ -3595,7 +4545,61 @@ qed.
 lemma baseb_fors____base_b_proof _baseb _b_baseb _input _b_input :
   baseb_fors____base_b_spec _baseb _b_baseb _input _b_input.
 proof.
-admit.
+hint +safety.
+rewrite /baseb_fors____base_b_spec.
+proc.
+
+(* invariant: 8 bits per byte read = 8 bits per digit written + the bits
+   left in total *)
+while (0 <= out <= 33 /\ to_uint in_0 * 8 = out * 8 + to_uint bits /\ to_uint bits < 8
+       /\ BArray132.is_init b_baseb 0 (out * 4) /\ valid trace_baseb_fors____base_b).
+- wp.
+
+  (* refill: a byte is read only while fewer than 8 bits are left *)
+  while (0 <= out < 33 /\ to_uint in_0 * 8 = out * 8 + to_uint bits /\ to_uint bits < 16
+         /\ BArray132.is_init b_baseb 0 (out * 4) /\ valid trace_baseb_fors____base_b).
+  - auto => &hr [[[ho0 ho1] [he [hb [hi hv]]]] hc] /=.
+    rewrite W32.ultE /= in hc.
+    have hin : to_uint in_0{hr} <= 32 by smt().
+    have e1 : to_uint (in_0{hr} + W64.one) = to_uint in_0{hr} + 1.
+    - by rewrite W64.to_uintD_small /= /#.
+    have e2 : to_uint (bits{hr} + W32.of_int 8) = to_uint bits{hr} + 8.
+    - by rewrite W32.to_uintD_small /= /#.
+    have [hi0 _] := W64.to_uint_cmp in_0{hr}.
+    rewrite e1 e2 hi hv /=.
+    by smt().
+
+  (* take one digit *)
+  auto => &hr [[[ho0 ho1] [he [hb [hi hv]]]] hc] /=.
+  split.
+  - by smt().
+  move=> b i t hc2 [[_ _] [he2 [hb2 [_ hv2]]]].
+  have h4 : W32.of_int 8 \ule b by rewrite W32.uleNgt.
+  have e : to_uint (b - W32.of_int 8) = to_uint b - 8 by rewrite W32.to_uintB.
+  rewrite W32.uleE /= in h4.
+  rewrite e hv2 /=.
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - by smt().
+  split.
+  - apply BI132.is_init_set32d_grow.
+    - by rewrite /= hi.
+    by smt().
+  by smt().
+
+(* all 33 digits written *)
+auto => &hr [[-> _] hin] /=.
+split.
+- by exact hin.
+move=> bb bits in0 o t ho [[_ ho1] [_ [_ [hi hv]]]].
+have ho33 : o = 33 by smt().
+rewrite hv /=.
+move: hi.
+rewrite ho33.
+by done.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/fors/fors_shake.jinc ---- *)
@@ -3603,31 +4607,135 @@ qed.
 lemma __forest_label_proof _i _z :
   __forest_label_spec _i _z.
 proof.
-admit.
+hint +safety.
+rewrite /__forest_label_spec.
+proc.
+auto => &hr [[-> ->] hpre] /=.
+rewrite !W2u32.to_uint_zeroextu64.
+have [hz0 _] := W32.to_uint_cmp z{hr}.
+have [hi0 hi1] := W32.to_uint_cmp i{hr}.
+
+(* the powers of 2: 2^(a + 1) = 512, 2^(a + 1 - z) and 2^(a - z) *)
+have he2 : to_uint (W32.of_int 9 - z{hr}) = 9 - to_uint z{hr}.
+- rewrite W32.to_uintB.
+  - by rewrite W32.uleE /= /#.
+  by done.
+have hp1 := shl1_64 (W32.of_int 9) _.
+- by done.
+have hp2 := shl1_64 (W32.of_int 9 - z{hr}) _.
+- by rewrite he2 /#.
+rewrite /= in hp1.
+rewrite he2 in hp2.
+rewrite (shl1E 9) 1:// (shl1E (9 - to_uint z{hr})) 1:/# (shl1E (8 - to_uint z{hr})) 1:/#.
+have hx : 2 ^ (9 - to_uint z{hr}) = 2 * 2 ^ (8 - to_uint z{hr}).
+- rewrite (_ : 9 - to_uint z{hr} = (8 - to_uint z{hr}) + 1) 1:/# exprS 1:/#.
+  by ring.
+have h256 : 2 ^ (8 - to_uint z{hr}) <= 256.
+- have h : 2 ^ (8 - to_uint z{hr}) <= 2 ^ 8.
+  - apply StdOrder.IntOrder.ler_weexpn2l => /#.
+  move: h.
+  by rewrite (_ : 2 ^ 8 = 256) 1://.
+have h1 : 1 <= 2 ^ (8 - to_uint z{hr}).
+- by apply StdOrder.IntOrder.exprn_ege1 => /#.
+have hsh : to_uint ((SHL_64 W64.one (truncateu8 (W32.of_int 9 - z{hr}))).`6 `>>` W8.one)
+           = 2 ^ (8 - to_uint z{hr}).
+- rewrite /(`>>`) W64.to_uint_shr /=.
+  - by done.
+  rewrite hp2 hx.
+  by smt().
+
+(* i mod 2^(a - z), and the difference does not wrap, nor does the sum *)
+have hmod : to_uint (zeroextu64 i{hr} \umod
+                     ((SHL_64 W64.one (truncateu8 (W32.of_int 9 - z{hr}))).`6 `>>` W8.one))
+            = to_uint i{hr} %% 2 ^ (8 - to_uint z{hr}).
+- rewrite W64.umodE /ulift2 hsh W2u32.to_uint_zeroextu64 W64.of_uintK.
+  rewrite modz_small.
+  - by smt(modz_ge0 ltz_pmod).
+  by done.
+have hsub : to_uint ((SHL_64 W64.one (truncateu8 (W32.of_int 9))).`6
+                     - (SHL_64 W64.one (truncateu8 (W32.of_int 9 - z{hr}))).`6)
+            = 512 - 2 ^ (9 - to_uint z{hr}).
+- rewrite W64.to_uintB.
+  - rewrite W64.uleE hp1 hp2.
+    by smt().
+  by rewrite hp1 hp2.
+rewrite W64.to_uintD_small hsub hmod.
+- by smt(modz_ge0 ltz_pmod).
+rewrite hsh.
+by smt(modz_ge0 ltz_pmod).
 qed.
 
 lemma fors_skgen_proof _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
   fors_skgen_spec _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
 proof.
-admit.
+hint +safety.
+rewrite /fors_skgen_spec.
+proc.
+wp.
+ecall (__PRF_proof param_11 b_param param_10 (BArray24.init_arr (W8.of_int 255)) param_9 (BArray24.init_arr (W8.of_int 255)) param_8 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_tree_index_proof param_7 (BArray32.init_arr (W8.of_int 255)) param_6).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_5 (BArray32.init_arr (W8.of_int 255)) param_4).
+wp.
+ecall (__adrs_get_key_pair_addr_proof param_3 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_2 (BArray32.init_arr (W8.of_int 255)) param_1).
+wp.
+ecall (__adrs_clone_proof param_0 b_param_0 param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma __fors_skgen_proof _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
   __fors_skgen_spec _sk _b_sk _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
 proof.
-admit.
+hint +safety.
+rewrite /__fors_skgen_spec.
+proc.
+wp.
+ecall (fors_skgen_proof param_3 b_param param_2 (BArray24.init_arr (W8.of_int 255)) param_1 (BArray24.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param).
+by auto.
 qed.
 
 lemma fors_leaves_x4_proof _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
   fors_leaves_x4_spec _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
 proof.
-admit.
+hint +safety.
+rewrite /fors_leaves_x4_spec.
+proc.
+do 2!(unroll for ^while).
+wp.
+ecall (thash_x4_n__thash_x4_proof param_17 b_param_0 param_16 (BArray96.init_arr (W8.of_int 255)) param_15 (BArray24.init_arr (W8.of_int 255)) param_14 (BArray32.init_arr (W8.of_int 255)) param_13 b_param).
+wp.
+ecall (thash_x4_n__thash_x4_proof param_12 b_param_3 param_11 b_param_2 param_10 (BArray24.init_arr (W8.of_int 255)) param_9 (BArray32.init_arr (W8.of_int 255)) param_8 b_param_1).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_7 (BArray32.init_arr (W8.of_int 255)) param_6).
+wp.
+ecall (__adrs_get_key_pair_addr_proof param_5 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_4 (BArray32.init_arr (W8.of_int 255)) param_3).
+wp.
+ecall (__adrs_clone_proof param_2 b_param_4 param_1 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_5 param (BArray24.init_arr (W8.of_int 255))).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_5 param (BArray24.init_arr (W8.of_int 255))).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_5 param (BArray24.init_arr (W8.of_int 255))).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_5 param (BArray24.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma __fors_leaves_x4_proof _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx :
   __fors_leaves_x4_spec _leaves _b_leaves _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs _idx.
 proof.
-admit.
+hint +safety.
+rewrite /__fors_leaves_x4_spec.
+proc.
+wp.
+ecall (fors_leaves_x4_proof param_3 b_param param_2 (BArray24.init_arr (W8.of_int 255)) param_1 (BArray24.init_arr (W8.of_int 255)) param_0 (BArray32.init_arr (W8.of_int 255)) param).
+by auto.
 qed.
 
 clone SubInitKeep as SK12264_24 with theory SB <- SBArray12264_24.
@@ -3639,41 +4747,84 @@ clone SubInitKeep as SK12264_192 with theory SB <- SBArray12264_192.
 lemma mod_block (p q i d : int) : 0 < p => 0 < q => 0 <= i => 0 <= d < p =>
   (p * i + d) %% (p * q) = p * (i %% q) + d.
 proof.
-admit.
+move=> hp hq hi hd.
+have e : p * i + d = (i %/ q) * (p * q) + (p * (i %% q) + d).
+- rewrite {1}(divz_eq i q).
+  by ring.
+rewrite e modzMDl modz_small.
+- have h0 := modz_ge0 i q _.
+  - by smt().
+  have h1 := ltz_pmod i q _.
+  - by done.
+  have h2 : p * (i %% q) + d < p * (i %% q + 1) by smt().
+  have h3 : p * (i %% q + 1) <= p * q.
+  - apply StdOrder.IntOrder.ler_wpmul2l.
+    - by smt().
+    by smt().
+  split.
+  - by smt().
+  by smt().
+by done.
 qed.
 
 lemma pow2_ge1 k : 0 <= k => 1 <= 2 ^ k.
 proof.
-admit.
+move=> hk.
+by apply StdOrder.IntOrder.exprn_ege1.
 qed.
 
 lemma pow2_split (a b : int) : 0 <= a => 0 <= b => 2 ^ (a + b) = 2 ^ a * 2 ^ b.
 proof.
-admit.
+move=> ha hb.
+by rewrite exprD_nneg.
 qed.
 
 lemma pow2_mono (a b : int) : 0 <= a <= b => 2 ^ a <= 2 ^ b.
 proof.
-admit.
+move=> h.
+by apply StdOrder.IntOrder.ler_weexpn2l.
 qed.
 
 (* node n of the block below (i, z) on layer l: the label offset of the
    contract, n mod 2^(a - l), is the offset of the block, 2^(z - l) (i mod
    2^(a - z)), plus the offset in the block *)
-lemma fors_label_pos (z i l n : int) : 0 <= l <= z <= 6 => 0 <= i =>
+lemma fors_label_pos (z i l n : int) : 0 <= l <= z <= 8 => 0 <= i =>
   2 ^ (z - l) * i <= n < 2 ^ (z - l) * (i + 1) =>
-  n %% 2 ^ (6 - l) = 2 ^ (z - l) * (i %% 2 ^ (6 - z)) + (n - 2 ^ (z - l) * i).
+  n %% 2 ^ (8 - l) = 2 ^ (z - l) * (i %% 2 ^ (8 - z)) + (n - 2 ^ (z - l) * i).
 proof.
-admit.
+move=> hl hi [hn1 hn2].
+have e : 2 ^ (8 - l) = 2 ^ (z - l) * 2 ^ (8 - z).
+- rewrite -pow2_split 1,2:/#.
+  by rewrite (_ : z - l + (8 - z) = 8 - l) 1:/#.
+rewrite e (_ : n = 2 ^ (z - l) * i + (n - 2 ^ (z - l) * i)) 1:/#.
+rewrite mod_block.
+- by smt(pow2_ge1).
+- by smt(pow2_ge1).
+- by done.
+- by smt().
+by ring.
 qed.
 
 (* c nodes from n stay inside the layer: below 2^(a + 1) - 2^(a - l) *)
-lemma fors_label_lt (z i l n c : int) : 0 <= l <= z <= 6 => 0 <= i => 0 <= c =>
+lemma fors_label_lt (z i l n c : int) : 0 <= l <= z <= 8 => 0 <= i => 0 <= c =>
   2 ^ (z - l) * i <= n => n + c <= 2 ^ (z - l) * (i + 1) =>
-  192 - 2 ^ (7 - l) + 2 ^ (z - l) * (i %% 2 ^ (6 - z)) + (n - 2 ^ (z - l) * i) + c
-  <= 192 - 2 ^ (6 - l).
+  512 - 2 ^ (9 - l) + 2 ^ (z - l) * (i %% 2 ^ (8 - z)) + (n - 2 ^ (z - l) * i) + c
+  <= 512 - 2 ^ (8 - l).
 proof.
-admit.
+move=> hl hi hc hn1 hn2.
+have e : 2 ^ (8 - l) = 2 ^ (z - l) * 2 ^ (8 - z).
+- rewrite -pow2_split 1,2:/#.
+  by rewrite (_ : z - l + (8 - z) = 8 - l) 1:/#.
+have e7 : 2 ^ (9 - l) = 2 * 2 ^ (8 - l).
+- rewrite (_ : 9 - l = (8 - l) + 1) 1:/# exprS 1:/#.
+  by done.
+have hr := ltz_pmod i (2 ^ (8 - z)) _.
+- by smt(pow2_ge1).
+have h3 : 2 ^ (z - l) * (i %% 2 ^ (8 - z) + 1) <= 2 ^ (z - l) * 2 ^ (8 - z).
+- apply StdOrder.IntOrder.ler_wpmul2l.
+  - by smt(pow2_ge1).
+  by smt().
+by smt().
 qed.
 
 (* the state of the node loop of fors_node: the layers below `layer` are
@@ -3682,27 +4833,27 @@ qed.
    2^(a + 1) - 2^(a + 1 - l) + 2^(z - l) * (i mod 2^(a - z)) *)
 op fors_node_inv (z i layer rightmost node : W32.t) (node_addr : W64.t)
                  (f : BArray12264.t) =
-  to_uint z <= 6 /\ to_uint i < 33 * 2 ^ (6 - to_uint z)
+  to_uint z <= 8 /\ to_uint i < 33 * 2 ^ (8 - to_uint z)
   /\ to_uint layer <= to_uint z
   /\ (forall l, 0 <= l < to_uint layer =>
         BArray12264.is_init f
-          (24 * (192 - 2 ^ (7 - l) + 2 ^ (to_uint z - l) * (to_uint i %% 2 ^ (6 - to_uint z))))
+          (24 * (512 - 2 ^ (9 - l) + 2 ^ (to_uint z - l) * (to_uint i %% 2 ^ (8 - to_uint z))))
           (24 * 2 ^ (to_uint z - l)))
   /\ to_uint rightmost = 2 ^ (to_uint z - to_uint layer) * (to_uint i + 1)
   /\ 2 ^ (to_uint z - to_uint layer) * to_uint i <= to_uint node
   /\ to_uint node <= to_uint rightmost
   /\ BArray12264.is_init f
-       (24 * (192 - 2 ^ (7 - to_uint layer)
-              + 2 ^ (to_uint z - to_uint layer) * (to_uint i %% 2 ^ (6 - to_uint z))))
+       (24 * (512 - 2 ^ (9 - to_uint layer)
+              + 2 ^ (to_uint z - to_uint layer) * (to_uint i %% 2 ^ (8 - to_uint z))))
        (24 * (to_uint node - 2 ^ (to_uint z - to_uint layer) * to_uint i))
   /\ (to_uint layer = to_uint z =>
       to_uint i < to_uint node =>
-      to_uint node_addr = 24 * (192 - 2 ^ (7 - to_uint z) + to_uint i %% 2 ^ (6 - to_uint z))).
+      to_uint node_addr = 24 * (512 - 2 ^ (9 - to_uint z) + to_uint i %% 2 ^ (8 - to_uint z))).
 
 (* the flat-tree position of node n of the current layer *)
 op fors_pos (z i layer n : W32.t) =
-  192 - 2 ^ (7 - to_uint layer)
-  + 2 ^ (to_uint z - to_uint layer) * (to_uint i %% 2 ^ (6 - to_uint z))
+  512 - 2 ^ (9 - to_uint layer)
+  + 2 ^ (to_uint z - to_uint layer) * (to_uint i %% 2 ^ (8 - to_uint z))
   + (to_uint n - 2 ^ (to_uint z - to_uint layer) * to_uint i).
 
 (* one step of the node loop: c new nodes written at the position of node *)
@@ -3716,7 +4867,27 @@ lemma fors_node_inv_step z i layer rightmost node node_addr (f f' : BArray12264.
   (to_uint layer = to_uint z => to_uint a' = 24 * fors_pos z i layer node) =>
   fors_node_inv z i layer rightmost n' a' f'.
 proof.
-admit.
+rewrite /fors_node_inv /fors_pos.
+move=> [hz [hi [hl [hf [hr [hs [hn [hinit ha]]]]]]]] hc hcr hn' hm hnew ha'.
+rewrite hz hi hl hr /=.
+split.
+- move=> l hl'.
+  apply hm.
+  by apply hf.
+split.
+- by smt().
+split.
+- by smt().
+split.
+- have h1 := hm _ _ hinit.
+  move: h1 hnew.
+  rewrite /is_init hn'.
+  by smt().
+move=> hlz hsn.
+rewrite ha' //.
+move: hs hr.
+rewrite hlz (_ : to_uint z - to_uint z = 0) 1:/# expr0 /=.
+by smt().
 qed.
 
 (* before a node of the layer is written, the node address is free *)
@@ -3725,42 +4896,766 @@ lemma fors_node_inv_addr z i layer rightmost node node_addr (f : BArray12264.t) 
   to_uint node < to_uint rightmost =>
   fors_node_inv z i layer rightmost node a' f.
 proof.
-admit.
+rewrite /fors_node_inv.
+move=> [hz [hi [hl [hf [hr [hs [hn [hinit ha]]]]]]]] hlt.
+split.
+- by exact hz.
+split.
+- by exact hi.
+split.
+- by exact hl.
+split.
+- by exact hf.
+split.
+- by exact hr.
+split.
+- by exact hs.
+split.
+- by exact hn.
+split.
+- by exact hinit.
+move=> hlz hin.
+move: hs hr.
+rewrite hlz (_ : to_uint z - to_uint z = 0) 1:/# expr0 /=.
+by smt().
 qed.
 
 (* the label of the contract of __forest_label for node n of the layer,
    times 24: the byte address of the node in the flat tree *)
 lemma fors_label_addr z i layer n (lab : W64.t) :
-  to_uint z <= 6 => to_uint layer <= to_uint z =>
+  to_uint z <= 8 => to_uint layer <= to_uint z =>
   2 ^ (to_uint z - to_uint layer) * to_uint i <= to_uint n
     < 2 ^ (to_uint z - to_uint layer) * (to_uint i + 1) =>
-  to_uint lab = 192 - (1 `<<` 7 - to_uint layer)
-                + to_uint n %% (1 `<<` 6 - to_uint layer) =>
+  to_uint lab = 512 - (1 `<<` 9 - to_uint layer)
+                + to_uint n %% (1 `<<` 8 - to_uint layer) =>
   to_uint lab = fors_pos z i layer n
   /\ to_uint (lab * W64.of_int 24) = 24 * fors_pos z i layer n.
 proof.
-admit.
+move=> hz hl hn hlab.
+have [hl0 _] := W32.to_uint_cmp layer.
+have [hi0 _] := W32.to_uint_cmp i.
+have hb := fors_label_lt (to_uint z) (to_uint i) (to_uint layer) (to_uint n) 0 _ _ _ _ _.
+- by smt().
+- by done.
+- by done.
+- by smt().
+- by smt().
+have hp := fors_label_pos (to_uint z) (to_uint i) (to_uint layer) (to_uint n) _ _ _.
+- by smt().
+- by done.
+- by done.
+have e : to_uint lab = fors_pos z i layer n.
+- rewrite hlab (shl1E (9 - to_uint layer)) 1:/# (shl1E (8 - to_uint layer)) 1:/# hp.
+  rewrite /fors_pos.
+  by ring.
+split.
+- by exact e.
+have hge : 0 <= fors_pos z i layer n.
+- rewrite /fors_pos.
+  have := modz_ge0 (to_uint i) (2 ^ (8 - to_uint z)) _.
+  - by smt(pow2_ge1).
+  have := pow2_mono (9 - to_uint layer) 9 _.
+  - by smt().
+  have := pow2_ge1 (to_uint z - to_uint layer) _.
+  - by smt().
+  by smt().
+rewrite W64.to_uintM_small e /=.
+- move: hb.
+  rewrite /fors_pos.
+  have := pow2_ge1 (8 - to_uint layer) _.
+  - by smt().
+  by smt().
+by ring.
 qed.
 
 lemma fors_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :
   fors_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /fors_node_spec.
+proc.
+wp.
+ecall (__copy_nbytes_proof param_43 b_param_0 param_42 b_param).
+wp.
+while (to_uint z <= 8 /\ to_uint i < 33 * 2 ^ (8 - to_uint z)
+       /\ to_uint layer <= to_uint z + 1
+       /\ (forall l, 0 <= l < to_uint layer =>
+             BArray12264.is_init b_flat_tree
+               (24 * (512 - 2 ^ (9 - l) + 2 ^ (to_uint z - l) * (to_uint i %% 2 ^ (8 - to_uint z))))
+               (24 * 2 ^ (to_uint z - l)))
+       /\ (to_uint layer = to_uint z + 1 =>
+             to_uint node_addr = 24 * (512 - 2 ^ (9 - to_uint z) + to_uint i %% 2 ^ (8 - to_uint z)))
+       /\ valid trace_fors_node).
+- wp.
+  while (fors_node_inv z i layer rightmost node node_addr b_flat_tree
+         /\ valid trace_fors_node).
+  + wp.
+
+    if.
+
+    (* layer 0: the leaves, four at a time or one *)
+    - seq 26 : (fors_node_inv z i layer rightmost node node_addr b_flat_tree
+                /\ valid trace_fors_node /\ node \ult rightmost /\ layer = W32.zero
+                /\ to_uint node_addr = 24 * fors_pos z i layer node
+                /\ to_uint avail_nodes = to_uint rightmost - to_uint node).
+      + wp.
+        ecall (__forest_label_proof param_4 param_3).
+        wp.
+        ecall (__adrs_set_tree_index_proof param_2 (BArray32.init_arr (W8.of_int 255)) param_1).
+        wp.
+        ecall (__adrs_set_tree_height_proof param_0 (BArray32.init_arr (W8.of_int 255)) param).
+        auto => &hr [[[hinv hv] hn] hl0] /=.
+        have hinv0 := hinv.
+        move: hinv0.
+        rewrite /fors_node_inv => [[hz [hi [hl [hf [hrm [hs [hnr _]]]]]]]].
+        have hn' : to_uint node{hr} < to_uint rightmost{hr} by rewrite -W32.ultE.
+        rewrite !W2u32.to_uint_zeroextu64.
+        move=> r0 [hr0 hv0] r1 [hr1 hv1].
+        split.
+        - by smt().
+        move=> _ r2 [[_ [_ [_ [_ [_ [_ hlab]]]]]] hv2].
+        have [hl1 hl2] := fors_label_addr z{hr} i{hr} layer{hr} node{hr} r2.`1 hz hl _ hlab.
+        - by smt().
+        split.
+        - have := fors_node_inv_addr _ _ _ _ _ _ _ (r2.`1 * W64.of_int 24) hinv hn'.
+          rewrite /fors_node_inv.
+          by done.
+        rewrite hv hv0 hv1 hv2 hr0 hr1 hn hl0 hl2 /=.
+        have := W64.to_uint_cmp r2.`1.
+        move: hlab.
+        rewrite hl0 /= (shl1E 9) 1:// (shl1E 8) 1:// /=.
+        move=> hlab hc.
+        rewrite hlab /=.
+        split.
+        - by smt(modz_ge0 ltz_pmod).
+        rewrite W32.to_uintB.
+        - by rewrite W32.uleE /#.
+        by done.
+
+      if.
+
+      (* four leaves, 96 bytes at the node's address *)
+      + wp.
+        ecall (__fors_leaves_x4_proof param_9 b_param_1 param_8 (BArray24.init_arr (W8.of_int 255))
+                 param_7 (BArray24.init_arr (W8.of_int 255)) param_6 (BArray32.init_arr (W8.of_int 255))
+                 param_5).
+        auto => &hr [[hinv [hv [hn [hl0 [hna hav]]]]] h4] /=.
+        move=> r [hr2 hr3].
+        have hinv0 := hinv.
+        move: hinv0.
+        rewrite /fors_node_inv => [[hz [hi [hl [hf [hrm [hs [hnr _]]]]]]]].
+        have hn' : to_uint node{hr} < to_uint rightmost{hr} by rewrite -W32.ultE.
+        have h4' : to_uint node{hr} + 4 <= to_uint rightmost{hr}.
+        - move: h4.
+          rewrite W32.uleE hav.
+          by smt().
+        have [hi0 _] := W32.to_uint_cmp i{hr}.
+        have hb := fors_label_lt (to_uint z{hr}) (to_uint i{hr}) (to_uint layer{hr}) (to_uint node{hr}) 4 _ _ _ hs _.
+        - by smt(W32.to_uint_cmp).
+        - by done.
+        - by done.
+        - by smt().
+        have hp1 := pow2_ge1 (8 - to_uint layer{hr}) _.
+        - by smt().
+        have hp0 : 0 <= fors_pos z{hr} i{hr} layer{hr} node{hr}.
+        - rewrite /fors_pos.
+          have := modz_ge0 (to_uint i{hr}) (2 ^ (8 - to_uint z{hr})) _.
+          - by smt(pow2_ge1).
+          have := pow2_mono (9 - to_uint layer{hr}) 9 _.
+          - by smt(W32.to_uint_cmp).
+          by smt(pow2_ge1).
+        rewrite /fors_pos in hb.
+        rewrite hna.
+        split.
+        - have := fors_node_inv_step z{hr} i{hr} layer{hr} rightmost{hr} node{hr} node_addr{hr} b_flat_tree{hr}
+            (SBArray12264_96.set_sub b_flat_tree{hr} (24 * fors_pos z{hr} i{hr} layer{hr} node{hr})
+               (BArray96.init_arr (W8.of_int 255)))
+            4 (node{hr} + W32.of_int 4) node_addr{hr} hinv _ _ _ _ _ _.
+          - by done.
+          - by done.
+          - rewrite W32.to_uintD_small /=.
+            - have := W32.to_uint_cmp rightmost{hr}.
+              by smt().
+            by done.
+          - move=> k l h.
+            by apply SK12264_96.is_init_set_sub_init.
+          - rewrite SBI12264_96.is_init_set_sub_sub //=.
+            - by smt().
+            by smt().
+          - by rewrite hna.
+          rewrite /fors_node_inv hna.
+          by done.
+        by smt().
+
+      (* one leaf: the secret value, then its hash, 24 bytes at the node's address *)
+      wp.
+      ecall (__F_proof param_17 b_param_2 param_16 (BArray24.init_arr (W8.of_int 255)) param_15 (BArray32.init_arr (W8.of_int 255))).
+      wp.
+      ecall (__fors_skgen_proof param_14 b_param_3 param_13 (BArray24.init_arr (W8.of_int 255))
+               param_12 (BArray24.init_arr (W8.of_int 255)) param_11 (BArray32.init_arr (W8.of_int 255))
+               param_10).
+      auto => &hr [[hinv [hv [hn [hl0 [hna hav]]]]] h4] /=.
+      move=> r0 [hr0 hv0].
+      have hinv0 := hinv.
+      move: hinv0.
+      rewrite /fors_node_inv => [[hz [hi [hl [hf [hrm [hs [hnr _]]]]]]]].
+      have hn' : to_uint node{hr} < to_uint rightmost{hr} by rewrite -W32.ultE.
+      have [hi0 _] := W32.to_uint_cmp i{hr}.
+      have hb := fors_label_lt (to_uint z{hr}) (to_uint i{hr}) (to_uint layer{hr}) (to_uint node{hr}) 1 _ _ _ hs _.
+      - by smt(W32.to_uint_cmp).
+      - by done.
+      - by done.
+      - by smt().
+      have hp1 := pow2_ge1 (8 - to_uint layer{hr}) _.
+      - by smt().
+      have hp0 : 0 <= fors_pos z{hr} i{hr} layer{hr} node{hr}.
+      - rewrite /fors_pos.
+        have := modz_ge0 (to_uint i{hr}) (2 ^ (8 - to_uint z{hr})) _.
+        - by smt(pow2_ge1).
+        have := pow2_mono (9 - to_uint layer{hr}) 9 _.
+        - by smt(W32.to_uint_cmp).
+        by smt(pow2_ge1).
+      rewrite /fors_pos in hb.
+      rewrite hna.
+      split.
+      - rewrite SBI12264_24.is_init_get_sub //=.
+        - by smt().
+        - by smt().
+        rewrite SBI12264_24.is_init_set_sub_sub //=.
+        - by smt().
+        by smt().
+      move=> _ r1 [hr1 hv1].
+      split.
+      - have := fors_node_inv_step z{hr} i{hr} layer{hr} rightmost{hr} node{hr} node_addr{hr} b_flat_tree{hr}
+          (SBArray12264_24.set_sub
+            (SBArray12264_24.set_sub b_flat_tree{hr} (24 * fors_pos z{hr} i{hr} layer{hr} node{hr})
+               (BArray24.init_arr (W8.of_int 255)))
+            (24 * fors_pos z{hr} i{hr} layer{hr} node{hr}) (BArray24.init_arr (W8.of_int 255)))
+          1 (node{hr} + W32.one) node_addr{hr} hinv _ _ _ _ _ _.
+        - by done.
+        - by smt().
+        - rewrite W32.to_uintD_small /=.
+          - have := W32.to_uint_cmp rightmost{hr}.
+            by smt().
+          by done.
+        - move=> k l h.
+          apply SK12264_24.is_init_set_sub_init.
+          by apply SK12264_24.is_init_set_sub_init.
+        - rewrite SBI12264_24.is_init_set_sub_sub //=.
+          - by smt().
+          by smt().
+        - by rewrite hna.
+        rewrite /fors_node_inv hna.
+        by done.
+      by smt().
+
+    (* layer > 0: the parents of nodes of the layer below *)
+    seq 38 : (fors_node_inv z i layer rightmost node node_addr b_flat_tree
+              /\ valid trace_fors_node /\ node \ult rightmost /\ layer <> W32.zero
+              /\ to_uint lnode = 24 * fors_pos z i (layer - W32.one) (node * W32.of_int 2)
+              /\ to_uint (node * W32.of_int 2) = 2 * to_uint node
+              /\ to_uint node_addr = 24 * fors_pos z i layer node
+              /\ to_uint avail_nodes = to_uint rightmost - to_uint node).
+    - wp.
+      ecall (__forest_label_proof param_25 param_24).
+      wp.
+      ecall (__adrs_set_tree_index_proof param_23 (BArray32.init_arr (W8.of_int 255)) param_22).
+      wp.
+      ecall (__adrs_set_tree_height_proof param_21 (BArray32.init_arr (W8.of_int 255)) param_20).
+      wp.
+      ecall (__forest_label_proof param_19 param_18).
+      auto => &hr [[[hinv hv] hn] hl0] /=.
+      have hinv0 := hinv.
+      move: hinv0.
+      rewrite /fors_node_inv => [[hz [hi [hl [hf [hrm [hs [hnr _]]]]]]]].
+      have hn' : to_uint node{hr} < to_uint rightmost{hr} by rewrite -W32.ultE.
+      have [hl00 _] := W32.to_uint_cmp layer{hr}.
+      have [hi0 _] := W32.to_uint_cmp i{hr}.
+      have hL1 : 1 <= to_uint layer{hr}.
+      - have : to_uint layer{hr} <> 0.
+        - by smt(W32.to_uint_eq W32.to_uint0).
+        by smt().
+      have hlm : to_uint (layer{hr} - W32.one) = to_uint layer{hr} - 1.
+      - rewrite W32.to_uintB.
+        - by rewrite W32.uleE /#.
+        by done.
+      have hp1 : 2 ^ (to_uint z{hr} - (to_uint layer{hr} - 1)) = 2 * 2 ^ (to_uint z{hr} - to_uint layer{hr}).
+      - rewrite (_ : to_uint z{hr} - (to_uint layer{hr} - 1) = to_uint z{hr} - to_uint layer{hr} + 1) 1:/#.
+        by rewrite exprS 1:/#.
+      have hR : to_uint rightmost{hr} <= 33 * 256.
+      - rewrite hrm.
+        have e : 2 ^ (to_uint z{hr} - to_uint layer{hr}) * 2 ^ (8 - to_uint z{hr}) = 2 ^ (8 - to_uint layer{hr}).
+        - rewrite -pow2_split 1,2:/#.
+          by rewrite (_ : to_uint z{hr} - to_uint layer{hr} + (8 - to_uint z{hr}) = 8 - to_uint layer{hr}) 1:/#.
+        have h256 := pow2_mono (8 - to_uint layer{hr}) 8 _.
+        - by smt().
+        have hpz := pow2_ge1 (to_uint z{hr} - to_uint layer{hr}) _.
+        - by smt().
+        have : 2 ^ (to_uint z{hr} - to_uint layer{hr}) * (to_uint i{hr} + 1)
+               <= 2 ^ (to_uint z{hr} - to_uint layer{hr}) * (33 * 2 ^ (8 - to_uint z{hr})).
+        - apply StdOrder.IntOrder.ler_wpmul2l.
+          - by smt().
+          by smt().
+        move=> h.
+        have e2 : 2 ^ (to_uint z{hr} - to_uint layer{hr}) * (33 * 2 ^ (8 - to_uint z{hr}))
+                  = 33 * 2 ^ (8 - to_uint layer{hr}).
+        - rewrite -e.
+          by ring.
+        move: h256.
+        rewrite (_ : 2 ^ 8 = 256) 1://.
+        by smt().
+      have hn2 : to_uint (node{hr} * W32.of_int 2) = 2 * to_uint node{hr}.
+      - rewrite W32.to_uintM_small /=.
+        - by smt().
+        by ring.
+      rewrite !W2u32.to_uint_zeroextu64 hlm hn2 /=.
+      split.
+      - by smt().
+      move=> _ r0 [[_ [_ [_ [_ [_ [_ hlab0]]]]]] hv0] r1 [hr1 hv1] r2 [hr2 hv2].
+      split.
+      - by smt().
+      move=> _ r3 [[_ [_ [_ [_ [_ [_ hlab3]]]]]] hv3].
+      have [_ ha0] := fors_label_addr z{hr} i{hr} (layer{hr} - W32.one) (node{hr} * W32.of_int 2) r0.`1 hz _ _ _.
+      - rewrite hlm.
+        by smt().
+      - rewrite hlm hn2 hp1.
+        by smt().
+      - rewrite hlm hn2 hlab0 (shl1E 9) 1:// /=.
+        by done.
+      have [_ ha3] := fors_label_addr z{hr} i{hr} layer{hr} node{hr} r3.`1 hz hl _ _.
+      - by smt().
+      - rewrite hlab3 (shl1E 9) 1:// /=.
+        by done.
+      split.
+      - have := fors_node_inv_addr _ _ _ _ _ _ _ (r3.`1 * W64.of_int 24) hinv hn'.
+        rewrite /fors_node_inv.
+        by done.
+      rewrite hv hv0 hv1 hr1 hv2 hr2 hv3 hn hl0 ha0 ha3 /=.
+      move: hlab0 hlab3.
+      rewrite (shl1E 9) 1:// /=.
+      move=> hlab0 hlab3.
+      rewrite hlab0 hlab3 /=.
+      have h0 := W64.to_uint_cmp r0.`1.
+      have h3 := W64.to_uint_cmp r3.`1.
+      rewrite -hlab0 -hlab3.
+      rewrite (shl1E (9 - (to_uint layer{hr} - 1))) 1:/# (shl1E (8 - (to_uint layer{hr} - 1))) 1:/#.
+      rewrite (shl1E (9 - to_uint layer{hr})) 1:/# (shl1E (8 - to_uint layer{hr})) 1:/#.
+      rewrite (_ : 8 - (to_uint layer{hr} - 1) = 9 - to_uint layer{hr}) 1:/#.
+      have hq := pow2_mono (9 - (to_uint layer{hr} - 1)) 9 _.
+      - by smt().
+      have hp := pow2_ge1 (8 - to_uint layer{hr}) _.
+      - by smt().
+      have hc := pow2_mono (9 - to_uint layer{hr}) 8 _.
+      - by smt().
+      have hb := pow2_mono (8 - to_uint layer{hr}) 8 _.
+      - by smt().
+      have ha := pow2_ge1 (9 - to_uint layer{hr}) _.
+      - by smt().
+      move: hq hc hb h0 h3.
+      rewrite (_ : 2 ^ 9 = 512) 1:// (_ : 2 ^ 8 = 256) 1:// /ptr_modulus /=.
+      move=> hq hc hb h0 h3.
+      split.
+      - by smt().
+      rewrite W32.to_uintB.
+      - by rewrite W32.uleE /#.
+      by done.
+
+    if.
+
+    (* four parents at once: thash_x4 over eight children *)
+    - unroll for ^while.
+      unroll for ^while.
+      wp.
+      ecall (__copy_nbytes_proof param_32 b_param_5 param_31 b_param_4).
+      wp.
+      ecall (__copy_nbytes_proof param_32 b_param_5 param_31 b_param_4).
+      wp.
+      ecall (__copy_nbytes_proof param_32 b_param_5 param_31 b_param_4).
+      wp.
+      ecall (__copy_nbytes_proof param_32 b_param_5 param_31 b_param_4).
+      wp.
+      ecall (thash_x4_2n__thash_x4_proof param_30 b_param_8 param_29 b_param_7 param_28 (BArray24.init_arr (W8.of_int 255)) param_27 (BArray32.init_arr (W8.of_int 255)) param_26 b_param_6).
+      auto => &hr [[hinv [hv [hn [hl0 [hln [hn2 [hna hav]]]]]]] h4] /=.
+      rewrite SK12264_192.set_sub_get_sub.
+      have hinv0 := hinv.
+      move: hinv0.
+      rewrite /fors_node_inv => [[hz [hi [hl [hf [hrm [hs [hnr _]]]]]]]].
+      have [hl00 _] := W32.to_uint_cmp layer{hr}.
+      have [hi0 _] := W32.to_uint_cmp i{hr}.
+      have hL1 : 1 <= to_uint layer{hr}.
+      - have : to_uint layer{hr} <> 0.
+        - by smt(W32.to_uint_eq W32.to_uint0).
+        by smt().
+      have hlm : to_uint (layer{hr} - W32.one) = to_uint layer{hr} - 1.
+      - rewrite W32.to_uintB.
+        - by rewrite W32.uleE /#.
+        by done.
+      have h4' : to_uint node{hr} + 4 <= to_uint rightmost{hr}.
+      - move: h4.
+        rewrite W32.uleE hav /=.
+        by smt().
+      have hp1 : 2 ^ (to_uint z{hr} - (to_uint layer{hr} - 1)) = 2 * 2 ^ (to_uint z{hr} - to_uint layer{hr}).
+      - rewrite (_ : to_uint z{hr} - (to_uint layer{hr} - 1) = to_uint z{hr} - to_uint layer{hr} + 1) 1:/#.
+        by rewrite exprS 1:/#.
+      have hbP := fors_label_lt (to_uint z{hr}) (to_uint i{hr}) (to_uint layer{hr}) (to_uint node{hr}) 4 _ _ _ hs _.
+      - by smt().
+      - by done.
+      - by done.
+      - by smt().
+      have hbQ := fors_label_lt (to_uint z{hr}) (to_uint i{hr}) (to_uint layer{hr} - 1) (2 * to_uint node{hr}) 8 _ _ _ _ _.
+      - by smt().
+      - by done.
+      - by done.
+      - rewrite hp1.
+        by smt().
+      - rewrite hp1.
+        by smt().
+      have hp6 := pow2_ge1 (8 - to_uint layer{hr}) _.
+      - by smt().
+      have hp9 := pow2_ge1 (8 - (to_uint layer{hr} - 1)) _.
+      - by smt().
+      have hp7 := pow2_mono (9 - to_uint layer{hr}) 9 _.
+      - by smt().
+      have hp8 := pow2_mono (9 - (to_uint layer{hr} - 1)) 9 _.
+      - by smt().
+      have hpz := pow2_ge1 (to_uint z{hr} - to_uint layer{hr}) _.
+      - by smt().
+      have hm0 := modz_ge0 (to_uint i{hr}) (2 ^ (8 - to_uint z{hr})) _.
+      - by smt(pow2_ge1).
+      move: hln hna hbP hbQ hp7 hp8.
+      rewrite /fors_pos hlm hn2 hp1 (_ : 2 ^ 9 = 512) 1://.
+      move=> hln hna hbP hbQ hp7 hp8.
+      have hna24 : to_uint (node_addr{hr} + W64.of_int 24) = to_uint node_addr{hr} + 24.
+      - rewrite W64.to_uintD_small /=.
+        - by smt().
+        by done.
+      have hna48 : to_uint (node_addr{hr} + W64.of_int 48) = to_uint node_addr{hr} + 48.
+      - rewrite W64.to_uintD_small /=.
+        - by smt().
+        by done.
+      have hna72 : to_uint (node_addr{hr} + W64.of_int 72) = to_uint node_addr{hr} + 72.
+      - rewrite W64.to_uintD_small /=.
+        - by smt().
+        by done.
+      have hch := hf (to_uint layer{hr} - 1) _.
+      - by smt().
+      move: hch.
+      rewrite hp1 => hch.
+      rewrite hna24 hna48 hna72.
+      split.
+      - rewrite SBI12264_192.is_init_get_sub //=.
+        - by smt(W64.to_uint_cmp).
+        - by smt().
+        apply (BI12264.is_init_sub _ _ _ _ _ hch).
+        - by smt().
+        by smt().
+      move=> _ r0 [hr0 hv0] r1 [hr1 hv1] r2 [hr2 hv2] r3 [hr3 hv3] r4 [hr4 hv4].
+      rewrite hv hv0 hv1 hv2 hv3 hv4 hr0 hr1 hr2 hr3 hr4 /=.
+      split.
+      - have := fors_node_inv_step z{hr} i{hr} layer{hr} rightmost{hr} node{hr} node_addr{hr} b_flat_tree{hr}
+          (SBArray12264_24.set_sub
+            (SBArray12264_24.set_sub
+              (SBArray12264_24.set_sub
+                (SBArray12264_24.set_sub b_flat_tree{hr} (to_uint node_addr{hr})
+                  (BArray24.init_arr (W8.of_int 255))) (to_uint node_addr{hr} + 24)
+                (BArray24.init_arr (W8.of_int 255))) (to_uint node_addr{hr} + 48)
+              (BArray24.init_arr (W8.of_int 255))) (to_uint node_addr{hr} + 72)
+            (BArray24.init_arr (W8.of_int 255)))
+          4 (node{hr} + W32.of_int 4) node_addr{hr} hinv _ _ _ _ _ _.
+        - by done.
+        - by done.
+        - rewrite W32.to_uintD_small /=.
+          - have := W32.to_uint_cmp rightmost{hr}.
+            by smt().
+          by done.
+        - move=> k l h.
+          by do 4! apply SK12264_24.is_init_set_sub_init.
+        - rewrite /fors_pos -hna /is_init => j hj1 hj2.
+          rewrite !SBArray12264_24.is_init_cell_set.
+          by smt(BArray24.init_arrP).
+        - by rewrite /fors_pos -hna.
+        rewrite /fors_node_inv.
+        by done.
+      by smt(W64.to_uint_cmp).
+
+    (* one parent: H over the two children *)
+    wp.
+    ecall (__H_proof param_41 b_param_9 param_40 (BArray24.init_arr (W8.of_int 255)) param_39 (BArray32.init_arr (W8.of_int 255)) param_38 (BArray24.init_arr (W8.of_int 255)) param_37 (BArray24.init_arr (W8.of_int 255))).
+    wp.
+    ecall (__copy_nbytes_proof param_36 b_param_11 param_35 b_param_10).
+    wp.
+    ecall (__copy_nbytes_proof param_34 b_param_13 param_33 b_param_12).
+    auto => &hr [[hinv [hv [hn [hl0 [hln [hn2 [hna hav]]]]]]] h4] /=.
+    have hinv0 := hinv.
+    move: hinv0.
+    rewrite /fors_node_inv => [[hz [hi [hl [hf [hrm [hs [hnr _]]]]]]]].
+    have [hl00 _] := W32.to_uint_cmp layer{hr}.
+    have [hi0 _] := W32.to_uint_cmp i{hr}.
+    have hL1 : 1 <= to_uint layer{hr}.
+    - have : to_uint layer{hr} <> 0.
+      - by smt(W32.to_uint_eq W32.to_uint0).
+      by smt().
+    have hlm : to_uint (layer{hr} - W32.one) = to_uint layer{hr} - 1.
+    - rewrite W32.to_uintB.
+      - by rewrite W32.uleE /#.
+      by done.
+    have h1' : to_uint node{hr} + 1 <= to_uint rightmost{hr}.
+    - move: hn.
+      rewrite W32.ultE.
+      by smt().
+    have hp1 : 2 ^ (to_uint z{hr} - (to_uint layer{hr} - 1)) = 2 * 2 ^ (to_uint z{hr} - to_uint layer{hr}).
+    - rewrite (_ : to_uint z{hr} - (to_uint layer{hr} - 1) = to_uint z{hr} - to_uint layer{hr} + 1) 1:/#.
+      by rewrite exprS 1:/#.
+    have hbP := fors_label_lt (to_uint z{hr}) (to_uint i{hr}) (to_uint layer{hr}) (to_uint node{hr}) 1 _ _ _ hs _.
+    - by smt().
+    - by done.
+    - by done.
+    - by smt().
+    have hbQ := fors_label_lt (to_uint z{hr}) (to_uint i{hr}) (to_uint layer{hr} - 1) (2 * to_uint node{hr}) 2 _ _ _ _ _.
+    - by smt().
+    - by done.
+    - by done.
+    - rewrite hp1.
+      by smt().
+    - rewrite hp1.
+      by smt().
+    have hp6 := pow2_ge1 (8 - to_uint layer{hr}) _.
+    - by smt().
+    have hp9 := pow2_ge1 (8 - (to_uint layer{hr} - 1)) _.
+    - by smt().
+    have hp7 := pow2_mono (9 - to_uint layer{hr}) 9 _.
+    - by smt().
+    have hp8 := pow2_mono (9 - (to_uint layer{hr} - 1)) 9 _.
+    - by smt().
+    have hpz := pow2_ge1 (to_uint z{hr} - to_uint layer{hr}) _.
+    - by smt().
+    have hm0 := modz_ge0 (to_uint i{hr}) (2 ^ (8 - to_uint z{hr})) _.
+    - by smt(pow2_ge1).
+    move: hln hna hbP hbQ hp7 hp8.
+    rewrite /fors_pos hlm hn2 hp1 (_ : 2 ^ 9 = 512) 1://.
+    move=> hln hna hbP hbQ hp7 hp8.
+    have hln24 : to_uint (lnode{hr} + W64.of_int 24) = to_uint lnode{hr} + 24.
+    - rewrite W64.to_uintD_small /=.
+      - by smt().
+      by done.
+    have hch := hf (to_uint layer{hr} - 1) _.
+    - by smt().
+    move: hch.
+    rewrite hp1 => hch.
+    rewrite hln24.
+    split.
+    - rewrite SBI12264_24.is_init_get_sub //=.
+      - by smt(W64.to_uint_cmp).
+      - by smt().
+      apply (BI12264.is_init_sub _ _ _ _ _ hch).
+      - by smt().
+      by smt().
+    move=> _ r0 [hr0 hv0].
+    split.
+    - rewrite SBI12264_24.is_init_get_sub //=.
+      - by smt(W64.to_uint_cmp).
+      - by smt().
+      apply (BI12264.is_init_sub _ _ _ _ _ hch).
+      - by smt(W64.to_uint_cmp).
+      by smt().
+    move=> _ r1 [hr1 hv1] r2 [hr2 hv2].
+    rewrite hv hv0 hv1 hv2 hr0 hr1 hr2 /=.
+    split.
+    - have := fors_node_inv_step z{hr} i{hr} layer{hr} rightmost{hr} node{hr} node_addr{hr} b_flat_tree{hr}
+        (SBArray12264_24.set_sub b_flat_tree{hr} (to_uint node_addr{hr}) (BArray24.init_arr (W8.of_int 255)))
+        1 (node{hr} + W32.one) node_addr{hr} hinv _ _ _ _ _ _.
+      - by done.
+      - by done.
+      - rewrite W32.to_uintD_small /=.
+        - have := W32.to_uint_cmp rightmost{hr}.
+          by smt().
+        by done.
+      - move=> k l h.
+        by apply SK12264_24.is_init_set_sub_init.
+      - rewrite /fors_pos -hna SBI12264_24.is_init_set_sub_sub //=.
+        - by smt(W64.to_uint_cmp).
+        by smt().
+      - by rewrite /fors_pos -hna.
+      rewrite /fors_node_inv.
+      by done.
+    by smt(W64.to_uint_cmp).
+
+  (* the first node of the layer and the end, 2^(z - layer) * (i + 1) *)
+  wp.
+  auto => &hr [[hz [hi [hl [hf [_ hv]]]]] hle] /=.
+  rewrite /fors_node_inv.
+  move: hle.
+  rewrite W32.uleE => hle.
+  have [hz0 _] := W32.to_uint_cmp z{hr}.
+  have [hl0 _] := W32.to_uint_cmp layer{hr}.
+  have [hi0 _] := W32.to_uint_cmp i{hr}.
+  have hexp : to_uint (z{hr} - layer{hr}) = to_uint z{hr} - to_uint layer{hr}.
+  - by rewrite W32.to_uintB 1:W32.uleE.
+  have hpow := shl1_64 (z{hr} - layer{hr}) _.
+  - by smt().
+  rewrite hexp in hpow.
+  have hp6 := pow2_mono (to_uint z{hr} - to_uint layer{hr}) 8 _.
+  - by smt().
+  have hpz := pow2_ge1 (to_uint z{hr} - to_uint layer{hr}) _.
+  - by smt().
+  have e : 2 ^ (to_uint z{hr} - to_uint layer{hr}) * 2 ^ (8 - to_uint z{hr}) = 2 ^ (8 - to_uint layer{hr}).
+  - rewrite -pow2_split 1,2:/#.
+    by rewrite (_ : to_uint z{hr} - to_uint layer{hr} + (8 - to_uint z{hr}) = 8 - to_uint layer{hr}) 1:/#.
+  have h256 := pow2_mono (8 - to_uint layer{hr}) 8 _.
+  - by smt().
+  have hbig : 2 ^ (to_uint z{hr} - to_uint layer{hr}) * (to_uint i{hr} + 1) <= 33 * 256.
+  - have : 2 ^ (to_uint z{hr} - to_uint layer{hr}) * (to_uint i{hr} + 1)
+           <= 2 ^ (to_uint z{hr} - to_uint layer{hr}) * (33 * 2 ^ (8 - to_uint z{hr})).
+    - apply StdOrder.IntOrder.ler_wpmul2l.
+      - by smt().
+      by smt().
+    have e2 : 2 ^ (to_uint z{hr} - to_uint layer{hr}) * (33 * 2 ^ (8 - to_uint z{hr}))
+              = 33 * 2 ^ (8 - to_uint layer{hr}).
+    - rewrite -e.
+      by ring.
+    move: h256.
+    rewrite (_ : 2 ^ 8 = 256) 1://.
+    by smt().
+  have hp : to_uint (truncateu32 (SHL_64 W64.one (truncateu8 (z{hr} - layer{hr}))).`6)
+            = 2 ^ (to_uint z{hr} - to_uint layer{hr}).
+  - rewrite W2u32.to_uint_truncateu32 hpow modz_small //.
+    move: hp6.
+    rewrite (_ : 2 ^ 8 = 256) 1://.
+    by smt().
+  move: hp.
+  move: (truncateu32 (SHL_64 W64.one (truncateu8 (z{hr} - layer{hr}))).`6) => p hp.
+  have hpi : to_uint (p * i{hr}) = 2 ^ (to_uint z{hr} - to_uint layer{hr}) * to_uint i{hr}.
+  - rewrite W32.to_uintM_small hp //.
+    by smt().
+  have hrm : to_uint (p + p * i{hr})
+             = 2 ^ (to_uint z{hr} - to_uint layer{hr}) * (to_uint i{hr} + 1).
+  - rewrite W32.to_uintD_small hp hpi //.
+    - by smt().
+    by ring.
+  rewrite hpi hrm hz hi hle hv /=.
+  split.
+  - split.
+    - by exact hf.
+    split.
+    - by smt().
+    move=> hlz.
+    rewrite hlz /=.
+    by smt().
+
+  (* after the last node the layer is done *)
+  move=> f0 n0 a0 t0.
+  rewrite /fors_node_inv W32.ultE hrm.
+  move=> hn [[hf0 [hn1 [hn2 [hinit ha]]]] hv0].
+  have hn0 : to_uint n0 = 2 ^ (to_uint z{hr} - to_uint layer{hr}) * (to_uint i{hr} + 1).
+  - by smt().
+  have hl1 : to_uint (layer{hr} + W32.one) = to_uint layer{hr} + 1.
+  - rewrite W32.to_uintD_small //.
+    by smt().
+  rewrite hl1 hv0 /=.
+  split.
+  - by smt().
+  split.
+  - move=> l [hl0' hlt].
+    case: (l < to_uint layer{hr}) => hll.
+    - by apply hf0.
+    have -> : l = to_uint layer{hr} by smt().
+    move: hinit.
+    rewrite hn0.
+    by smt().
+  move=> hzl.
+  apply ha.
+  - by smt().
+  rewrite hn0 (_ : to_uint z{hr} - to_uint layer{hr} = 0) 1:/# expr0 /=.
+  by smt().
+
+(* before the first layer: nothing of the tree is written yet *)
+auto => &hr [[e1 [_ [e3 [_ [e5 [e6 [e7 [_ [_ _]]]]]]]]] hpre] /=.
+move: hpre.
+rewrite e1 e3 e5 e6 e7 /=.
+move=> [_ [_ [[[[hsk hpk] had] hz] hi]]].
+have [hz0 _] := W32.to_uint_cmp z{hr}.
+have [hi0 _] := W32.to_uint_cmp i{hr}.
+move: hi.
+rewrite shl1E 1:/#.
+move=> hi.
+rewrite hz hi hsk hpk had /=.
+have hq := pow2_ge1 (8 - to_uint z{hr}) _.
+- by smt().
+have hp7z : 2 ^ (9 - to_uint z{hr}) = 2 * 2 ^ (8 - to_uint z{hr}).
+- rewrite (_ : 9 - to_uint z{hr} = 8 - to_uint z{hr} + 1) 1:/#.
+  by rewrite exprS 1:/#.
+have h256 := pow2_mono (8 - to_uint z{hr}) 8 _.
+- by smt().
+move: h256.
+rewrite (_ : 2 ^ 8 = 256) 1://.
+move=> h256.
+have hm0 := modz_ge0 (to_uint i{hr}) (2 ^ (8 - to_uint z{hr})) _.
+- by smt().
+have hm1 := ltz_pmod (to_uint i{hr}) (2 ^ (8 - to_uint z{hr})) _.
+- by smt().
+split.
+- by smt().
+
+(* after the last layer (z), node_addr is the address of the root (i, z) *)
+move=> f0 l0 a0 t0 hl0 [hl1 [hf [ha hv]]].
+rewrite W32.uleE /= in hl0.
+have hl : to_uint l0 = to_uint z{hr} + 1 by smt().
+have hf0 := hf (to_uint z{hr}) _.
+- by smt().
+move: hf0.
+rewrite (_ : to_uint z{hr} - to_uint z{hr} = 0) 1:/# expr0 /=.
+move=> hf0.
+have ha0 := ha hl.
+rewrite hv ha0 /=.
+rewrite SBI12264_24.is_init_get_sub //=.
+- by smt().
+- by smt().
+split.
+- by exact hf0.
+move=> _ r [hr0 hv0].
+rewrite hv0 hr0 /=.
+by smt().
 qed.
+
 
 lemma __fors_node_proof _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs :
   __fors_node_spec _root _b_root _skseed _b_skseed _i _z _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__fors_node_spec.
+proc.
+wp.
+ecall (fors_node_proof param_4 b_param param_3 (BArray24.init_arr (W8.of_int 255)) param_2 param_1 param_0 (BArray24.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* every FORS index from the base-2^a conversion is below 2^a = 64: each
    digit is masked with 63 *)
 lemma baseb_fors_lt :
   hoare [M.baseb_fors____base_b : true ==>
-         forall k, 0 <= k < 33 => to_uint (BArray132.get32 res.`1 k) < 64].
+         forall k, 0 <= k < 33 => to_uint (BArray132.get32 res.`1 k) < 256].
 proof.
-admit.
+proc.
+while (0 <= out /\ forall k, 0 <= k < out => to_uint (BArray132.get32 baseb k) < 256).
+- wp.
+  while (true).
+  - by auto.
+  auto => &hr [[hout hk] hlt] /=.
+  move=> b t _.
+  split.
+  - by smt().
+  move=> k [hk0 hk1].
+  rewrite BArray132.get_set32E 1,2:/#.
+  case: (out{hr} = k) => hok.
+  - have e : 255 = 2 ^ 8 - 1 by done.
+    rewrite e W64.and_mod 1:// W2u32.to_uint_truncateu32 W64.of_uintK.
+    have := modz_ge0 (to_uint (SHR_64 (zeroextu64 t) (truncateu8 (b - W32.of_int 8))).`6) (2 ^ 8) _.
+    - by done.
+    have := ltz_pmod (to_uint (SHR_64 (zeroextu64 t) (truncateu8 (b - W32.of_int 8))).`6) (2 ^ 8) _.
+    - by done.
+    by smt().
+  by smt().
+by auto => /#.
 qed.
 
 (* the safety contract of the conversion, with the digit bound *)
@@ -3769,9 +5664,11 @@ lemma baseb_fors_proof_lt _baseb _b_baseb _input _b_input :
          (_b_input = b_input /\ _input = input /\ _b_baseb = b_baseb /\ _baseb = baseb)
          /\ BArray33.is_init _b_input 0 33 ==>
          (BArray132.is_init res.`2 0 (4 * 33) /\ valid res.`3)
-         /\ forall k, 0 <= k < 33 => to_uint (BArray132.get32 res.`1 k) < 64].
+         /\ forall k, 0 <= k < 33 => to_uint (BArray132.get32 res.`1 k) < 256].
 proof.
-admit.
+have h := baseb_fors____base_b_proof _baseb _b_baseb _input _b_input.
+rewrite /baseb_fors____base_b_spec in h.
+by conseq h baseb_fors_lt.
 qed.
 
 (* a left shift by e < 64 that does not overflow multiplies by 2^e *)
@@ -3779,26 +5676,224 @@ lemma shl_64 (x : W64.t) (e : W32.t) : to_uint e < 64 =>
   to_uint x * 2 ^ to_uint e < W64.modulus =>
   to_uint (SHL_64 x (truncateu8 e)).`6 = to_uint x * 2 ^ to_uint e.
 proof.
-admit.
+move=> he hov.
+rewrite /SHL_64 /shift_mask /=.
+have ht : to_uint (truncateu8 e) = to_uint e.
+- rewrite W4u8.to_uint_truncateu8 modz_small.
+  - by smt(W32.to_uint_cmp).
+  by done.
+rewrite ht (modz_small (to_uint e)).
+- by smt(W32.to_uint_cmp).
+case: (to_uint e = 0) => h0.
+- by rewrite h0 expr0 /= /flags_w /rflags_undefined /=.
+rewrite /rflags_OF /= W64.to_uint_shl.
+- by smt(W32.to_uint_cmp).
+rewrite modz_small //.
+have hx := W64.to_uint_cmp x.
+have := pow2_ge1 (to_uint e) _.
+- by smt(W32.to_uint_cmp).
+move: hov hx.
+rewrite /ptr_modulus /=.
+by smt().
 qed.
 
 lemma fors_sign_proof _sig_fors _b_sig_fors _md _b_md _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
   fors_sign_spec _sig_fors _b_sig_fors _md _b_md _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /fors_sign_spec.
+proc.
+wp.
+
+(* the trees: 216 bytes each, the secret value and the path of six nodes *)
+while (to_uint i <= 33 /\ to_uint offset = 216 * to_uint i
+       /\ is_init b_sig_fors 0 (to_uint offset)
+       /\ (forall k, 0 <= k < 33 => to_uint (BArray132.get32 indices k) < 256)
+       /\ valid trace_fors_sign).
+- wp.
+
+  (* the authentication path: node j at offset 216 i + 24 + 24 j, the
+     sibling index s below 2^(a - j) *)
+  while (to_uint i < 33 /\ to_uint j <= 8
+         /\ to_uint offset = 216 * to_uint i + 24 + 24 * to_uint j
+         /\ (to_uint j < 8 => to_uint s < 2 ^ (8 - to_uint j))
+         /\ is_init b_sig_fors 0 (to_uint offset)
+         /\ (forall k, 0 <= k < 33 => to_uint (BArray132.get32 indices k) < 256)
+         /\ valid trace_fors_sign).
+  + wp.
+    ecall (__fors_node_proof param_11 b_param param_10 (BArray24.init_arr (W8.of_int 255)) param_9 param_8 param_7 (BArray24.init_arr (W8.of_int 255)) param_6 (BArray32.init_arr (W8.of_int 255))).
+    auto => &hr [[hi [hj [ho [hs [hin [hix hv]]]]]] hlt] /=.
+    move: hlt.
+    rewrite W32.ultE /= => hlt.
+    have [hi0 _] := W64.to_uint_cmp i{hr}.
+    have [hj0 _] := W32.to_uint_cmp j{hr}.
+    have hs' := hs hlt.
+    have he : to_uint (W32.of_int 8 - j{hr}) = 8 - to_uint j{hr}.
+    - rewrite W32.to_uintB.
+      - by rewrite W32.uleE /#.
+      by done.
+    have hp := pow2_mono (8 - to_uint j{hr}) 8 _.
+    - by smt().
+    have hp1 := pow2_ge1 (8 - to_uint j{hr}) _.
+    - by smt().
+    move: hp.
+    rewrite (_ : 2 ^ 8 = 256) 1:// => hp.
+
+    (* the sibling index: the tree's first node on height j plus s *)
+    have hsh := shl_64 i{hr} (W32.of_int 8 - j{hr}) _ _.
+    - by rewrite he /#.
+    - rewrite he /ptr_modulus /=.
+      have : to_uint i{hr} * 2 ^ (8 - to_uint j{hr}) <= 33 * 2 ^ (8 - to_uint j{hr}).
+      - apply StdOrder.IntOrder.ler_wpmul2r.
+        - by smt().
+        by smt().
+      by smt().
+    rewrite he in hsh.
+    have hb : to_uint i{hr} * 2 ^ (8 - to_uint j{hr}) + 2 ^ (8 - to_uint j{hr})
+              <= 33 * 2 ^ (8 - to_uint j{hr}).
+    - have : (to_uint i{hr} + 1) * 2 ^ (8 - to_uint j{hr}) <= 33 * 2 ^ (8 - to_uint j{hr}).
+      - apply StdOrder.IntOrder.ler_wpmul2r.
+        - by smt().
+        by smt().
+      by smt().
+    have hsib : to_uint (truncateu32 (SHL_64 i{hr} (truncateu8 (W32.of_int 8 - j{hr}))).`6 + s{hr})
+                = to_uint i{hr} * 2 ^ (8 - to_uint j{hr}) + to_uint s{hr}.
+    - rewrite W32.to_uintD_small W2u32.to_uint_truncateu32 hsh modz_small //.
+      - rewrite pow2_32.
+        by smt().
+      - rewrite pow2_32.
+        by smt().
+      rewrite pow2_32.
+      by smt().
+    rewrite hsib (shl1E (8 - to_uint j{hr})) 1:/#.
+    split.
+    - by smt().
+    move=> _ r [[hr1 hr2] hvr].
+    rewrite hv hvr hr1 hr2 /=.
+    have hj1 : to_uint (j{hr} + W32.one) = to_uint j{hr} + 1.
+    - rewrite W32.to_uintD_small /=.
+      - by smt().
+      by done.
+    have ho1 : to_uint (offset{hr} + W64.of_int 24) = to_uint offset{hr} + 24.
+    - rewrite W64.to_uintD_small /=.
+      - by smt().
+      by done.
+    have hsh1 : to_uint (s{hr} `>>` W8.one) = to_uint s{hr} %/ 2.
+    - rewrite /(`>>`) W32.to_uint_shr /=.
+      - by done.
+      by done.
+    rewrite hj1 ho1.
+    split.
+    - by smt().
+    split.
+    - by smt().
+    split.
+    - by smt().
+    split.
+    - move=> h2.
+      apply xor1_lt.
+      - by smt().
+      rewrite hsh1 ltz_divLR 1://.
+      rewrite (_ : 8 - (to_uint j{hr} + 1) = 7 - to_uint j{hr}) 1:/#.
+      rewrite (_ : 2 ^ (7 - to_uint j{hr}) * 2 = 2 ^ (8 - to_uint j{hr})).
+      - rewrite (_ : 8 - to_uint j{hr} = 7 - to_uint j{hr} + 1) 1:/# exprS 1:/#.
+        by ring.
+      by exact hs'.
+    split.
+    - move: hin.
+      rewrite /is_init => hin k hk1 hk2.
+      rewrite SBArray7128_24.is_init_cell_set.
+      by smt(BArray24.init_arrP).
+    split.
+    - by exact hix.
+    by smt().
+
+  (* the secret value of the leaf, then the path *)
+  wp.
+  ecall (__fors_skgen_proof param_5 b_param_0 param_4 (BArray24.init_arr (W8.of_int 255)) param_3 (BArray24.init_arr (W8.of_int 255)) param_2 (BArray32.init_arr (W8.of_int 255)) param_1).
+  auto => &hr [[hi [ho [hin [hix hv]]]] hlt] /=.
+  move: hlt.
+  rewrite W64.ultE /= => hlt.
+  have [hi0 _] := W64.to_uint_cmp i{hr}.
+  have ho1 : to_uint (offset{hr} + W64.of_int 24) = to_uint offset{hr} + 24.
+  - rewrite W64.to_uintD_small /=.
+    - by smt().
+    by done.
+  rewrite ho1.
+  move=> r [hr0 hvr].
+  rewrite hv hvr hr0 hlt /=.
+  split.
+  - split.
+    - by smt().
+    split.
+    - rewrite (_ : 256 = 2 ^ 8) 1://.
+      apply xor1_lt.
+      - by done.
+      by smt().
+    split.
+    - move: hin.
+      rewrite /is_init => hin k hk1 hk2.
+      rewrite SBArray7128_24.is_init_cell_set.
+      by smt(BArray24.init_arrP).
+    split.
+    - by exact hix.
+    by smt().
+  move=> f0 j0 o0 s0 t0 hexit [hj [ho0 [_ [hin0 [_ hv0]]]]].
+  have hj8 : to_uint j0 = 8.
+  - move: hexit.
+    rewrite W32.ultE /=.
+    by smt().
+  have hi1 : to_uint (i{hr} + W64.one) = to_uint i{hr} + 1.
+  - rewrite W64.to_uintD_small /=.
+    - by smt().
+    by done.
+  rewrite hi1 hin0 hv0 /=.
+  split.
+  - by smt().
+  split.
+  - by smt().
+  by exact hix.
+
+(* the indices, each below 2^a *)
+wp.
+ecall (baseb_fors_proof_lt param_0 b_param_1 param (BArray33.init_arr (W8.of_int 255))).
+auto => &hr [[e1 [_ [e3 [_ [e5 [_ [e7 _]]]]]]] [[[hmd hsk] hpk] had]] /=.
+rewrite -e3 -e5 -e7 -e1 hmd hsk hpk had /=.
+move=> r [[hr2 hvr] hix].
+rewrite hvr hr2 /=.
+split.
+- by exact hix.
+
+(* after the last tree the whole signature is written *)
+move=> f0 i0 o0 t0 hexit [hi [ho [hin [_ hv0]]]].
+have hi33 : to_uint i0 = 33.
+- move: hexit.
+  rewrite W64.ultE /=.
+  by smt().
+move: hin.
+rewrite ho hi33 /= => hin.
+by rewrite hin hv0.
 qed.
 
 lemma __fors_sign_proof _sig_fors _b_sig_fors _md _b_md _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs :
   __fors_sign_spec _sig_fors _b_sig_fors _md _b_md _skseed _b_skseed _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__fors_sign_spec.
+proc.
+wp.
+ecall (fors_sign_proof param_3 b_param param_2 (BArray33.init_arr (W8.of_int 255)) param_1 (BArray24.init_arr (W8.of_int 255)) param_0 (BArray24.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* the tree index of a lane is clamped to the last tree, 32 *)
 lemma clamp32 (t : W64.t) :
   to_uint (if W64.of_int 32 \ult t then W64.of_int 32 else t) <= 32.
 proof.
-admit.
+rewrite W64.ultE /=.
+case: (32 < to_uint t) => h.
+- by done.
+by smt().
 qed.
 
 (* two adjacent initialised ranges join *)
@@ -3806,29 +5901,435 @@ lemma is_init128_cat (t : BArray192.t) k a b : 0 <= a => 0 <= b =>
   BArray192.is_init t k a => BArray192.is_init t (k + a) b =>
   BArray192.is_init t k (a + b).
 proof.
-admit.
+rewrite /is_init.
+by smt().
 qed.
 
 (* the offset of authentication-path node j of a lane's tree in the
-   signature: 112 t + 16 + 16 j, at most 112 * 32 + 16 + 16 * 5 *)
-lemma fors_path_off (batch : W64.t) (l : int) (j : W32.t) : to_uint j < 6 =>
+   signature: 216 t + 24 + 24 j, at most 216 * 32 + 24 + 24 * 7 *)
+lemma fors_path_off (batch : W64.t) (l : int) (j : W32.t) : to_uint j < 8 =>
   to_uint ((if W64.of_int 32 \ult batch * W64.of_int 4 + W64.of_int l then W64.of_int 32
-            else batch * W64.of_int 4 + W64.of_int l) * W64.of_int 112
-           + W64.of_int 16 + zeroextu64 j * W64.of_int 16) <= 3680.
+            else batch * W64.of_int 4 + W64.of_int l) * W64.of_int 216
+           + W64.of_int 24 + zeroextu64 j * W64.of_int 24) <= 7104.
 proof.
-admit.
+move=> hj.
+have ht := clamp32 (batch * W64.of_int 4 + W64.of_int l).
+move: ht.
+pose tt := (if W64.of_int 32 \ult batch * W64.of_int 4 + W64.of_int l then W64.of_int 32
+            else batch * W64.of_int 4 + W64.of_int l).
+move=> ht.
+have [ht0 _] := W64.to_uint_cmp tt.
+have hz : to_uint (zeroextu64 j) = to_uint j.
+- by rewrite W2u32.to_uint_zeroextu64.
+have [hj0 _] := W32.to_uint_cmp j.
+rewrite W64.to_uintD_small.
+- rewrite W64.to_uintD_small.
+  - rewrite W64.to_uintM_small.
+    - rewrite /ptr_modulus /=.
+      by smt().
+    rewrite /ptr_modulus /=.
+    by smt().
+  rewrite W64.to_uintM_small.
+  - rewrite /ptr_modulus /=.
+    by smt().
+  rewrite W64.to_uintM_small.
+  - rewrite hz /ptr_modulus /=.
+    by smt().
+  rewrite hz /ptr_modulus /=.
+  by smt().
+rewrite W64.to_uintD_small.
+- rewrite W64.to_uintM_small.
+  - rewrite /ptr_modulus /=.
+    by smt().
+  rewrite /ptr_modulus /=.
+  by smt().
+rewrite W64.to_uintM_small.
+- rewrite /ptr_modulus /=.
+  by smt().
+rewrite W64.to_uintM_small.
+- rewrite hz /ptr_modulus /=.
+  by smt().
+rewrite hz /=.
+by smt().
 qed.
 
 lemma fors_pkfromsig_proof _pk_fors _b_pk_fors _sig_fors _b_sig_fors _md _b_md _pkseed _b_pkseed _adrs _b_adrs :
   fors_pkfromsig_spec _pk_fors _b_pk_fors _sig_fors _b_sig_fors _md _b_md _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /fors_pkfromsig_spec.
+proc.
+wp.
+ecall (__T_k_proof param_25 b_param_0 param_24 (BArray24.init_arr (W8.of_int 255)) param_23 (BArray32.init_arr (W8.of_int 255)) param_22 b_param).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_21 (BArray32.init_arr (W8.of_int 255)) param_20).
+wp.
+ecall (__adrs_get_key_pair_addr_proof param_19 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_18 (BArray32.init_arr (W8.of_int 255)) param_17).
+wp.
+ecall (__adrs_clone_proof param_16 b_param_1 param_15 (BArray32.init_arr (W8.of_int 255))).
+wp.
+
+(* the batches of four trees: the roots of the first 4 batch trees are
+   written *)
+while (to_uint batch <= 9
+       /\ is_init b_roots 0 (96 * to_uint batch)
+       /\ valid trace_fors_pkfromsig).
+- wp.
+
+  (* the four roots of the batch go to roots at 96 batch *)
+  while (0 <= l <= 4 /\ to_uint batch < 9
+         /\ to_uint off = 96 * to_uint batch
+         /\ is_init b_nodes 0 96
+         /\ is_init b_roots 0 (96 * to_uint batch + 24 * l)
+         /\ valid trace_fors_pkfromsig).
+  + wp.
+    while (0 <= w <= 3 /\ 0 <= l < 4 /\ to_uint batch < 9
+           /\ to_uint off = 96 * to_uint batch
+           /\ is_init b_nodes 0 96
+           /\ is_init b_roots 0 (96 * to_uint batch + 24 * l + 8 * w)
+           /\ valid trace_fors_pkfromsig).
+    * auto => &hr [[hw [hl [hb [ho [hn [hr hv]]]]]] hlt] /=.
+      have hoff : to_uint (off{hr} + W64.of_int (l{hr} * 24 + 8 * w{hr}))
+                  = 96 * to_uint batch{hr} + 24 * l{hr} + 8 * w{hr}.
+      - rewrite W64.to_uintD_small.
+        - rewrite W64.of_uintK /ptr_modulus /=.
+          by smt().
+        rewrite W64.of_uintK /=.
+        by smt().
+      rewrite hoff hv hn ho hb /=.
+      split.
+      - by smt().
+      split.
+      - by smt().
+      split.
+      - apply BI864.is_init_set64d_grow.
+        - by done.
+        by smt().
+      split.
+      - split.
+        - by smt().
+        apply (BI96.is_init_sub _ 0 96).
+        - by exact hn.
+        - by smt().
+        by smt().
+      split.
+      - by smt(W64.to_uint_cmp).
+      by smt().
+    by auto => /#.
+  wp.
+
+  (* the six levels of the authentication path *)
+  while (to_uint j <= 8 /\ to_uint batch < 9
+         /\ is_init b_nodes 0 96 /\ is_init b_gidx 0 16
+         /\ is_init b_roots 0 (96 * to_uint batch)
+         /\ valid trace_fors_pkfromsig).
+  + wp.
+    ecall (thash_x4_2n__thash_x4_proof param_14 b_param_4 param_13 b_param_3 param_12 (BArray24.init_arr (W8.of_int 255)) param_11 (BArray32.init_arr (W8.of_int 255)) param_10 b_param_2).
+    wp.
+
+    (* per lane: the node and its sibling from the signature, as children
+       48 l and 48 l + 24, then swapped by the index bit *)
+    while (0 <= l <= 4 /\ to_uint j < 8 /\ to_uint batch < 9
+           /\ is_init b_nodes 0 96 /\ is_init b_gidx 0 16
+           /\ is_init b_roots 0 (96 * to_uint batch)
+           /\ is_init b_children 0 (48 * l) /\ is_init b_w67 0 (8 * l)
+           /\ valid trace_fors_pkfromsig).
+    * wp.
+
+      (* the swap rewrites the two children of lane l *)
+      while (0 <= w <= 3 /\ 0 <= l < 4 /\ to_uint j < 8 /\ to_uint batch < 9
+             /\ is_init b_nodes 0 96 /\ is_init b_gidx 0 16
+             /\ is_init b_roots 0 (96 * to_uint batch)
+             /\ is_init b_children 0 (48 * l + 48) /\ is_init b_w67 0 (8 * l)
+             /\ valid trace_fors_pkfromsig).
+      - auto => &hr [[hw [hl [hj [hb [hn [hg [hr [hc [hw67 hv]]]]]]]]] hlt] /=.
+        have hc1 : is_init b_children{hr} (2 * l{hr} * 24 + 8 * w{hr}) 8.
+        - apply (BI192.is_init_sub _ 0 (48 * l{hr} + 48)).
+          - by exact hc.
+          - by smt().
+          by smt().
+        have hc2 : is_init b_children{hr} ((2 * l{hr} + 1) * 24 + 8 * w{hr}) 8.
+        - apply (BI192.is_init_sub _ 0 (48 * l{hr} + 48)).
+          - by exact hc.
+          - by smt().
+          by smt().
+        have hn1 : is_init b_nodes{hr} (l{hr} * 24 + 8 * w{hr}) 8.
+        - apply (BI96.is_init_sub _ 0 96).
+          - by exact hn.
+          - by smt().
+          by smt().
+        rewrite hv hc1 hc2 hn1 hn hg hr hw67 hj hb /=.
+        split.
+        - by smt().
+        split.
+        - by smt().
+        split.
+        - do 2! apply BI192.is_init_set64d_mono.
+          by exact hc.
+        split.
+        - split.
+          - by smt().
+          apply BI192.is_init_set64d_mono.
+          by exact hc2.
+        by smt().
+      wp.
+
+      (* the node and its sibling are written: two growing ranges *)
+      while (0 <= w <= 3 /\ 0 <= l < 4 /\ to_uint j < 8 /\ to_uint batch < 9
+             /\ is_init b_nodes 0 96 /\ is_init b_gidx 0 16
+             /\ is_init b_roots 0 (96 * to_uint batch)
+             /\ is_init b_w67 0 (8 * l) /\ to_uint off <= 7104
+             /\ is_init b_children 0 (48 * l + 8 * w)
+             /\ is_init b_children (48 * l + 24) (8 * w)
+             /\ valid trace_fors_pkfromsig).
+      - auto => &hr [[hw [hl [hj [hb [hn [hg [hr [hw67 [ho [hc1 [hc2 hv]]]]]]]]]]] hlt] /=.
+        have hn1 : is_init b_nodes{hr} (l{hr} * 24 + 8 * w{hr}) 8.
+        - apply (BI96.is_init_sub _ 0 96).
+          - by exact hn.
+          - by smt().
+          by smt().
+        have hoff : to_uint (off{hr} + W64.of_int (8 * w{hr})) = to_uint off{hr} + 8 * w{hr}.
+        - rewrite W64.to_uintD_small.
+          - rewrite W64.of_uintK /ptr_modulus /=.
+            by smt().
+          rewrite W64.of_uintK /=.
+          by smt().
+        have hi1 : is_init (set64d (set64d b_children{hr} (2 * l{hr} * 24 + 8 * w{hr})
+                             (W64.of_int 18446744073709551615)) ((2 * l{hr} + 1) * 24 + 8 * w{hr})
+                             (W64.of_int 18446744073709551615)) 0 (48 * l{hr} + 8 * (w{hr} + 1)).
+        - apply BI192.is_init_set64d_mono.
+          apply BI192.is_init_set64d_grow.
+          - by smt().
+          by smt().
+        have hi2 : is_init (set64d (set64d b_children{hr} (2 * l{hr} * 24 + 8 * w{hr})
+                             (W64.of_int 18446744073709551615)) ((2 * l{hr} + 1) * 24 + 8 * w{hr})
+                             (W64.of_int 18446744073709551615)) (48 * l{hr} + 24) (8 * (w{hr} + 1)).
+        - apply BI192.is_init_set64d_grow.
+          - apply BI192.is_init_set64d_mono.
+            rewrite (_ : (2 * l{hr} + 1) * 24 + 8 * w{hr} - (48 * l{hr} + 24) = 8 * w{hr}) 1:/#.
+            by exact hc2.
+          by smt().
+        rewrite hv hn hg hr hw67 hn1 hoff hi1 hi2 hj hb /=.
+        by smt(W64.to_uint_cmp).
+      auto => &hr [[hl [hj [hb [hn [hg [hr [hc [hw67 hv]]]]]]]] hlt] /=.
+      have hoff := fors_path_off batch{hr} l{hr} j{hr} hj.
+      have hg1 : is_init b_gidx{hr} (l{hr} * 4) 4.
+      - apply (BI16.is_init_sub _ 0 16).
+        - by exact hg.
+        - by smt().
+        by smt().
+      rewrite hoff hv hn hg hr hw67 hc hg1 hj hb /=.
+      split.
+      - by smt().
+      move=> c0 t0 w0 hexit [hw0 [_ [hc1 [hc2 hv0]]]].
+      have hw2 : w0 = 3.
+      - by smt().
+      rewrite hv0 /=.
+      split.
+      - split.
+        - by smt().
+        rewrite (_ : 48 * l{hr} + 48 = (48 * l{hr} + 24) + 24) 1:/#.
+        apply is_init128_cat.
+        - by smt().
+        - by done.
+        - by smt().
+        by smt().
+      move=> c1 t1 w1 _ [_ [_ [hc3 hv1]]].
+      rewrite hv1 /=.
+      split.
+      - by smt().
+      split.
+      - by smt().
+      split.
+      - apply BI32.is_init_set32d_grow.
+        - apply BI32.is_init_set32d_grow.
+          - by smt().
+          by smt().
+        by smt().
+      by smt().
+    auto => &hr [[hj [hb [hn [hg [hr hv]]]]] hlt] /=.
+    move: hlt.
+    rewrite W32.ultE /= => hlt.
+    rewrite hn hg hr hv hb hlt /=.
+    move=> c0 w0 l0 t0 hexit [hl0 [hc0 [hw0 hv0]]].
+    have hl4 : l0 = 4.
+    - by smt().
+    move: hc0 hw0.
+    rewrite hl4 /= => hc0 hw0.
+    rewrite hc0 hw0 /=.
+    move=> r [hr2 hvr].
+    rewrite hv0 hvr hr2 /=.
+    rewrite W32.to_uintD_small /=.
+    - by smt().
+    by smt().
+  wp.
+
+  (* the four leaves become the first nodes *)
+  while (0 <= l <= 4 /\ to_uint batch < 9 /\ is_init b_gidx 0 16
+         /\ is_init b_roots 0 (96 * to_uint batch)
+         /\ is_init b_nodes 0 (24 * l)
+         /\ valid trace_fors_pkfromsig).
+  + wp.
+    while (0 <= w <= 3 /\ 0 <= l < 4 /\ to_uint batch < 9 /\ is_init b_gidx 0 16
+           /\ is_init b_roots 0 (96 * to_uint batch)
+           /\ is_init b_nodes 0 (24 * l + 8 * w)
+           /\ valid trace_fors_pkfromsig).
+    * auto => &hr [[hw [hl [hb [hg [hr [hn hv]]]]]] hlt] /=.
+      rewrite hv hg hr hb /=.
+      split.
+      - by smt().
+      split.
+      - by smt().
+      split.
+      - apply BI96.is_init_set64d_grow.
+        - by smt().
+        by smt().
+      by smt().
+    by auto => /#.
+  wp.
+  ecall (thash_x4_n__thash_x4_proof param_9 b_param_7 param_8 b_param_6 param_7 (BArray24.init_arr (W8.of_int 255)) param_6 (BArray32.init_arr (W8.of_int 255)) param_5 b_param_5).
+  wp.
+
+  (* per lane: the leaf index, the secret value from the signature and
+     the address words *)
+  while (0 <= l <= 4 /\ to_uint batch < 9
+         /\ is_init b_roots 0 (96 * to_uint batch)
+         /\ is_init b_gidx 0 (4 * l) /\ is_init b_leaves_in 0 (24 * l)
+         /\ is_init b_w67 0 (8 * l)
+         /\ valid trace_fors_pkfromsig).
+  + wp.
+    while (0 <= w <= 3 /\ 0 <= l < 4 /\ to_uint batch < 9
+           /\ is_init b_roots 0 (96 * to_uint batch)
+           /\ is_init b_gidx 0 (4 * l + 4) /\ is_init b_leaves_in 0 (24 * l + 8 * w)
+           /\ is_init b_w67 0 (8 * l) /\ to_uint off <= 6912
+           /\ valid trace_fors_pkfromsig).
+    * auto => &hr [[hw [hl [hb [hr [hg [hli [hw67 [ho hv]]]]]]]] hlt] /=.
+      have hoff : to_uint (off{hr} + W64.of_int (8 * w{hr})) = to_uint off{hr} + 8 * w{hr}.
+      - rewrite W64.to_uintD_small.
+        - rewrite W64.of_uintK /ptr_modulus /=.
+          by smt().
+        rewrite W64.of_uintK /=.
+        by smt().
+      have hi : is_init (set64d b_leaves_in{hr} (l{hr} * 24 + 8 * w{hr})
+                  (W64.of_int 18446744073709551615)) 0 (24 * l{hr} + 8 * (w{hr} + 1)).
+      - apply BI96.is_init_set64d_grow.
+        - by smt().
+        by smt().
+      rewrite hoff hi hv hr hg hw67 ho hb /=.
+      by smt(W64.to_uint_cmp).
+    auto => &hr [[hl [hb [hr [hg [hli [hw67 hv]]]]]] hlt] /=.
+    have ht := clamp32 (batch{hr} * W64.of_int 4 + W64.of_int l{hr}).
+    move: ht.
+    pose tt := (if W64.of_int 32 \ult batch{hr} * W64.of_int 4 + W64.of_int l{hr} then W64.of_int 32
+                else batch{hr} * W64.of_int 4 + W64.of_int l{hr}).
+    move=> ht.
+    have [ht0 _] := W64.to_uint_cmp tt.
+    have hm : to_uint (tt * W64.of_int 216) = to_uint tt * 216.
+    - rewrite W64.to_uintM_small.
+      - rewrite /ptr_modulus /=.
+        by smt().
+      by done.
+    have hg1 : is_init (set32d b_gidx{hr} (l{hr} * 4) (W32.of_int 4294967295)) 0 (4 * l{hr} + 4).
+    - apply BI16.is_init_set32d_grow.
+      - by smt().
+      by smt().
+    rewrite hm hg1 hv hr hli hw67 hb /=.
+    split.
+    - by smt().
+    move=> li0 t0 w0 hexit [hw0 [_ [hli0 [_ hv0]]]].
+    rewrite hv0 /=.
+    split.
+    - by smt().
+    split.
+    - by smt().
+    split.
+    - by smt().
+    split.
+    - apply BI32.is_init_set32d_grow.
+      - apply BI32.is_init_set32d_grow.
+        - by smt().
+        by smt().
+      by smt().
+    by smt().
+
+  (* one batch: the loops chain up, and the roots grow by 96 bytes *)
+  auto => &hr [[hb [hr hv]] hlt] /=.
+  move: hlt.
+  rewrite W64.ultE /= => hlt.
+  rewrite hr hv hlt /=.
+  move=> g0 li0 w0 l0 t0 hexit [hl0 [hg0 [hli0 [hw0 hv0]]]].
+  have hl4 : l0 = 4.
+  - by smt().
+  move: hg0 hli0 hw0.
+  rewrite hl4 /= => hg0 hli0 hw0.
+  rewrite hli0 hw0 hg0 hv0 /=.
+  move=> r [hr2 hvr].
+  rewrite hvr hr2 /=.
+  move=> n0 l1 t1 hexit1 [hl1 [hn1 hv1]].
+  have hl14 : l1 = 4.
+  - by smt().
+  move: hn1.
+  rewrite hl14 /= => hn1.
+  rewrite hn1 hv1 /=.
+  move=> n1 j0 t2 _ [_ [hn2 hv2]].
+  have hm : to_uint (batch{hr} * W64.of_int 96) = 96 * to_uint batch{hr}.
+  - rewrite W64.to_uintM_small.
+    - rewrite /ptr_modulus /=.
+      by smt().
+    by smt().
+  rewrite hm hn2 hv2 /=.
+  move=> r0 l2 t3 hexit2 [hl2 [hr3 hv3]].
+  have hb1 : to_uint (batch{hr} + W64.one) = to_uint batch{hr} + 1.
+  - rewrite W64.to_uintD_small /=.
+    - by smt().
+    by done.
+  rewrite hb1 hv3 /=.
+  split.
+  - by smt().
+  move: hr3.
+  rewrite (_ : l2 = 4) 1:/#.
+  by smt().
+
+(* the indices, the seed copy and the address copy *)
+wp.
+ecall (__adrs_clone_proof param_4 b_param_8 param_3 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__copy_nbytes_proof param_2 b_param_9 param_1 (BArray24.init_arr (W8.of_int 255))).
+wp.
+ecall (baseb_fors____base_b_proof param_0 b_param_10 param (BArray33.init_arr (W8.of_int 255))).
+auto => &hr [[e1 [_ [e3 [_ [e5 [_ [e7 _]]]]]]] [[[hsig hmd] hpk] had]] /=.
+rewrite -e1 -e3 -e5 -e7 hsig hmd hpk had /=.
+move=> r0 [hr0 hv0] r1 [hr1 hv1] r2 [hr2 hv2].
+rewrite hr0 hv0 hr1 hv1 hr2 hv2 /=.
+
+(* after nine batches the 33 roots (792 bytes) are written *)
+move=> b0 bt0 t0 hexit [hb [hr hv]] r3 [hr3 hv3] r4 [hr4 hv4] r5 hv5 r6 [hr6 hv6].
+have hb9 : to_uint bt0 = 9.
+- move: hexit.
+  rewrite W64.ultE /=.
+  by smt().
+move: hr.
+rewrite hb9 /= => hr.
+split.
+- apply (BI864.is_init_sub _ 0 864).
+  - by exact hr.
+  - by done.
+  by done.
+move=> _ r7 [hr7 hv7].
+by rewrite hv hv3 hr3 hv4 hr4 hv5 hv6 hr6 hv7 hr7.
 qed.
 
 lemma __fors_pkfromsig_proof _pk_fors _b_pk_fors _sig_fors _b_sig_fors _md _b_md _pkseed _b_pkseed _adrs _b_adrs :
   __fors_pkfromsig_spec _pk_fors _b_pk_fors _sig_fors _b_sig_fors _md _b_md _pkseed _b_pkseed _adrs _b_adrs.
 proof.
-admit.
+hint +safety.
+rewrite /__fors_pkfromsig_spec.
+proc.
+wp.
+ecall (fors_pkfromsig_proof param_3 b_param param_2 (BArray7128.init_arr (W8.of_int 255)) param_1 (BArray33.init_arr (W8.of_int 255)) param_0 (BArray24.init_arr (W8.of_int 255)) param (BArray32.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/spx/spx_shake.jinc ---- *)
@@ -3836,43 +6337,144 @@ qed.
 lemma __indices_to_regs_proof _tmp_idx_tree _b_tmp_idx_tree _tmp_idx_leaf _b_tmp_idx_leaf :
   __indices_to_regs_spec _tmp_idx_tree _b_tmp_idx_tree _tmp_idx_leaf _b_tmp_idx_leaf.
 proof.
-admit.
+hint +safety.
+rewrite /__indices_to_regs_spec.
+proc.
+do 2!(unroll for ^while).
+auto => />.
+move=> _ _.
+rewrite W32.andwC.
+apply: (StdOrder.IntOrder.ler_lt_trans _ _ _ (W32.to_uint_ule_andw _ _)).
+by rewrite W32.of_uintK.
 qed.
 
 lemma slh_keygen_internal__proof _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd :
   slh_keygen_internal__spec _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd.
 proof.
-admit.
+hint +safety.
+rewrite /slh_keygen_internal__spec.
+proc.
+wp.
+ecall (__copy_nbytes_proof param_17 b_param_0 param_16 b_param).
+wp.
+ecall (__xmss_node_proof param_15 b_param_3 param_14 b_param_2 param_13 param_12 param_11 b_param_1 param_10 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_layer_addr_proof param_9 (BArray32.init_arr (W8.of_int 255)) param_8).
+wp.
+ecall (__adrs_init_proof param_7 b_param_4).
+wp.
+ecall (__copy_nbytes_proof param_6 b_param_6 param_5 b_param_5).
+wp.
+ecall (__copy_nbytes_proof param_4 b_param_8 param_3 b_param_7).
+wp.
+ecall (__copy_nbytes_proof param_2 b_param_10 param_1 b_param_9).
+wp.
+ecall (__copy_nbytes_proof param_0 b_param_12 param b_param_11).
+auto => /> h.
+have h1 : is_init _b_keyrnd 0 24 by apply (BI72.is_init_sub _ 0 72 _ _ h).
+have h2 : is_init _b_keyrnd 24 24 by apply (BI72.is_init_sub _ 0 72 _ _ h).
+have h3 : is_init _b_keyrnd 48 24 by apply (BI72.is_init_sub _ 0 72 _ _ h).
+by rewrite h1 h2 h3.
 qed.
 
 lemma __slh_keygen_internal_proof _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd :
   __slh_keygen_internal_spec _sk _b_sk _pk _b_pk _keyrnd _b_keyrnd.
 proof.
-admit.
+hint +safety.
+rewrite /__slh_keygen_internal_spec.
+proc.
+wp.
+ecall (slh_keygen_internal__proof param_1 b_param_0 param_0 b_param param (BArray72.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma slh_sign_internal__proof _sig_slh _b_sig_slh _ctx_ptr _ctx_len _msg_ptr _msg_len _sk _b_sk _addrnd _b_addrnd :
   slh_sign_internal__spec _sig_slh _b_sig_slh _ctx_ptr _ctx_len _msg_ptr _msg_len _sk _b_sk _addrnd _b_addrnd.
 proof.
-admit.
+hint +safety.
+rewrite /slh_sign_internal__spec.
+proc.
+wp.
+ecall (__ht_sign_proof param_38 b_param_1 param_37 (BArray24.init_arr (W8.of_int 255)) param_36 b_param_0 param_35 b_param param_34 (BArray12.init_arr (W8.of_int 255)) param_33).
+wp.
+ecall (__fors_pkfromsig_proof param_32 b_param_4 param_31 (BArray7128.init_arr (W8.of_int 255)) param_30 b_param_3 param_29 b_param_2 param_28 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__fors_sign_proof param_27 b_param_8 param_26 b_param_7 param_25 b_param_6 param_24 b_param_5 param_23 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_22 (BArray32.init_arr (W8.of_int 255)) param_21).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_20 (BArray32.init_arr (W8.of_int 255)) param_19).
+wp.
+ecall (__adrs_set_tree_addr_proof param_18 (BArray32.init_arr (W8.of_int 255)) param_17 (BArray12.init_arr (W8.of_int 255))).
+wp.
+ecall (__indices_to_regs_proof param_16 b_param_10 param_15 b_param_9).
+wp.
+ecall (__H_msg_proof param_14 b_param_13 param_13 (BArray24.init_arr (W8.of_int 255)) param_12 b_param_12 param_11 b_param_11 param_10 param_9 param_8 param_7).
+wp.
+ecall (__PRF_msg_proof param_6 b_param_15 param_5 b_param_14 param_4 (BArray24.init_arr (W8.of_int 255)) param_3 param_2 param_1 param_0).
+wp.
+ecall (__adrs_init_proof param b_param_16).
+auto => />.
+move=> &hr h.
+have h1 : is_init _b_sk 0 24 by apply (BI96.is_init_sub _ 0 96 _ _ h).
+have h2 : is_init _b_sk 24 24 by apply (BI96.is_init_sub _ 0 96 _ _ h).
+have h3 : is_init _b_sk 48 24 by apply (BI96.is_init_sub _ 0 96 _ _ h).
+have h4 : is_init _b_sk 72 24 by apply (BI96.is_init_sub _ 0 96 _ _ h).
+by rewrite h1 h2 h3 h4.
 qed.
 
 lemma __slh_sign_internal_proof _sig_slh _b_sig_slh _ctx_ptr _ctx_len _msg_ptr _msg_len _sk _b_sk _addrnd _b_addrnd :
   __slh_sign_internal_spec _sig_slh _b_sig_slh _ctx_ptr _ctx_len _msg_ptr _msg_len _sk _b_sk _addrnd _b_addrnd.
 proof.
-admit.
+hint +safety.
+rewrite /__slh_sign_internal_spec.
+proc.
+wp.
+ecall (slh_sign_internal__proof param_5 b_param param_4 param_3 param_2 param_1 param_0 (BArray96.init_arr (W8.of_int 255)) param (BArray24.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma slh_verify_internal__proof _ctx_ptr _ctx_len _msg_ptr _msg_len _sig_slh _b_sig_slh _pk _b_pk :
   slh_verify_internal__spec _ctx_ptr _ctx_len _msg_ptr _msg_len _sig_slh _b_sig_slh _pk _b_pk.
 proof.
-admit.
+hint +safety.
+rewrite /slh_verify_internal__spec.
+proc.
+wp.
+ecall (__ht_verify_proof param_26 (BArray24.init_arr (W8.of_int 255)) param_25 b_param_1 param_24 b_param_0 param_23 (BArray12.init_arr (W8.of_int 255)) param_22 param_21 b_param).
+wp.
+ecall (__fors_pkfromsig_proof param_20 b_param_5 param_19 b_param_4 param_18 b_param_3 param_17 b_param_2 param_16 (BArray32.init_arr (W8.of_int 255))).
+wp.
+ecall (__adrs_set_key_pair_addr_proof param_15 (BArray32.init_arr (W8.of_int 255)) param_14).
+wp.
+ecall (__adrs_set_type_and_clear_proof param_13 (BArray32.init_arr (W8.of_int 255)) param_12).
+wp.
+ecall (__adrs_set_tree_addr_proof param_11 (BArray32.init_arr (W8.of_int 255)) param_10 (BArray12.init_arr (W8.of_int 255))).
+wp.
+ecall (__indices_to_regs_proof param_9 b_param_7 param_8 b_param_6).
+wp.
+ecall (__H_msg_proof param_7 b_param_11 param_6 b_param_10 param_5 b_param_9 param_4 b_param_8 param_3 param_2 param_1 param_0).
+wp.
+ecall (__adrs_init_proof param b_param_12).
+auto => />.
+move=> &hr hs hp.
+have h1 : is_init _b_sig_slh 0 24 by apply (BI35664.is_init_sub _ 0 35664 _ _ hs).
+have h2 : is_init _b_sig_slh 24 7128 by apply (BI35664.is_init_sub _ 0 35664 _ _ hs).
+have h3 : is_init _b_sig_slh 7152 28512 by apply (BI35664.is_init_sub _ 0 35664 _ _ hs).
+have h4 : is_init _b_pk 0 24 by apply (BI48.is_init_sub _ 0 48 _ _ hp).
+have h5 : is_init _b_pk 24 24 by apply (BI48.is_init_sub _ 0 48 _ _ hp).
+by rewrite h1 h2 h3 h4 h5.
 qed.
 
 lemma __slh_verify_internal_proof _ctx_ptr _ctx_len _msg_ptr _msg_len _sig_slh _b_sig_slh _pk _b_pk :
   __slh_verify_internal_spec _ctx_ptr _ctx_len _msg_ptr _msg_len _sig_slh _b_sig_slh _pk _b_pk.
 proof.
-admit.
+hint +safety.
+rewrite /__slh_verify_internal_spec.
+proc.
+wp.
+ecall (slh_verify_internal__proof param_4 param_3 param_2 param_1 param_0 (BArray35664.init_arr (W8.of_int 255)) param (BArray48.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/common/slhdsa.jinc ---- *)
@@ -3880,19 +6482,85 @@ qed.
 lemma __slh_dsa_keygen_proof _verification_key _b_verification_key _signing_key _b_signing_key _randomness _b_randomness :
   __slh_dsa_keygen_spec _verification_key _b_verification_key _signing_key _b_signing_key _randomness _b_randomness.
 proof.
-admit.
+hint +safety.
+rewrite /__slh_dsa_keygen_spec.
+proc.
+wp.
+ecall (__slh_keygen_internal_proof param_1 b_param_0 param_0 b_param param (BArray72.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma __slh_dsa_sign_proof _signature _b_signature _signing_key _b_signing_key _context _b_context _message_pointer _message_size _randomness _b_randomness :
   __slh_dsa_sign_spec _signature _b_signature _signing_key _b_signing_key _context _b_context _message_pointer _message_size _randomness _b_randomness.
 proof.
-admit.
+hint +safety.
+rewrite /__slh_dsa_sign_spec.
+proc.
+sp.
+
+if.
+
+(* ctx_len <= 255: sign *)
+- wp.
+  ecall (__slh_sign_internal_proof param_5 b_param param_4 param_3 param_2 param_1 param_0 (BArray96.init_arr (W8.of_int 255)) param (BArray24.init_arr (W8.of_int 255))).
+  auto => />.
+  move=> &hr hs0 hs1 hp0 hp1 _ _ _ _ _ _ _ _ hm _ hmb hsz hle.
+  have ep : to_uint (W64.of_int _message_pointer) = _message_pointer.
+  - by rewrite W64.of_uintK modz_small /#.
+  have es : to_uint (W64.of_int _message_size) = _message_size.
+  - by rewrite W64.of_uintK modz_small /#.
+  rewrite ep es.
+  move: hle.
+  rewrite W64.uleE W64.of_uintK /= => hle.
+  split.
+  - split.
+    + by apply (StdOrder.IntOrder.ler_trans 255).
+    split.
+    + move=> i h1 h2.
+      by apply hm.
+    by done.
+  by done.
+
+(* ctx_len > 255: the error code, no signature *)
+auto => />.
+have hz : W64.of_int 18446744073709551615 <> W64.zero.
+- by rewrite W64.to_uint_eq W64.of_uintK W64.to_uint0.
+by rewrite hz.
 qed.
 
 lemma __slh_dsa_verify_proof _verification_key _b_verification_key _context _b_context _message_pointer _message_size _signature _b_signature :
   __slh_dsa_verify_spec _verification_key _b_verification_key _context _b_context _message_pointer _message_size _signature _b_signature.
 proof.
-admit.
+hint +safety.
+rewrite /__slh_dsa_verify_spec.
+proc.
+sp.
+
+if.
+
+(* ctx_len <= 255: verify *)
+- wp.
+  ecall (__slh_verify_internal_proof param_4 param_3 param_2 param_1 param_0 (BArray35664.init_arr (W8.of_int 255)) param (BArray48.init_arr (W8.of_int 255))).
+  auto => />.
+  move=> &hr hs0 hs1 hp0 hp1 _ _ _ _ _ _ _ _ hm _ hmb hsz hle.
+  have ep : to_uint (W64.of_int _message_pointer) = _message_pointer.
+  - by rewrite W64.of_uintK modz_small /#.
+  have es : to_uint (W64.of_int _message_size) = _message_size.
+  - by rewrite W64.of_uintK modz_small /#.
+  rewrite ep es.
+  move: hle.
+  rewrite W64.uleE W64.of_uintK /= => hle.
+  split.
+  - split.
+    + by apply (StdOrder.IntOrder.ler_trans 255).
+    split.
+    + move=> i h1 h2.
+      by apply hm.
+    by done.
+  by done.
+
+(* ctx_len > 255: the error code *)
+by auto.
 qed.
 
 (* ---- slhdsa/avx2/sct/shake192f/slhdsa.jazz ---- *)
@@ -3900,17 +6568,32 @@ qed.
 lemma slh_dsa_shake192f_keygen_proof _verification_key _b_verification_key _signing_key _b_signing_key _randomness _b_randomness :
   slh_dsa_shake192f_keygen_spec _verification_key _b_verification_key _signing_key _b_signing_key _randomness _b_randomness.
 proof.
-admit.
+hint +safety.
+rewrite /slh_dsa_shake192f_keygen_spec.
+proc.
+wp.
+ecall (__slh_dsa_keygen_proof param_1 b_param_0 param_0 b_param param (BArray72.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma slh_dsa_shake192f_sign_proof _signature _b_signature _signing_key _b_signing_key _context _b_context _message_pointer _message_size _randomness _b_randomness :
   slh_dsa_shake192f_sign_spec _signature _b_signature _signing_key _b_signing_key _context _b_context _message_pointer _message_size _randomness _b_randomness.
 proof.
-admit.
+hint +safety.
+rewrite /slh_dsa_shake192f_sign_spec.
+proc.
+wp.
+ecall (__slh_dsa_sign_proof param_4 b_param param_3 (BArray96.init_arr (W8.of_int 255)) param_2 (BArray16.init_arr (W8.of_int 255)) param_1 param_0 param (BArray24.init_arr (W8.of_int 255))).
+by auto.
 qed.
 
 lemma slh_dsa_shake192f_verify_proof _verification_key _b_verification_key _context _b_context _message_pointer _message_size _signature _b_signature :
   slh_dsa_shake192f_verify_spec _verification_key _b_verification_key _context _b_context _message_pointer _message_size _signature _b_signature.
 proof.
-admit.
+hint +safety.
+rewrite /slh_dsa_shake192f_verify_spec.
+proc.
+wp.
+ecall (__slh_dsa_verify_proof param_3 (BArray48.init_arr (W8.of_int 255)) param_2 (BArray16.init_arr (W8.of_int 255)) param_1 param_0 param (BArray35664.init_arr (W8.of_int 255))).
+by auto.
 qed.
