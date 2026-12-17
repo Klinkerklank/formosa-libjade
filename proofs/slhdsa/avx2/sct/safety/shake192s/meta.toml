@@ -1,0 +1,3 @@
+keygen = { file = "safetyshake192s.ec", lemma = "slh_dsa_shake192s_keygen_proof" }
+sign   = { file = "safetyshake192s.ec", lemma = "slh_dsa_shake192s_sign_proof" }
+verify = { file = "safetyshake192s.ec", lemma = "slh_dsa_shake192s_verify_proof" }
