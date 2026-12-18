@@ -3470,7 +3470,6 @@ proof.
 hint +safety.
 rewrite /wots_pkfromsig_spec.
 proc.
-do 2!(unroll for ^while).
 wp.
 ecall (__T_len_proof param_16 b_param param_15 (BArray32.init_arr (W8.of_int 255)) param_14 (BArray32.init_arr (W8.of_int 255)) param_13 (BArray2144.init_arr (W8.of_int 255))).
 wp.
@@ -3484,8 +3483,41 @@ ecall (__adrs_clone_proof param_7 b_param_0 param_6 (BArray32.init_arr (W8.of_in
 wp.
 ecall (__wots_chains_refill_x4_proof param_5 b_param_2 param_4 (BArray268.init_arr (W8.of_int 255)) param_3 b_param_1 param_2 (BArray32.init_arr (W8.of_int 255)) param_1 (BArray32.init_arr (W8.of_int 255))).
 wp.
+
+(* every chain stops at position 15: stop is written word by word *)
+while (0 <= j <= 67 /\ BArray268.is_init b_stop 0 (4 * j) /\ BArray2144.is_init b_sigvals 0 2144
+       /\ valid trace_wots_pkfromsig).
+- auto => &hr [[[hj0 hj1] [hs [hv hval]]] hlt] /=.
+  rewrite hval hv /=.
+  split.
+  - by smt().
+  split.
+  - apply BI268.is_init_set32d_grow.
+    - by rewrite (_ : j{hr} * 4 = 4 * j{hr}) 1:/#.
+    by smt().
+  by smt().
+wp.
+
+(* the signature is copied byte by byte into sigvals *)
+while (0 <= j <= 2144 /\ BArray2144.is_init b_sigvals 0 j /\ valid trace_wots_pkfromsig).
+- auto => &hr [[[hj0 hj1] [hs hval]] hlt] /=.
+  rewrite hval /=.
+  split.
+  - by smt().
+  split.
+  - apply BI2144.is_init_set8_grow.
+    - by rewrite /= hs.
+    by done.
+  by smt().
+wp.
 ecall (__chain_lengths_proof param_0 b_param_3 param (BArray32.init_arr (W8.of_int 255))).
-by auto.
+auto => />.
+move=> _ _ _ _ r _ _ b j t hj _ hj1 hb _.
+have e : j = 2144 by smt().
+rewrite -e hb /=.
+move=> s k t1 hk _ hk1 hs _.
+have e1 : 268 = 4 * k by smt().
+by rewrite e1.
 qed.
 
 lemma __wots_pkfromsig_proof _pk_wots _b_pk_wots _sig_wots _b_sig_wots _m _b_m _pkseed _b_pkseed _adrs _b_adrs :
