@@ -6035,7 +6035,7 @@ while (to_uint batch <= 5
     by auto => /#.
   wp.
 
-  (* the six levels of the authentication path *)
+  (* the fourteen levels of the authentication path *)
   while (to_uint j <= 14 /\ to_uint batch < 5
          /\ is_init b_nodes 0 96 /\ is_init b_gidx 0 16
          /\ is_init b_roots 0 (96 * to_uint batch)

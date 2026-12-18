@@ -5629,8 +5629,8 @@ ecall (fors_node_proof param_4 b_param param_3 (BArray24.init_arr (W8.of_int 255
 by auto.
 qed.
 
-(* every FORS index from the base-2^a conversion is below 2^a = 64: each
-   digit is masked with 63 *)
+(* every FORS index from the base-2^a conversion is below 2^a = 256: each
+   digit is masked with 255 *)
 lemma baseb_fors_lt :
   hoare [M.baseb_fors____base_b : true ==>
          forall k, 0 <= k < 33 => to_uint (BArray132.get32 res.`1 k) < 256].
@@ -6020,7 +6020,7 @@ while (to_uint batch <= 9
     by auto => /#.
   wp.
 
-  (* the six levels of the authentication path *)
+  (* the eight levels of the authentication path *)
   while (to_uint j <= 8 /\ to_uint batch < 9
          /\ is_init b_nodes 0 96 /\ is_init b_gidx 0 16
          /\ is_init b_roots 0 (96 * to_uint batch)

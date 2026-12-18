@@ -5510,8 +5510,8 @@ ecall (fors_node_proof param_4 b_param param_3 (BArray16.init_arr (W8.of_int 255
 by auto.
 qed.
 
-(* every FORS index from the base-2^a conversion is below 2^a = 64: each
-   digit is masked with 63 *)
+(* every FORS index from the base-2^a conversion is below 2^a = 4096: each
+   digit is masked with 4095 *)
 lemma baseb_fors_lt :
   hoare [M.baseb_fors____base_b : true ==>
          forall k, 0 <= k < 14 => to_uint (BArray56.get32 res.`1 k) < 4096].
@@ -5552,7 +5552,7 @@ rewrite /baseb_fors____base_b_spec in h.
 by conseq h baseb_fors_lt.
 qed.
 
-(* a left shift by e < 4096 that does not overflow multiplies by 2^e *)
+(* a left shift by e < 64 that does not overflow multiplies by 2^e *)
 lemma shl_64 (x : W64.t) (e : W32.t) : to_uint e < 64 =>
   to_uint x * 2 ^ to_uint e < W64.modulus =>
   to_uint (SHL_64 x (truncateu8 e)).`6 = to_uint x * 2 ^ to_uint e.
@@ -5901,7 +5901,7 @@ while (to_uint batch <= 4
     by auto => /#.
   wp.
 
-  (* the six levels of the authentication path *)
+  (* the twelve levels of the authentication path *)
   while (to_uint j <= 12 /\ to_uint batch < 4
          /\ is_init b_nodes 0 64 /\ is_init b_gidx 0 16
          /\ is_init b_roots 0 (64 * to_uint batch)
